@@ -284,9 +284,8 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('session.end', (_, e) => ({ sessionId: e.sessionId }))
-  // A reply's figures and a compaction, as the engine raises them after a response.
+  // A reply's figures, as the engine raises them after a response.
   on('session.measure', (_, e) => ({ changed: e.changed }))
-  on('session.compact', (_, e) => ({ messages: e.messages }))
   const stepModels: Array<{ agentId?: string; model: string }> = []
   on('turn.step', async function* (_, e) {
     steps.push({ agentId: e.agentId, effort: e.effort })
@@ -1850,7 +1849,74 @@ test('a server tool that is not the advisor is no advisor call', { options: { ad
   await ui.unmount()
 })
 
-test('a reply’s figures reach the header: the context, the limits, the cost; a compaction is logged', async ($, on) => {
+test('a compaction of the main conversation is seen from its context emptying: logged once, the estimate shows (plan 18 §8)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61, estimate: 24_000 }
+  const { clock } = await session($, on, [], world)
+  // a reading with the reply's share, then the engine empties it at a compaction
+  await clock.advance(1500)
+  world.percent = undefined
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: /context compacted/ })).toBeDefined()
+  expect(await ui.find({ text: /ctx .* ~12%/ })).toBeDefined()
+  // still empty until the next reply: no second entry (the count is of every element that shows the row)
+  const shown = (await ui.findAll({ text: /context compacted/ })).length
+  await clock.advance(3000)
+  expect((await ui.findAll({ text: /context compacted/ })).length).toBe(shown)
+  await ui.unmount()
+})
+
+test('a context read empty under another session id is a swap, not a compaction (plan 18 §8)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61 }
+  const { clock } = await session($, on, [], world)
+  await clock.advance(1500)
+  world.id = 's2'
+  world.percent = undefined
+  await clock.advance(4000)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: /context compacted/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('an agent’s request with fewer messages than its last is its compaction, logged under its name (plan 18 §8)', async ($, on) => {
+  const a1: AgentInfo = {
+    id: 'a1',
+    description: 'Find auth handlers',
+    type: 'Explore',
+    status: 'running',
+    kind: 'local_agent',
+    taskStatus: 'running',
+    label: 'Searching the auth handlers',
+    startTime: T0,
+    cwd: '/',
+    model: 'claude-haiku-5-5',
+    tokenCount: 21_000,
+    tokenSamples: [5_000, 21_000],
+    hasRow: true,
+  }
+  const { clock } = await session($, on, [a1])
+  const request = async (messageCount: number) => {
+    for await (const _chunk of $.turn.step({ turnId: 't7', index: 0, model: 'claude-haiku-5-5', messageCount, agentId: 'a1' })) {
+      // drained
+    }
+  }
+  await request(40)
+  await request(42)
+  await clock.advance(500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: /context compacted/ })).toBeUndefined()
+  await request(3)
+  await clock.advance(500)
+  expect(await ui.find({ text: /context compacted/ })).toBeDefined()
+  // its next request grows again: no second entry
+  const shown = (await ui.findAll({ text: /context compacted/ })).length
+  await request(5)
+  await clock.advance(500)
+  expect((await ui.findAll({ text: /context compacted/ })).length).toBe(shown)
+  await ui.unmount()
+})
+
+test('a reply’s figures reach the header: the context, the limits, the cost', async ($, on) => {
   const { clock } = await session($, on)
   await $.session.measure({
     context: { window: 200_000, percent: 61, tokens: 122_000 },
@@ -1863,9 +1929,6 @@ test('a reply’s figures reach the header: the context, the limits, the cost; a
   expect(await ui.find({ text: /^ctx .* 61%/ })).toBeDefined()
   expect(await ui.find({ text: /^all .* 70%/ })).toBeDefined()
   expect(await ui.find({ text: /≈\$1\.20/ })).toBeDefined()
-  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'the summary so far', toolUses: [] }] })
-  await clock.advance(500)
-  expect(await ui.find({ text: /context compacted/ })).toBeDefined()
   await ui.unmount()
 })
 

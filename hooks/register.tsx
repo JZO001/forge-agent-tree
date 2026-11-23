@@ -43,6 +43,8 @@ import {
   asked,
   carriedOver,
   compacted,
+  messagesShrank,
+  windowEmptied,
   configured,
   effortText,
   emptyTree,
@@ -77,7 +79,7 @@ import {
   stepModel,
   withChoices,
 } from './model'
-import type { ListedAgent, PinBefore, RunFacts, SpawnFacts } from './model'
+import type { ContextSeen, ListedAgent, PinBefore, RunFacts, SpawnFacts } from './model'
 import { NAME, chooseLang, isLang, wordsFor } from './words'
 import type { OptionField } from './words'
 import { UPDATE_KEY, checkForUpdate, manifestVersion, switchedOff, viaShell } from './update'
@@ -219,6 +221,11 @@ const asks = new Map<string, { agentId: string; tick: number }>()
 /** Calls auto mode's classifier took over (`tool.judge`): a verdict's ask arriving after it shows no wait. */
 const judged = new Set<string>()
 
+/** The main conversation's context as last read (every second, with the look): its emptying is a compaction (plan 18 §8). */
+let contextSeen: ContextSeen | undefined
+/** Each agent's last request's message count (`turn.step`): a smaller one is its compaction (plan 18 §8). */
+const stepMessages = new Map<string, number>()
+
 /** A call put to the person: its agent shows as waiting once the grace has passed with no classifier. */
 function askedOf(agentId: string, callId: string, tick: number): void {
   if (!judged.has(callId)) asks.set(callId, { agentId, tick })
@@ -348,6 +355,8 @@ async function tick($: EngineInterface): Promise<void> {
       lastPoll = now
       await poll($, now)
     }
+    // A compaction of the main conversation, from its context's reading (plan 18 §8).
+    if (lookDue) await watchCompaction($, now)
     const c = mem?.choices
     if (due && (c?.pendingModel !== undefined || c?.pendingEffort !== undefined || c?.pendingAdvisor !== undefined)) await settle($)
     if (due && now - lastSettings >= SETTINGS_EVERY_MS) {
@@ -430,6 +439,9 @@ async function adopt($: EngineInterface, now: number): Promise<void> {
   soundQueue = {}
   noticeQueue = {}
   watchSwapUntil = 0
+  // The new session's context reads empty until its first response: no compaction.
+  contextSeen = undefined
+  stepMessages.clear()
   dirty = true
   // The new session's $.state is empty: what this process's start did goes along.
   await keepStart($)
@@ -492,6 +504,26 @@ async function configuredEffort($: EngineInterface, model: string | undefined): 
   const perModel = modelEffort(await $.settings.read({ key: 'modelSettings' }).catch(() => undefined), model)
   if (perModel) return perModel
   return effortLevel(await $.settings.read({ key: 'effortLevel' }).catch(() => undefined))
+}
+
+/**
+ * A compaction of the main conversation, seen from its context's reading
+ * (plan 18 §8): the engine empties the live window's fill until the next
+ * response. Logged once, and the window's estimate shows at once, as after a
+ * start. Read every second; a reading of another session only starts over.
+ */
+async function watchCompaction($: EngineInterface, now: number): Promise<void> {
+  if (!mem) return
+  const sessionId = await $.session.id().catch(() => undefined)
+  const usage = await $.session.usage().catch(() => undefined)
+  if (sessionId === undefined || !usage) return
+  const seen = { sessionId, percent: usage.context.percent, tokens: usage.context.tokens }
+  const before = contextSeen
+  contextSeen = seen
+  if (sessionId !== mem.sessionId || !windowEmptied(before, seen)) return
+  change(s => compacted(s, undefined, now))
+  // The main window starts over: its old share is stale until the next reply.
+  await readContext($, now).catch(() => undefined)
 }
 
 /** The context when a main turn ended, set against the turn before (token-weather's reading). */
@@ -1603,6 +1635,12 @@ export const register: Register = (on, options: Options) => {
         .map(use => ({ startedAt: use.startedAt, endedAt: use.endedAt }))
       const facts = { agentId: e.agentId, model: model !== undefined ? (result.usage?.model ?? model) : e.model, effort: effortText(sent.effort), advisor }
       note($, (s, now) => stepped(s, facts, now), advisor.length > 0)
+      // An agent's request with fewer messages than its last: its conversation was compacted (plan 18 §8).
+      if (agentId !== undefined) {
+        const before = stepMessages.get(agentId)
+        stepMessages.set(agentId, e.messageCount)
+        if (messagesShrank(before, e.messageCount)) note($, (s, now) => compacted(s, agentId, now))
+      }
     } catch {
       // The stream went on whatever the note did.
     }
@@ -1766,19 +1804,6 @@ export const register: Register = (on, options: Options) => {
     return next(e)
   }).catch(($, e, next) => next(e))
 
-  on('session.compact', async ($, e, next) => {
-    const result = await next(e)
-    note($, (s, now) => compacted(s, e.agentId, now))
-    // The main window starts over: its old share is stale until the next reply.
-    if (e.agentId === undefined) {
-      void $.clock
-        .now()
-        .then(now => readContext($, now))
-        .catch(() => undefined)
-    }
-    return result
-  }).catch(($, e, next) => next(e))
-
   // The person's /effort and /model: watched, passed on unchanged, drawn at once.
   // The /effort picker sends no argument: the level is read back from where it
   // was saved, the session model's own entry first.
@@ -1834,9 +1859,10 @@ export const register: Register = (on, options: Options) => {
     return result
   }).catch(($, e, next) => next(e))
 
-  // While the pane is closed, a line above the prompt sums up the agents, drawn
-  // as token-weather draws its own (bandLine). It yields to a survey and to an
-  // agent's transcript, as token-weather does.
+  // While the pane is closed, the line above the prompt (bandLine): the context
+  // as token-weather draws it, with the pane's own bar, and the agents at work
+  // (plan 19 §2). It yields to a survey and to an agent's transcript, as
+  // token-weather does.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!bandOn(options) || e.props.hasSurvey || e.props.view.agentId !== undefined) return next(e)
     await read($, paneAtom)

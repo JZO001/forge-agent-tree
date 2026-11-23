@@ -872,6 +872,31 @@ export function compacted(s: TreeState, agentId: string | undefined, now: number
   return withLog(s, { at: now, kind: 'compact', agentId, label: whoOf(s, agentId), text: 'context compacted', say: { phrase: 'compacted' } })
 }
 
+/** One reading of the main conversation's context (`$.session.usage()`), with the session it was read in. */
+export type ContextSeen = { sessionId: string; percent?: number; tokens?: number }
+
+/**
+ * Whether the main conversation was compacted between two readings of its
+ * context in the same session (plan 18 §8). At a compaction the engine empties
+ * the live window's fill until the next response (its types; checked headless:
+ * no `session.measure` comes then). A fresh session reads empty too, under a
+ * new id. The mod hooks no `session.compact`: where another plugin hooks it
+ * ahead (`cc-plugin-sec-default`), the engine skips ours and tells the model
+ * so at every compaction (F0/9).
+ */
+export function windowEmptied(before: ContextSeen | undefined, now: ContextSeen): boolean {
+  return before !== undefined && before.sessionId === now.sessionId && before.percent !== undefined && now.percent === undefined && now.tokens === undefined
+}
+
+/**
+ * Whether an agent's request carries fewer messages than its last one
+ * (`turn.step`'s `messageCount`): its own conversation was compacted. Within a
+ * loop the count only grows otherwise, a resumed agent's included (plan 18 §8).
+ */
+export function messagesShrank(before: number | undefined, count: number): boolean {
+  return before !== undefined && count < before
+}
+
 /** One row of `$.agent.list()`, as much as the tree reads of it. */
 export type ListedAgent = {
   id: string

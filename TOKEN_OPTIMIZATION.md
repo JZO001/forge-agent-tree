@@ -167,14 +167,50 @@ This is a projection, not a measurement. It takes two days of plugin development
 
 ### Limits of this experiment
 
-- One repository, one model, and question-and-answer tasks rather than real working sessions.
-- Phase 2 (condensing) has not been tested.
+- One model, and question-and-answer tasks rather than real working sessions. The exam ran on this repository only; the second project (below) was checked by machine and by an independent model pass.
+- Phase 2 (condensing) has run carefully, on this repository's split knowledge base and on one topic file of the second project (see below).
 - The saving estimate is a projection of past work, not a measurement of work done with the new layout.
 - The grader is itself a model.
 
+#### Phase 2 on this repository (November 2026)
+
+Two days after the split, the knowledge base had grown to 115 KB, and we ran phase 2 on it: condensing, in a sandbox copy.
+- **Careful by choice.** It removes repeats, stale text, references to a section by its title alone, and wordiness. A design decision stays even when the code carries it out, because the code does not show that it is a requirement. No rule, number, condition, reason or date may go.
+- **One model call a file,** each returning the new text and a log of every change: its kind, the old text word for word, the new text, and why.
+- **A script then checked** that every line of the old files was either still there or accounted for in the log.
+
+What came of it:
+- **44 changes:** 16 references now name a file, 14 repeats became a pointer to the file that holds the rule, 9 stale passages, and 5 wordy ones.
+  - One of the stale passages was a real error in the core: it still counted the languages from before one was added.
+- **Only 0.6% smaller** (654 bytes of 114 KB). The core did not get shorter at all. The gain is quality, not tokens.
+- **The knowledge-base check had predicted this.** This is a cheap, read-only check we are building; it will get a section of its own here. Its verdict on the core was "tidy it by hand", not "split" or "condense".
+- **28 of the 1,162 inventory items had their wording touched.** An independent pass found 27 of them in the new text, reworded or merged. The 28th was a sentence of history, removed on purpose and logged. No rule was weakened.
+- **We skipped the full exam.** By our own rule it runs only on files that shrink by at least 10%, and none did.
+- **The cost:** $7.90 (the inventory of what had been added since the split $1.45, the condensing $5.56, the independent check $0.89).
+
+**What we learned:** condensing a freshly split, hand-kept knowledge base gains little. We expected it to pay on one that had grown unchecked for a long time. On a second, larger project it did not either (below).
+
+#### On a second, larger project (November 2026)
+
+We tried the same steps on a copy of a second, larger project. It is a private one, so only numbers are given here; its files, inventories and reports stay in the sandbox. Its core instruction file had grown to 50.8 KB, 3.3 times the budget. Its topic files held another 1.56 MB.
+- **Phase 1 on the core** (a verbatim move into new topic files):
+  - The split map came from the knowledge-base check's two runs, merged and settled by one model call. A script then moved the text.
+  - **The core went from 50.8 KB to 15.5 KB (−69%).** Seven new topic files took the rest, and a line check found all 368 lines.
+  - The check's verdict changed from "split it further" to "tidy it".
+- **A mistake on the way.** In our first try the core came out at 19.3 KB, because each new row of the map carried a long description: 6 KB for seven rows. A map row is paid for in every session, so it now carries only the title and the trigger.
+- **Phase 2, careful, on one 25 KB topic file: only 2.2% smaller.**
+  - 7 changes: 3 repeats and 4 stale passages. One of them was a real contradiction: an old rule against a later decision, which the check had also reported. The later decision stayed, and the change was logged.
+  - Of the file's 216 inventory items, 9 had their wording touched: 7 are there, and 2 were removed on purpose.
+- **A better check.** Our line check flagged 3 lines as unlogged. Only the end of each had changed, and the logged change ran across several lines. So we now also replay the log: every logged change, applied to the old text, must give the new text exactly. It did, here and for all 14 files of this repository.
+- **The cost:** $4.73 (the split map $1.06, the check $0.45, phase 2 $3.22).
+
+**What both projects show:**
+- **The large gain is the split:** −69% of the always-loaded text here, −86% in this repository.
+- **Careful condensing gains little in tokens in both** (0.6% and 2.2%). Its value is correctness: stale text, contradictions and wrong references go.
+- **So a tool should run in this order:** check; split when the core is over its budget; then tidy, by hand or guided. Condensing is a correction, not a token technique.
+
 **Next:**
 - real working sessions with the new layout;
-- the same procedure on a second, larger project;
 - behaviour tests on real coding tasks.
 
 ### Where the data goes

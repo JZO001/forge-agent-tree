@@ -5,7 +5,7 @@ We are working on ways to spend fewer tokens in Claude Code without getting wors
 | Technique | Status |
 |---|---|
 | [Knowledge base optimization](#knowledge-base-optimization) | **Experiment.** Tried by hand on this repository in November 2026, and not in the mod yet. When it ships, it will run only when you ask for it, never on its own. |
-| [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** A measurement plan exists; nothing is built or measured yet. |
+| [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** The first step is measured (November 2026): the model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. Nothing is built. |
 
 ## Knowledge base optimization
 
@@ -183,7 +183,7 @@ Everything runs on your machine, through your own Claude Code. The model calls a
 
 ## Delegation hints: model and effort for subtasks
 
-> **Research.** This section describes a plan. Nothing is built, and nothing below has been measured yet beyond the logs.
+> **Research.** Nothing is built. The first step of the plan below, the carrier test, has run; its results are under [What the carrier test showed](#what-the-carrier-test-showed). The other steps have not run yet.
 
 ### The idea
 
@@ -232,10 +232,10 @@ A workflow is started only when the user asks for one in their own words. A hint
 - Quality does not drop.
 
 **Steps:**
-1. **A carrier test:** does the model set a model or an effort, with each carrier? This step needs no grading.
+1. **A carrier test** (done, see below): does the model set a model or an effort, with each carrier? This step needs no grading.
    - It also compares a hint on every prompt with a hint once a session.
    - It checks whether a permission given in advance in the pane is enough to start a workflow.
-2. **The effect of compaction:** does the model still follow a hint after the conversation is compacted? If not, the mod could repeat the hint after a compaction.
+2. **The effect of compaction** (dropped after step 1): does the model still follow a hint after the conversation is compacted? If not, the mod could repeat the hint after a compaction.
 3. **A model and effort ladder:**
    - several models and effort levels against a baseline on search tasks;
    - the main conversation's effort on simple tasks.
@@ -249,3 +249,49 @@ A workflow is started only when the user asks for one in their own words. A hint
 - The tests run in a sandbox copy with no remote and no MCP servers.
 
 Nothing ships unless the measurements show a gain without a loss of quality. If it ships, it is an option, off by default. A per-model cost view is not part of it.
+
+### What the carrier test showed
+
+**How it ran.**
+- In a copy of this repository with no remote and no MCP servers, through Claude Code's command line (`claude -p`), on the largest model at its high effort setting, with read-only tools.
+- The hint was one short paragraph: split independent lookups across several files to subagents; plain search and reading on the small model at low effort; judging or changing code on the middle model at medium effort; the large model for hard reasoning; do a task that does not split yourself.
+- Four setups:
+  - no hint;
+  - the hint as a line in the project's instruction file;
+  - the hint attached to every prompt a person typed;
+  - the hint attached once a session.
+- Two kinds of task:
+  - small ones in six-prompt sessions: three searches across files, three one-file questions;
+  - three large tasks that split well by file, each in a session of its own, with and without the hint, twice. They were listing every exported function in the source folder, mapping what each test file covers, and checking 21 translation files for missing keys.
+- A permission given in advance to start a workflow was tried on the translation task.
+- **34 calls, $12.73 at API prices.**
+
+| Setup | Calls | Calls that delegated | Subagents | Model and effort set | Cost |
+|---|---|---|---|---|---|
+| small tasks, all four setups | 20 | 0 | 0 | – | $4.00 |
+| large tasks, no hint | 6 | 0 | 0 | – | $3.39 |
+| large tasks, hint on every prompt | 6 | 2 | 9 | 9 of 9 | $3.15 |
+| translation task, workflow permitted in advance | 2 | 2 | 2 | 2 of 2 | $2.20 |
+
+**What we found.**
+- **When the model delegated, it always followed the hint.** All 11 subagents were started with the small model and low effort, as the hint said. In the earlier logs, not one of 346 subagent calls set a model or an effort.
+- **It rarely delegated.**
+  - On the small tasks it never did. That is a fair call: a few searches answered them.
+  - On the large tasks it delegated 2 times in 6, and not on the same task: the first run split the function list, the second the translation check.
+- **Delegating cost more here, not less.** The two delegated calls were 4% and 22% dearer than the same task without the hint (the average of two runs), and slower.
+  - One built-in search agent already runs on the small model, so setting it changed nothing.
+  - Each subagent starts cold, and that cost more than the smaller main context saved.
+- **The hint's effect on cost was within the noise.**
+  - The first run of the large tasks was 27% cheaper with the hint, and the repeat 17% dearer; both together, 7% cheaper.
+  - The same setup varied by 25–40% between two runs.
+- **A workflow permitted in advance was never started.** The model started a single subagent instead. So the default stays an offer: the model may suggest a workflow, and the person starts it.
+- **The answers matched** in every pair. Correctness was not graded in this step.
+
+**What it means.**
+- A hint does carry a model and an effort to the subagents, which nothing did before.
+- On tasks that fit in one prompt, it did not lower the cost. A smaller main context can only pay off in a long session.
+- That is the question for the A/B test on realistic tasks (step 4). The compaction step (step 2) was dropped: with delegation this rare, a fading hint could not be measured.
+
+**Mistakes.**
+- **The cost count.** Our test runner first counted each resumed call's cost as reported. That figure is the session's running total, so the budget looked spent at $4 and the runner stopped early. One setup ran only two of its six small prompts. Fixed: each call now counts the difference.
+- **An early conclusion.** We read the first run's 27% as a trend; the repeat showed it was noise.

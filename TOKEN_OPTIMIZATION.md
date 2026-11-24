@@ -5,7 +5,7 @@ We are working on ways to spend fewer tokens in Claude Code without getting wors
 | Technique | Status |
 |---|---|
 | [Knowledge base optimization](#knowledge-base-optimization) | **Experiment.** Tried by hand on this repository in November 2026, and not in the mod yet. When it ships, it will run only when you ask for it, never on its own. |
-| [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** The first step is measured (November 2026): the model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. Nothing is built. |
+| [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
 
 ## Knowledge base optimization
 
@@ -219,7 +219,7 @@ Everything runs on your machine, through your own Claude Code. The model calls a
 
 ## Delegation hints: model and effort for subtasks
 
-> **Research.** Nothing is built. The first step of the plan below, the carrier test, has run; its results are under [What the carrier test showed](#what-the-carrier-test-showed). The other steps have not run yet.
+> **Research.** Nothing is built. Two steps of the plan below have run: the carrier test ([What the carrier test showed](#what-the-carrier-test-showed)) and the model and effort ladder ([What the ladder showed](#what-the-ladder-showed)). The other steps have not run yet.
 
 ### The idea
 
@@ -272,7 +272,7 @@ A workflow is started only when the user asks for one in their own words. A hint
    - It also compares a hint on every prompt with a hint once a session.
    - It checks whether a permission given in advance in the pane is enough to start a workflow.
 2. **The effect of compaction** (dropped after step 1): does the model still follow a hint after the conversation is compacted? If not, the mod could repeat the hint after a compaction.
-3. **A model and effort ladder:**
+3. **A model and effort ladder** (done, see below):
    - several models and effort levels against a baseline on search tasks;
    - the main conversation's effort on simple tasks.
 4. **An A/B test on realistic tasks:** split-friendly and not, with and without the hint.
@@ -331,3 +331,38 @@ Nothing ships unless the measurements show a gain without a loss of quality. If 
 **Mistakes.**
 - **The cost count.** Our test runner first counted each resumed call's cost as reported. That figure is the session's running total, so the budget looked spent at $4 and the runner stopped early. One setup ran only two of its six small prompts. Fixed: each call now counts the difference.
 - **An early conclusion.** We read the first run's 27% as a trend; the repeat showed it was noise.
+
+### What the ladder showed
+
+**How it ran.**
+- In the same sandbox copy, each question in a fresh headless session with read-only tools, on a given model and effort (`--model`, `--effort`). The models: Claude Haiku 5.5 (small), Sonnet 5.5 (middle) and Opus 5.5 (large).
+- 20 search questions about this repository (where a function is, what a value is, what a list holds), each with an answer key checked against the code.
+- 10 simple main-conversation tasks (a function's value for an input, a summary of a file, a small regular expression or function).
+- Every question twice on every setting; the answers graded blind, all of a question's answers shuffled together.
+- **360 runs and 32 gradings, about $12.40.**
+
+| Search questions | Score | Cost per run | Time |
+|---|---|---|---|
+| Small model, low effort | 0.90 | $0.002 | 6 s |
+| **Small model, medium effort** | **0.95** | **$0.002** | 6 s |
+| Middle model, low effort | 0.95 | $0.024 | 6 s |
+| Middle model, medium effort | 0.95 | $0.015 | 6 s |
+| Large model, low effort | 1.00 | $0.051 | 8 s |
+| Large model, medium effort | 1.00 | $0.043 | 10 s |
+| Large model, extra-high effort (the baseline) | 1.00 | $0.053 | 12 s |
+
+On the simple main-conversation tasks, the large model scored 1.00 at low, medium and high effort, and 0.95 at extra-high, where it made one real mistake. Medium was the cheapest, 27% below extra-high.
+
+**What we found.**
+- **Our bar is the cheapest setting within 0.05 of the baseline.** For search that is the small model at medium effort: 97% cheaper and twice as fast.
+- **When the small model was wrong, it was wrong with confidence.** Asked an indirect question (where the pane runs a command as if typed), it answered twice that it never does. The middle model's misses were gaps, not errors: a missing function, a wrong count. Where a confident mistake costs much, the middle model is the safer choice, still 55–73% cheaper.
+- **Effort made no difference to the large model on search.** Low and medium were as accurate as extra-high, with fewer turns and less time. The cost differences between them (4–18%) are within the noise: whichever setting runs first pays for writing the prompt cache.
+- **On simple main-conversation tasks, extra-high effort did not help.**
+
+**What it means.** A cheaper model for search subagents, and a lower effort, kept the quality on these questions. That is the case for the next step, the A/B test on realistic tasks. If that holds too, the mod's routing option would start from these settings. It would be off by default, as everything here.
+
+**Mistakes.**
+- **Two answer keys were too strict.** They punished the more thorough answers: one named a second function that rightly takes part in the decision, the other also listed a default kept in the code. In the first grading this put the baseline at 0.93, below the middle model. We checked both keys against the code again, fixed them (the old ones are kept), and regraded those two questions for about $0.20. A key should not rule out another correct answer; "wrong if" should name only a real error.
+
+**Limits.** One small repository, short questions, two runs a setting. The cost of starting a subagent is not in these numbers; the carrier test measured it.
+

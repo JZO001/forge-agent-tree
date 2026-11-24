@@ -5,6 +5,7 @@
 //                                           the model's JSON answer, in a file (removed once used) or on standard
 //                                           input → the verdict and the report, written under <project>/AI/.kb/ and printed;
 //                                           the estimated saving replays the project's local transcripts (transcripts.ts)
+//   init …, learn …                         the init's and the learning's commands (kb-write.ts)
 // Thin on purpose: it reads files, standard input and arguments and writes the report; every decision is in hooks/kb/.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -12,6 +13,7 @@ import { check, labelWarnings, machine, parseAnswer, prompt, report, reportPaths
 import type { Machine } from '../hooks/kb/check.ts'
 import { gather } from '../hooks/kb/files.ts'
 import { ignores } from '../hooks/kb/refs.ts'
+import { WRITE_USAGE, writeMain } from './kb-write.ts'
 import { nodeHost } from './node-host.ts'
 import { readWork } from './transcripts.ts'
 
@@ -27,8 +29,9 @@ function machineJson(m: Machine) {
 
 export async function main(argv: string[]): Promise<number> {
   const [group, cmd, project, ...flags] = argv
+  if (group === 'init' || group === 'learn') return writeMain(argv)
   if (group !== 'check' || !cmd || !project) {
-    console.log(USAGE)
+    console.log(USAGE + '\n' + WRITE_USAGE)
     return 1
   }
   const root = resolve(project)

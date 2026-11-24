@@ -501,7 +501,8 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   const nBare = notCounted.filter(d => d.kind === 'bare').length
   L.push(`| Dead references | ${dead.length}${notCounted.length ? ` (not counted: ${nBare} file name(s) without a folder, ${notCounted.length - nBare} path(s) outside this project)` : ''} |`)
   L.push(`| Code drift | ${c.checked === null ? 'not checked (the quick mode)' : `${c.drift.length} of ${c.checked} statement(s) checked against the code`} |`)
-  L.push(`| Changed since the last recorded state | ${m.change ? m.change.files.filter(f => f.edited).map(f => `${f.path} ${f.then}→${f.now ?? 'gone'} B`).join(', ') || 'nothing' : 'no state on record'} |`)
+  const appended = m.change?.appended.length ? `; a new section at the end of the core: ${m.change.appended.map(a => `${a.heading.replace(/\|/g, '\\|')} (${a.path})`).join(', ')}` : ''
+  L.push(`| Changed since the last recorded state | ${m.change ? (m.change.files.filter(f => f.edited).map(f => `${f.path} ${f.then}→${f.now ?? 'gone'} B`).join(', ') || 'nothing') + appended : 'no state on record'} |`)
   L.push(`| Estimated saving | ${estimateRow(est)} |`)
   L.push(`| Model pass | labels cover ${m.blocks.length - c.missing.length}/${m.blocks.length} blocks; ${c.discarded} finding(s) discarded for a quote or a code place not found |`)
   L.push('')

@@ -24,15 +24,33 @@ export function oversized(s: Snapshot): Array<{ path: string; bytes: number }> {
   return size(s, s.topics).files.filter(f => f.bytes > TOPIC_BUDGET).sort((a, b) => b.bytes - a.bytes)
 }
 
-export type Change = { since: string; files: Array<{ path: string; then: number; now: number | null; edited: boolean }> } | null
+export type Change = {
+  since: string
+  files: Array<{ path: string; then: number; now: number | null; edited: boolean }>
+  /** Sections that appeared at the end of a core file since the state was recorded (plan 15 §16.2, M2): new
+   * knowledge put there instead of in its topic file. Only where the state recorded the core's headings. */
+  appended: Array<{ path: string; heading: string }>
+} | null
+
+/** A Markdown text's headings, outside code fences, in order. */
+export function headings(text: string): string[] {
+  const out: string[] = []
+  let fence = false
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\s+$/, '')
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence
+    else if (!fence && /^#{1,6}\s/.test(line)) out.push(line)
+  }
+  return out
+}
 
 /** What changed since the state the init or the optimizer recorded last (AI/.kb/state.json). */
 export function change(s: Snapshot): Change {
   const raw = s.texts.get(STATE)
   if (raw === undefined) return null
-  let stamp: unknown
+  let parsed: { stamp?: unknown; headings?: unknown }
   try {
-    stamp = (JSON.parse(raw) as { stamp?: unknown }).stamp
+    parsed = JSON.parse(raw) as { stamp?: unknown; headings?: unknown }
   } catch {
     return null
   }
@@ -40,18 +58,38 @@ export function change(s: Snapshot): Change {
     const text = s.texts.get(path)
     return { path, then: then.bytes, now: text === undefined ? null : bytesOf(text), edited: text === undefined || s.hashes.get(path) !== then.sha256 }
   })
-  return { since: typeof stamp === 'string' ? stamp : '?', files }
+  const appended: Array<{ path: string; heading: string }> = []
+  const recorded = parsed.headings && typeof parsed.headings === 'object' ? (parsed.headings as Record<string, unknown>) : {}
+  for (const path of s.loaded) {
+    const then = recorded[path]
+    const text = s.texts.get(path)
+    if (!Array.isArray(then) || text === undefined) continue
+    const now = headings(text)
+    // After the last recorded heading still there: a heading the state did not know is a new section at the end.
+    const last = now.reduce((at, h, i) => (then.includes(h) ? i : at), -1)
+    if (last < 0) continue
+    for (const h of now.slice(last + 1)) if (!then.includes(h)) appended.push({ path, heading: h })
+  }
+  return { since: typeof parsed.stamp === 'string' ? parsed.stamp : '?', files, appended }
 }
 
-export type State = { stamp: string; files: Record<string, { bytes: number; sha256: string }> }
+export type State = { stamp: string; by?: string; files: Record<string, { bytes: number; sha256: string }>; headings?: Record<string, string[]> }
 
-/** The state to record for these files, as the init and the optimizer write it; a file the snapshot did not read is left out. */
-export function stateOf(s: Snapshot, paths: string[], stamp: string): State {
+/**
+ * The state to record for these files, as the init and the optimizer write it; a file the snapshot did not read is
+ * left out. With the core's headings, so that the check sees a section added at its end (`change`).
+ */
+export function stateOf(s: Snapshot, paths: string[], stamp: string, by?: string): State {
   const files: State['files'] = {}
   for (const path of paths) {
     const text = s.texts.get(path)
     const hash = s.hashes.get(path)
     if (text !== undefined && hash !== undefined) files[path] = { bytes: bytesOf(text), sha256: hash }
   }
-  return { stamp, files }
+  const heads: Record<string, string[]> = {}
+  for (const path of s.loaded) {
+    const text = s.texts.get(path)
+    if (text !== undefined) heads[path] = headings(text)
+  }
+  return { stamp, ...(by ? { by } : {}), files, headings: heads }
 }

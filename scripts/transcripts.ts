@@ -1,12 +1,14 @@
-// The project's local Claude Code transcripts (~/.claude/projects/<folder>/), for the estimated saving (M5): listed
-// and read line by line, since one can be over a hundred megabytes. Every decision is in hooks/kb/savings.ts; this
-// file only reads, and nothing leaves the machine.
-import { createReadStream, existsSync, readFileSync, readdirSync } from 'node:fs'
+// The project's local Claude Code transcripts (~/.claude/projects/<folder>/), for the estimated saving (M5) and the
+// learning's digest: listed and read line by line, since one can be over a hundred megabytes. Every decision is in
+// hooks/kb/savings.ts and hooks/kb/learn.ts; this file only reads, and nothing leaves the machine.
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Agent, Workload } from '../hooks/kb/savings.ts'
 import { projectFolder, transcriptFiles, transcriptReader, workload } from '../hooks/kb/savings.ts'
+import type { DigestEntry } from '../hooks/kb/learn.ts'
+import { digestReader } from '../hooks/kb/learn.ts'
 
 /** Where Claude Code keeps this project's transcripts. */
 export function transcriptsDir(root: string): string {
@@ -48,4 +50,27 @@ export async function readWork(root: string, until?: string): Promise<Workload |
   if (!agents) return null
   const w = workload(agents, until)
   return w.segments.length ? w : null
+}
+
+/**
+ * A session's transcript: a file given by its path, or a session id of this project, or else the project's most
+ * recently written session (a skill whose text was not given the session's id). Null where there is none.
+ */
+export function sessionFile(root: string, session?: string): string | null {
+  if (session && session.endsWith('.jsonl') && existsSync(resolve(session))) return resolve(session)
+  const dir = transcriptsDir(root)
+  if (!existsSync(dir)) return null
+  if (session && /^[0-9a-f][0-9a-f-]{7,}$/i.test(session) && existsSync(join(dir, session + '.jsonl'))) return join(dir, session + '.jsonl')
+  const newest = readdirSync(dir, { withFileTypes: true })
+    .filter(e => e.isFile() && e.name.endsWith('.jsonl'))
+    .map(e => ({ path: join(dir, e.name), at: statSync(join(dir, e.name)).mtimeMs }))
+    .sort((a, b) => b.at - a.at)[0]
+  return newest?.path ?? null
+}
+
+/** A session's entries for the learning's digest (hooks/kb/learn.ts), read line by line. */
+export async function readDigest(file: string): Promise<DigestEntry[]> {
+  const reader = digestReader()
+  for await (const line of createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity })) reader.line(line)
+  return reader.done()
 }

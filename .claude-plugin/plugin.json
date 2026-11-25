@@ -166,6 +166,37 @@
       "title": "Auto-update",
       "description": "Once a day, at an interactive start, a copy installed from a marketplace reads the version on GitHub and, when it is newer, runs claude plugin update (see PRIVACY.md)",
       "default": true
+    },
+    "kbCheck": {
+      "type": "string",
+      "title": "Knowledge base: check with",
+      "description": "How the knowledge base check counts (t, then Knowledge base): script, the skill's Node script (exact, fewer tokens); model, the model itself, no Node needed (more tokens, less exact); off, no live numbers on the page, only the last report, and no automation",
+      "default": "script",
+      "options": ["script", "model", "off"]
+    },
+    "kbAuto": {
+      "type": "boolean",
+      "title": "Knowledge base: automation",
+      "description": "Recounts the knowledge base page's numbers once at an interactive start and at the end of a turn that wrote a knowledge-base file, and marks trouble with a yellow ▲ beside t; reads only, no tokens",
+      "default": true
+    },
+    "kbAutoMinutes": {
+      "type": "number",
+      "title": "Knowledge base: timer",
+      "description": "With the automation on, also every this many minutes, so an edit made in another editor shows too (0 is off; the page offers 0, 5, 10 and 30)",
+      "default": 10
+    },
+    "kbAutoModel": {
+      "type": "boolean",
+      "title": "Knowledge base: check on its own",
+      "description": "With the automation on, where it shows new trouble, the mod starts the quick check itself, once for each state of the knowledge base, when Claude is idle; costs tokens (about $0.2-0.6 on Opus)",
+      "default": false
+    },
+    "kbAutoLearn": {
+      "type": "boolean",
+      "title": "Knowledge base: learn after a compaction",
+      "description": "After the conversation is compacted, the mod starts the learning itself at the end of the turn, once a compaction; costs tokens. Off: a ▲ at Learn and beside t says it may be worth running",
+      "default": false
     }
   }
 }

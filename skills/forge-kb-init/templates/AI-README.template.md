@@ -82,4 +82,4 @@ At the end of a task the assistant asks whether the task taught something that c
 
 ## The working folder
 
-`AI/.kb/` holds the tools' backups, reports, state and the learning log. It is always ignored by version control, and never edited by hand.
+`AI/.kb/` holds the tools' backups, reports, state and the learning log. It is always ignored by version control, and never edited by hand, except that the assistant adds entries to the learning log, as above.

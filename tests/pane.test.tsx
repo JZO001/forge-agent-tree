@@ -99,6 +99,8 @@ type World = {
   notifyDeny?: string
   /** How Windows PowerShell exits when it shows a Windows notification (0 showed it). */
   toastExit?: number
+  /** The project's files the mod reads and writes through $.fs (plan 22), by their paths in the working directory. */
+  files?: Record<string, string>
 }
 
 
@@ -207,10 +209,52 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
     }
   })
   mock.env(on, world.env ?? {})
-  // The mod's own manifest beneath, under its folder: what the help shows as its version.
+  // The mod's own manifest beneath, under its folder: what the help shows as its version. And the project's files
+  // (plan 22), by their paths in the working directory: what the knowledge base page reads, and the one it writes.
+  const files = world.files ?? {}
+  // The engine hands a hook the path made absolute, under the working directory: the repository's folder in the kit,
+  // the plugin's folder too, so the manifest's read (at the start, before any other) tells it.
+  let root = ''
+  const rel = (path: unknown): string => {
+    const p = String(path).replace(/\\/g, '/').replace(/^\.\//, '')
+    if (root === '') return p
+    return p.toLowerCase() === root.toLowerCase() ? '' : p.toLowerCase().startsWith(root.toLowerCase() + '/') ? p.slice(root.length + 1) : p
+  }
+  const fsWrites: Array<{ path: string; text: string }> = []
   on('fs.read', (_, e) => {
-    if (!String(e.path).replace(/\\/g, '/').endsWith('/.claude-plugin/plugin.json') || world.manifest === null) throw new Error(`ENOENT: ${e.path}`)
-    return { value: JSON.stringify({ name: 'forge-agent-tree', version: world.manifest ?? '0.1.0' }) }
+    const path = rel(e.path)
+    if (path.endsWith('/.claude-plugin/plugin.json')) {
+      root = path.slice(0, -'/.claude-plugin/plugin.json'.length)
+      if (world.manifest === null) throw new Error(`ENOENT: ${e.path}`)
+      return { value: JSON.stringify({ name: 'forge-agent-tree', version: world.manifest ?? '0.1.0' }) }
+    }
+    const text = files[path]
+    if (text === undefined) throw new Error(`ENOENT: ${e.path}`)
+    const from = e.offset ?? 0
+    return { value: e.offset !== undefined || e.length !== undefined ? text.slice(from, from + (e.length ?? text.length)) : text }
+  })
+  on('fs.list', (_, e) => {
+    const dir = rel(e.path) === '.' ? '' : rel(e.path)
+    if (dir !== '' && !Object.keys(files).some(f => f.startsWith(dir + '/'))) throw new Error(`ENOENT: ${e.path}`)
+    const prefix = dir ? dir + '/' : ''
+    const names = new Map<string, 'file' | 'dir'>()
+    for (const f of Object.keys(files)) {
+      if (!f.startsWith(prefix)) continue
+      const rest = f.slice(prefix.length)
+      const i = rest.indexOf('/')
+      names.set(i < 0 ? rest : rest.slice(0, i), i < 0 ? 'file' : 'dir')
+    }
+    return { value: [...names].map(([name, kind]) => ({ name, kind, size: 0, mtimeMs: 0, isLink: false })) }
+  })
+  on('fs.stat', (_, e) => {
+    const text = files[rel(e.path)]
+    if (text === undefined) throw new Error(`ENOENT: ${e.path}`)
+    return { value: { kind: 'file', size: text.length, mtimeMs: 0 } as never }
+  })
+  on('fs.write', (_, e) => {
+    fsWrites.push({ path: rel(e.path), text: e.text })
+    files[rel(e.path)] = e.text
+    return { value: undefined }
   })
   on('config.list', () => ({
     value: [
@@ -313,7 +357,7 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
   })
   await $.tool.call({ tool: 'Grep', pattern: 'src/auth/**', agentId: 'a1' })
   await clock.advance(1000)
-  return { clock, viewed, stored, commands, toasts, spawns, steps, stepModels, sounds, sent, configSets, updates, fetched, opens, closes, notified, shown }
+  return { clock, viewed, stored, commands, toasts, spawns, steps, stepModels, sounds, sent, configSets, updates, fetched, opens, closes, notified, shown, fsWrites }
 }
 
 /** Waits, in real time, until `done` holds (the mod's update runs unawaited), or `ms` pass. */
@@ -376,6 +420,10 @@ test('the help key opens the legend and goes back', async ($, on) => {
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-help' })
   expect(await ui.find({ text: /Legend/ })).toBeDefined()
+  // taller than the pane, it pages (plan 27): `j` down to its last page
+  for (let n = 0; n < 5 && (await ui.find({ key: 'key-page-down' })) !== undefined; n++) await ui.press({ key: 'key-page-down' })
+  expect(await ui.find({ key: 'key-page-up' })).toBeDefined()
+  expect(await ui.find({ text: /Legend/ })).toBeDefined()
   // the repository, as a link a click opens
   expect(JSON.stringify(await ui.drawn())).toMatch(/"type":"Link","props":\{"href":"https:\/\/github\.com\/JZO001\/forge-agent-tree"/)
   // the mod's own version, read from its manifest (the user's request of 2026-11-20)
@@ -408,10 +456,35 @@ test('a manifest that cannot be read: the help has no version row, the rest as b
   await ui.unmount()
 })
 
+test('a help taller than the pane pages with j and k, and starts over at every change of view (plan 27)', async ($, on) => {
+  await session($, on)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-help' })
+  // its first page: `j` and the paging row's `▼`; no `k` yet
+  expect(await ui.find({ key: 'key-page-down' })).toBeDefined()
+  expect(await ui.find({ key: 'page:down' })).toBeDefined()
+  expect(await ui.find({ key: 'key-page-up' })).toBeUndefined()
+  await ui.press({ key: 'key-page-down' })
+  expect(await ui.find({ key: 'key-page-up' })).toBeDefined()
+  // `k` back to the start
+  await ui.press({ key: 'key-page-up' })
+  expect(await ui.find({ key: 'key-page-up' })).toBeUndefined()
+  // a page on, then back to the tree and to the help again: from its start
+  await ui.press({ key: 'page:down' })
+  expect(await ui.find({ key: 'key-page-up' })).toBeDefined()
+  await ui.press({ key: 'key-help' })
+  await ui.press({ key: 'key-help' })
+  expect(await ui.find({ text: /Legend/ })).toBeDefined()
+  expect(await ui.find({ key: 'key-page-up' })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('the help shows the version the installed manifest states', async ($, on) => {
   await session($, on, [], { id: 's1', model: 'claude-opus-5-5', manifest: '0.4.2', store: { language: 'hu' } })
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-help' })
+  // on its last page (plan 27)
+  for (let n = 0; n < 5 && (await ui.find({ key: 'key-page-down' })) !== undefined; n++) await ui.press({ key: 'key-page-down' })
   expect(await ui.find({ text: /^Verzió +0\.4\.2$/ })).toBeDefined()
   await ui.unmount()
 })
@@ -468,7 +541,7 @@ test('the context shows right after the start, as an estimate until a reply meas
   const world: World = { id: 's1', model: 'claude-opus-5-5', estimate: 24_000 }
   const { clock } = await session($, on, [], world)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
-  expect(await ui.find({ text: /ctx +☀  █▎░+ ~12%/ })).toBeDefined()
+  expect(await ui.find({ text: /ctx +☀  █▎░+ ▾~12%/ })).toBeDefined()
   expect(await ui.find({ text: /≈\$0\.42/ })).toBeDefined()
   await ui.unmount()
   await clock.advance(100)
@@ -478,7 +551,7 @@ test('a window a reply has measured shows its share at once, with no ~', async (
   const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 47, estimate: 24_000 }
   await session($, on, [], world)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
-  expect(await ui.find({ text: /ctx +☁  ████▊░+ 47%/ })).toBeDefined()
+  expect(await ui.find({ text: /ctx +☁  ████▊░+ ▾47%/ })).toBeDefined()
   expect(await ui.find({ text: /~\d+%/ })).toBeUndefined()
   await ui.unmount()
 })
@@ -495,7 +568,8 @@ test('a main turn that ends shows how the context changed over it', async ($, on
   await ui.unmount()
 })
 
-test('the session limit shows with its reset, and its countdown moves while nothing works', async ($, on) => {
+// Three minutes of the mock clock: near the kit's 5 s on a busy machine (it timed out on the unchanged code, 2026-11-24).
+test('the session limit shows with its reset, and its countdown moves while nothing works', { timeoutMs: 15_000 }, async ($, on) => {
   const { clock } = await session($, on)
   // the explorer is done: nothing works, the pane is idle
   await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'answer' })
@@ -1096,11 +1170,11 @@ test('with Sound off nothing sounds, but the sounds page plays each one to hear 
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-options' })
   // the options page: the switch for them all, and the row to the sounds page with how many are on
-  expect(await ui.find({ text: /^Sound +off$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Sound +○ off$/ })).toBeDefined()
   expect(await ui.find({ text: /^Sound events +6\/8 ▸$/ })).toBeDefined()
   await ui.press({ key: 'sounds' })
   expect(await ui.find({ text: /^Sounds$/ })).toBeDefined()
-  expect(await ui.find({ text: /^Turn complete +► +on$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Turn complete +► +● on$/ })).toBeDefined()
   await ui.press({ key: 'test:turn' })
   await clock.advance(10)
   expect(sounds).toEqual(['play sounds/turn.wav'])
@@ -1204,7 +1278,7 @@ test('o opens the options page; a press sets the option as /config would; a lock
   await ui.press({ key: 'key-options' })
   // its heading, the mod's version at its right (read from its manifest; the user's choice of 2026-11-20)
   expect(await ui.find({ text: /^Options +v0\.1\.0$/ })).toBeDefined()
-  expect(await ui.find({ text: /^Sound +on$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Sound +● on$/ })).toBeDefined()
   await ui.press({ key: 'option:sound' })
   await ui.press({ key: 'option:logRows:up' })
   await ui.press({ key: 'option:columns:down' })
@@ -1329,7 +1403,7 @@ test('the options page switches Auto-update off as /config would', async ($, on)
   const { configSets } = await session($, on)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-options' })
-  expect(await ui.find({ text: /^Auto-update +on$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Auto-update +● on$/ })).toBeDefined()
   await ui.press({ key: 'option:autoUpdate' })
   expect(configSets).toEqual([{ key: 'forge-agent-tree.autoUpdate', value: false }])
   await ui.unmount()
@@ -1612,11 +1686,11 @@ test('the options page holds the switch for them all and the row to the notifica
   const { clock, notified, toasts, configSets } = await session($, on, [], world)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-options' })
-  expect(await ui.find({ text: /^Notifications +off$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Notifications +○ off$/ })).toBeDefined()
   expect(await ui.find({ text: /^Notification events +5\/5 ▸$/ })).toBeDefined()
   await ui.press({ key: 'notices' })
   expect(await ui.find({ text: /^Notifications$/ })).toBeDefined()
-  expect(await ui.find({ text: /^Agent waiting +► +on$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Agent waiting +► +● on$/ })).toBeDefined()
   // sent now, with no delay: the person is right here
   await ui.press({ key: 'notice:waiting' })
   await clock.advance(10)
@@ -1858,11 +1932,57 @@ test('a compaction of the main conversation is seen from its context emptying: l
   await clock.advance(1500)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   expect(await ui.find({ text: /context compacted/ })).toBeDefined()
-  expect(await ui.find({ text: /ctx .* ~12%/ })).toBeDefined()
+  expect(await ui.find({ text: /ctx .*▾~12%/ })).toBeDefined()
   // still empty until the next reply: no second entry (the count is of every element that shows the row)
   const shown = (await ui.findAll({ text: /context compacted/ })).length
   await clock.advance(3000)
   expect((await ui.findAll({ text: /context compacted/ })).length).toBe(shown)
+  await ui.unmount()
+})
+
+test('the compaction’s ▾ opens its panel; ► compact now runs /compact as if typed, once; × runs nothing; seen, its state goes (plan 26)', async ($, on) => {
+  let release: () => void = () => undefined
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61, queue: new Promise<void>(resolve => (release = resolve)) }
+  const { clock, commands } = await session($, on, [], world)
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  const compacts = () => commands.filter(c => c.command === 'compact')
+  // × closes it and runs nothing
+  await ui.press({ key: 'picker:compact' })
+  expect(await ui.find({ text: /Compact the conversation/ })).toBeDefined()
+  await ui.press({ key: 'close:compact' })
+  expect(await ui.find({ text: /Compact the conversation/ })).toBeUndefined()
+  expect(compacts()).toEqual([])
+  // ► compact now: the panel closes, /compact runs once, its state shows, and the ▾ opens nothing while it waits
+  await ui.press({ key: 'picker:compact' })
+  await ui.press({ key: 'choose:compact:now' })
+  await clock.advance(300)
+  expect(compacts()).toEqual([{ command: 'compact', args: '' }])
+  expect(await ui.find({ text: /Compact the conversation/ })).toBeUndefined()
+  expect(await ui.find({ text: /compacting/ })).toBeDefined()
+  expect(await ui.find({ key: 'picker:compact' })).toBeUndefined()
+  // the engine compacts: the context empties, the command answers; logged, the state gone, the ▾ back
+  world.percent = undefined
+  release()
+  await clock.advance(1500)
+  expect(await ui.find({ text: /context compacted/ })).toBeDefined()
+  expect(await ui.find({ text: /compacting|queued/ })).toBeUndefined()
+  expect(compacts()).toHaveLength(1)
+  await ui.unmount()
+})
+
+test('a /compact the engine refuses: a toast says why, and the state goes (plan 26)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61, refuse: true }
+  const { clock, commands, toasts } = await session($, on, [], world)
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'picker:compact' })
+  await ui.press({ key: 'choose:compact:now' })
+  await clock.advance(300)
+  expect(commands.filter(c => c.command === 'compact')).toHaveLength(1)
+  expect(toasts.some(t => t.includes('/compact did not run'))).toBe(true)
+  expect(await ui.find({ text: /compacting|queued/ })).toBeUndefined()
+  expect(await ui.find({ key: 'picker:compact' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -1926,7 +2046,7 @@ test('a reply’s figures reach the header: the context, the limits, the cost', 
   })
   await clock.advance(500)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
-  expect(await ui.find({ text: /^ctx .* 61%/ })).toBeDefined()
+  expect(await ui.find({ text: /^ctx .*▾61%/ })).toBeDefined()
   expect(await ui.find({ text: /^all .* 70%/ })).toBeDefined()
   expect(await ui.find({ text: /≈\$1\.20/ })).toBeDefined()
   await ui.unmount()
@@ -2119,5 +2239,342 @@ test('with Motion off the countdown still moves, once a minute', { options: { an
   const after = (await ui.find({ text: /^session .* 23% .*in \dh\d\dm$/ }))?.text
   expect(after).toBeDefined()
   expect(after).not.toBe(before)
+  await ui.unmount()
+})
+
+// ── the knowledge base page (plan 22) ───────────────────────────────────
+
+/** A project with a whole knowledge base: a core with its map of three topic files, the policy, the learning rule. */
+function kbProject(): Record<string, string> {
+  return {
+    'CLAUDE.md': '# CLAUDE.md\n\n@AGENTS.md\n',
+    'AGENTS.md': '# P\n\n| `AI/a.md` | a |\n| `AI/b.md` | b |\n| `AI/c.md` | c |\n\nThe policy: `AI/README.md`. Log each write in `AI/.kb/learn-log.md`.\n',
+    'AI/README.md': "# Knowledge base\n\n## Learning on your own\n\nThis project's setting is **writes on its own**.\n",
+    'AI/a.md': '# A\n',
+    'AI/b.md': '# B\n',
+    'AI/c.md': '# C\n',
+    '.gitignore': 'AI/.kb/\n',
+    'src/app.ts': '',
+  }
+}
+
+/** The check's summary, as `forge-kb-check` leaves it for the pane. */
+function checkSummary(at: number, verdict: 'leave' | 'tidy' | 'split' = 'leave'): string {
+  return JSON.stringify({ kind: 'forge-kb-check', version: 1, at: new Date(at).toISOString(), mode: 'quick', counted: 'script', verdict, byHand: false, further: false, bytes: 400, tokens: 150, times: 0.03, topicFiles: 4, topicBytes: 80, oversized: 0, saving: null, report: 'AI/.kb/check-x.md' })
+}
+
+/** The knowledge base page, through `t` and the optimizations page's row; each press reads the facts before it draws. */
+async function openKnowledge(ui: { press(q: { key: string }): Promise<unknown> }, clock: { advance(ms: number): Promise<unknown> }): Promise<void> {
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'knowledge' })
+  await clock.advance(300)
+}
+
+/** A main turn's end, as the engine raises it. */
+async function mainTurnEnds($: Engine, turnId = 't1'): Promise<void> {
+  await $.turn.complete({ answer: 'done', durationMs: 10, isAborted: false, turnId, reason: 'answer' })
+}
+
+test('t opens the optimizations page, its row the knowledge base page with the facts read through $.fs; t goes back a page at a time (plan 22)', async ($, on) => {
+  const { clock } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Optimizations$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Knowledge base +0\.\d KB ▸$/ })).toBeDefined()
+  await ui.press({ key: 'knowledge' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Always loaded  CLAUDE\.md \+ AGENTS\.md +0\.\d KB  ~\d+$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Topic files    4 in AI\// })).toBeDefined()
+  expect(await ui.find({ text: /^Last check     none yet$/ })).toBeDefined()
+  expect(await ui.find({ text: /^► Init  ✓ the frame is complete$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Learning +● writes on its own  ○ proposes first$/ })).toBeDefined()
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Optimizations$/ })).toBeDefined()
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /Find auth handlers/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a skill’s button runs it as if typed: queued while Claude Code holds it, then started, over once its file changes (plan 22 §2.4)', async ($, on) => {
+  let release: () => void = () => undefined
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject(), queue: new Promise<void>(resolve => (release = resolve)) }
+  const { clock, commands } = await session($, on, [], world)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  await ui.press({ key: 'kb:check:quick' })
+  await clock.advance(300)
+  expect(commands).toContainEqual({ command: 'forge-agent-tree:forge-kb-check', args: '' })
+  expect(await ui.find({ text: /^Check   ► quick  ► thorough +‖ queued \d\d:\d\d$/ })).toBeDefined()
+  // a second press while it waits asks for nothing more
+  await ui.press({ key: 'kb:check:thorough' })
+  await clock.advance(300)
+  expect(commands.filter(c => c.command === 'forge-agent-tree:forge-kb-check')).toHaveLength(1)
+  release()
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Check   ► quick  ► thorough +\S started \d\d:\d\d$/ })).toBeDefined()
+  // the check leaves its summary: the next read, within 10 s, ends the run and shows the verdict
+  world.files!['AI/.kb/check-latest.json'] = checkSummary(T0 + 1000)
+  await clock.advance(11_000)
+  expect(await ui.find({ text: /^Last check     ✓ leave it +\d+s ago$/ })).toBeDefined()
+  expect(await ui.find({ text: /started|queued/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('with the check counted by the model (kbCheck model), its buttons pass `model`', { options: { kbCheck: 'model' } }, async ($, on) => {
+  const { clock, commands } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  await ui.press({ key: 'kb:check:thorough' })
+  await clock.advance(300)
+  expect(commands).toContainEqual({ command: 'forge-agent-tree:forge-kb-check', args: 'thorough model' })
+  await ui.unmount()
+})
+
+test('► Init and ► propose end with their turn and leave ► write, which runs the skill with `write` and goes (plan 22 §2.4)', async ($, on) => {
+  const { clock, commands } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  await ui.press({ key: 'kb:init' })
+  await ui.press({ key: 'kb:learn:propose' })
+  await clock.advance(300)
+  expect(commands).toContainEqual({ command: 'forge-agent-tree:forge-kb-init', args: '' })
+  expect(commands).toContainEqual({ command: 'forge-agent-tree:forge-kb-learn', args: 'propose' })
+  expect(await ui.find({ key: 'kb:init:write' })).toBeUndefined()
+  // the skills asked their questions; the turn ends
+  await mainTurnEnds($)
+  await clock.advance(300)
+  expect(await ui.find({ text: /^► Init  ► write  ✓ the frame is complete$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Learn   ► now  ► propose  ► write$/ })).toBeDefined()
+  await ui.press({ key: 'kb:init:write' })
+  await clock.advance(300)
+  expect(commands).toContainEqual({ command: 'forge-agent-tree:forge-kb-init', args: 'write' })
+  expect(await ui.find({ key: 'kb:init:write' })).toBeUndefined()
+  // the write's own turn leaves no new ► write
+  await mainTurnEnds($, 't2')
+  await clock.advance(300)
+  expect(await ui.find({ key: 'kb:init:write' })).toBeUndefined()
+  expect(await ui.find({ key: 'kb:learn:write' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a skill Claude Code does not run: dropped, with a toast', async ($, on) => {
+  const { clock, toasts } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject(), refuse: true })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  await ui.press({ key: 'kb:learn:now' })
+  await clock.advance(300)
+  expect(toasts.at(-1)).toBe('Agent Tree // Forge: /forge-agent-tree:forge-kb-learn did not run')
+  expect(await ui.find({ text: /queued|started/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the learning’s mode: the page switches only the highlighted value in the policy, backed up under AI/.kb/ first (plan 22 §2.5)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  const policy = world.files!['AI/README.md']!
+  const { clock, fsWrites } = await session($, on, [], world)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  expect(await ui.find({ key: 'kb:mode:writes' })).toBeUndefined()
+  await ui.press({ key: 'kb:mode:proposes' })
+  await clock.advance(300)
+  expect(fsWrites).toEqual([
+    { path: expect.stringMatching(/^AI\/\.kb\/backup-\d{8}-\d{6}\/AI\/README\.md$/), text: policy },
+    { path: 'AI/README.md', text: policy.replace('**writes on its own**', '**proposes first**') },
+  ])
+  // now the other way is the button
+  expect(await ui.find({ key: 'kb:mode:writes' })).toBeDefined()
+  expect(await ui.find({ key: 'kb:mode:proposes' })).toBeUndefined()
+  expect(await ui.find({ text: /^Learning +○ writes on its own  ● proposes first$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the automation (kbAuto): read at the start, and at the end of a turn that wrote a knowledge-base file; trouble puts ▲ beside t (plan 22 §5)', { options: { kbAuto: true } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  const { clock, commands } = await session($, on, [], world)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: '▲' })).toBeUndefined()
+  // the core over its budget, written by the turn: read again at its end
+  world.files!['AGENTS.md'] += 'x'.repeat(16 * 1024)
+  await $.tool.call({ tool: 'Write', file_path: '/AGENTS.md', content: '' })
+  expect(await ui.find({ text: '▲' })).toBeUndefined()
+  await mainTurnEnds($)
+  await clock.advance(300)
+  expect(await ui.find({ text: '▲' })).toBeDefined()
+  // no model run without kbAutoModel
+  expect(commands.some(c => c.command.startsWith('forge-agent-tree:forge-kb'))).toBe(false)
+  await openKnowledge(ui, clock)
+  expect(await ui.find({ text: /^  ▲ over the 15 KB budget$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('without the automation, trouble shows on the page only: no ▲ beside t, no read at a turn’s end', { options: { kbAuto: false } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  world.files!['AGENTS.md'] += 'x'.repeat(16 * 1024)
+  const { clock } = await session($, on, [], world)
+  await $.tool.call({ tool: 'Write', file_path: '/AGENTS.md', content: '' })
+  await mainTurnEnds($)
+  await clock.advance(300)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: '▲' })).toBeUndefined()
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Knowledge base +▲ \d+\.\d KB ▸$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the automation’s timer (kbAutoMinutes) sees an edit made elsewhere', { timeoutMs: 20_000, options: { kbAuto: true, kbAutoMinutes: 5 } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  const { clock } = await session($, on, [], world)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  world.files!['AGENTS.md'] += 'x'.repeat(16 * 1024)
+  await clock.advance(60_000)
+  expect(await ui.find({ text: '▲' })).toBeUndefined()
+  await clock.advance(4 * 60_000 + 5000)
+  expect(await ui.find({ text: '▲' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the check on its own (kbAutoModel): where the automation shows trouble, once a state; the page says it ran on its own', { options: { kbAuto: true, kbAutoModel: true } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  world.files!['AGENTS.md'] += 'x'.repeat(16 * 1024)
+  const { clock, commands, stored } = await session($, on, [], world)
+  await clock.advance(300)
+  const checks = () => commands.filter(c => c.command === 'forge-agent-tree:forge-kb-check')
+  expect(checks()).toEqual([{ command: 'forge-agent-tree:forge-kb-check', args: '' }])
+  expect([...stored.keys()].some(k => k.startsWith('kb:auto:'))).toBe(true)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  expect(await ui.find({ text: /^Check   ► quick  ► thorough +on its own · \S started \d\d:\d\d$/ })).toBeDefined()
+  // the check leaves its summary, its turn ends
+  world.files!['AI/.kb/check-latest.json'] = checkSummary(T0 + 2000, 'split')
+  await mainTurnEnds($)
+  await clock.advance(300)
+  expect(await ui.find({ text: /^  on its own/ })).toBeDefined()
+  // the same state again: no second run
+  await $.tool.call({ tool: 'Edit', file_path: '/AI/a.md', old_string: 'x', new_string: 'x' })
+  await mainTurnEnds($, 't2')
+  await clock.advance(300)
+  expect(checks()).toHaveLength(1)
+  // a new state: once more
+  world.files!['AI/a.md'] = '# A, more\n'
+  await $.tool.call({ tool: 'Edit', file_path: '/AI/a.md', old_string: 'A', new_string: 'A, more' })
+  await mainTurnEnds($, 't3')
+  await clock.advance(300)
+  expect(checks()).toHaveLength(2)
+  await ui.unmount()
+})
+
+test('after a compaction the ► Learn row and t carry the hint until the learning runs (plan 22 §5)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61, files: kbProject() }
+  const { clock, commands } = await session($, on, [], world)
+  await clock.advance(1500)
+  world.percent = undefined
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: '▲' })).toBeDefined()
+  await openKnowledge(ui, clock)
+  expect(await ui.find({ text: /^  ▲ the session compacted: harvest what came before$/ })).toBeDefined()
+  // the mod starts nothing on its own
+  expect(commands.some(c => c.command.startsWith('forge-agent-tree:forge-kb'))).toBe(false)
+  await ui.press({ key: 'kb:learn:now' })
+  await clock.advance(300)
+  await mainTurnEnds($)
+  await clock.advance(300)
+  expect(await ui.find({ text: /the session compacted/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('with kbAutoLearn the mod starts the learning itself at the end of the turn after a compaction, once, and shows no hint', { options: { kbAutoLearn: true } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61, files: kbProject() }
+  const { clock, commands } = await session($, on, [], world)
+  await clock.advance(1500)
+  world.percent = undefined
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: '▲' })).toBeUndefined()
+  await mainTurnEnds($)
+  await clock.advance(300)
+  const learns = () => commands.filter(c => c.command === 'forge-agent-tree:forge-kb-learn')
+  expect(learns()).toEqual([{ command: 'forge-agent-tree:forge-kb-learn', args: '' }])
+  await mainTurnEnds($, 't2')
+  await clock.advance(300)
+  expect(learns()).toHaveLength(1)
+  await ui.unmount()
+})
+
+test('no knowledge base: no hint after a compaction, nothing started on its own', { options: { kbAutoLearn: true } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 61, files: { 'src/app.ts': '' } }
+  const { clock, commands } = await session($, on, [], world)
+  await clock.advance(1500)
+  world.percent = undefined
+  await clock.advance(1500)
+  await mainTurnEnds($)
+  await clock.advance(300)
+  expect(commands.some(c => c.command.startsWith('forge-agent-tree:forge-kb'))).toBe(false)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  expect(await ui.find({ text: /^Nothing is loaded into every session yet\.$/ })).toBeDefined()
+  expect(await ui.find({ text: /^► Init  no knowledge base yet$/ })).toBeDefined()
+  expect(await ui.find({ key: 'kb:check:quick' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the page’s options are set as /config would: a way of the check, a switch (plan 22 §4)', async ($, on) => {
+  const { clock, configSets } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  await ui.press({ key: 'option:kbCheck:model' })
+  await ui.press({ key: 'option:kbAuto' })
+  await ui.press({ key: 'option:kbAutoLearn' })
+  await clock.advance(300)
+  expect(configSets).toEqual([
+    { key: 'forge-agent-tree.kbCheck', value: 'model' },
+    { key: 'forge-agent-tree.kbAuto', value: false },
+    { key: 'forge-agent-tree.kbAutoLearn', value: true },
+  ])
+  await ui.unmount()
+})
+
+// ── each page's own help (plan 23) ──────────────────────────────────────
+
+test('h opens the help of the page it is pressed on, and h goes back to that page (plan 23)', async ($, on) => {
+  const { clock } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  const roundTrip = async (title: RegExp, page: RegExp) => {
+    await ui.press({ key: 'key-help' })
+    await clock.advance(300)
+    expect(await ui.find({ text: title }), String(title)).toBeDefined()
+    await ui.press({ key: 'key-help' })
+    await clock.advance(300)
+    expect(await ui.find({ text: page }), String(page)).toBeDefined()
+  }
+  // the tree: the legend, then the tree again
+  await roundTrip(/^Legend$/, /Find auth handlers/)
+  // the options page, and the two pages under it
+  await ui.press({ key: 'key-options' })
+  await clock.advance(300)
+  await roundTrip(/^Help · Options$/, /^Options/)
+  await ui.press({ key: 'sounds' })
+  await clock.advance(300)
+  await roundTrip(/^Help · Sounds$/, /^Sounds$/)
+  await ui.press({ key: 'key-options' })
+  await clock.advance(300)
+  await ui.press({ key: 'notices' })
+  await clock.advance(300)
+  await roundTrip(/^Help · Notifications$/, /^Notifications$/)
+  await ui.press({ key: 'key-options' })
+  await ui.press({ key: 'key-options' })
+  await clock.advance(300)
+  // the optimizations page and the knowledge base page
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await roundTrip(/^Help · Optimizations$/, /^Optimizations$/)
+  await ui.press({ key: 'knowledge' })
+  await clock.advance(300)
+  await roundTrip(/^Help · Knowledge base$/, /^Always loaded/)
   await ui.unmount()
 })

@@ -26,7 +26,7 @@ Run `KB init survey .`. It gives the case (none, a CLAUDE.md alone, a core witho
 
 Ask in one message, numbered, each question skippable. Show the default of the closed ones, so that "the defaults" is an answer:
 1. what the project is for, and for whom;
-2. the language to talk to the user in, and the knowledge base's (default: English);
+2. the language to talk to the user in (default: the one they write to you in), and the knowledge base's (default: English);
 3. the important decisions so far, and why; what must not be done; what will not be built;
 4. the way of working: commits and pushes, plans, reviews, the checks to run after a change;
 5. conventions the code does not show;

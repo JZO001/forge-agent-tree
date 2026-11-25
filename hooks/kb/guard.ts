@@ -3,13 +3,14 @@
 // AGENTS.md aside), leaves no placeholder, maps every topic file and leaves the frame whole; the learning may correct
 // a line, and the guard lists each one, singling out a person's decision, which it must never take out on its own.
 import type { Host, Snapshot } from './files'
+import { POLICY } from './files'
 import { BUDGET, TOPIC_BUDGET } from './measure'
 import { deadRefs, ignores } from './refs'
 import { bytesOf } from './text'
 
 export type Writer = 'init' | 'learn'
 
-export const POLICY = 'AI/README.md'
+export { POLICY }
 export const LEARN_LOG = 'AI/.kb/learn-log.md'
 
 /** The knowledge base's files a write may touch: what is backed up before it, and compared after. */

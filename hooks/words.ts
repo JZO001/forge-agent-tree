@@ -3,7 +3,7 @@
 // langs-nordic.ts, langs-south.ts, langs-slavic.ts). Model names, effort levels (low … max), `main`, `advisor`
 // and the signs (ctx, ≈$, ◆) are Claude Code's own terms and stay as they are
 // in every language.
-import type { Lang } from '../types'
+import type { KbMissing, Lang } from '../types'
 import type { WeatherKey } from './format'
 import { asianWords } from './langs-asia'
 import { europeanWords } from './langs-eu'
@@ -61,6 +61,11 @@ export type Words = {
   lastTurn: string
   /** The context's weather on the line above the prompt (plan 19 §2): token-weather's words in English. */
   weather: Record<WeatherKey, string>
+  /**
+   * The compaction the pane runs (plan 26): its panel's title, its button, the note with the tokens it reads, its row
+   * on the optimizations page and the line about it, its word while it runs, the toast when it did not run.
+   */
+  compact: { title: string; now: string; note: (tokens: string) => string; row: string; about: string; running: string; failed: (reason: string) => string }
   session: string
   /** The seven-day window's label: it counts every model's use (the user's word: `összes`). */
   allModels: string
@@ -170,8 +175,8 @@ export type Words = {
     title: string
     note: string
     language: string
-    labels: Record<OptionField, string>
-    about: Record<OptionField, string>
+    labels: Record<PageOption, string>
+    about: Record<PageOption, string>
   }
   /** The sounds page (plan 09): its title, the options page's row that opens it, the note under it. */
   sounds: { title: string; open: string; note: string }
@@ -197,6 +202,10 @@ export type Words = {
   }
   /** The Forge HUD's own words (plan 08): the rails' labels and the status lamp's, drawn in capitals. */
   hud: { core: string; limits: string; crew: string; nominal: string; caution: string; critical: string }
+  /** The optimizations page and the knowledge base page under it (plan 22). */
+  kb: KbWords
+  /** Each page's own help (plan 23), and the tree help's two lines about the optimizations key. */
+  pageHelp: HelpWords
   messageLog: string
   messageFailed: (reason: string) => string
   messageLegend: string
@@ -246,6 +255,137 @@ export type OptionField =
   | 'notifyAlert'
   | 'noticeGap'
   | 'autoUpdate'
+  | KbOption
+
+/** The knowledge base page's options (plan 22 §4): at the page's foot, and in /config. */
+export type KbOption = 'kbCheck' | 'kbAuto' | 'kbAutoMinutes' | 'kbAutoModel' | 'kbAutoLearn'
+
+/** The options the options page and the sounds and notifications pages list. */
+export type PageOption = Exclude<OptionField, KbOption>
+
+/** How the knowledge base check counts (`kbCheck`): the skill's Node script, the model, or no live numbers at all. */
+export type KbCheckWay = 'script' | 'model' | 'off'
+
+/**
+ * The optimizations page and the knowledge base page (plan 22). Each text in the pane's language; the file names,
+ * `KB`, the signs and the skills' own names (`► Check`, `► Learn`, `► Init`) are words of the page too.
+ */
+export type KbWords = {
+  /** The keys row's button that opens the optimizations page (`t`). */
+  key: string
+  /** The optimizations page: its title, the knowledge base's row and the line about it, the note. */
+  optimize: { title: string; row: string; about: string; note: string }
+  title: string
+  /** The status rows' labels. */
+  loaded: string
+  topics: string
+  lastCheck: string
+  saving: string
+  changed: string
+  /** `14 in AI/`: how many topic files, and where. */
+  topicsIn: (n: number, folder: string) => string
+  /** A trouble line: the core over its budget, topic files over theirs, a section new at the core's end. */
+  coreOver: (kb: number) => string
+  topicsOver: (n: number, kb: number) => string
+  appended: (heading: string) => string
+  /** No check yet; nothing changed; nothing loaded into every session. */
+  noCheck: string
+  nothingChanged: string
+  nothingLoaded: string
+  /** The check's verdict, as the page names it: its sign shows beside it. */
+  verdict: { leave: string; tidy: string; byHand: string; split: string; further: string }
+  /** The estimated saving: its share of the recorded work (`~12%`, `≈$4.10`), or the tokens a request where none is recorded. */
+  savingShare: (share: string, net: string) => string
+  savingTokens: (tokens: string) => string
+  /** The skills' rows: their names, their buttons, a line about each. */
+  check: string
+  quick: string
+  thorough: string
+  checkAbout: string
+  learn: string
+  now: string
+  propose: string
+  learnAbout: string
+  init: string
+  initAbout: string
+  /** The approval of what the init or a proposing learning listed (`► write`). */
+  write: string
+  /** A run started from the page: asked for (Claude Code holds it until it is idle), then started; one the mod started itself. */
+  queued: string
+  started: string
+  byItself: string
+  /** The learning's last entries (`last: 3 entries`), or a harvest that kept nothing. */
+  last: string
+  entries: (n: number) => string
+  nothingKept: string
+  /** The compaction's hint at `► Learn` (plan 22 §5). */
+  compacted: string
+  /** The init's note: the frame whole, what it lacks, or no knowledge base at all. */
+  complete: string
+  missing: (items: string) => string
+  missingItem: Record<KbMissing, string>
+  noKb: string
+  /** The learning's mode: its row's label, the two modes, a line about it; a policy the page cannot switch, none at all. */
+  mode: string
+  writes: string
+  proposes: string
+  modeAbout: string
+  modeElsewhere: string
+  noPolicy: string
+  /** The page's options: each one's label and a line about it; `kbCheck`'s three ways by name, each with its own line. */
+  labels: Record<KbOption, string>
+  about: Record<Exclude<KbOption, 'kbCheck'>, string>
+  ways: Record<KbCheckWay, string>
+  wayAbout: Record<KbCheckWay, string>
+  /** Under the options: what a run costs, and that it never commits. */
+  note: readonly [string, string]
+}
+
+/**
+ * Each page's own help (plan 23): what its rows, signs and buttons mean. The page draws each entry's label itself
+ * (its own word or sign, in its colors), so only the explanations are here; the pane wraps them to its width.
+ */
+export type HelpWords = {
+  /** The help's heading: `Help · Knowledge base`. */
+  title: (page: string) => string
+  /** The tree help's legend: the `t` key, and the `▲` beside it. */
+  optimizeKey: string
+  optimizeFlag: string
+  /** Every help's line on paging (plan 27): `j k`, and the `▲ ▼` above the keys. */
+  paging: string
+  /** `context`: the compaction's row (plan 26). */
+  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; context: string; note: string }
+  knowledge: {
+    loaded: string
+    topics: string
+    lastCheck: string
+    saving: string
+    changed: string
+    /** The radio signs of a choice (plan 25): `●` the value in use, `○` another. */
+    pick: string
+    /** `► Check` (its name a button too: the quick way), and its two buttons. */
+    check: string
+    quick: string
+    thorough: string
+    /** `► Learn` (its name a button too: now), and its two buttons. */
+    learn: string
+    now: string
+    propose: string
+    init: string
+    write: string
+    runs: string
+    trouble: string
+    mode: string
+    way: string
+    auto: string
+    autoModel: string
+    autoLearn: string
+    note: string
+  }
+  options: { intro: string; toggle: string; number: string; page: string; locked: string; lang: string }
+  sounds: { intro: string; master: string; play: string; event: string }
+  notices: { intro: string; master: string; test: string; last: string; gap: string }
+}
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
@@ -260,6 +400,15 @@ const EN: Words = {
   date: (month, day) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month]} ${day}`,
   lastTurn: 'last turn',
   weather: { clear: 'Clear', cloudy: 'Cloudy', showers: 'Showers', storm: 'Storm', compact: 'Compact soon' },
+  compact: {
+    title: 'Compact the conversation',
+    now: 'compact now',
+    note: tokens => `reads the conversation once (~${tokens} tokens); a summary stays, the details are gone`,
+    row: 'Context',
+    about: 'compacts the conversation: a summary call',
+    running: 'compacting',
+    failed: reason => `${NAME}: /compact did not run: ${reason}`,
+  },
   session: 'session',
   allModels: 'all',
   fiveHour: '5h',
@@ -362,6 +511,125 @@ const EN: Words = {
   sounds: { title: 'Sounds', open: 'Sound events', note: '► plays it now' },
   notices: { title: 'Notifications', open: 'Notification events', note: '► sends a test now', test: 'test', sent: channel => `${NAME}: test notification sent (${channel})`, lastSent: channel => `sent (${channel})`, viaWindows: 'sent as a Windows notification', notShown: 'no notification was shown', noChannel: 'Claude Code has no notification channel in this terminal', offInClaude: 'notifications are off in Claude Code' },
   hud: { core: 'core', limits: 'limits', crew: 'crew', nominal: 'nominal', caution: 'caution', critical: 'critical' },
+  kb: {
+    key: 'optimize',
+    optimize: { title: 'Optimizations', row: 'Knowledge base', about: 'what every session loads, kept small', note: 'Optimizations save tokens. Each runs only when you ask.' },
+    title: 'Knowledge base',
+    loaded: 'Always loaded',
+    topics: 'Topic files',
+    lastCheck: 'Last check',
+    saving: 'saving',
+    changed: 'Changed since',
+    topicsIn: (n, folder) => `${n} in ${folder}/`,
+    coreOver: kb => `over the ${kb} KB budget`,
+    topicsOver: (n, kb) => `${n} over ${kb} KB`,
+    appended: heading => `a new section at the end: ${heading}`,
+    noCheck: 'none yet',
+    nothingChanged: 'nothing',
+    nothingLoaded: 'Nothing is loaded into every session yet.',
+    verdict: { leave: 'leave it', tidy: 'tidy it', byHand: 'tidy it by hand', split: 'split it', further: 'split it further' },
+    savingShare: (share, net) => `${share} of the recorded work, ${net}`,
+    savingTokens: tokens => `${tokens} tokens a request`,
+    check: 'Check',
+    quick: 'quick',
+    thorough: 'thorough',
+    checkAbout: 'size, repeats, stale text, dead references: a verdict',
+    learn: 'Learn',
+    now: 'now',
+    propose: 'propose',
+    learnAbout: 'what this session taught, by the bar, with evidence',
+    init: 'Init',
+    initAbout: 'sets up or fills in the frame; never overwrites',
+    write: 'write',
+    queued: 'queued',
+    started: 'started',
+    byItself: 'on its own',
+    last: 'last:',
+    entries: n => plural(n, 'entry', 'entries'),
+    nothingKept: 'nothing kept',
+    compacted: 'the session compacted: harvest what came before',
+    complete: 'the frame is complete',
+    missing: items => `missing: ${items}`,
+    missingItem: { core: 'AGENTS.md', import: 'its import', map: 'the map', policy: 'the policy', policyNamed: 'the policy’s name', learningRule: 'the learning rule', unmapped: 'map rows', ignored: 'AI/.kb/ ignored' },
+    noKb: 'no knowledge base yet',
+    mode: 'Learning',
+    writes: 'writes on its own',
+    proposes: 'proposes first',
+    modeAbout: 'this project’s setting, in AI/README.md',
+    modeElsewhere: 'set in AI/README.md',
+    noPolicy: 'no policy yet: ► Init sets one up',
+    labels: { kbCheck: 'Check with', kbAuto: 'Automation', kbAutoMinutes: 'Timer', kbAutoModel: 'Auto check', kbAutoLearn: 'Auto learn' },
+    about: {
+      kbAuto: 'recounts at start and after edits; no tokens',
+      kbAutoMinutes: 'also every few minutes, for edits made elsewhere',
+      kbAutoModel: 'runs ► quick on new trouble; costs tokens (~$0.2–0.6)',
+      kbAutoLearn: 'learns by itself after a compaction; costs tokens',
+    },
+    ways: { script: 'script', model: 'model', off: 'off' },
+    wayAbout: { script: 'Node counts: exact, fewer tokens', model: 'the model counts: no Node, more tokens, less exact', off: 'no live numbers: the last report only' },
+    note: ['A run starts when Claude is idle, on this session’s', 'model, and costs tokens. It never commits.'],
+  },
+  pageHelp: {
+    title: page => `Help · ${page}`,
+    optimizeKey: 'the optimizations page: ways to spend fewer tokens',
+    optimizeFlag: 'beside t: the knowledge base needs a look',
+    paging: 'page through a help or a page taller than the pane; the ▲ ▼ above the keys do the same',
+    optimize: {
+      intro: 'Ways to spend fewer tokens. A row opens its page.',
+      row: 'what Claude Code loads into every session, kept small; the rest waits in topic files until a task needs them',
+      size: 'what every session loads now',
+      verdict: 'the last check’s verdict; ▲ when it asks for work: tidy it, split it',
+      when: 'when that check ran',
+      over: kb => `over its ${kb} KB budget`,
+      context: 'the conversation’s context; ▾ compacts it after a confirmation; ▲ from 75%',
+      note: 'Nothing that costs tokens runs on its own unless an option of its page says so.',
+    },
+    knowledge: {
+      loaded: 'CLAUDE.md and its @ imports: every session reads them; keep them under 15 KB',
+      topics: 'read only when a task needs them; each under 25 KB',
+      lastCheck: 'the check’s verdict: leave it, tidy it (by hand), split it (further)',
+      saving: 'what moving the splittable part into topic files would have saved of the recorded work',
+      changed: 'edited, or new (+), since the knowledge base was recorded',
+      pick: '● the value in use; ○ another: a press chooses it',
+      check: 'checks the knowledge base and gives a verdict',
+      quick: 'sizes, repeats, stale text, dead references',
+      thorough: 'the same, and checks statements against the code',
+      learn: 'keeps what this session taught, by the bar, with evidence',
+      now: 'writes it, or lists it first, as the project’s mode says',
+      propose: 'lists it first and writes nothing, whatever the mode; ► write approves it',
+      init: 'sets up the frame: the core, its map, the policy, the learning rule; never overwrites',
+      write: 'approves what ► Init or ► propose listed',
+      runs: 'Claude Code runs a skill when it is idle; the row says so until its result shows',
+      trouble: 'needs a look: a budget passed, a new section at the core’s end, a verdict asking for work, a compaction to learn from',
+      mode: 'writes on its own, or proposes first: the project’s own setting, in AI/README.md',
+      way: 'script: Node counts, exact; model: no Node, more tokens; off: the last report only',
+      auto: 'recounts at start, after edits and on its timer; reads only, no tokens',
+      autoModel: 'starts ► quick by itself on new trouble, once a state; costs tokens',
+      autoLearn: 'starts the learning by itself after a compaction, as ► now does; costs tokens',
+      note: 'A run uses this session’s model and costs tokens; it never commits.',
+    },
+    options: {
+      intro: 'Each row is one of the mod’s options: press its value to change it. It goes into Claude Code’s settings (/config), for every session, and the plugin reloads.',
+      toggle: 'a switch: ● on, ○ off; a press flips it',
+      number: 'a number: a step a press, held to its bounds',
+      page: 'opens a page of its own',
+      locked: 'a value with no button: a policy locks it',
+      lang: 'the pane’s language; press to choose',
+    },
+    sounds: {
+      intro: 'Each event has a sound of its own. They play only in an interactive session.',
+      master: 'every sound at once',
+      play: 'plays it now, whatever the switches say',
+      event: 'this event’s own switch',
+    },
+    notices: {
+      intro: 'Notifications go through Claude Code’s own channel; where this terminal has none, on Windows as a Windows notification.',
+      master: 'every notification at once',
+      test: 'sends a test now, whatever the switches say',
+      last: 'under the title: what came of the last one',
+      gap: 'one of a kind at most this often; the ones between are merged',
+    },
+  },
   messageLog: 'message sent',
   messageFailed: reason => `${NAME}: the message was not delivered: ${reason}`,
   messageLegend: 'message an agent; a finished one resumes',
@@ -393,6 +661,15 @@ const HU: Words = {
   date: (month, day) => `${['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'][month]} ${day}.`,
   lastTurn: 'előző kör',
   weather: { clear: 'Derült', cloudy: 'Felhős', showers: 'Záporok', storm: 'Vihar', compact: 'Tömörítés közel' },
+  compact: {
+    title: 'A beszélgetés tömörítése',
+    now: 'tömörítés most',
+    note: tokens => `egyszer végigolvassa a beszélgetést (~${tokens} token); egy összefoglaló marad, a részletek elvesznek`,
+    row: 'Kontextus',
+    about: 'tömöríti a beszélgetést: egy összefoglaló hívás',
+    running: 'tömörít',
+    failed: reason => `${NAME}: a /compact nem futott le: ${reason}`,
+  },
   session: 'munkamenet',
   allModels: 'összes',
   fiveHour: '5ó',
@@ -495,6 +772,125 @@ const HU: Words = {
   sounds: { title: 'Hangok', open: 'Hangesemények', note: '► most lejátssza' },
   notices: { title: 'Értesítések', open: 'Értesítés-események', note: '► most küld egy próbát', test: 'próba', sent: channel => `${NAME}: próbaértesítés elküldve (${channel})`, lastSent: channel => `elküldve (${channel})`, viaWindows: 'Windows-értesítésként elküldve', notShown: 'nem jelent meg értesítés', noChannel: 'a Claude Code-nak nincs értesítési csatornája ebben a terminálban', offInClaude: 'az értesítések ki vannak kapcsolva a Claude Code-ban' },
   hud: { core: 'mag', limits: 'limitek', crew: 'legénység', nominal: 'rendben', caution: 'figyelem', critical: 'kritikus' },
+  kb: {
+    key: 'optimalizálás',
+    optimize: { title: 'Optimalizálás', row: 'Tudásbázis', about: 'amit minden session betölt, kicsiben tartva', note: 'Az optimalizálás tokent spórol. Mind csak kérésre fut.' },
+    title: 'Tudásbázis',
+    loaded: 'Mindig betöltve',
+    topics: 'Témafájlok',
+    lastCheck: 'Utolsó felmérés',
+    saving: 'megtakarítás',
+    changed: 'Azóta változott',
+    topicsIn: (n, folder) => `${n} itt: ${folder}/`,
+    coreOver: kb => `a ${kb} KB-os keret fölött`,
+    topicsOver: (n, kb) => `${n} a ${kb} KB fölött`,
+    appended: heading => `új szakasz a végén: ${heading}`,
+    noCheck: 'még nincs',
+    nothingChanged: 'semmi',
+    nothingLoaded: 'Még semmi nem töltődik be minden sessionbe.',
+    verdict: { leave: 'hagyd így', tidy: 'tegyél rendet', byHand: 'kézzel rendet tenni', split: 'bontsd szét', further: 'bontsd tovább' },
+    savingShare: (share, net) => `${share} a rögzített munkából, ${net}`,
+    savingTokens: tokens => `${tokens} token kérésenként`,
+    check: 'Felmérés',
+    quick: 'gyors',
+    thorough: 'alapos',
+    checkAbout: 'méret, ismétlés, elavulás, halott hivatkozás: ítélet',
+    learn: 'Tanulás',
+    now: 'most',
+    propose: 'javasol',
+    learnAbout: 'amit a session tanított, mérce szerint, bizonyítékkal',
+    init: 'Init',
+    initAbout: 'felállítja vagy kiegészíti a keretet; sosem ír felül',
+    write: 'beír',
+    queued: 'sorban',
+    started: 'elindult',
+    byItself: 'magától',
+    last: 'utolsó:',
+    entries: n => `${n} bejegyzés`,
+    nothingKept: 'semmi nem maradt',
+    compacted: 'a session tömörült: érdemes betakarítani a korábbit',
+    complete: 'a keret teljes',
+    missing: items => `hiányzik: ${items}`,
+    missingItem: { core: 'AGENTS.md', import: 'az importja', map: 'a térkép', policy: 'a szabályzat', policyNamed: 'a szabályzat neve', learningRule: 'a tanulási szabály', unmapped: 'térképsorok', ignored: 'az AI/.kb/ kizárása' },
+    noKb: 'még nincs tudásbázis',
+    mode: 'Tanulás',
+    writes: 'magától ír',
+    proposes: 'előbb javasol',
+    modeAbout: 'a projekt beállítása, az AI/README.md-ben',
+    modeElsewhere: 'az AI/README.md-ben állítható',
+    noPolicy: 'még nincs szabályzat: a ► Init létrehozza',
+    labels: { kbCheck: 'Felmérés módja', kbAuto: 'Automatika', kbAutoMinutes: 'Időzítő', kbAutoModel: 'Magától felmér', kbAutoLearn: 'Magától tanul' },
+    about: {
+      kbAuto: 'induláskor és szerkesztés után újraszámol; ingyenes',
+      kbAutoMinutes: 'pár percenként is, a máshol végzett módosításért',
+      kbAutoModel: 'új bajnál magától indul a ► gyors; tokenbe kerül (~$0,2–0,6)',
+      kbAutoLearn: 'tömörítés után magától tanul; tokenbe kerül',
+    },
+    ways: { script: 'szkript', model: 'modell', off: 'ki' },
+    wayAbout: { script: 'a Node számol: pontos, kevesebb token', model: 'a modell számol: Node nélkül, több token, pontatlanabb', off: 'nincs élő szám: csak a legutóbbi jelentés' },
+    note: ['A futás akkor indul, amikor a Claude tétlen, a session', 'modelljével, és tokenbe kerül. Sosem commitol.'],
+  },
+  pageHelp: {
+    title: page => `Súgó · ${page}`,
+    optimizeKey: 'az optimalizálások oldala: így kell kevesebb token',
+    optimizeFlag: 'a t mellett: a tudásbázist érdemes megnézni',
+    paging: 'lapoz a panelnél magasabb súgóban vagy oldalon; a gombsor fölötti ▲ ▼ ugyanezt teszi',
+    optimize: {
+      intro: 'Módok, hogy kevesebb token fogyjon. Egy sor a saját oldalát nyitja.',
+      row: 'amit a Claude Code minden sessionbe betölt, kicsiben tartva; a többi témafájlokban vár, amíg egy feladatnak kell',
+      size: 'amit most minden session betölt',
+      verdict: 'a legutóbbi felmérés ítélete; ▲, ha munkát kér: rendet tenni, szétbontani',
+      when: 'mikor futott az a felmérés',
+      over: kb => `a ${kb} KB-os keret fölött`,
+      context: 'a beszélgetés kontextusa; a ▾ megerősítés után tömöríti; 75%-tól ▲',
+      note: 'Ami tokenbe kerül, magától nem fut, hacsak az oldala egy opciója nem kéri.',
+    },
+    knowledge: {
+      loaded: 'a CLAUDE.md és az @ importjai: minden session beolvassa; maradjon 15 KB alatt',
+      topics: 'csak a feladat kérésére olvasódnak be; egyenként 25 KB alatt',
+      lastCheck: 'a felmérés ítélete: hagyd így, tegyél rendet (kézzel), bontsd szét (tovább)',
+      saving: 'mennyit spórolt volna a rögzített munkán, ha a szétbontható rész témafájlokba kerül',
+      changed: 'módosult vagy új (+), mióta a tudásbázist rögzítették',
+      pick: '● a használt érték; ○ egy másik: egy nyomás azt választja',
+      check: 'felméri a tudásbázist, és ítéletet mond',
+      quick: 'méret, ismétlés, elavulás, halott hivatkozás',
+      thorough: 'ugyanez, és állításokat is ellenőriz a kódon',
+      learn: 'megtartja, amit a session tanított, a mérce szerint, bizonyítékkal',
+      now: 'beírja, vagy előbb listát ad, ahogy a projekt módja szól',
+      propose: 'előbb listát ad, és nem ír semmit, a módtól függetlenül; a ► beír hagyja jóvá',
+      init: 'felállítja a keretet: a magot, a térképet, a szabályzatot, a tanulási szabályt; sosem ír felül',
+      write: 'jóváhagyja, amit a ► Init vagy a ► javasol listázott',
+      runs: 'a Claude Code tétlenkor futtatja a skillt; a sor az eredményig jelzi',
+      trouble: 'érdemes megnézni: keret túllépve, új szakasz a mag végén, munkát kérő ítélet, tömörítés, amiből tanulni lehet',
+      mode: 'magától ír, vagy előbb javasol: a projekt saját beállítása, az AI/README.md-ben',
+      way: 'szkript: a Node számol, pontosan; modell: Node nélkül, több token; ki: csak a legutóbbi jelentés',
+      auto: 'induláskor, szerkesztés után és az időzítőjére újraszámol; csak olvas, ingyenes',
+      autoModel: 'új bajnál magától elindítja a ► gyors felmérést, állapotonként egyszer; tokenbe kerül',
+      autoLearn: 'tömörítés után magától elindítja a tanulást, mint a ► most; tokenbe kerül',
+      note: 'Egy futás a session modelljével megy, és tokenbe kerül; sosem commitol.',
+    },
+    options: {
+      intro: 'Egy sor a mod egy beállítása: az értékére nyomva változik. A Claude Code beállításai közé kerül (/config), minden sessionre, és a plugin újratöltődik.',
+      toggle: 'kapcsoló: ● be, ○ ki; egy nyomás átváltja',
+      number: 'szám: egy nyomás egy lépés, a határain belül',
+      page: 'saját oldalt nyit',
+      locked: 'gomb nélküli érték: szabályzat zárja',
+      lang: 'a panel nyelve; megnyomva választható',
+    },
+    sounds: {
+      intro: 'Minden eseménynek saját hangja van. Csak interaktív sessionben szólnak.',
+      master: 'minden hang egyszerre',
+      play: 'most lejátssza, a kapcsolóktól függetlenül',
+      event: 'az esemény saját kapcsolója',
+    },
+    notices: {
+      intro: 'Az értesítések a Claude Code saját csatornáján mennek; ahol ennek a terminálnak nincs, Windowson Windows-értesítésként.',
+      master: 'minden értesítés egyszerre',
+      test: 'most küld egy próbát, a kapcsolóktól függetlenül',
+      last: 'a cím alatt: mi lett a legutóbbival',
+      gap: 'egy fajtából legfeljebb ilyen gyakran; a közben jöttek összevonva mennek',
+    },
+  },
   messageLog: 'üzenet elküldve',
   messageFailed: reason => `${NAME}: az üzenet nem érkezett meg: ${reason}`,
   messageLegend: 'üzenet egy agentnek; a befejezett újraindul',

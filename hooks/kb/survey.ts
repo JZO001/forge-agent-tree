@@ -3,7 +3,7 @@
 // a learning rule, other tools' instruction files, and the project's shape (manifests, CI, documents, top folders).
 // The model reads what a script cannot judge; the pane will tell from the same code whether there is a knowledge base.
 import type { Host, Snapshot } from './files'
-import { SKIP, gather, imports } from './files'
+import { POLICY, SKIP, gather, imports } from './files'
 import { BYTES_PER_TOKEN } from './measure'
 import { ignores } from './refs'
 import { bytesOf, dirOf, norm } from './text'
@@ -46,7 +46,6 @@ export type Survey = {
 }
 
 const CLAUDES = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']
-const POLICY = 'AI/README.md'
 const LEARN_LOG = 'learn-log.md'
 
 const OTHER_TOOLS = [/^\.github\/copilot-instructions\.md$/, /^\.github\/instructions\/.+\.md$/, /^\.cursorrules$/, /^\.cursor\/rules\/.+/,
@@ -85,10 +84,8 @@ export function survey(s: Snapshot): Survey {
   const coreBytes = loaded.reduce((sum, f) => sum + f.bytes, 0)
   const core = s.loaded.map(text).join('\n')
   const ownCore = agents !== null || claude.some(c => c.path !== 'CLAUDE.local.md' && c.bytes > 0)
-  // Topic files: what the check counts as topic files, and any Markdown file the core names under AI/ (a young
-  // knowledge base may have fewer than the check's three).
+  // Topic files: what the check counts, a young knowledge base's included (`topicFiles`).
   const named = new Set(s.topics)
-  for (const f of s.files) if (/^AI\/[^/]+\.md$/.test(f) && f !== POLICY && core.includes(f)) named.add(f)
   const topics = [...named].sort()
   const folders = new Set(topics.map(dirOf))
   if (has.has(POLICY)) folders.add('AI')

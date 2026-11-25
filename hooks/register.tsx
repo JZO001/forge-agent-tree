@@ -27,10 +27,10 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, NotifyOptions, Register, TextProps, Timer } from 'claude-code'
 
-import type { Lang, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
+import type { KbFacts, KbSkill, Lang, TreeKb, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
 import { EFFORT_LEVELS, LIMIT_THRESHOLDS, TITLE_TEXT, effortLevel, modelEffort } from './format'
 import type { LimitThresholds } from './format'
-import { ADVISOR_OFFER, BAND_GAP, DEFAULT_SETTINGS, OPTION_FIELDS, agentOffer, aliasOf, bandLine, fieldKey, hasLiveCell, isButton, layout, runOpen, themeKind } from './layout'
+import { ADVISOR_OFFER, BAND_GAP, DEFAULT_SETTINGS, KB_WAYS, OPTION_FIELDS, agentOffer, aliasOf, bandLine, fieldKey, hasLiveCell, isButton, layout, runOpen, themeKind } from './layout'
 import type { Press, Row, Seg, Settings, ThemeKind } from './layout'
 import { SOUND_BEEPS, SOUND_OPTION, heardChanges, heardOf, nextSound, soundEventsOf, soundFile } from './sounds'
 import { NOTICE_GAP_S, NOTICE_OPTION, nextNotices, noticeDelay, noticeText, noticesOf, testSaid, toastScript } from './notices'
@@ -42,6 +42,9 @@ import {
   answered,
   asked,
   carriedOver,
+  askedCompact,
+  compactOver,
+  compactPending,
   compacted,
   messagesShrank,
   windowEmptied,
@@ -78,12 +81,21 @@ import {
   stepEffort,
   stepModel,
   withChoices,
+  kbAsked,
+  kbDropped,
+  kbRead,
+  kbStarted,
+  kbTurnDone,
 } from './model'
 import type { ContextSeen, ListedAgent, PinBefore, RunFacts, SpawnFacts } from './model'
 import { NAME, chooseLang, isLang, wordsFor } from './words'
-import type { OptionField } from './words'
+import type { KbCheckWay, OptionField } from './words'
 import { UPDATE_KEY, checkForUpdate, manifestVersion, switchedOff, viaShell } from './update'
 import type { UpdateHost } from './update'
+import { stamp } from './kb/check'
+import type { Host } from './kb/files'
+import { POLICY } from './kb/guard'
+import { countedOtherwise, fsHost, isKbFile, kbPage, troubles, withLearnMode } from './kb/page'
 
 const PANE = 'forge-tree'
 /** The plugin's name: its options are `/config` rows keyed `<plugin>.<field>`. */
@@ -138,6 +150,7 @@ const paneRef = { plugin: 'forge-agent-tree', key: 'pane' } as const
 const lookRef = { plugin: 'forge-agent-tree', key: 'look' } as const
 const startRef = { plugin: 'forge-agent-tree', key: 'start' } as const
 const noticeRef = { plugin: 'forge-agent-tree', key: 'notice' } as const
+const kbRef = { plugin: 'forge-agent-tree', key: 'kb' } as const
 
 const tree = atom(treeRef, emptyTree(0), { shape: TREE_SHAPE })
 const uiState = atom(uiRef, { showFinished: false, showLog: true, view: 'tree' } as TreeUi, { shape: 'ui-3' })
@@ -150,6 +163,8 @@ const lookAtom = atom(lookRef, { theme: 'dark', reduced: false, locked: [] } as 
 const startAtom = atom(startRef, {} as TreeStart, { shape: 'start-1' })
 /** What came of the last notification (plan 14): the notifications page shows it. */
 const noticeAtom = atom(noticeRef, {} as TreeNotice, { shape: 'notice-1' })
+/** The knowledge base page's state (plan 22): its facts, the runs it started, its approvals and hints. */
+const kbAtom = atom(kbRef, {} as TreeKb, { shape: 'kb-1' })
 
 /** The pane opened or closed: the line above the prompt looks again. */
 async function paneMoved($: EngineInterface): Promise<void> {
@@ -357,6 +372,10 @@ async function tick($: EngineInterface): Promise<void> {
     }
     // A compaction of the main conversation, from its context's reading (plan 18 §8).
     if (lookDue) await watchCompaction($, now)
+    // The knowledge base page (plan 22 §3, §5): a run's result waited on, every 10 s; the automation's timer.
+    const timer = kbAutoOn(current) ? kbMinutesOf(current) * 60_000 : 0
+    if (kbWaiting && now - lastKbRead >= KB_POLL_MS) void readKb($).catch(() => undefined)
+    else if (timer > 0 && now - lastKbRead >= timer) void readKb($, true).catch(() => undefined)
     const c = mem?.choices
     if (due && (c?.pendingModel !== undefined || c?.pendingEffort !== undefined || c?.pendingAdvisor !== undefined)) await settle($)
     if (due && now - lastSettings >= SETTINGS_EVERY_MS) {
@@ -524,6 +543,8 @@ async function watchCompaction($: EngineInterface, now: number): Promise<void> {
   change(s => compacted(s, undefined, now))
   // The main window starts over: its old share is stale until the next reply.
   await readContext($, now).catch(() => undefined)
+  // The knowledge base's learning, after it (plan 22 §5).
+  await kbCompacted($, now).catch(() => undefined)
 }
 
 /** The context when a main turn ended, set against the turn before (token-weather's reading). */
@@ -967,9 +988,24 @@ function settingsOf(options: Options, locked: readonly string[] = lockedOptions)
       notifyAlert: flag('notifyAlert'),
       noticeGap: noticeGapOf(options),
       autoUpdate: flag('autoUpdate'),
+      kbCheck: kbWayOf(options),
+      kbAuto: flag('kbAuto'),
+      kbAutoMinutes: kbMinutesOf(options),
+      kbAutoModel: flag('kbAutoModel'),
+      kbAutoLearn: flag('kbAutoLearn'),
     },
     locked: OPTION_FIELDS.filter(f => locked.includes(f)),
   }
+}
+
+/** How the knowledge base check counts (`kbCheck`, plan 22 §4): the skill's script by default. */
+function kbWayOf(options: Options): KbCheckWay {
+  return KB_WAYS.find(x => x === options.kbCheck) ?? 'script'
+}
+
+/** The knowledge base automation's timer, in minutes (0 is off; 10 by default; plan 22 §4). */
+function kbMinutesOf(options: Options): number {
+  return whole(options.kbAutoMinutes, Number(DEFAULT_SETTINGS.kbAutoMinutes), 0, 600)
 }
 
 /** Whether the line above the prompt is drawn while the pane is closed (on by default). */
@@ -1073,6 +1109,19 @@ async function boot($: EngineInterface, isInteractive: boolean, options: Options
     await keepStart($)
   }
 
+  // The knowledge base page's own state starts over with the module's start (a run a reload found still waiting goes
+  // on being waited for); its automation reads once at an interactive start (plan 22 §5).
+  kbEpoch += 1
+  kbReading = undefined
+  const kept = await read($, kbAtom).catch(() => undefined)
+  kbWaiting = Object.keys(kept?.runs ?? {}).length > 0
+  kbEdited = false
+  learnDue = undefined
+  lastKbRead = now
+  if (isInteractive && kbAutoOn(options)) void readKb($, true).catch(() => undefined)
+  // A change of `kbCheck` reloads the plugin with the page open: facts counted the other way are read again.
+  else if (countedOtherwise(kept?.facts, kbWayOf(options) !== 'off')) void readKb($).catch(() => undefined)
+
   ticker?.cancel()
   ticker = $.clock.every(TICK_MS, () => {
     void tick($).catch(() => undefined)
@@ -1141,18 +1190,23 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
       return
     }
     case 'help': {
-      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'help' ? 'tree' : 'help', picker: undefined, pickerFor: undefined }))
+      // The help of the page it is pressed on (plan 23); on the help, back to that page.
+      await update($, uiState, (u: TreeUi): TreeUi =>
+        u.view === 'help'
+          ? { ...u, view: u.helpFrom ?? 'tree', helpFrom: undefined, picker: undefined, pickerFor: undefined, pageAt: undefined }
+          : { ...u, view: 'help', helpFrom: u.view, picker: undefined, pickerFor: undefined, pageAt: undefined },
+      )
       return
     }
     case 'options': {
       // The locks read first, so the page draws them at once. The sounds page goes back to the options page.
       await readOptionLocks($).catch(() => undefined)
-      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'options' ? 'tree' : 'options', picker: undefined, pickerFor: undefined }))
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'options' ? 'tree' : 'options', picker: undefined, pickerFor: undefined, pageAt: undefined }))
       return
     }
     case 'sounds': {
       await readOptionLocks($).catch(() => undefined)
-      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'sounds' ? 'options' : 'sounds', picker: undefined, pickerFor: undefined }))
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'sounds' ? 'options' : 'sounds', picker: undefined, pickerFor: undefined, pageAt: undefined }))
       return
     }
     case 'testSound': {
@@ -1162,7 +1216,7 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
     }
     case 'notices': {
       await readOptionLocks($).catch(() => undefined)
-      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'notices' ? 'options' : 'notices', picker: undefined, pickerFor: undefined }))
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'notices' ? 'options' : 'notices', picker: undefined, pickerFor: undefined, pageAt: undefined }))
       return
     }
     case 'treeAt': {
@@ -1181,6 +1235,40 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
         // `moved`, then the ring fell to a row's ✎). Asked again once it is drawn.
         focusSoon = { key: focus, at: ticks + FOCUS_AGAIN_TICKS }
       }
+      return
+    }
+    case 'pageAt': {
+      // A help or a page taller than the pane, a page at a time (plan 27); the focus ring kept as the tree's.
+      const at = press.at
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, pageAt: at }))
+      const focus = press.focus
+      if (focus !== undefined) {
+        void $.ui.focus({ requestId: PANE, key: focus }).catch(() => undefined)
+        focusSoon = { key: focus, at: ticks + FOCUS_AGAIN_TICKS }
+      }
+      return
+    }
+    case 'optimize': {
+      // The optimizations page (plan 22): from the tree, and back; from the knowledge base page, back to it. Its facts read first.
+      const was = (await read($, uiState)).view
+      const to = was === 'knowledge' ? 'optimize' : was === 'optimize' ? 'tree' : 'optimize'
+      if (to === 'optimize') await readKb($)
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: to, picker: undefined, pickerFor: undefined, pageAt: undefined }))
+      return
+    }
+    case 'knowledge': {
+      // The locks and the facts read first, so the page draws them at once.
+      await readOptionLocks($).catch(() => undefined)
+      await readKb($)
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'knowledge' ? 'optimize' : 'knowledge', picker: undefined, pickerFor: undefined, pageAt: undefined }))
+      return
+    }
+    case 'kbRun': {
+      await runSkill($, press.skill, press.args)
+      return
+    }
+    case 'kbMode': {
+      await switchMode($, press.mode)
       return
     }
     case 'testNotice': {
@@ -1252,9 +1340,31 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
       if (press.id === 'msgEffort' && (chosen === 'auto' || (EFFORT_LEVELS as readonly string[]).includes(chosen))) {
         await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, composeEffort: chosen }))
       }
+      if (press.id === 'compact' && chosen === 'now') await askCompact($)
       return
     }
   }
+}
+
+/**
+ * The person asked for a compaction in its panel (plan 26): `/compact` runs as if typed (`$.command.run`), queued
+ * while a turn runs. The header and the optimizations page say it waits, then runs, until the compaction is seen
+ * (`compacted`) or the command answers with no turn holding it; one asked while another waits or runs is not sent.
+ */
+async function askCompact($: EngineInterface): Promise<void> {
+  await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, picker: undefined }))
+  const now = await $.clock.now()
+  if (!mem || compactPending(mem, now)) return
+  change(s => askedCompact(s, now))
+  await flush($, now, true)
+  const failed = await $.command.run({ command: 'compact' }).then(
+    () => undefined,
+    (err: unknown) => String(err instanceof Error ? err.message : err),
+  )
+  // Answered: over, unless a turn still holds it queued (then its compaction, seen, ends it).
+  if (failed !== undefined || !mem?.main.isBusy) change(compactOver)
+  if (failed !== undefined) $.ui.toast(wordsFor(lang).compact.failed(failed))
+  await flush($, await $.clock.now(), true)
 }
 
 /**
@@ -1565,6 +1675,176 @@ async function chooseLanguage($: EngineInterface, chosen: Lang): Promise<void> {
   }
 }
 
+// ── the knowledge base page (plan 22) ───────────────────────────────────
+
+/** The skills the page starts, by their names in the plugin (`forge-agent-tree:forge-kb-check`). */
+const KB_SKILL: Readonly<Record<KbSkill, string>> = { check: 'forge-kb-check', learn: 'forge-kb-learn', init: 'forge-kb-init' }
+/** While a run the page started waits for its result, the page's facts are read again this often (plan 22 §3). */
+const KB_POLL_MS = 10_000
+/** The tools whose file a turn may write into the knowledge base (plan 22 §5). */
+const KB_WRITERS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
+/** The project's folder, as the session started in it: a written file is the knowledge base's only under it. */
+let cwd = ''
+/** The page's own start: each boot's (a session's start, a reload's) reads are its own, a lost one's never block it. */
+let kbEpoch = 0
+/** A read of the page's facts under way, of which start and since when: another waits, unless this one hangs (`KB_READ_MS`). */
+let kbReading: { epoch: number; since: number } | undefined
+/** A read of the page's facts that has not ended in this long is taken as lost: the next may begin. */
+const KB_READ_MS = 30_000
+/** When the page's facts were last read. */
+let lastKbRead = 0
+/** A run the page started waits for its result: the ticker reads the facts every 10 s. */
+let kbWaiting = false
+/** A turn wrote a knowledge-base file: its end reads the facts again (with the automation on). */
+let kbEdited = false
+/** A compaction of the main conversation, for the learning on its own (`kbAutoLearn`): its end of turn starts it. */
+let learnDue: number | undefined
+
+/** The mod's host over `$.fs` (plan 22 §3): read and list in the project's folder, a file over 4 MiB in ranges. */
+function kbHost($: EngineInterface): Host {
+  return fsHost({
+    read: path => $.fs.read(path),
+    readRange: (path, offset, length) => $.fs.read(path, { offset, length }),
+    size: async path => (await $.fs.stat(path)).size,
+    list: async dir => (await $.fs.list(dir)).map(e => ({ name: e.name, kind: e.kind })),
+  })
+}
+
+/** Whether the automation runs: switched on, with a check that counts (`kbCheck` not `off`; plan 22 §4). */
+function kbAutoOn(options: Options): boolean {
+  return flagOf(options, 'kbAuto') && kbWayOf(options) !== 'off'
+}
+
+/** The check's arguments: `thorough` for its thorough way, `model` where the model counts (`kbCheck`). */
+function checkArgsOf(options: Options, thorough: boolean): string {
+  return [thorough ? 'thorough' : '', kbWayOf(options) === 'model' ? 'model' : ''].filter(Boolean).join(' ')
+}
+
+/**
+ * The page's facts, read through `$.fs` and kept in `$.state` from an event (a press, the ticker, a turn's end),
+ * never from a drawing. A run whose skill wrote its file is over. `auto`: a read of the automation, which may start
+ * a check on its own (`kbAutoModel`).
+ */
+async function readKb($: EngineInterface, auto = false): Promise<KbFacts | undefined> {
+  const epoch = kbEpoch
+  const begun = await $.clock.now().catch(() => 0)
+  if (kbReading && kbReading.epoch === epoch && begun - kbReading.since < KB_READ_MS) return undefined
+  kbReading = { epoch, since: begun }
+  try {
+    const facts = await kbPage(kbHost($), { live: kbWayOf(current) !== 'off' })
+    const now = await $.clock.now()
+    // A boot since (a new session's start) owns the page now.
+    if (epoch !== kbEpoch) return undefined
+    lastKbRead = now
+    const after = await update($, kbAtom, (k: TreeKb): TreeKb => kbRead(k, facts, now, mem?.main.costUsd))
+    kbWaiting = Object.keys(after.runs ?? {}).length > 0
+    if (auto) await autoCheck($, facts).catch(() => undefined)
+    return facts
+  } catch {
+    return undefined
+  } finally {
+    if (kbReading?.epoch === epoch) kbReading = undefined
+  }
+}
+
+/**
+ * The check on its own (`kbAutoModel`, plan 22 §5): where the automation shows trouble in a state of the knowledge
+ * base no check of the mod's has seen (once a state: its hash, kept in the store for the project, so a new session
+ * does not run it again). Only in an interactive session; Claude Code runs it when idle. The session's cost before
+ * it is kept, so the page can say what it cost.
+ */
+async function autoCheck($: EngineInterface, facts: KbFacts): Promise<void> {
+  if (!interactive || current.kbAutoModel !== true || !kbAutoOn(current)) return
+  if (facts.core.files.length === 0 || troubles(facts).length === 0) return
+  const key = `kb:auto:${cwd}`
+  if ((await $.store.get(key).catch(() => undefined)) === facts.hash) return
+  const kb = await read($, kbAtom)
+  if (kb.runs?.check) return
+  await $.store.set(key, facts.hash).catch(() => undefined)
+  const now = await $.clock.now()
+  const before = mem?.main.costUsd
+  await update($, kbAtom, (k: TreeKb): TreeKb => ({ ...k, auto: { hash: facts.hash, at: now, ...(before !== undefined ? { before } : {}) } }))
+  await runSkill($, 'check', checkArgsOf(current, false), true)
+}
+
+/**
+ * Starts a knowledge-base skill (plan 22 §2.4) through `$.command.run`, exactly as if typed: Claude Code queues it
+ * and runs it when idle. The page shows it queued, then started; a skill runs once at a time. Not awaited beyond
+ * the asking: the command answers when it runs.
+ */
+async function runSkill($: EngineInterface, skill: KbSkill, args: string, auto = false): Promise<void> {
+  const kb = await read($, kbAtom).catch(() => undefined)
+  if (kb?.runs?.[skill]) return
+  const now = await $.clock.now()
+  await update($, kbAtom, (k: TreeKb): TreeKb => kbAsked(k, skill, args, now, auto))
+  kbWaiting = true
+  const command = `${PLUGIN}:${KB_SKILL[skill]}`
+  void $.command.run({ command, args }).then(
+    async () => {
+      const at = await $.clock.now()
+      await update($, kbAtom, (k: TreeKb): TreeKb => kbStarted(k, skill, at))
+      await readKb($)
+    },
+    async () => {
+      await update($, kbAtom, (k: TreeKb): TreeKb => kbDropped(k, skill)).catch(() => undefined)
+      $.ui.toast(wordsFor(lang).switchFailed(command, args).replace(/ {2,}/g, ' '))
+    },
+  )
+}
+
+/**
+ * Switches the project's learning mode (plan 22 §2.5): only the highlighted value in the policy's line, the policy
+ * backed up under `AI/.kb/` first. The one file the mod writes; a policy whose line it does not know is not written.
+ */
+async function switchMode($: EngineInterface, mode: 'writes' | 'proposes'): Promise<void> {
+  const policy = await kbHost($).read(POLICY)
+  const next = policy === undefined ? undefined : withLearnMode(policy, mode)
+  if (policy === undefined || next === undefined || next === policy) return
+  try {
+    await $.fs.write(`AI/.kb/backup-${stamp(new Date(await $.clock.now()))}/${POLICY}`, policy)
+    await $.fs.write(POLICY, next)
+  } catch (err) {
+    $.ui.toast(`${NAME}: ${String(err)}`)
+  }
+  await readKb($)
+}
+
+/**
+ * The main conversation's turn ended (plan 22 §5): a run that started is over; with the automation on, a turn that
+ * wrote a knowledge-base file reads the facts again; after a compaction, the learning on its own starts once.
+ */
+async function kbTurnEnded($: EngineInterface): Promise<void> {
+  const kb = await read($, kbAtom)
+  if (Object.values(kb.runs ?? {}).some(r => r?.started !== undefined)) {
+    await update($, kbAtom, (k: TreeKb): TreeKb => kbTurnDone(k, mem?.main.costUsd))
+    await readKb($)
+  }
+  if (kbEdited) {
+    kbEdited = false
+    if (kbAutoOn(current)) await readKb($, true)
+  }
+  const due = learnDue
+  if (due === undefined) return
+  learnDue = undefined
+  if (!interactive || current.kbAutoLearn !== true) return
+  const facts = (await read($, kbAtom)).facts ?? (await readKb($))
+  const state = await read($, kbAtom)
+  if (!facts || facts.core.files.length === 0 || state.learnedFor === due || state.runs?.learn) return
+  await update($, kbAtom, (k: TreeKb): TreeKb => ({ ...k, learnedFor: due }))
+  await runSkill($, 'learn', '', true)
+}
+
+/**
+ * The main conversation compacted (plan 22 §5): with a knowledge base, the learning starts on its own at the end of
+ * the turn (`kbAutoLearn`), or the page and the keys row show the hint until the learning runs.
+ */
+async function kbCompacted($: EngineInterface, now: number): Promise<void> {
+  const facts = (await read($, kbAtom)).facts ?? (await readKb($))
+  if (!facts || facts.core.files.length === 0) return
+  if (current.kbAutoLearn === true) learnDue = now
+  else await update($, kbAtom, (k: TreeKb): TreeKb => ({ ...k, compacted: now }))
+}
+
 /** A row's parts in runs: a run of parts with one `key` is one Button, the rest plain text. */
 function runs(segs: readonly Seg[]): Array<{ key?: string; press?: Press; segs: Seg[] }> {
   const out: Array<{ key?: string; press?: Press; segs: Seg[] }> = []
@@ -1590,6 +1870,7 @@ function style(seg: Seg): TextProps {
 export const register: Register = (on, options: Options) => {
   current = options
   on('session.start', async ($, e, next) => {
+    cwd = typeof e.cwd === 'string' ? e.cwd : ''
     const result = await next(e)
     await boot($, e.isInteractive, options).catch(() => undefined)
     // After boot, so its toasts speak the pane's language; not awaited.
@@ -1654,6 +1935,8 @@ export const register: Register = (on, options: Options) => {
     note($, (s, now) => turnCompleted(s, { agentId: e.agentId, reason: e.reason }, now), e.agentId !== undefined)
     // A main turn that reached the API: read the context against the turn before.
     if (e.agentId === undefined && e.usage !== undefined) void recordTurn($).catch(() => undefined)
+    // The knowledge base page: a run over, the automation's read, the learning after a compaction (plan 22 §5).
+    if (e.agentId === undefined) void kbTurnEnded($).catch(() => undefined)
     return next(e)
   }).catch(($, e, next) => next(e))
 
@@ -1661,6 +1944,9 @@ export const register: Register = (on, options: Options) => {
     const ran = next(e)
     const input = e as unknown as Readonly<Record<string, unknown>>
     note($, (s, now) => toolCalled(s, e.agentId, String(e.tool), input, now))
+    // A knowledge-base file written (plan 22 §5): the turn's end reads the page's facts again. Read after `next`.
+    const target = input.file_path ?? input.notebook_path
+    if (KB_WRITERS.has(String(e.tool)) && typeof target === 'string' && isKbFile(target, cwd)) kbEdited = true
     // A workflow run: the tool answers at once (it runs in the background) with
     // the run's id, name, description and task id. Read after `next`, unawaited.
     if (String(e.tool) === 'Workflow') {
@@ -1906,8 +2192,10 @@ export const register: Register = (on, options: Options) => {
     // The theme, reduced motion and the locks as last read: a reload's first drawing too, and a change draws again.
     const look = await read($, lookAtom)
     const notice = await read($, noticeAtom)
+    const kb = await read($, kbAtom)
     const now = await $.clock.now()
     const rows: Row[] = layout(s, ui, {
+      kb,
       cols: e.props.bodyColumns,
       rows: e.props.scroll.bodyRows,
       placement: e.props.placement,
@@ -1984,6 +2272,8 @@ export const register: Register = (on, options: Options) => {
                 {row.items.map(item =>
                   isButton(item) ? (
                     <Button key={item.key} plain hotkey={item.hotkey} label={item.label} onPress={act(item.press)} />
+                  ) : item.color !== undefined ? (
+                    <Text color={item.color}>{item.text}</Text>
                   ) : (
                     <Text dimColor>{item.text}</Text>
                   ),

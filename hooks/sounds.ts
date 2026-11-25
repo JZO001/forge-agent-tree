@@ -8,7 +8,7 @@ import type { AgentState, TreeAgent, TreeRun, TreeState } from '../types'
 import { LIMIT_THRESHOLDS } from './format'
 import type { LimitThresholds } from './format'
 import { isMember, runEnded, runFailed } from './model'
-import type { OptionField } from './words'
+import type { PageOption } from './words'
 
 export type SoundEvent = 'advisor' | 'spawn' | 'done' | 'failed' | 'waiting' | 'turn' | 'alert' | 'boot'
 
@@ -19,7 +19,7 @@ export const SOUND_EVENTS: readonly SoundEvent[] = ['advisor', 'spawn', 'done', 
 const PRIORITY: readonly SoundEvent[] = ['alert', 'failed', 'waiting', 'turn', 'done', 'advisor', 'spawn', 'boot']
 
 /** Each event's switch among the options (`advisorSound` kept from before, now the advisor event's). */
-export const SOUND_OPTION: Readonly<Record<SoundEvent, OptionField>> = {
+export const SOUND_OPTION: Readonly<Record<SoundEvent, PageOption>> = {
   advisor: 'advisorSound',
   spawn: 'soundSpawn',
   done: 'soundDone',

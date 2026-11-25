@@ -126,6 +126,7 @@ describe('size and changes (M1, M2)', () => {
         { path: 'AI/a.md', then: 5, now: 13, edited: true },
         { path: 'AI/b.md', then: 9, now: null, edited: true },
       ],
+      added: ['AI/c.md'],
       appended: [],
     })
     expect(change(await gather(host({ 'AGENTS.md': 'core' })))).toBe(null)

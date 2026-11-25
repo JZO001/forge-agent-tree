@@ -27,6 +27,8 @@ export function oversized(s: Snapshot): Array<{ path: string; bytes: number }> {
 export type Change = {
   since: string
   files: Array<{ path: string; then: number; now: number | null; edited: boolean }>
+  /** Files of the knowledge base (the core, the topic files) the state did not record: new since (plan 24). */
+  added: string[]
   /** Sections that appeared at the end of a core file since the state was recorded (plan 15 §16.2, M2): new
    * knowledge put there instead of in its topic file. Only where the state recorded the core's headings. */
   appended: Array<{ path: string; heading: string }>
@@ -54,10 +56,13 @@ export function change(s: Snapshot): Change {
   } catch {
     return null
   }
-  const files = Object.entries(stateFiles(raw)).map(([path, then]) => {
+  const kept = stateFiles(raw)
+  const files = Object.entries(kept).map(([path, then]) => {
     const text = s.texts.get(path)
     return { path, then: then.bytes, now: text === undefined ? null : bytesOf(text), edited: text === undefined || s.hashes.get(path) !== then.sha256 }
   })
+  const known = new Set(Object.keys(kept))
+  const added = [...new Set([...s.loaded, ...s.topics])].filter(p => !known.has(p)).sort()
   const appended: Array<{ path: string; heading: string }> = []
   const recorded = parsed.headings && typeof parsed.headings === 'object' ? (parsed.headings as Record<string, unknown>) : {}
   for (const path of s.loaded) {
@@ -70,7 +75,7 @@ export function change(s: Snapshot): Change {
     if (last < 0) continue
     for (const h of now.slice(last + 1)) if (!then.includes(h)) appended.push({ path, heading: h })
   }
-  return { since: typeof parsed.stamp === 'string' ? parsed.stamp : '?', files, appended }
+  return { since: typeof parsed.stamp === 'string' ? parsed.stamp : '?', files, added, appended }
 }
 
 export type State = { stamp: string; by?: string; files: Record<string, { bytes: number; sha256: string }>; headings?: Record<string, string[]> }

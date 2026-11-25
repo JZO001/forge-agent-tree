@@ -1,0 +1,297 @@
+// The pane's knowledge base page (plan 22 §3): what it shows of the project's knowledge base, read through the same
+// host as the skills' code, without walking the project. It reads the instruction files Claude Code loads, lists the
+// folders they name Markdown files in (and `.claude/`, `AI/`, `AI/.kb/`), and reads the topic files, the policy, the
+// state and what the skills leave for the pane: the last check's summary, the learning's log and harvest marks. Dead
+// references are not counted live: the last check's report names them. It writes nothing, but for one line the
+// person switches from the page: the learning's mode in the policy (`withLearnMode`).
+import type { KbFacts, KbMissing } from '../../types'
+import type { Summary } from './check'
+import type { Entry, Host, Snapshot } from './files'
+import { ROOTS, STATE, imports, stateFiles, topicFiles } from './files'
+import { LEARN_LOG, POLICY } from './guard'
+import { learnMode } from './learn'
+import type { LearnMode } from './learn'
+import { BUDGET, TOPIC_BUDGET, change, size } from './measure'
+import { survey } from './survey'
+import { dirOf, norm, sha256, spans } from './text'
+
+/** The file calls the page's host stands on: the mod's `$.fs` (its paths relative to the working directory). */
+export type FsLike = {
+  read(path: string): Promise<string>
+  readRange(path: string, offset: number, length: number): Promise<string>
+  size(path: string): Promise<number>
+  list(dir: string): Promise<Entry[]>
+}
+
+/** What `$.fs` reads at once: a larger file is read in ranges this long (plan 22 §3). */
+export const READ_MAX = 4 * 1024 * 1024
+
+/**
+ * The mod's host over `$.fs` (plan 22 §3): a file that is not there, or cannot be read, is none; one over 4 MiB is
+ * read in ranges. A range that cuts a character gives U+FFFD at that edge, which a knowledge-base file over 4 MiB can
+ * bear (a rare case).
+ */
+export function fsHost(fs: FsLike): Host {
+  return {
+    read: async path => {
+      try {
+        return await fs.read(path)
+      } catch {
+        const total = await fs.size(path).catch(() => undefined)
+        if (total === undefined || total <= READ_MAX) return undefined
+        const parts: string[] = []
+        for (let at = 0; at < total; at += READ_MAX) {
+          const part = await fs.readRange(path, at, Math.min(READ_MAX, total - at)).catch(() => undefined)
+          if (part === undefined) return undefined
+          parts.push(part)
+        }
+        return parts.join('')
+      }
+    },
+    list: async dir => (await fs.list(dir === '' ? '.' : dir)).map(e => ({ name: e.name, kind: e.kind })),
+  }
+}
+
+/** What the check leaves for the pane (plan 20 §4). */
+export const CHECK_LATEST = 'AI/.kb/check-latest.json'
+/** How far each session was harvested (plan 21 §4): the learning writes it at its end, a proposing one too. */
+export const LEARN_STATE = 'AI/.kb/learn-state.json'
+/** At most this many folders the core names Markdown files in are listed: a core that names many is read in part. */
+const MAX_DIRS = 12
+
+/**
+ * The page's snapshot: the files the instruction files load, the topic files and what the page shows, from listing
+ * the root, `.claude/`, `AI/`, `AI/.kb/` and the folders the core names Markdown files in, never the whole project.
+ */
+export async function glimpse(host: Host): Promise<Snapshot> {
+  const texts = new Map<string, string>()
+  const read = async (path: string): Promise<string | undefined> => {
+    if (texts.has(path)) return texts.get(path)
+    const text = await host.read(path).catch(() => undefined)
+    if (text !== undefined) texts.set(path, text)
+    return text
+  }
+  const listed = new Map<string, Entry[]>()
+  const files = new Set<string>()
+  const list = async (dir: string): Promise<Entry[]> => {
+    let entries = listed.get(dir)
+    if (!entries) {
+      entries = await host.list(dir).catch(() => [] as Entry[])
+      listed.set(dir, entries)
+      for (const e of entries) if (e.kind === 'file') files.add(dir ? `${dir}/${e.name}` : e.name)
+    }
+    return entries
+  }
+  const hasDir = (entries: Entry[], name: string) => entries.some(e => e.name === name && e.kind === 'dir')
+  const root = await list('')
+  if (hasDir(root, '.claude')) await list('.claude')
+  if (hasDir(root, 'AI') && hasDir(await list('AI'), '.kb')) await list('AI/.kb')
+  // What Claude Code loads: the root's instruction files and their imports, as `gather` follows them.
+  const loaded: string[] = []
+  const visit = async (path: string, depth: number) => {
+    if (loaded.includes(path) || depth > 5) return
+    const text = await read(path)
+    if (text === undefined) return
+    loaded.push(path)
+    files.add(path)
+    for (const ref of imports(text)) await visit(norm(dirOf(path) + '/' + ref), depth + 1)
+  }
+  for (const r of ROOTS) await visit(r, 0)
+  if (loaded.length === 0 && (await read('AGENTS.md')) !== undefined) {
+    loaded.push('AGENTS.md')
+    files.add('AGENTS.md')
+  }
+  // The folders the core names Markdown files in: where its topic files are.
+  const dirs = new Set<string>()
+  for (const f of loaded) {
+    for (const { span } of spans(texts.get(f) ?? '')) {
+      const p = norm(span)
+      if (p.endsWith('.md') && !/^[~/]|^[a-z]:/i.test(span.trim())) dirs.add(dirOf(p))
+    }
+  }
+  for (const d of [...dirs].slice(0, MAX_DIRS)) await list(d)
+  const all = [...files].sort()
+  for (const f of topicFiles(all, loaded, texts)) await read(f)
+  for (const f of ['.gitignore', STATE, POLICY, CHECK_LATEST, LEARN_STATE, LEARN_LOG]) if (files.has(f)) await read(f)
+  for (const p of Object.keys(stateFiles(texts.get(STATE)))) await read(p)
+  const hashes = new Map<string, string>()
+  for (const [path, text] of texts) hashes.set(path, await sha256(text))
+  return { files: all, loaded, topics: topicFiles(all, loaded, texts), texts, hashes }
+}
+
+/** The last check's summary, when the file holds one of this version. */
+export function summaryOf(raw: string | undefined): Summary | undefined {
+  if (raw === undefined) return undefined
+  try {
+    const s = JSON.parse(raw) as Partial<Summary>
+    return s.kind === 'forge-kb-check' && s.version === 1 && typeof s.at === 'string' && typeof s.verdict === 'string' ? (s as Summary) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The newest section of the learning's log (`## 2026-03-02 14:05: the task`, newest first): when, in local time, and how many entries. */
+export function newestLog(text: string | undefined): { at: number; entries: number } | undefined {
+  const lines = (text ?? '').split('\n').map(l => l.replace(/\r$/, ''))
+  const at = lines.findIndex(l => /^##\s+\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}/.test(l))
+  if (at < 0) return undefined
+  const m = /^##\s+(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})/.exec(lines[at]!)!
+  const when = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])).getTime()
+  let entries = 0
+  for (const l of lines.slice(at + 1)) {
+    if (/^##\s/.test(l)) break
+    if (/^[-*]\s/.test(l)) entries++
+  }
+  return { at: when, entries }
+}
+
+/** The newest harvest the learning recorded (any session's), from `learn-state.json`. */
+export function lastHarvest(raw: string | undefined): number | undefined {
+  try {
+    const sessions = (JSON.parse(raw ?? '{}') as { sessions?: Record<string, { at?: unknown }> }).sessions ?? {}
+    const times = Object.values(sessions)
+      .map(s => (typeof s.at === 'string' ? Date.parse(s.at) : NaN))
+      .filter(t => Number.isFinite(t))
+    return times.length ? Math.max(...times) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** What the frame lacks, as codes the page words in its language: the survey's `missing`, item by item. */
+function missingOf(v: ReturnType<typeof survey>, core: string): KbMissing[] {
+  const out: KbMissing[] = []
+  if (v.case !== 'none') {
+    if (v.agents === null) out.push('core')
+    else if (!v.agents.loaded) out.push('import')
+    if (v.topics.length === 0) out.push('map')
+    if (!v.policy) out.push('policy')
+    else if (!core.includes(POLICY)) out.push('policyNamed')
+    if (!v.learningRule) out.push('learningRule')
+    if (v.unmapped.length) out.push('unmapped')
+  }
+  if (!v.kbIgnored) out.push('ignored')
+  return out
+}
+
+/** A short hash of a text, where there is one: a change of it says a skill's run finished. */
+function mark(s: Snapshot, path: string): string | undefined {
+  return s.hashes.get(path)?.slice(0, 12)
+}
+
+/**
+ * The page's facts. `live` false (the `kbCheck` option `off`): the sizes and the changes are not counted, the last
+ * check's summary gives what it holds.
+ */
+export async function kbPage(host: Host, o: { live: boolean } = { live: true }): Promise<KbFacts> {
+  const s = await glimpse(host)
+  const v = survey(s)
+  const summary = summaryOf(s.texts.get(CHECK_LATEST))
+  const coreText = s.loaded.map(p => s.texts.get(p) ?? '').join('\n')
+  const topicSize = size(s, v.topics)
+  const folders = [...new Set(v.topics.map(dirOf))]
+  const policy = s.texts.get(POLICY)
+  const ch = o.live ? change(s) : null
+  const log = newestLog(s.texts.get(LEARN_LOG))
+  const harvested = lastHarvest(s.texts.get(LEARN_STATE))
+  const mode = learnMode(policy)
+  const state = [...new Set([...s.loaded, ...v.topics, POLICY])]
+    .sort()
+    .map(p => `${p}:${s.hashes.get(p) ?? '-'}`)
+    .join('\n')
+  const saving = summary?.saving
+  const facts: KbFacts = {
+    case: v.case,
+    live: o.live,
+    core: o.live
+      ? { files: [...s.loaded], bytes: v.coreBytes, tokens: v.coreTokens }
+      : { files: [...s.loaded], ...(summary ? { bytes: summary.bytes, tokens: summary.tokens } : {}) },
+    topics: o.live
+      ? { count: v.topics.length, bytes: topicSize.bytes, ...(folders.length === 1 ? { folder: folders[0] } : {}), over: topicSize.files.filter(f => f.bytes > TOPIC_BUDGET).length }
+      : summary
+        ? { count: summary.topicFiles, bytes: summary.topicBytes, over: summary.oversized, ...(folders.length === 1 ? { folder: folders[0] } : {}) }
+        : {},
+    learn: {
+      ...(mode ? { mode } : {}),
+      policy: policy !== undefined,
+      ...(log ? { last: log } : {}),
+      ...(harvested !== undefined ? { harvested } : {}),
+    },
+    missing: missingOf(v, coreText),
+    hash: (await sha256(state)).slice(0, 16),
+    marks: {
+      ...(mark(s, CHECK_LATEST) ? { check: mark(s, CHECK_LATEST) } : {}),
+      ...(mark(s, LEARN_STATE) ? { learn: mark(s, LEARN_STATE) } : {}),
+      ...(mark(s, STATE) ? { state: mark(s, STATE) } : {}),
+    },
+  }
+  if (summary) {
+    const at = Date.parse(summary.at)
+    facts.check = {
+      at: Number.isFinite(at) ? at : 0,
+      verdict: summary.verdict,
+      byHand: summary.byHand === true,
+      further: summary.further === true,
+      mode: summary.mode === 'thorough' ? 'thorough' : 'quick',
+      ...(saving && saving.kind === 'replay' && saving.share !== null
+        ? { saving: { share: saving.share, ...(saving.net !== null ? { net: saving.net } : {}) } }
+        : saving && saving.kind === 'no-work' && saving.delta > 0
+          ? { saving: { tokens: saving.delta } }
+          : {}),
+      report: summary.report,
+    }
+  }
+  if (ch) facts.changed = { files: ch.files.filter(f => f.edited).map(f => f.path), added: ch.added, appended: ch.appended.map(a => a.heading.replace(/^#+\s*/, '')) }
+  return facts
+}
+
+/** What the page marks with a yellow `▲` (plan 22 §5): the core or a topic file over its budget, a new section at the core's end, a verdict but "leave it". */
+export type KbTrouble = 'core' | 'topics' | 'appended' | 'verdict'
+
+/**
+ * Whether kept facts were counted the other way than the `kbCheck` option says now: a change of it reloads the plugin
+ * with the page open, and its facts, kept in `$.state`, are read again (plan 24, the live check's point 8).
+ */
+export function countedOtherwise(f: KbFacts | undefined, live: boolean): boolean {
+  return f !== undefined && f.live !== live
+}
+
+export function troubles(f: KbFacts | undefined): KbTrouble[] {
+  if (!f) return []
+  const out: KbTrouble[] = []
+  if ((f.core.bytes ?? 0) > BUDGET) out.push('core')
+  if ((f.topics.over ?? 0) > 0) out.push('topics')
+  if ((f.changed?.appended.length ?? 0) > 0) out.push('appended')
+  if (f.check && f.check.verdict !== 'leave') out.push('verdict')
+  return out
+}
+
+/**
+ * The policy with the learning's mode switched (plan 22 §2.5): only the highlighted value of the line that sets it
+ * ("This project's setting is **writes on its own**") changes. Undefined where no such line is recognized (another
+ * language, no setting): the page then only says where it is set.
+ */
+export function withLearnMode(policy: string, mode: LearnMode): string | undefined {
+  if (learnMode(policy) === undefined) return undefined
+  const lines = policy.split('\n')
+  const at = lines.findIndex(l => /setting is \*\*[^*]+\*\*/i.test(l) && learnMode(l) !== undefined)
+  if (at < 0) return undefined
+  const word = mode === 'writes' ? 'writes on its own' : 'proposes first'
+  lines[at] = lines[at]!.replace(/(setting is \*\*)[^*]+(\*\*)/i, `$1${word}$2`)
+  return lines.join('\n')
+}
+
+/**
+ * Whether a file a tool writes belongs to the knowledge base (plan 22 §5): the instruction files at the project's
+ * root and the topic files under `AI/`. `cwd` is the project's root; a path outside it is none.
+ */
+export function isKbFile(path: string, cwd: string): boolean {
+  const p = path.replace(/\\/g, '/')
+  // The folder with one slash at its end: `/` where the project is the file system's root; none where unknown.
+  const root = cwd === '' ? '' : cwd.replace(/\\/g, '/').replace(/\/+$/, '') + '/'
+  let rel = p
+  if (root !== '' && p.toLowerCase().startsWith(root.toLowerCase())) rel = p.slice(root.length)
+  else if (/^([a-z]:)?\//i.test(p)) return false
+  rel = norm(rel)
+  return ['CLAUDE.md', 'AGENTS.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'].includes(rel) || /^AI\/[^/]+\.md$/.test(rel)
+}

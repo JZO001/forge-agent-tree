@@ -5,7 +5,7 @@
 // stand; the events add what the list does not carry (the last tool, the tool
 // count, advisor calls, why a run ended). A node is never dropped because it
 // left the list: a hook bypassed by another plugin loses detail, not agents.
-import type { AgentState, EndReason, LogEntry, LogKind, LogSay, RunEnd, TreeAgent, TreeChoices, TreeLimit, TreeRun, TreeState } from '../types'
+import type { AgentState, EndReason, KbFacts, KbRun, KbSkill, LogEntry, LogKind, LogSay, RunEnd, TreeAgent, TreeChoices, TreeKb, TreeLimit, TreeRun, TreeState } from '../types'
 import { activity, duration, modelName, oneLine, seconds } from './format'
 
 export const MAX_AGENTS = 60
@@ -868,8 +868,36 @@ export function mainChanged(s: TreeState, c: { model?: string; effort?: string }
   return { ...s, main: { ...s.main, model: c.model ?? s.main.model, effort: c.effort ?? s.main.effort } }
 }
 
+/** A conversation compacted: logged; the main one's ends a compaction the pane asked for (plan 26). */
 export function compacted(s: TreeState, agentId: string | undefined, now: number): TreeState {
-  return withLog(s, { at: now, kind: 'compact', agentId, label: whoOf(s, agentId), text: 'context compacted', say: { phrase: 'compacted' } })
+  const logged = withLog(s, { at: now, kind: 'compact', agentId, label: whoOf(s, agentId), text: 'context compacted', say: { phrase: 'compacted' } })
+  return agentId === undefined ? compactOver(logged) : logged
+}
+
+/** How long a compaction the pane asked for is shown as waiting or running at most: one never seen then is over. */
+export const COMPACT_STALE_MS = 15 * 60_000
+
+/** The person asked for a compaction in the pane (plan 26). */
+export function askedCompact(s: TreeState, now: number): TreeState {
+  return { ...s, main: { ...s.main, compactAsked: now } }
+}
+
+/** The compaction the pane asked for is over: seen, or its command answered with no turn holding it. */
+export function compactOver(s: TreeState): TreeState {
+  if (s.main.compactAsked === undefined) return s
+  const { compactAsked: _, ...main } = s.main
+  return { ...s, main }
+}
+
+/** Whether a compaction the pane asked for still waits or runs (`now`: one older than `COMPACT_STALE_MS` is over). */
+export function compactPending(s: TreeState, now: number): boolean {
+  const at = s.main.compactAsked
+  return at !== undefined && now - at < COMPACT_STALE_MS
+}
+
+/** Whether there is a conversation to compact: its context known and not empty (plan 26 question 8). */
+export function compactable(s: TreeState): boolean {
+  return s.main.contextPercent !== undefined && (s.main.contextPercent > 0 || (s.main.contextTokens ?? 0) > 0)
 }
 
 /** One reading of the main conversation's context (`$.session.usage()`), with the session it was read in. */
@@ -1074,4 +1102,68 @@ function forgotten(c: TreeChoices, drop: ReadonlySet<string>): TreeChoices {
     ...(c.runModels ? { runModels: keep(c.runModels) } : {}),
     ...(c.exempt ? { exempt: c.exempt.filter(id => !drop.has(id)) } : {}),
   }
+}
+
+// ── the knowledge base page (plan 22) ───────────────────────────────────
+
+/** Which mark of the page's facts says that a skill's run finished: what the skill writes (plan 22 §2.4). */
+const KB_MARK: Readonly<Record<KbSkill, keyof KbFacts['marks']>> = { check: 'check', learn: 'learn', init: 'state' }
+
+/** A run that stops for approval: the init (but its `write`) and a proposing learning. Its `► write` shows once it ends. */
+function asksApproval(skill: KbSkill, args: string): boolean {
+  const words = args.split(/\s+/)
+  return !words.includes('write') && (skill === 'init' || (skill === 'learn' && words.includes('propose')))
+}
+
+/** A run over: dropped; one that stops for approval leaves its `► write`; a learning clears the compaction's hint; a check the mod started itself gets its cost. */
+function kbRunOver(kb: TreeKb, skill: KbSkill, cost: number | undefined): TreeKb {
+  const run = kb.runs?.[skill]
+  if (!run) return kb
+  const { [skill]: _done, ...runs } = kb.runs ?? {}
+  const approve = asksApproval(skill, run.args) ? [...new Set([...(kb.approve ?? []), skill])] : kb.approve
+  const next: TreeKb = { ...kb, runs, ...(approve ? { approve } : {}) }
+  if (skill === 'learn') delete next.compacted
+  if (skill === 'check' && run.auto && kb.auto && kb.auto.before !== undefined && cost !== undefined) next.auto = { ...kb.auto, cost: Math.max(0, cost - kb.auto.before) }
+  return next
+}
+
+/**
+ * A skill asked for from the page (or by the mod itself, `auto`): it shows as queued until Claude Code runs it. Its
+ * `write` takes the approval away: the button is pressed.
+ */
+export function kbAsked(kb: TreeKb, skill: KbSkill, args: string, now: number, auto = false): TreeKb {
+  const mark = kb.facts?.marks[KB_MARK[skill]]
+  const run: KbRun = { at: now, args, ...(auto ? { auto: true as const } : {}), ...(mark !== undefined ? { mark } : {}) }
+  const approve = args.split(/\s+/).includes('write') ? (kb.approve ?? []).filter(x => x !== skill) : kb.approve
+  return { ...kb, runs: { ...(kb.runs ?? {}), [skill]: run }, ...(approve ? { approve } : {}) }
+}
+
+/** Claude Code took the run from its queue: it started. */
+export function kbStarted(kb: TreeKb, skill: KbSkill, now: number): TreeKb {
+  const run = kb.runs?.[skill]
+  return run ? { ...kb, runs: { ...kb.runs, [skill]: { ...run, started: now } } } : kb
+}
+
+/** A run that could not start: dropped, no approval. */
+export function kbDropped(kb: TreeKb, skill: KbSkill): TreeKb {
+  if (!kb.runs?.[skill]) return kb
+  const { [skill]: _gone, ...runs } = kb.runs
+  return { ...kb, runs }
+}
+
+/** The page's facts read again: a run whose skill wrote its file (its mark changed) is over. `cost`: the session's, for a check the mod started. */
+export function kbRead(kb: TreeKb, facts: KbFacts, now: number, cost?: number): TreeKb {
+  let next: TreeKb = { ...kb, facts, readAt: now }
+  for (const skill of Object.keys(kb.runs ?? {}) as KbSkill[]) {
+    const run = kb.runs?.[skill]
+    if (run && facts.marks[KB_MARK[skill]] !== run.mark) next = kbRunOver(next, skill, cost)
+  }
+  return next
+}
+
+/** The main conversation's turn ended: a run that started is over, whatever it wrote (the init asks first, and writes later). */
+export function kbTurnDone(kb: TreeKb, cost?: number): TreeKb {
+  let next = kb
+  for (const skill of Object.keys(kb.runs ?? {}) as KbSkill[]) if (kb.runs?.[skill]?.started !== undefined) next = kbRunOver(next, skill, cost)
+  return next
 }

@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { BAND_GAP, DEFAULT_SETTINGS, PICKED_COLOR, aliasOf, bandLine, fieldKey, frameRows, hasLiveCell, isButton, layout, modelChoiceLabel, placeholderCells, rowWidth, runOpen, themeKind } from '../hooks/layout'
-import { PULSE_COLOR, TIME_COLOR, TITLE_COLOR, TRUNK_COLOR, width } from '../hooks/format'
+import { BAND_GAP, DEFAULT_SETTINGS, INFO_COLOR, PICKED_COLOR, aliasOf, kbFlag, wrapText, bandLine, fieldKey, frameRows, hasLiveCell, isButton, layout, modelChoiceLabel, placeholderCells, rowWidth, runOpen, themeKind } from '../hooks/layout'
+import { PULSE_COLOR, TIME_COLOR, TITLE_COLOR, TRUNK_COLOR, modelColor, width } from '../hooks/format'
 import { LANGS, wordsFor } from '../hooks/words'
 import type { LayoutOptions, Row, Settings } from '../hooks/layout'
 import { EFFECT_MS, RADAR, effectsEnd, squadCells } from '../hooks/hud'
 import { emptyTree, runLaunched, runNoticed, spawned, turnCompleted } from '../hooks/model'
-import type { PickerId, TreeAgent, TreeNotice, TreeState, TreeUi } from '../types'
+import type { KbFacts, PickerId, TreeAgent, TreeKb, TreeNotice, TreeState, TreeUi } from '../types'
 import { NOW, busyTree, workflowTree } from './fixture'
 
 const UI: TreeUi = { showFinished: false, showLog: true, view: 'tree' }
 const HU: TreeUi = { ...UI, lang: 'hu' }
-const PICKERS: PickerId[] = ['lang', 'model', 'effort', 'advisor', 'agentModel', 'agentEffort']
+const PICKERS: PickerId[] = ['lang', 'model', 'effort', 'advisor', 'agentModel', 'agentEffort', 'compact']
 /** Every language, with no panel and with each panel open. */
 /** The pane in every language it speaks. */
 const ALL_LANGS: TreeUi[] = LANGS.map(l => ({ ...UI, lang: l.code }))
@@ -108,13 +108,13 @@ describe('the normal view (56 columns)', () => {
   })
 
   test('shows the session and the all-models limit under the advisor, with when each resets (the day by its full name)', () => {
-    expect(lines[7]).toBe('session ██▎░░░░░░░ 23%           resets 16:24 · in 2h12m')
-    expect(lines[8]).toBe('all     ████▏░░░░░ 41%     resets Friday 18:12 · in 2d4h')
+    expect(lines[7]).toBe('session ██▎░░░░░░░  23%          resets 16:24 · in 2h12m')
+    expect(lines[8]).toBe('all     ████▏░░░░░  41%    resets Friday 18:12 · in 2d4h')
   })
 
   test('gives the context a row: weather, tokens over the window, the change over the last turn', () => {
     // the bar where the limit bars start ("session "), the share where theirs ends (the user's request)
-    expect(lines[3]).toBe('ctx  ☁  ████▊░░░░░ 47%  94.0k / 200k  ▲ +23.7k last turn')
+    expect(lines[3]).toBe('ctx  ☁  ████▊░░░░░ ▾47% 94.0k / 200k  ▲ +23.7k last turn')
   })
 
   test('shows the advisor right under the context: its name and calls, then its last call and their average length; the team last', () => {
@@ -144,7 +144,8 @@ describe('the normal view (56 columns)', () => {
 
   test('lists the log, newest first, and the keys', () => {
     expect(text).toMatch(/14:10 ◆ advisor {10}called by main +4\.1s/)
-    expect(lines[lines.length - 1]).toBe('↵ open  f: finished  l: log  o: options  h: help')
+    // the optimizations page's `t` (plan 22) leaves no room for the hint at 56 columns
+    expect(lines[lines.length - 1]).toBe('f: finished  l: log  t: optimize  o: options  h: help')
   })
 
   test('shows every finished agent once asked', () => {
@@ -165,7 +166,7 @@ describe('other widths and heights', () => {
     expect(text).toMatch(/Migrate sessio\S*… ✎▾S5\.5 md 1m00s/)
     expect(text).not.toContain('Grep src/auth')
     expect(text).toContain('O × 2 H × 5 S × 2 ◆ × 3')
-    expect(text).toContain('ctx ☁  ██▉░░░ 47%       94.0k / 200k')
+    expect(text).toContain('ctx ☁  ██▉░░░ ▾47%      94.0k / 200k')
     expect(text).not.toContain('last turn')
   })
 
@@ -215,13 +216,13 @@ describe('colors', () => {
     const segs = layout(busyTree(), UI, { cols: 56, now: NOW, frame: 0, animate: false }).flatMap(r => (r.kind === 'keys' ? [] : r.segs))
     expect(segs.find(s => s.text === '████')?.color).toBe('cyan')
     expect(segs.find(s => s.text === '▊')?.color).toBe('cyan')
-    expect(segs.find(s => s.text === ' 47%')?.color).toBe('cyan')
+    expect(segs.find(s => s.text === '47%')?.color).toBe('cyan')
     expect(segs.find(s => s.text === '▉')?.color).toBe('yellow')
     const full = busyTree()
     full.main.contextPercent = 93
     const red = layout(full, UI, { cols: 56, now: NOW, frame: 0, animate: true }).flatMap(r => (r.kind === 'keys' ? [] : r.segs))
     expect(red.find(s => s.text === '↯ ')?.color).toBe('red')
-    expect(red.find(s => s.text === ' 93%')?.color).toBe('red')
+    expect(red.find(s => s.text === '93%')?.color).toBe('red')
   })
 
   test('a working agent\'s time is drawn in the time color, not dimmed', () => {
@@ -242,7 +243,7 @@ describe('an estimated context', () => {
     s.main.contextTokens = 24_000
     s.main.contextEstimated = true
     const at = (cols: number) => layout(s, UI, { cols, now: NOW, frame: 0, animate: true }).map(lineOf).join('\n')
-    expect(at(56)).toContain('ctx  ☀  █▎░░░░░░░░ ~12%')
+    expect(at(56)).toContain('ctx  ☀  █▎░░░░░░░░ ▾~12%')
     expect(at(36)).toContain('~12%')
     expect(at(78)).toContain('~24.0k / 200k')
     // an estimate has no change over a turn to show
@@ -319,7 +320,64 @@ describe('the context row', () => {
   })
 
   test('a shrinking context, after a compaction, shows ▼', () => {
-    expect(ctxLine(56, s => (s.main.turnDelta = -412_000))).toContain('▼ -412.0k last turn')
+    // at 56 columns the compaction's `▾` (plan 26) leaves no room for the words `last turn` beside the longer change
+    expect(ctxLine(56, s => (s.main.turnDelta = -412_000))).toMatch(/▼ -412\.0k$/)
+    expect(ctxLine(60, s => (s.main.turnDelta = -412_000))).toContain('▼ -412.0k last turn')
+  })
+
+  test('the compaction’s ▾ before the share opens its panel; while one waits or runs, its state instead of the tokens (plan 26)', () => {
+    const rowOf = (s: TreeState, ui: TreeUi = UI, animate = false) => layout(s, ui, { cols: 56, now: NOW, frame: 2, animate }).find(r => lineOf(r).startsWith('ctx '))!
+    const segsOf = (r: Row) => (r.kind === 'keys' ? [] : r.segs)
+    const s = busyTree()
+    const sign = segsOf(rowOf(s)).find(x => x.text === '▾')
+    expect(sign).toMatchObject({ color: TITLE_COLOR, press: { kind: 'picker', id: 'compact' }, key: 'picker:compact' })
+    // the share is the same button
+    expect(segsOf(rowOf(s)).find(x => x.text === '47%')).toMatchObject({ key: 'picker:compact', bold: true })
+    // the shares end in one column: the context's with its `▾`, the limits' a space wider
+    const lines = layout(s, UI, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf)
+    const end = (start: string) => {
+      const l = lines.find(x => x.startsWith(start))!
+      return l.indexOf('%')
+    }
+    expect(end('ctx ')).toBe(end('session '))
+    expect(end('session ')).toBe(end('all '))
+    // nothing to compact: no `▾`, the shares as before
+    const empty = busyTree()
+    empty.main.contextPercent = 0
+    empty.main.contextTokens = 0
+    expect(segsOf(rowOf(empty)).some(x => x.text === '▾')).toBe(false)
+    // asked while a turn runs: waiting, `‖` yellow; the `▾` dim and no button
+    const asked = busyTree()
+    asked.main.compactAsked = NOW - 5_000
+    asked.main.isBusy = true
+    expect(lineOf(rowOf(asked))).toMatch(/▾47% +‖ queued$/)
+    expect(segsOf(rowOf(asked)).find(x => x.text === '▾')).toEqual({ text: '▾', dim: true })
+    expect(segsOf(rowOf(asked)).some(x => x.press !== undefined)).toBe(false)
+    expect(segsOf(rowOf(asked)).find(x => x.text === '‖')?.color).toBe('warning')
+    // then running: the spinner in the session model's color, moving with the motion
+    asked.main.isBusy = false
+    expect(lineOf(rowOf(asked))).toMatch(/▾47% +◌ compacting$/)
+    const spinner = segsOf(rowOf(asked, UI, true)).find(x => x.live === true && x.text.length === 1 && x.color === modelColor(asked.main.model))
+    expect(spinner?.text).toMatch(/^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/)
+    // one asked long ago and never seen is over
+    asked.main.compactAsked = NOW - 16 * 60_000
+    expect(lineOf(rowOf(asked))).toMatch(/94\.0k \/ 200k/)
+  })
+
+  test('the compaction’s panel: one cyan ► button, ×, the note with the tokens it reads, wrapped whole (plan 26)', () => {
+    const rows = layout(busyTree(), { ...UI, picker: 'compact' }, { cols: 56, now: NOW, frame: 0, animate: false })
+    const lines = rows.map(lineOf)
+    const top = lines.findIndex(l => l.startsWith('╭─ Compact the conversation'))
+    expect(top > 0).toBe(true)
+    expect(lines[top + 1]).toMatch(/^│ ► compact now +× │$/)
+    // the note wrapped whole inside the frame, none of it cut
+    const bottom = lines.findIndex((l, i) => i > top && l.startsWith('╰'))
+    const note = lines.slice(top + 2, bottom)
+    expect(note.length).toBe(2)
+    expect(note.map(l => l.slice(2, -2).trim()).join(' ')).toBe('reads the conversation once (~94.0k tokens); a summary stays, the details are gone')
+    const button = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'choose:compact:now')
+    expect(button).toMatchObject({ text: '► compact now', color: TITLE_COLOR, press: { kind: 'choose', id: 'compact', value: 'now' } })
+    for (const row of rows) expect(rowWidth(row) <= 56, lineOf(row)).toBe(true)
   })
 
   test('is left out while the window is unknown', () => {
@@ -384,19 +442,19 @@ describe('rate limits', () => {
   test('the share and its bar are a traffic light; the reset is a time, in the time color', () => {
     const all = segs()
     expect(all.find(x => x.text === 'session')).toMatchObject({ dim: true })
-    expect(all.find(x => x.text === ' 23%')).toMatchObject({ color: 'success' })
+    expect(all.find(x => x.text.trim() === '23%')).toMatchObject({ color: 'success' })
     expect(all.find(x => x.text === '██')).toMatchObject({ color: 'success' })
     expect(all.find(x => x.text === '▎')).toMatchObject({ color: 'success' })
     expect(all.find(x => x.text === '16:24')).toMatchObject({ color: 'planMode' })
     expect(all.find(x => x.text === 'in 2h12m')).toMatchObject({ color: 'planMode' })
     expect(all.find(x => x.text === 'Friday 18:12')).toMatchObject({ color: 'planMode' })
     const high = segs(s => (s.main.limits = [{ kind: 'five_hour', percent: 63 }, { kind: 'seven_day', percent: 91 }]))
-    expect(high.find(x => x.text === ' 63%')).toMatchObject({ color: 'warning' })
-    expect(high.find(x => x.text === ' 91%')).toMatchObject({ color: 'error' })
+    expect(high.find(x => x.text.trim() === '63%')).toMatchObject({ color: 'warning' })
+    expect(high.find(x => x.text.trim() === '91%')).toMatchObject({ color: 'error' })
     // under the marks (60% and 90% by default): still green, still yellow
     const under = segs(s => (s.main.limits = [{ kind: 'five_hour', percent: 59 }, { kind: 'seven_day', percent: 89 }]))
-    expect(under.find(x => x.text === ' 59%')).toMatchObject({ color: 'success' })
-    expect(under.find(x => x.text === ' 89%')).toMatchObject({ color: 'warning' })
+    expect(under.find(x => x.text.trim() === '59%')).toMatchObject({ color: 'success' })
+    expect(under.find(x => x.text.trim() === '89%')).toMatchObject({ color: 'warning' })
   })
 
   test('in Japanese, Korean and Chinese the agents’ times still take one column: padded by cells (review of 2026-11-20)', () => {
@@ -464,7 +522,7 @@ describe('motion', () => {
     const seen: number[] = []
     for (let f = 0; f < 8; f++) {
       const segs = ctxRow(rowsAt(f))
-      expect(segs.map(x => x.text).join('').startsWith('ctx  ☁  ████▊░░░░░ 47%  ')).toBe(true)
+      expect(segs.map(x => x.text).join('').startsWith('ctx  ☁  ████▊░░░░░ ▾47% ')).toBe(true)
       expect(segs.filter(x => x.color === 'cyanBright').map(x => x.text)).toEqual(['█'])
       seen.push(lightAt(segs))
     }
@@ -647,7 +705,7 @@ describe('remembered limits', () => {
     const s = busyTree()
     s.main.limitsEstimated = true
     const line = layout(s, UI, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf).find(l => l.startsWith('session')) ?? ''
-    expect(line).toMatch(/^session ██▎░+ ~23% +resets 16:24 · in 2h12m$/)
+    expect(line).toMatch(/^session ██▎░+ +~23% +resets 16:24 · in 2h12m$/)
   })
 })
 
@@ -733,12 +791,12 @@ describe('in Hungarian', () => {
   test('the header speaks Hungarian; model names, effort and the signs stay as they are', () => {
     expect(lines[2]).toContain('● ▾Opus 5.5 · ▾high')
     // the limit labels are wider in Hungarian ("munkamenet"): the bar starts where theirs do, "előző kör" gives way
-    expect(lines[3]).toBe('ctx     ☁  ████▊░░░░░ 47%         94.0k / 200k  ▲ +23.7k')
+    expect(lines[3]).toBe('ctx     ☁  ████▊░░░░░ ▾47%        94.0k / 200k  ▲ +23.7k')
     expect(lines[4]).toMatch(/^◆ ▾Fable 5\.2 advisor +3 hívás · main 2 · agentek 1$/)
     expect(lines[5]).toMatch(/^ {2}utolsó: main · 2p ezelőtt · 4,1mp +átl\. 4,4mp$/)
-    expect(lines[7]).toMatch(/^munkamenet ██▎░+ 23% +újraindul 16:24 · 2ó12p múlva$/)
+    expect(lines[7]).toMatch(/^munkamenet ██▎░+ +23% +újraindul 16:24 · 2ó12p múlva$/)
     // `összes`: the window counts every model's use; the day by its full name (the user's words)
-    expect(lines[8]).toMatch(/^összes {5}████▏░+ 41% +péntek 18:12 · 2n4ó múlva$/)
+    expect(lines[8]).toMatch(/^összes {5}████▏░+ +41% +péntek 18:12 · 2n4ó múlva$/)
     expect(lines[10]?.trimEnd()).toBe('csapat  Opus × 2  Haiku × 5  Sonnet × 2  ◆ × 3')
   })
 
@@ -749,7 +807,8 @@ describe('in Hungarian', () => {
     expect(text).toContain('└─ + 3 befejezett')
     expect(text).toMatch(/advisor {10}hívta: main +4,1mp/)
     expect(text).toMatch(/Run test suite +kész · 14 eszköz +1p12mp/)
-    expect(lines[lines.length - 1]).toBe('f: befejezett  l: napló  o: beállítások  h: súgó')
+    // the optimizations page's `t` (plan 22) shows its key alone first, where all five do not fit
+    expect(lines[lines.length - 1]).toBe('f: befejezett  l: napló  t:   o: beállítások  h: súgó')
   })
 
   test('a log entry an older version wrote keeps its own text', () => {
@@ -1583,27 +1642,27 @@ describe('the options page (plan 06)', () => {
     expect(lines[0]).toBe('Agent Tree // Forge')
     expect(lines[1]).toBe('Options')
     expect(lines[2]).toBe('─'.repeat(56))
-    expect(lines[3]).toMatch(/^Open on start +on$/)
+    expect(lines[3]).toMatch(/^Open on start +● on$/)
     expect(lines[4]).toBe('  open the pane when an interactive session starts')
     expect(lines.find(l => l.startsWith('Width'))).toMatch(/^Width +− 56 \+$/)
     expect(lines.find(l => l.startsWith('Log rows'))).toMatch(/^Log rows +− 5 \+$/)
     // the user's defaults of 2026-11-20: yellow from 60%, red from 90%
     expect(lines.find(l => l.startsWith('Limits: yellow from'))).toMatch(/− 60% \+$/)
     expect(lines.find(l => l.startsWith('Limits: red from'))).toMatch(/− 90% \+$/)
-    expect(lines.find(l => l.startsWith('Forge HUD'))).toMatch(/^Forge HUD +on$/)
+    expect(lines.find(l => l.startsWith('Forge HUD'))).toMatch(/^Forge HUD +● on$/)
     // the sounds: one switch for them all here, each on the sounds page (plan 09)
     // on by default, every event but the advisor's call and a new agent's (the user's defaults of 2026-11-20)
-    expect(lines.find(l => l.startsWith('Sound '))).toMatch(/^Sound +on$/)
+    expect(lines.find(l => l.startsWith('Sound '))).toMatch(/^Sound +● on$/)
     expect(lines.find(l => l.startsWith('Sound events'))).toMatch(/^Sound events +6\/8 ▸$/)
     expect(lines.some(l => l.startsWith('Advisor'))).toBe(false)
     // the notifications: one switch for them all here, each on the notifications page (plan 12); all on by default (the user's decision of 2026-11-20)
-    expect(lines.find(l => l.startsWith('Notifications'))).toMatch(/^Notifications +on$/)
+    expect(lines.find(l => l.startsWith('Notifications'))).toMatch(/^Notifications +● on$/)
     expect(lines).toContain('  every notification; each on the notifications page')
     expect(lines.find(l => l.startsWith('Notification events'))).toMatch(/^Notification events +5\/5 ▸$/)
     // after the sounds, before the update
     const at = (start: string) => lines.findIndex(l => l.startsWith(start))
     expect(at('Sound events') < at('Notifications') && at('Notification events') < at('Auto-update')).toBe(true)
-    expect(lines.find(l => l.startsWith('Auto-update'))).toMatch(/^Auto-update +on$/)
+    expect(lines.find(l => l.startsWith('Auto-update'))).toMatch(/^Auto-update +● on$/)
     expect(lines).toContain('  daily, from GitHub; marketplace installs only')
     // the language by its own name, not its code (the user's request)
     expect(lines.find(l => l.startsWith('Language'))).toMatch(/^Language +▾English$/)
@@ -1615,19 +1674,19 @@ describe('the options page (plan 06)', () => {
   test('a press sets a value as /config would: on and off switch, a number steps, held to its bounds', () => {
     const rows = page()
     const press = (label: string, text: string) => segsOf(rowOf(rows, label)).find(x => x.text === text)?.press
-    expect(press('Sound ', 'on')).toEqual({ kind: 'option', field: 'sound', value: false })
-    expect(press('Notifications', 'on')).toEqual({ kind: 'option', field: 'notify', value: false })
+    expect(press('Sound ', '● on')).toEqual({ kind: 'option', field: 'sound', value: false })
+    expect(press('Notifications', '● on')).toEqual({ kind: 'option', field: 'notify', value: false })
     // the whole row opens the page
     const events = rowOf(rows, 'Notification events')
     expect(events?.kind === 'press' && events.press).toEqual({ kind: 'notices' })
     expect(events?.kind === 'press' && events.key).toBe('notices')
-    expect(press('Auto-update', 'on')).toEqual({ kind: 'option', field: 'autoUpdate', value: false })
-    expect(press('Motion', 'on')).toEqual({ kind: 'option', field: 'animate', value: false })
+    expect(press('Auto-update', '● on')).toEqual({ kind: 'option', field: 'autoUpdate', value: false })
+    expect(press('Motion', '● on')).toEqual({ kind: 'option', field: 'animate', value: false })
     expect(press('Width', '−')).toEqual({ kind: 'option', field: 'columns', value: 52 })
     expect(press('Width', '+')).toEqual({ kind: 'option', field: 'columns', value: 60 })
     expect(press('Log rows', '+')).toEqual({ kind: 'option', field: 'logRows', value: 6 })
     // on in the chosen color; a bound's sign dim and still
-    expect(segsOf(rowOf(rows, 'Motion')).find(x => x.text === 'on')).toMatchObject({ color: PICKED_COLOR, bold: true })
+    expect(segsOf(rowOf(rows, 'Motion')).find(x => x.text === '● on')).toMatchObject({ color: PICKED_COLOR, bold: true })
     const edge = page(OPTIONS, 56, undefined, { values: { ...DEFAULT_SETTINGS, logRows: 0, limitWarnAt: 75, limitAlertAt: 80 } })
     expect(segsOf(rowOf(edge, 'Log rows')).find(x => x.text === '−')).toEqual({ text: '−', dim: true })
     // red stays above yellow: yellow cannot reach it, red cannot go under it
@@ -1642,20 +1701,27 @@ describe('the options page (plan 06)', () => {
     expect(segsOf(rowOf(rows, 'Motion')).some(x => x.press !== undefined)).toBe(true)
   })
 
-  test('its ▾ opens the language panel on the page; a short pane drops the lines about the options first, then the note', () => {
+  test('its ▾ opens the language panel on the page; a short pane pages, nothing left out (plan 27)', () => {
     expect(page({ ...OPTIONS, picker: 'lang' }).map(lineOf).some(l => l.startsWith('╭─ '))).toBe(true)
+    const full = page(OPTIONS).map(lineOf)
     const short = page(OPTIONS, 56, 16).map(lineOf)
-    expect(short.length <= 16).toBe(true)
-    expect(short.some(l => l.startsWith('  open the pane'))).toBe(false)
-    expect(short.some(l => l.startsWith('Sound events'))).toBe(true)
-    expect(short.at(-1)).toBe('o: back  h: help')
-    // still too tall: the switches for all the sounds and all the notifications go, their pages hold them too
-    expect(short.some(l => /^Sound +on$/.test(l) || /^Notifications +on$/.test(l))).toBe(false)
-    expect(short.some(l => l.startsWith('Notification events'))).toBe(true)
-    // where there is room for them, they stay
-    const taller = page(OPTIONS, 56, 24).map(lineOf)
-    expect(taller.some(l => /^Sound +on$/.test(l)) && taller.some(l => /^Notifications +on$/.test(l))).toBe(true)
-    expect(taller.some(l => l.startsWith('  open the pane'))).toBe(false)
+    expect(short.length).toBe(16)
+    // the head, then the page's first rows, the lines about the options among them
+    expect(short.slice(3, 14)).toEqual(full.slice(3, 14))
+    expect(short[4]).toBe('  open the pane when an interactive session starts')
+    expect(short[14]).toMatch(/^▲  ▼  1–11 \/ \d+$/)
+    expect(short.at(-1)).toBe('j: ▼  o: back  h: help')
+    // every row a page away: the switches for all the sounds and all the notifications, and the note
+    const seen = new Set<string>()
+    for (let at: number | undefined = undefined; ; ) {
+      const shown = page({ ...OPTIONS, pageAt: at }, 56, 16)
+      for (const l of shown.slice(3, -2).map(lineOf)) seen.add(l)
+      const next = shown.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'page:down')?.press
+      if (next?.kind !== 'pageAt') break
+      at = next.at
+    }
+    for (const l of full.slice(3, -1)) expect(seen.has(l), l).toBe(true)
+    expect([...seen].some(l => /^Sound +● on$/.test(l)) && [...seen].some(l => l.startsWith('Saved in Claude Code'))).toBe(true)
   })
 
   test('it fits every width in every language, the language panel closed and open', () => {
@@ -1676,10 +1742,11 @@ describe('the options page (plan 06)', () => {
   })
 
   test('the keys row gains o: options; where the buttons do not fit, they show their keys alone', () => {
-    expect(layout(busyTree(), UI, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf).at(-1)).toBe('↵ open  f: finished  l: log  o: options  h: help')
+    expect(layout(busyTree(), UI, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf).at(-1)).toBe('f: finished  l: log  t: optimize  o: options  h: help')
+    expect(layout(busyTree(), UI, { cols: 72, now: NOW, frame: 0, animate: false }).map(lineOf).at(-1)).toBe('↵ open  f: finished  l: log  t: optimize  o: options  h: help')
     const narrow = layout(busyTree(), HU, { cols: 36, now: NOW, frame: 0, animate: false }).at(-1)!
-    expect(lineOf(narrow)).toBe('f:   l:   o:   h: ')
-    expect(narrow.kind === 'keys' && narrow.items.map(i => (isButton(i) ? i.press.kind : ''))).toEqual(['finished', 'log', 'options', 'help'])
+    expect(lineOf(narrow)).toBe('f:   l:   t:   o:   h: ')
+    expect(narrow.kind === 'keys' && narrow.items.map(i => (isButton(i) ? i.press.kind : ''))).toEqual(['finished', 'log', 'optimize', 'options', 'help'])
   })
 
   test('the help says how to close the pane and open it again, and its keys reach the options', () => {
@@ -1720,7 +1787,7 @@ describe('the Forge HUD (plan 08)', () => {
     for (const cols of [36, 56, 78]) {
       for (const ui of ALL_LANGS) {
         for (const theme of ['dark', 'light'] as const) {
-          for (const view of ['help', 'options', 'sounds', 'notices'] as const) {
+          for (const view of ['help', 'options', 'sounds', 'notices', 'optimize', 'knowledge'] as const) {
             for (const row of hud({ ...ui, view }, cols, undefined, busyTree(), theme)) expect(rowWidth(row) <= cols, `${ui.lang} ${view} ${cols}: ${lineOf(row)}`).toBe(true)
           }
           for (const row of hud(ui, cols, undefined, emptyTree(NOW), theme)) expect(rowWidth(row) <= cols, lineOf(row)).toBe(true)
@@ -1889,13 +1956,13 @@ describe('the Forge HUD (plan 08)', () => {
 
   test('bars as LED segments: lit ones in the bar’s color, unlit ones in its dark tint (a dark theme) or thin (a light one)', () => {
     const ctx = hud().find(r => lineOf(r).startsWith('CTX'))!
-    expect(lineOf(ctx)).toMatch(/^CTX +☁ +▌{10} 47%/)
+    expect(lineOf(ctx)).toMatch(/^CTX +☁ +▌{10} ▾47%/)
     const segs = ctx.kind === 'keys' ? [] : ctx.segs
     expect(segs.some(x => x.text.includes('▌') && x.color === '#2EE6F2')).toBe(true)
     // the light running along it: one segment, a shade lighter, live
     expect(segs.some(x => x.text === '▌' && x.live === true)).toBe(true)
     const light = hud(UI, 56, undefined, busyTree(), 'light').find(r => lineOf(r).startsWith('CTX'))!
-    expect(lineOf(light)).toMatch(/^CTX +☁ +▌{5}▏{5} 47%/)
+    expect(lineOf(light)).toMatch(/^CTX +☁ +▌{5}▏{5} ▾47%/)
     // a light or an ANSI theme: no color of the HUD's own anywhere
     for (const theme of ['light', 'ansi'] as const) {
       for (const row of hud(UI, 56, undefined, busyTree(), theme)) {
@@ -1963,18 +2030,18 @@ describe('the sounds page (plan 09)', () => {
   test('the switch for them all first, then each event: its name, ► to hear it, its switch, a line about it', () => {
     const lines = page().map(lineOf)
     expect(lines[1]).toBe('Sounds')
-    expect(lines[3]).toMatch(/^Sound +on$/)
-    expect(lines.find(l => l.startsWith('Advisor call'))).toMatch(/^Advisor call +► +off$/)
-    expect(lines.find(l => l.startsWith('Agent deployed'))).toMatch(/^Agent deployed +► +off$/)
-    expect(lines.find(l => l.startsWith('Agent done'))).toMatch(/^Agent done +► +on$/)
-    expect(lines.find(l => l.startsWith('Red alert'))).toMatch(/^Red alert +► +on$/)
+    expect(lines[3]).toMatch(/^Sound +● on$/)
+    expect(lines.find(l => l.startsWith('Advisor call'))).toMatch(/^Advisor call +► +○ off$/)
+    expect(lines.find(l => l.startsWith('Agent deployed'))).toMatch(/^Agent deployed +► +○ off$/)
+    expect(lines.find(l => l.startsWith('Agent done'))).toMatch(/^Agent done +► +● on$/)
+    expect(lines.find(l => l.startsWith('Red alert'))).toMatch(/^Red alert +► +● on$/)
     expect(lines).toContain('  klaxon at 90% context or a red limit')
     expect(lines.at(-1)).toBe('o: back  h: help')
     const rows = page()
     const play = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'test:turn')
     expect(play?.press).toEqual({ kind: 'testSound', event: 'turn' })
     const turn = rows.find(r => lineOf(r).startsWith('Turn complete'))!
-    expect(turn.kind !== 'keys' && turn.segs.find(x => x.text === 'on')?.press).toEqual({ kind: 'option', field: 'soundTurn', value: false })
+    expect(turn.kind !== 'keys' && turn.segs.find(x => x.text === '● on')?.press).toEqual({ kind: 'option', field: 'soundTurn', value: false })
   })
 
   test('it fits every width in every language; a short pane drops the lines about the sounds, then the note', () => {
@@ -1987,9 +2054,11 @@ describe('the sounds page (plan 09)', () => {
         }
       }
     }
+    // a short pane pages (plan 27): the lines about the sounds stay, a page away
     const short = page(SOUNDS, 56, 16).map(lineOf)
-    expect(short.some(l => l.startsWith('  uplink'))).toBe(false)
-    expect(short.some(l => l.startsWith('Power-up'))).toBe(true)
+    expect(short.at(-2)).toMatch(/^▲  ▼  1–11 \/ \d+$/)
+    expect(short.at(-1)).toBe('j: ▼  o: back  h: help')
+    expect(page(SOUNDS).map(lineOf).slice(3, 14)).toEqual(short.slice(3, 14))
   })
 })
 
@@ -2004,11 +2073,11 @@ describe('the notifications page (plan 12)', () => {
   test('the switch for them all first, then each event: its name, ► to send it now, its switch, a line about it', () => {
     const lines = page().map(lineOf)
     expect(lines[1]).toBe('Notifications')
-    expect(lines[3]).toMatch(/^Notifications +on$/)
+    expect(lines[3]).toMatch(/^Notifications +● on$/)
     expect(lines[4]).toBe('  every notification; each on the notifications page')
     // every event on by default (the user's decision of 2026-11-20), in this order
     const names = ['Agent waiting', 'Failure', 'Workflow done', 'Turn complete', 'Red alert']
-    for (const name of names) expect(lines.find(l => l.startsWith(name)), name).toMatch(new RegExp(`^${name} +► +on$`))
+    for (const name of names) expect(lines.find(l => l.startsWith(name)), name).toMatch(new RegExp(`^${name} +► +● on$`))
     const where = names.map(n => lines.findIndex(l => l.startsWith(n)))
     expect(where).toEqual([...where].sort((a, b) => a - b))
     expect(lines).toContain('  when an agent waits for you')
@@ -2019,17 +2088,17 @@ describe('the notifications page (plan 12)', () => {
     const send = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'notice:turn')
     expect(send?.press).toEqual({ kind: 'testNotice', event: 'turn' })
     const turn = rows.find(r => lineOf(r).startsWith('Turn complete'))!
-    expect(turn.kind !== 'keys' && turn.segs.find(x => x.text === 'on')?.press).toEqual({ kind: 'option', field: 'notifyTurn', value: false })
+    expect(turn.kind !== 'keys' && turn.segs.find(x => x.text === '● on')?.press).toEqual({ kind: 'option', field: 'notifyTurn', value: false })
     // a switch off shows off, and the options page counts it
     const off: Settings = { values: { ...DEFAULT_SETTINGS, notifyTurn: false } }
-    expect(lineAt(NOTICES, 'Turn complete', off)).toMatch(/^Turn complete +► +off$/)
+    expect(lineAt(NOTICES, 'Turn complete', off)).toMatch(/^Turn complete +► +○ off$/)
     expect(lineAt({ ...UI, view: 'options' }, 'Notification events', off)).toMatch(/^Notification events +4\/5 ▸$/)
   })
 
   test('in Hungarian', () => {
     const lines = page({ ...NOTICES, lang: 'hu' }).map(lineOf)
     expect(lines[1]).toBe('Értesítések')
-    expect(lines.find(l => l.startsWith('Agent vár'))).toMatch(/^Agent vár +► +be$/)
+    expect(lines.find(l => l.startsWith('Agent vár'))).toMatch(/^Agent vár +► +● be$/)
     expect(lines.find(l => l.startsWith('Szünet'))).toMatch(/^Szünet +− 10mp \+$/)
     expect(lines.at(-2)).toBe('► most küld egy próbát')
   })
@@ -2069,9 +2138,10 @@ describe('the notifications page (plan 12)', () => {
         }
       }
     }
+    // a short pane pages (plan 27): the lines about them stay, a page away
     const short = page(NOTICES, 56, 16).map(lineOf)
-    expect(short.some(l => l.startsWith('  when an agent'))).toBe(false)
-    expect(short.some(l => l.startsWith('Red alert'))).toBe(true)
+    expect(short.some(l => l.startsWith('  when an agent'))).toBe(true)
+    expect(short.at(-1)).toBe('j: ▼  o: back  h: help')
   })
 
   test('the last notification’s outcome under the heading (plan 14): its sign, what came of it, its time', () => {
@@ -2101,10 +2171,11 @@ describe('the notifications page (plan 12)', () => {
         }
       }
     }
+    // it stays under the heading, however short the pane: the rows under it page (plan 27)
     const short = (rows: number) => draw({ at, kind: 'windows' }, NOTICES, 56, rows).map(lineOf)
-    expect(short(16).some(l => l.startsWith('last:')) && !short(16).some(l => l.startsWith('  when'))).toBe(true)
-    expect(short(12).some(l => l.startsWith('last:'))).toBe(false)
-    expect(short(12).some(l => l.startsWith('Red alert'))).toBe(true)
+    expect(short(16)[2]).toMatch(/^last: /)
+    expect(short(12)[2]).toMatch(/^last: /)
+    expect(short(12).at(-2)).toMatch(/^▲  ▼  1–\d+ \/ \d+$/)
   })
 
   test('an option a policy locks shows its value with no button; ► still sends it', () => {
@@ -2643,3 +2714,606 @@ describe('the message field (the user\u2019s live check of 2026-11-20)', () => {
   })
 })
 
+
+// ── the optimizations page and the knowledge base page (plan 22) ─────────
+
+describe('the optimizations page and the knowledge base page (plan 22)', () => {
+  const FACTS: KbFacts = {
+    case: 'kb',
+    live: true,
+    core: { files: ['CLAUDE.md', 'AGENTS.md'], bytes: 14_643, tokens: 5_576 },
+    topics: { count: 14, bytes: 113_561, folder: 'AI', over: 0 },
+    check: { at: NOW - 2 * 3_600_000, verdict: 'leave', byHand: false, further: false, mode: 'quick', saving: { share: 0.12, net: 4.1 }, report: 'AI/.kb/check-20261118-120000.md' },
+    changed: { files: ['AGENTS.md', 'AI/testing.md'], appended: [] },
+    learn: { mode: 'writes', policy: true, last: { at: NOW - 26 * 3_600_000, entries: 3 } },
+    missing: [],
+    hash: 'h1',
+    marks: {},
+  }
+  const NONE: KbFacts = { case: 'none', live: true, core: { files: [], bytes: 0, tokens: 0 }, topics: { count: 0, bytes: 0, over: 0 }, learn: { policy: false }, missing: ['ignored'], hash: 'h0', marks: {} }
+  const TROUBLE: KbFacts = {
+    ...FACTS,
+    case: 'core-without-map',
+    core: { ...FACTS.core, bytes: 20_480, tokens: 7_800 },
+    topics: { ...FACTS.topics, over: 1 },
+    check: { ...FACTS.check!, verdict: 'split', further: true, at: NOW - 5 * 60_000 },
+    changed: { files: ['AGENTS.md'], appended: ['Notes'] },
+    learn: { policy: true },
+    missing: ['learningRule'],
+  }
+  const BUSY: TreeKb = {
+    facts: TROUBLE,
+    compacted: NOW - 60_000,
+    runs: { learn: { at: NOW - 60_000, args: '' }, check: { at: NOW - 90_000, started: NOW - 30_000, args: 'thorough', auto: true } },
+    approve: ['init', 'learn'],
+  }
+  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet. */
+  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}]
+  const OPT: TreeUi = { ...UI, view: 'optimize' }
+  const KNOW: TreeUi = { ...UI, view: 'knowledge' }
+  const page = (ui: TreeUi, kb: TreeKb = { facts: FACTS }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
+    layout(busyTree(), ui, { cols, rows, now: NOW, frame: 0, animate: false, kb, ...extra })
+  const segsOf = (row: Row | undefined) => (row && row.kind !== 'keys' ? row.segs : [])
+  const allSegs = (rows: Row[]) => rows.flatMap(segsOf)
+  const pressOf = (rows: Row[], key: string) => allSegs(rows).find(x => x.key === key)?.press
+
+  for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
+    for (const rows of [undefined, 40, 24, 16, 12, 10]) {
+      test(`${cols} columns, ${rows ?? 'all'} rows: every row fits in every language, classic and HUD, with no, a whole, a troubled and an unread knowledge base`, () => {
+        for (const ui of ALL_LANGS) {
+          for (const view of ['optimize', 'knowledge'] as const) {
+            for (const kb of STATES) {
+              for (const look of ['classic', 'hud'] as const) {
+                const which = `${ui.lang} ${view} ${look} ${cols}×${rows ?? 'all'} ${kb.facts?.case ?? 'unread'}${kb.runs ? ' busy' : ''}`
+                // Every page of it (plan 27): `▼` leads to the next until there is none.
+                const pages: Row[][] = []
+                for (let at: number | undefined = undefined; pages.length < 60; ) {
+                  const drawn = page({ ...ui, view, pageAt: at }, kb, cols, rows, { look, theme: 'dark' })
+                  pages.push(drawn)
+                  const next = pressOf(drawn, 'page:down')
+                  if (next?.kind !== 'pageAt') break
+                  at = next.at
+                }
+                for (const drawn of pages) {
+                  for (const row of drawn) {
+                    expect(rowWidth(row) <= cols, `${which}: ${rowWidth(row)} > ${cols}: ${lineOf(row)}`).toBe(true)
+                    if (row.kind === 'press') expect(rowWidth(row), `${which}: a pressable row fills the width`).toBe(cols)
+                  }
+                  if (rows !== undefined) expect(drawn.length <= rows, `${which}: ${drawn.length} rows > ${rows}`).toBe(true)
+                  expect(drawn.at(-1)?.kind, which).toBe('keys')
+                }
+                if (view === 'knowledge') {
+                  // nothing is left out, however short the pane: each skill's button is a page away
+                  const all = pages.flat()
+                  expect(pressOf(all, 'kb:init'), `${which}: ► Init`).toEqual({ kind: 'kbRun', skill: 'init', args: '' })
+                  if (kb.facts && kb.facts.case !== 'none') for (const key of ['kb:check:quick', 'kb:check:thorough', 'kb:learn:now', 'kb:learn:propose']) expect(pressOf(all, key), `${which}: ${key}`).toBeDefined()
+                }
+              }
+            }
+          }
+        }
+      })
+    }
+  }
+  test('a light theme too', () => {
+    for (const cols of [36, 56, 78]) for (const ui of ALL_LANGS) for (const view of ['optimize', 'knowledge'] as const) for (const row of page({ ...ui, view }, BUSY, cols, undefined, { look: 'hud', theme: 'light' })) expect(rowWidth(row) <= cols, lineOf(row)).toBe(true)
+  })
+
+  test('the optimizations page: a row a technique, the whole row a button with the knowledge base’s state; a line about it; the note; t goes back', () => {
+    const rows = page(OPT)
+    const lines = rows.map(lineOf)
+    expect(lines.slice(0, 3)).toEqual(['Agent Tree // Forge', 'Optimizations', '─'.repeat(56)])
+    expect(lines[3]).toMatch(/^Knowledge base +14\.3 KB · ✓ leave it · 2h ago ▸$/)
+    expect(rows[3]!.kind === 'press' && rows[3]!.press).toEqual({ kind: 'knowledge' })
+    expect(lines[4]).toBe('  what every session loads, kept small')
+    expect(lines.at(-2)).toBe('Optimizations save tokens. Each runs only when you ask.')
+    expect(lines.at(-1)).toBe('t: back  h: help')
+    expect(segsOf(rows[3]).find(x => x.text === '2h ago')?.color).toBe(TIME_COLOR)
+    expect(segsOf(rows[3]).find(x => x.text === '✓')?.color).toBe('success')
+    // narrow: the state gives way from its end, the arrow stays
+    expect(lineOf(page(OPT, { facts: FACTS }, 36)[3]!)).toMatch(/^Knowledge base +14\.3 KB · ✓ ▸$/)
+    // over its budget: ▲ before the size; unread: the arrow alone
+    expect(lineOf(page(OPT, { facts: TROUBLE })[3]!)).toMatch(/^Knowledge base +▲ 20\.0 KB · ▲ split it further · 5m ago ▸$/)
+    expect(lineOf(page(OPT, {})[3]!)).toMatch(/^Knowledge base +▸$/)
+    // in Hungarian
+    const hu = page({ ...OPT, lang: 'hu' }).map(lineOf)
+    expect(hu[1]).toBe('Optimalizálás')
+    expect(hu[3]).toMatch(/^Tudásbázis +14,3 KB · ✓ hagyd így · 2ó ezelőtt ▸$/)
+    expect(hu.at(-1)).toBe('t: vissza  h: súgó')
+  })
+
+  test('the compaction’s row: the share and the tokens in blue, ▲ from 75%, the whole row opens its panel on the page (plan 26)', () => {
+    const at = (rows: Row[]) => rows.findIndex(r => lineOf(r).startsWith('Context'))
+    const rows = page(OPT)
+    const i = at(rows)
+    expect(lineOf(rows[i]!)).toMatch(/^Context +47% · 94\.0k \/ 200k ▾$/)
+    expect(rows[i]!.kind === 'press' && rows[i]!.press).toEqual({ kind: 'picker', id: 'compact' })
+    expect(segsOf(rows[i]).find(x => x.text === 'Context')?.color).toBe(TITLE_COLOR)
+    expect(segsOf(rows[i]).find(x => x.text === '47%')?.color).toBe(INFO_COLOR)
+    expect(lineOf(rows[i + 1]!)).toBe('  compacts the conversation: a summary call')
+    // from 75%, where the HUD's lamp says CAUTION: ▲ and the share yellow
+    const full = busyTree()
+    full.main.contextPercent = 80
+    const high = layout(full, OPT, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })
+    expect(lineOf(high[at(high)]!)).toMatch(/^Context +▲ 80% · 94\.0k \/ 200k ▾$/)
+    expect(segsOf(high[at(high)]).find(x => x.text === '80%')?.color).toBe('warning')
+    // its panel opens on the page, under the title, as the options page's language panel: it shows on any page (plan 27)
+    const open = page({ ...OPT, picker: 'compact' }).map(lineOf)
+    expect(open[1]).toMatch(/^╭─ Compact the conversation/)
+    // asked: its state, no button; waiting while the main turn runs, then running
+    const asked = busyTree()
+    asked.main.compactAsked = NOW - 5_000
+    const drawn = () => layout(asked, OPT, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })
+    expect(lineOf(drawn()[at(drawn())]!)).toMatch(/^Context +‖ queued$/)
+    expect(drawn()[at(drawn())]!.kind).toBe('text')
+    asked.main.isBusy = false
+    expect(lineOf(drawn()[at(drawn())]!)).toMatch(/^Context +◌ compacting$/)
+    // every width, every language, the panel open: no row past the pane
+    for (const lang of LANGS.map(l => l.code)) {
+      for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
+        for (const row of layout(busyTree(), { ...OPT, lang, picker: 'compact' }, { cols, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })) {
+          expect(rowWidth(row) <= cols, `${lang} ${cols}: ${lineOf(row)}`).toBe(true)
+        }
+      }
+    }
+  })
+
+  test('the knowledge base page: the state, the three skills, the learning’s mode and the options, the note', () => {
+    const rows = page(KNOW)
+    const lines = rows.map(lineOf)
+    expect(lines.slice(0, 3)).toEqual(['Agent Tree // Forge', 'Knowledge base', '─'.repeat(56)])
+    expect(lines[3]).toMatch(/^Always loaded  CLAUDE\.md \+ AGENTS\.md +14\.3 KB  ~5\.6k$/)
+    expect(lines[4]).toMatch(/^Topic files    14 in AI\/ +110\.9 KB$/)
+    expect(lines[5]).toMatch(/^Last check     ✓ leave it +2h ago$/)
+    expect(lines[6]).toBe('  saving       ~12% of the recorded work, ≈$4.10')
+    expect(lines[7]).toBe('Changed since  AGENTS.md, AI/testing.md')
+    // A file new since the recorded state, with a `+` (plan 24); facts kept from before it have no `added`.
+    const grown = page(KNOW, { facts: { ...FACTS, changed: { files: ['AGENTS.md'], added: ['AI/kb-skills.md'], appended: [] } } }).map(lineOf)
+    expect(grown[7]).toBe('Changed since  AGENTS.md, +AI/kb-skills.md')
+    const onlyNew = page(KNOW, { facts: { ...FACTS, changed: { files: [], added: ['AI/kb-skills.md'], appended: [] } } }).map(lineOf)
+    expect(onlyNew[7]).toBe('Changed since  +AI/kb-skills.md')
+    expect(lines[8]).toBe('─'.repeat(56))
+    expect(lines[9]).toBe('Check   ► quick  ► thorough')
+    expect(lines[10]).toBe('  size, repeats, stale text, dead references: a verdict')
+    expect(lines[11]).toBe('Learn   ► now  ► propose')
+    expect(lines[12]).toBe('  what this session taught, by the bar, with evidence')
+    expect(lines[13]).toMatch(/^  last: ✓ 3 entries +1d ago$/)
+    expect(lines[14]).toBe('► Init  ✓ the frame is complete')
+    expect(lines[15]).toBe('  sets up or fills in the frame; never overwrites')
+    const at = (start: string) => lines.findIndex(l => l.startsWith(start))
+    expect(lines[at('Learning')]).toMatch(/^Learning +● writes on its own  ○ proposes first$/)
+    expect(lines[at('Check with')]).toMatch(/^Check with +● script  ○ model  ○ off$/)
+    expect(lines[at('Check with') + 1]).toBe('  Node counts: exact, fewer tokens')
+    // the automation and its timer on by default (the user's request of 2026-11-24); what costs tokens off
+    expect(lines[at('Automation')]).toMatch(/^Automation +● on$/)
+    expect(lines[at('Timer')]).toMatch(/^Timer +− 10m \+$/)
+    for (const label of ['Auto check', 'Auto learn']) expect(lines[at(label)], label).toMatch(new RegExp(`^${label} +○ off$`))
+    expect(at('Learning') < at('Check with') && at('Check with') < at('Automation') && at('Automation') < at('Timer') && at('Timer') < at('Auto check') && at('Auto check') < at('Auto learn')).toBe(true)
+    expect(lines.slice(-3)).toEqual(['A run starts when Claude is idle, on this session’s', 'model, and costs tokens. It never commits.', 't: back  h: help'])
+    // every time in the times' color; the picked mode and way lit
+    for (const t of ['2h ago', '1d ago']) expect(allSegs(rows).find(x => x.text === t)?.color, t).toBe(TIME_COLOR)
+    expect(segsOf(rows[at('Learning')]).find(x => x.text === '● writes on its own')).toMatchObject({ color: PICKED_COLOR, bold: true })
+    expect(segsOf(rows[at('Check with')]).find(x => x.text === '● script')).toMatchObject({ color: PICKED_COLOR, bold: true })
+  })
+
+  test('the buttons: each skill with its arguments, the model way when chosen; the mode and the options as presses', () => {
+    const rows = page(KNOW)
+    // the names of the check and the learning are labels: their buttons follow them (the user's choice of 2026-11-24)
+    expect(pressOf(rows, 'kb:check')).toBeUndefined()
+    expect(pressOf(rows, 'kb:check:quick')).toEqual({ kind: 'kbRun', skill: 'check', args: '' })
+    expect(pressOf(rows, 'kb:check:thorough')).toEqual({ kind: 'kbRun', skill: 'check', args: 'thorough' })
+    expect(pressOf(rows, 'kb:learn')).toBeUndefined()
+    expect(pressOf(rows, 'kb:learn:now')).toEqual({ kind: 'kbRun', skill: 'learn', args: '' })
+    expect(pressOf(rows, 'kb:learn:propose')).toEqual({ kind: 'kbRun', skill: 'learn', args: 'propose' })
+    expect(pressOf(rows, 'kb:init')).toEqual({ kind: 'kbRun', skill: 'init', args: '' })
+    // no ► write before an init or a proposing learning ran in this session
+    expect(pressOf(rows, 'kb:init:write')).toBeUndefined()
+    expect(pressOf(rows, 'kb:learn:write')).toBeUndefined()
+    // the picked mode is no button; the other one is
+    expect(pressOf(rows, 'kb:mode:proposes')).toEqual({ kind: 'kbMode', mode: 'proposes' })
+    expect(pressOf(rows, 'kb:mode:writes')).toBeUndefined()
+    expect(pressOf(rows, 'option:kbCheck:model')).toEqual({ kind: 'option', field: 'kbCheck', value: 'model' })
+    expect(pressOf(rows, 'option:kbCheck:off')).toEqual({ kind: 'option', field: 'kbCheck', value: 'off' })
+    expect(pressOf(rows, 'option:kbAuto')).toEqual({ kind: 'option', field: 'kbAuto', value: false })
+    expect(pressOf(rows, 'option:kbAutoLearn')).toEqual({ kind: 'option', field: 'kbAutoLearn', value: true })
+    expect(pressOf(rows, 'option:kbAutoModel')).toEqual({ kind: 'option', field: 'kbAutoModel', value: true })
+    // the timer and the model's run wait on the automation: with it off, dim and no button
+    const manual = page(KNOW, { facts: FACTS }, 56, undefined, { settings: { values: { ...DEFAULT_SETTINGS, kbAuto: false } } })
+    expect(pressOf(manual, 'option:kbAuto')).toEqual({ kind: 'option', field: 'kbAuto', value: true })
+    expect(pressOf(manual, 'option:kbAutoModel')).toBeUndefined()
+    expect(pressOf(manual, 'option:kbAutoMinutes:up')).toBeUndefined()
+    expect(segsOf(manual.find(r => lineOf(r).startsWith('Auto check'))).find(x => x.text === '○ off')?.dim).toBe(true)
+    // the model way: the check runs with `model`
+    const model = page(KNOW, { facts: FACTS }, 56, undefined, { settings: { values: { ...DEFAULT_SETTINGS, kbCheck: 'model' } } })
+    expect(pressOf(model, 'kb:check:quick')).toEqual({ kind: 'kbRun', skill: 'check', args: 'model' })
+    expect(pressOf(model, 'kb:check:thorough')).toEqual({ kind: 'kbRun', skill: 'check', args: 'thorough model' })
+    expect(model.map(lineOf)).toContain('  the model counts: no Node, more tokens, less exact')
+    // the automation on: its timer steps 0 · 5 · 10 · 30 minutes, the time in the times' color; the model's run a switch
+    const auto = page(KNOW, { facts: FACTS }, 56, undefined, { settings: { values: { ...DEFAULT_SETTINGS, kbAuto: true, kbAutoMinutes: 10 } } })
+    const timer = auto.find(r => lineOf(r).startsWith('Timer'))!
+    expect(lineOf(timer)).toMatch(/^Timer +− 10m \+$/)
+    expect(segsOf(timer).find(x => x.text === '10m')?.color).toBe(TIME_COLOR)
+    expect(pressOf(auto, 'option:kbAutoMinutes:down')).toEqual({ kind: 'option', field: 'kbAutoMinutes', value: 5 })
+    expect(pressOf(auto, 'option:kbAutoMinutes:up')).toEqual({ kind: 'option', field: 'kbAutoMinutes', value: 30 })
+    expect(pressOf(auto, 'option:kbAutoModel')).toEqual({ kind: 'option', field: 'kbAutoModel', value: true })
+    expect(pressOf(auto, 'option:kbAuto')).toEqual({ kind: 'option', field: 'kbAuto', value: false })
+    // the check off: no live numbers, and the automation cannot be switched on
+    const off = page(KNOW, { facts: FACTS }, 56, undefined, { settings: { values: { ...DEFAULT_SETTINGS, kbCheck: 'off', kbAuto: true } } })
+    expect(pressOf(off, 'option:kbAuto')).toBeUndefined()
+    expect(lineOf(off.find(r => lineOf(r).startsWith('Automation'))!)).toMatch(/off$/)
+    expect(off.map(lineOf)).toContain('  no live numbers: the last report only')
+    // a policy lock: no button
+    const locked = page(KNOW, { facts: FACTS }, 56, undefined, { settings: { values: DEFAULT_SETTINGS, locked: ['kbCheck', 'kbAutoLearn'] } })
+    expect(pressOf(locked, 'option:kbCheck:model')).toBeUndefined()
+    expect(pressOf(locked, 'option:kbAutoLearn')).toBeUndefined()
+  })
+
+  test('no knowledge base: one line in the state’s place, ► Init first, the check and the learning dim with no button', () => {
+    const rows = page(KNOW, { facts: NONE })
+    const lines = rows.map(lineOf)
+    expect(lines[3]).toBe('Nothing is loaded into every session yet.')
+    expect(lines[5]).toBe('► Init  no knowledge base yet')
+    expect(lines[7]).toBe('Check')
+    expect(lines[9]).toBe('Learn')
+    for (const key of ['kb:check', 'kb:check:quick', 'kb:learn', 'kb:learn:propose']) expect(pressOf(rows, key), key).toBeUndefined()
+    expect(segsOf(rows[7]).find(x => x.text === 'Check')?.dim).toBe(true)
+    expect(lines.find(l => l.startsWith('Learning'))).toMatch(/^Learning +no policy yet: ► Init sets one up$/)
+    // a core without its frame: ► Init first, saying what it lacks
+    const partial = page(KNOW, { facts: { ...FACTS, case: 'core-without-map', missing: ['map', 'policy', 'learningRule'] } }).map(lineOf)
+    expect(partial[9]).toBe('► Init  missing: the map, the policy, the learning rule')
+    expect(partial[11]).toMatch(/^Check /)
+    // a policy whose setting the page does not recognize: only where it is set
+    expect(page(KNOW, { facts: { ...FACTS, learn: { policy: true } } }).map(lineOf).find(l => l.startsWith('Learning'))).toMatch(/^Learning +set in AI\/README\.md$/)
+  })
+
+  test('trouble: a yellow ▲ and words under the row it is about; a run’s state on its skill’s row; ► write after an init or a proposing learning', () => {
+    const rows = page(KNOW, BUSY)
+    const lines = rows.map(lineOf)
+    const after = (start: string) => lines[lines.findIndex(l => l.startsWith(start)) + 1]
+    expect(after('Always loaded')).toBe('  ▲ over the 15 KB budget')
+    expect(after('Topic files')).toBe('  ▲ 1 over 25 KB')
+    expect(lines.find(l => l.startsWith('Last check'))).toMatch(/^Last check     ▲ split it further +5m ago$/)
+    expect(after('Changed since')).toBe('  ▲ a new section at the end: Notes')
+    for (const row of rows.filter(r => lineOf(r).trimStart().startsWith('▲'))) expect(segsOf(row).find(x => x.text === '▲')?.color).toBe('warning')
+    // the init first (the frame lacks its parts), its ► write; the check started on its own; the learning queued, its ► write, the compaction's hint
+    expect(lines.find(l => l.startsWith('► Init'))).toBe('► Init  ► write  missing: the learning rule')
+    expect(lines.find(l => l.startsWith('Check '))).toMatch(/^Check   ► quick  ► thorough +on its own · ◌ started 14:11$/)
+    expect(lines.find(l => l.startsWith('Learn '))).toMatch(/^Learn   ► now  ► propose  ► write +‖ queued 14:11$/)
+    expect(after('Learn ')).toBe('  ▲ the session compacted: harvest what came before')
+    expect(pressOf(rows, 'kb:init:write')).toEqual({ kind: 'kbRun', skill: 'init', args: 'write' })
+    expect(pressOf(rows, 'kb:learn:write')).toEqual({ kind: 'kbRun', skill: 'learn', args: 'write' })
+    for (const t of ['14:11', '5m ago']) expect(allSegs(rows).filter(x => x.text === t).every(x => x.color === TIME_COLOR), t).toBe(true)
+    // with the learning on its own, no hint
+    expect(page(KNOW, BUSY, 56, undefined, { settings: { values: { ...DEFAULT_SETTINGS, kbAutoLearn: true } } }).map(lineOf).some(l => l.includes('compacted'))).toBe(false)
+    // a check the mod ran on its own, finished: so said, with what it cost
+    const ran = page(KNOW, { facts: FACTS, auto: { hash: 'h1', at: FACTS.check!.at - 30_000, before: 1.2, cost: 0.31 } }).map(lineOf)
+    expect(ran[ran.findIndex(l => l.startsWith('Last check')) + 1]).toBe('  on its own · ≈$0.31')
+  })
+
+  test('what can be pressed is cyan, with its sign; the chosen value lit; on every page (plan 25)', () => {
+    const settings = { values: { ...DEFAULT_SETTINGS, kbAuto: true } }
+    const pages: Array<[string, Row[]]> = [
+      ['knowledge', page(KNOW, BUSY, 56, undefined, { settings })],
+      ['knowledge, whole', page(KNOW, { facts: FACTS }, 56, undefined, { settings })],
+      ['optimize', page(OPT)],
+      ['options', page({ ...UI, view: 'options' })],
+      ['sounds', page({ ...UI, view: 'sounds' })],
+      ['notices', page({ ...UI, view: 'notices' })],
+    ]
+    for (const [name, rows] of pages) {
+      // a `▾` picker's value keeps its own color, as in the header (AI/header.md); the `▾` is cyan
+      for (const x of allSegs(rows).filter(x => x.press !== undefined && !x.key?.startsWith('picker:'))) expect(x.color === TITLE_COLOR || (x.color === PICKED_COLOR && x.bold === true), `${name}: ${x.text}`).toBe(true)
+      // a row that is one button: its name cyan
+      for (const row of rows.filter(r => r.kind === 'press')) expect(segsOf(row).find(x => x.text.trim().length > 0)?.color, `${name}: ${lineOf(row)}`).toBe(TITLE_COLOR)
+    }
+    const rows = pages[0]![1]
+    // ► and its word one cyan button
+    for (const word of [' quick', ' propose', ' write']) expect(allSegs(rows).find(x => x.text === word)).toMatchObject({ color: TITLE_COLOR })
+    // a choice: `●` lit and no button, `○` cyan and a button; a switch the same
+    const whole = pages[1]![1]
+    expect(allSegs(whole).find(x => x.text === '● writes on its own')).toMatchObject({ color: PICKED_COLOR, bold: true })
+    expect(allSegs(whole).find(x => x.text === '● writes on its own')?.press).toBeUndefined()
+    expect(allSegs(whole).find(x => x.text === '○ proposes first')).toMatchObject({ color: TITLE_COLOR, key: 'kb:mode:proposes' })
+    expect(allSegs(whole).find(x => x.key === 'option:kbAuto')).toMatchObject({ text: '● on', color: PICKED_COLOR, bold: true })
+    expect(allSegs(whole).find(x => x.key === 'option:kbAutoLearn')).toMatchObject({ text: '○ off', color: TITLE_COLOR })
+    // one that cannot be pressed: dim, its sign kept
+    const manual = page(KNOW, { facts: FACTS }, 56, undefined, { settings: { values: { ...DEFAULT_SETTINGS, kbAuto: false } } })
+    expect(allSegs(manual).find(x => x.text === '○ off' && x.dim)).toBeDefined()
+  })
+
+  test('what a row reports: the labels bold, the values blue, the good green with ✓, trouble yellow with ▲, a run waiting ‖ (plan 25)', () => {
+    const whole = page(KNOW, { facts: FACTS })
+    const seg = (rows: Row[], text: string) => allSegs(rows).find(x => x.text === text)
+    // the labels bold; the values in the pages' blue
+    for (const label of ['Always loaded  ', 'Last check     ', 'Changed since  ', 'Check', 'Learn', 'Learning', 'Check with']) expect(seg(whole, label)?.bold, label).toBe(true)
+    for (const value of ['CLAUDE.md + AGENTS.md', '14.3 KB', '~5.6k', '14 in AI/', 'AGENTS.md, AI/testing.md']) expect(seg(whole, value)?.color, value).toBe(INFO_COLOR)
+    // the good: the verdict, the frame, what the learning kept; each with its ✓
+    expect(seg(whole, 'leave it')?.color).toBe('success')
+    expect(seg(whole, 'the frame is complete')?.color).toBe('success')
+    expect(seg(whole, '3 entries')?.color).toBe('success')
+    expect(lineOf(whole.find(r => lineOf(r).startsWith('► Init'))!)).toBe('► Init  ✓ the frame is complete')
+    // nothing kept, none yet, nothing changed: the pages' blue
+    const quiet = page(KNOW, { facts: { ...FACTS, check: undefined, changed: { files: [], appended: [] }, learn: { ...FACTS.learn, last: undefined, harvested: NOW - 60_000 } } })
+    for (const said of ['nothing kept', 'none yet', 'nothing']) expect(seg(quiet, said)?.color, said).toBe(INFO_COLOR)
+    // trouble: its sign and its words yellow; the verdict's word too; a frame lacking parts in yellow words
+    const busy = page(KNOW, BUSY)
+    expect(seg(busy, 'over the 15 KB budget')?.color).toBe('warning')
+    expect(seg(busy, 'split it further')?.color).toBe('warning')
+    expect(seg(busy, 'missing: the learning rule')?.color).toBe('warning')
+    // a run: waiting `‖` yellow, at work the spinner in the session model's color, moving with the motion
+    expect(seg(busy, '‖')?.color).toBe('warning')
+    expect(seg(busy, ' queued ')?.color).toBe(INFO_COLOR)
+    expect(seg(busy, '◌')?.color).toBe(modelColor('claude-opus-5-5'))
+    const moving = page(KNOW, BUSY, 56, undefined, { animate: true, frame: 3 })
+    const spinner = allSegs(moving).find(x => x.live === true && x.color === modelColor('claude-opus-5-5'))
+    expect(spinner?.text).toMatch(/^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]$/)
+    // the Learn row says no mode: the Learning row does
+    expect(lineOf(whole.find(r => lineOf(r).startsWith('Learn '))!)).toBe('Learn   ► now  ► propose')
+  })
+
+  test('a short pane pages: the head and the keys stay, the rows between a page at a time, nothing left out (plan 27)', () => {
+    const full = page(KNOW, BUSY).map(lineOf)
+    // all of it fits: no paging row, no `j` or `k`
+    expect(full.at(-1)).toBe('t: back  h: help')
+    expect(full.some(l => /^▲  ▼/.test(l))).toBe(false)
+    // 16 rows: the head (3), a window of 11, the paging row, the keys
+    const first = page(KNOW, BUSY, 56, 16)
+    const lines = first.map(lineOf)
+    const body = full.length - 4
+    expect(lines.slice(0, 3)).toEqual(['Agent Tree // Forge', 'Knowledge base', '─'.repeat(56)])
+    expect(lines.slice(3, 14)).toEqual(full.slice(3, 14))
+    expect(lines[14]).toBe(`▲  ▼  1–11 / ${body}`)
+    expect(lines[15]).toBe('j: ▼  t: back  h: help')
+    // at the top `▲` is dim and leads nowhere; `▼` cyan, a page on: the rows shown less one
+    expect(segsOf(first[14]).find(x => x.text === '▲')).toEqual({ text: '▲', dim: true })
+    expect(pressOf(first, 'page:down')).toEqual({ kind: 'pageAt', at: 10, focus: 'page:down' })
+    expect(segsOf(first[14]).find(x => x.text === '▼')?.color).toBe(TITLE_COLOR)
+    const keys = first[15]!
+    expect(keys.kind === 'keys' && keys.items.filter(isButton).map(i => [i.hotkey, i.press])).toEqual([
+      ['j', { kind: 'pageAt', at: 10 }],
+      ['t', { kind: 'optimize' }],
+      ['h', { kind: 'help' }],
+    ])
+    // the next page starts with the last row of this one; then the last page, `k` back, no `j`
+    const second = page({ ...KNOW, pageAt: 10 }, BUSY, 56, 16).map(lineOf)
+    expect(second[3]).toBe(lines[13])
+    const last = page({ ...KNOW, pageAt: 999 }, BUSY, 56, 16).map(lineOf)
+    expect(last.slice(3, 14)).toEqual(full.slice(full.length - 1 - 11, full.length - 1))
+    expect(last[14]).toBe(`▲  ▼  ${body - 10}–${body} / ${body}`)
+    expect(last[15]).toBe('k: ▲  t: back  h: help')
+    // every row of the page is a page away, the lines about the rows and the note too
+    const seen = new Set<string>()
+    for (let at = 0; ; ) {
+      const shown = page({ ...KNOW, pageAt: at }, BUSY, 56, 10)
+      for (const l of shown.slice(3, -2).map(lineOf)) seen.add(l)
+      const next = pressOf(shown, 'page:down')
+      if (next?.kind !== 'pageAt') break
+      at = next.at
+    }
+    for (const l of full.slice(3, -1)) expect(seen.has(l), l).toBe(true)
+  })
+
+  test('narrow: the core’s size without the files’ names; buttons that do not fit beside the name go under it; a choice under its label', () => {
+    const rows = page(KNOW, BUSY, 36).map(lineOf)
+    expect(rows[3]).toMatch(/^Always loaded +20\.0 KB  ~7\.8k$/)
+    const learn = rows.findIndex(l => /^Learn +‖ queued/.test(l))
+    expect(rows[learn]).toMatch(/^Learn +‖ queued 14:11$/)
+    expect(rows[learn + 1]).toBe('  ► now  ► propose  ► write')
+    const hu = page({ ...KNOW, lang: 'hu' }, { facts: FACTS }, 36).map(lineOf)
+    // a label is never cut for a choice: the choice goes under it whole (plan 25)
+    expect(hu[hu.indexOf('Tanulás') + 1]).toBe('  ● magától ír  ○ előbb javasol')
+    expect(hu.some(l => l.includes('…') && /^(Tanul|Felmérés)/.test(l))).toBe(false)
+    const en = page(KNOW, { facts: FACTS }, 36).map(lineOf)
+    const mode = en.findIndex(l => l === 'Learning')
+    // too wide for a row of their own as well: one choice a row, none cut (plan 25)
+    expect(en.slice(mode + 1, mode + 3)).toEqual(['  ● writes on its own', '  ○ proposes first'])
+    expect(segsOf(page(KNOW, { facts: FACTS }, 36).find(r => lineOf(r) === '  ○ proposes first')).find(x => x.text === '○ proposes first')?.press).toEqual({ kind: 'kbMode', mode: 'proposes' })
+  })
+
+  test('in Hungarian', () => {
+    const lines = page({ ...KNOW, lang: 'hu' }).map(lineOf)
+    expect(lines[1]).toBe('Tudásbázis')
+    expect(lines[3]).toMatch(/^Mindig betöltve  CLAUDE\.md \+ AGENTS\.md +14,3 KB  ~5\.6k$/)
+    expect(lines[4]).toMatch(/^Témafájlok       14 itt: AI\/ +110,9 KB$/)
+    expect(lines[5]).toMatch(/^Utolsó felmérés  ✓ hagyd így +2ó ezelőtt$/)
+    expect(lines.find(l => l.startsWith('Felmérés '))).toBe('Felmérés  ► gyors  ► alapos')
+    expect(lines.find(l => l.startsWith('Tanulás '))).toBe('Tanulás   ► most  ► javasol')
+    expect(lines.find(l => l.startsWith('► Init'))).toBe('► Init    ✓ a keret teljes')
+    expect(lines.find(l => l.startsWith('Felmérés módja'))).toMatch(/^Felmérés módja +● szkript  ○ modell  ○ ki$/)
+    expect(lines.at(-1)).toBe('t: vissza  h: súgó')
+  })
+
+  test('the HUD redraws the pages as the others: the title bar, the heading in capitals, the rails', () => {
+    for (const ui of [OPT, KNOW]) {
+      const lines = page(ui, { facts: FACTS }, 56, undefined, { look: 'hud', theme: 'dark' }).map(lineOf)
+      expect(lines[0]).toMatch(/^◢◤ AGENT TREE \/\/ FORGE ━+ ◉ NOMINAL$/)
+      expect(lines[1]!.trimEnd()).toBe(ui.view === 'optimize' ? 'OPTIMIZATIONS' : 'KNOWLEDGE BASE')
+      expect(lines[2]).toMatch(/^┌┄+┐$/)
+      expect(lines.some(l => /^└┄+┘$/.test(l))).toBe(true)
+    }
+  })
+
+  test('the keys row: t opens the optimizations page; its ▲ for trouble with the automation on, and for a compaction unless the learning runs on its own', () => {
+    const keys = (kb: TreeKb, values: Settings['values'] = DEFAULT_SETTINGS, cols = 56, lang?: TreeUi['lang']) =>
+      layout(busyTree(), { ...UI, ...(lang ? { lang } : {}) }, { cols, now: NOW, frame: 0, animate: false, kb, settings: { values } }).at(-1)!
+    const t = keys({ facts: FACTS })
+    expect(t.kind === 'keys' && t.items.find(i => isButton(i) && i.hotkey === 't')).toMatchObject({ label: 'optimize', press: { kind: 'optimize' } })
+    // trouble shows only with the automation on (and a check that counts); on by default
+    expect(lineOf(keys({ facts: TROUBLE }, { ...DEFAULT_SETTINGS, kbAuto: false }))).toBe('f: finished  l: log  t: optimize  o: options  h: help')
+    expect(lineOf(keys({ facts: TROUBLE }))).toContain('▲')
+    const flagged = keys({ facts: TROUBLE }, { ...DEFAULT_SETTINGS, kbAuto: true })
+    expect(lineOf(flagged)).toBe('f: finished  l: log  t: optimize  ▲  o: options  h: help')
+    expect(flagged.kind === 'keys' && flagged.items.find(i => !isButton(i) && i.text === '▲')).toEqual({ text: '▲', color: 'warning' })
+    expect(lineOf(keys({ facts: TROUBLE }, { ...DEFAULT_SETTINGS, kbAuto: true, kbCheck: 'off' }))).not.toContain('▲')
+    // a compaction: the hint, unless the learning runs on its own; never without a knowledge base
+    expect(lineOf(keys({ facts: FACTS, compacted: NOW }))).toContain('▲')
+    expect(lineOf(keys({ facts: FACTS, compacted: NOW }, { ...DEFAULT_SETTINGS, kbAutoLearn: true }))).not.toContain('▲')
+    expect(kbFlag({ facts: NONE, compacted: NOW }, DEFAULT_SETTINGS)).toBe(false)
+    expect(kbFlag({}, { ...DEFAULT_SETTINGS, kbAuto: true })).toBe(false)
+    // too wide: t's label goes first, then every label
+    expect(lineOf(keys({ facts: FACTS }, DEFAULT_SETTINGS, 56, 'hu'))).toBe('f: befejezett  l: napló  t:   o: beállítások  h: súgó')
+    expect(lineOf(keys({ facts: FACTS, compacted: NOW }, DEFAULT_SETTINGS, 36))).toBe('f:   l:   t:   ▲  o:   h: ')
+    // every row of the tree still fits with the sign, in every language and width
+    for (const cols of [36, 44, 56, 71, 72, 78, 120]) for (const ui of ALL_LANGS) expect(rowWidth(keys({ facts: TROUBLE }, { ...DEFAULT_SETTINGS, kbAuto: true }, cols, ui.lang)) <= cols, `${ui.lang} ${cols}`).toBe(true)
+  })
+})
+
+// ── each page's own help (plan 23) ──────────────────────────────────────
+
+describe('each page’s own help (plan 23)', () => {
+  const FROM = ['tree', 'options', 'sounds', 'notices', 'optimize', 'knowledge'] as const
+  const help = (from: (typeof FROM)[number], ui: TreeUi = UI, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
+    layout(busyTree(), { ...ui, view: 'help', helpFrom: from }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.1.0', ...extra })
+  const keysOf = (row: Row | undefined) => (row?.kind === 'keys' ? row.items.filter(isButton).map(i => i.press.kind) : [])
+
+  for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
+    for (const rows of [undefined, 40, 24, 16, 12, 10]) {
+      test(`${cols} columns, ${rows ?? 'all'} rows: every help fits in every language, classic and HUD; the keys row always shows`, () => {
+        for (const ui of ALL_LANGS) {
+          for (const from of FROM) {
+            for (const look of ['classic', 'hud'] as const) {
+              const which = `${ui.lang} help(${from}) ${look} ${cols}×${rows ?? 'all'}`
+              // Every page of it (plan 27): `▼` leads to the next until there is none.
+              const pages: Row[][] = []
+              for (let at: number | undefined = undefined; pages.length < 80; ) {
+                const drawn = layout(busyTree(), { ...ui, view: 'help', helpFrom: from, pageAt: at }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.1.0', look, theme: 'dark' })
+                pages.push(drawn)
+                const next = drawn.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'page:down')?.press
+                if (next?.kind !== 'pageAt') break
+                at = next.at
+              }
+              for (const drawn of pages) {
+                for (const row of drawn) expect(rowWidth(row) <= cols, `${which}: ${rowWidth(row)} > ${cols}: ${lineOf(row)}`).toBe(true)
+                if (rows !== undefined) expect(drawn.length <= rows, `${which}: ${drawn.length} rows > ${rows}`).toBe(true)
+                // the way back always shows, after the paging keys while it pages; a page's help has nothing else
+                expect(keysOf(drawn.at(-1)).filter(k => k !== 'pageAt'), which).toEqual(from === 'tree' ? ['options', 'help'] : ['help'])
+                // a page's help is wrapped, never cut (but the link, which a click opens whole)
+                if (from !== 'tree') for (const row of drawn) if (!lineOf(row).startsWith('GitHub')) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
+              }
+              // nothing left out: the last page ends with the repository's link
+              expect(pages.at(-1)!.some(r => lineOf(r).startsWith('GitHub')), which).toBe(true)
+            }
+          }
+        }
+      })
+    }
+  }
+
+  test('a light theme too', () => {
+    for (const ui of ALL_LANGS) for (const from of FROM) for (const row of help(from, ui, 56, undefined, { look: 'hud', theme: 'light' })) expect(rowWidth(row) <= 56, lineOf(row)).toBe(true)
+  })
+
+  test('the text wraps between words; a sign stays with its word, a number with its unit; a sentence without spaces breaks between its characters', () => {
+    expect(wrapText('one two three four', 9)).toEqual(['one two', 'three', 'four'])
+    expect(wrapText('starts ► Check by itself', 9)).toEqual(['starts', '► Check', 'by itself'])
+    expect(wrapText('keep them under 15 KB', 18)).toEqual(['keep them under', '15 KB'])
+    expect(wrapText('', 10)).toEqual([''])
+    const cjk = wrapText('毎回のセッションが読み込むもの', 10)
+    expect(cjk.every(l => width(l) <= 10)).toBe(true)
+    expect(cjk.join('')).toBe('毎回のセッションが読み込むもの')
+  })
+
+  test('the optimizations page’s help: its heading, the intro, each sign as the page draws it, the note, the version and the link; h goes back', () => {
+    const rows = help('optimize')
+    const lines = rows.map(lineOf)
+    expect(lines.slice(0, 5)).toEqual(['Agent Tree // Forge', 'Help · Optimizations', '─'.repeat(56), 'Ways to spend fewer tokens. A row opens its page.', '─'.repeat(56)])
+    expect(lines[5]).toBe('Knowledge base  what Claude Code loads into every')
+    expect(lines[6]).toBe('                session, kept small; the rest waits in')
+    expect(lines).toContain('14.3 KB         what every session loads now')
+    expect(lines).toContain('✓ leave it      the last check’s verdict; ▲ when it asks')
+    expect(lines).toContain('2h ago          when that check ran')
+    expect(lines).toContain('▲ 20.0 KB       over its 15 KB budget')
+    expect(lines.slice(-4)).toEqual(['option of its page says so.', 'Version  0.1.0', 'GitHub   https://github.com/JZO001/forge-agent-tree', 'h: back'])
+    // the signs in their colors, the time in the times' color
+    const segs = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs))
+    expect(segs.find(x => x.text === '✓')?.color).toBe('success')
+    expect(segs.find(x => x.text === '2h ago')?.color).toBe(TIME_COLOR)
+  })
+
+  test('the knowledge base page’s help: the state, the skills and their signs, the options, in one label column', () => {
+    const lines = help('knowledge').map(lineOf)
+    expect(lines[1]).toBe('Help · Knowledge base')
+    for (const start of ['Always loaded', 'Topic files', 'Last check', 'saving', 'Changed since', 'Check', '  ► quick', '  ► thorough', 'Learn', '  ► now', '  ► propose', '► Init', '► write', 'queued · started', '▲', 'Learning', 'Check with', 'Automation', 'Auto check', 'Auto learn']) {
+      const line = lines.find(l => l.startsWith(`${start} `))
+      expect(line, start).toBeDefined()
+      // one column for the whole page: every text starts at the same cell
+      expect(line!.slice(0, 18).trimEnd(), start).toBe(start)
+      expect(line![18], start).not.toBe(' ')
+    }
+    expect(lines.find(l => l.startsWith('Auto check'))).toBe('Auto check        starts ► quick by itself on new')
+    // each skill: what it does, its two buttons under it, indented (the user's review of 2026-11-24)
+    const check = lines.findIndex(l => l.startsWith('Check '))
+    expect(lines.slice(check, check + 3)).toEqual(['Check             checks the knowledge base and gives a', '                  verdict', '  ► quick         sizes, repeats, stale text, dead'])
+    expect(lines.find(l => l.startsWith('  ► propose '))).toBe('  ► propose       lists it first and writes nothing,')
+    expect(lines).toContain('A run uses this session’s model and costs tokens; it')
+    // the narrow view: each label on its own row, its text under it
+    const narrow = help('knowledge', UI, 36).map(lineOf)
+    const at = narrow.indexOf('Check')
+    expect(at > 0).toBe(true)
+    expect(narrow[at + 1]).toMatch(/^  checks the knowledge base/)
+    expect(narrow).toContain('  ► quick')
+  })
+
+  test('in Hungarian', () => {
+    const lines = help('knowledge', { ...UI, lang: 'hu' }).map(lineOf)
+    expect(lines[1]).toBe('Súgó · Tudásbázis')
+    expect(lines.some(l => l.startsWith('Felmérés  '))).toBe(true)
+    expect(lines.at(-1)).toBe('h: vissza')
+    expect(help('optimize', { ...UI, lang: 'hu' }).map(lineOf)[1]).toBe('Súgó · Optimalizálás')
+    expect(help('options', { ...UI, lang: 'hu' }).map(lineOf)[1]).toBe('Súgó · Beállítások')
+  })
+
+  test('the options, sounds and notifications pages’ help', () => {
+    const options = help('options').map(lineOf)
+    expect(options[1]).toBe('Help · Options')
+    expect(options).toContain('● ○       a switch: ● on, ○ off; a press flips it')
+    expect(options).toContain('− 56 +    a number: a step a press, held to its bounds')
+    expect(options).toContain('▾English  the pane’s language; press to choose')
+    const sounds = help('sounds').map(lineOf)
+    expect(sounds[1]).toBe('Help · Sounds')
+    // the switch's label is its signs, `● ○` (plan 25): the column is the master switch's name's
+    expect(sounds).toContain('►      plays it now, whatever the switches say')
+    expect(sounds).toContain('● ○    this event’s own switch')
+    const notices = help('notices').map(lineOf)
+    expect(notices[1]).toBe('Help · Notifications')
+    expect(notices.some(l => l.startsWith('✓ ✗ '))).toBe(true)
+  })
+
+  test('a short pane pages: the head and the keys stay; every line of the help a page away, the link too (plan 27)', () => {
+    const full = help('knowledge').map(lineOf)
+    expect(full.at(-1)).toBe('h: back')
+    expect(full).toContain('j k               page through a help or a page taller')
+    const twenty = help('knowledge', UI, 56, 20).map(lineOf)
+    expect(twenty.length).toBe(20)
+    expect(twenty.slice(0, 3)).toEqual(['Agent Tree // Forge', 'Help · Knowledge base', '─'.repeat(56)])
+    expect(twenty.slice(3, 18)).toEqual(full.slice(3, 18))
+    expect(twenty.at(-2)).toMatch(/^▲  ▼  1–15 \/ \d+$/)
+    expect(twenty.at(-1)).toBe('j: ▼  h: back')
+    // the last page: the link, `k` back, no `j`
+    const last = help('knowledge', { ...UI, pageAt: 999 }, 56, 20).map(lineOf)
+    expect(last.slice(3, 18)).toEqual(full.slice(full.length - 16, full.length - 1))
+    expect(last.some(l => l.startsWith('GitHub'))).toBe(true)
+    expect(last.at(-1)).toBe('k: ▲  h: back')
+    // the smallest pane: 10 rows, a window of 5
+    const ten = help('knowledge', UI, 56, 10).map(lineOf)
+    expect(ten.length).toBe(10)
+    expect(ten.at(-1)).toBe('j: ▼  h: back')
+  })
+
+  test('the tree’s help: the legend as before, with t and the ▲ beside it; a short pane keeps its keys', () => {
+    const tree = help('tree')
+    const lines = tree.map(lineOf)
+    expect(lines[1]).toBe('Legend')
+    expect(lines).toContain('t    the optimizations page: ways to spend fewer tokens')
+    expect(lines).toContain('▲    beside t: the knowledge base needs a look')
+    expect(lines).toContain('j k  page through a help or a page taller than the pane…')
+    expect(lines.at(-1)).toBe('o: options  h: back')
+    // a short pane pages (plan 27): its keys stay, `j` first while there is more below
+    const short = help('tree', UI, 56, 16).map(lineOf)
+    expect(short.length).toBe(16)
+    expect(short.at(-1)).toBe('j: ▼  o: options  h: back')
+    expect(short[1]).toBe('Legend')
+    // with no page named, the tree's help, as before
+    expect(layout(busyTree(), { ...UI, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf)[1]).toBe('Legend')
+  })
+})

@@ -312,6 +312,26 @@ export function ago(ms: number, lang?: Lang): string {
   return w.ago(s >= 60 && s < 600 ? `${Math.floor(s / 60)}${w.units.m}` : duration(ms, lang))
 }
 
+/**
+ * An age by its largest unit, for what happened hours or days ago (the knowledge base page, plan 22): `12s ago`,
+ * `5m ago`, `2h ago`, `3d ago`; `2ó ezelőtt` in Hungarian.
+ */
+export function age(ms: number, lang?: Lang): string {
+  const w = wordsFor(lang)
+  const u = w.units
+  const s = Math.max(0, Math.floor(ms / 1000))
+  if (s < 60) return w.ago(`${s}${u.s}`)
+  const m = Math.floor(s / 60)
+  if (m < 60) return w.ago(`${m}${u.m}`)
+  const h = Math.floor(m / 60)
+  return w.ago(h < 24 ? `${h}${u.h}` : `${Math.floor(h / 24)}${u.d}`)
+}
+
+/** Bytes as kilobytes with one decimal, in the language's decimal sign: `14.3 KB`, `14,3 KB`. */
+export function kilobytes(bytes: number, lang?: Lang): string {
+  return `${(bytes / 1024).toFixed(1).replace('.', wordsFor(lang).units.decimal)} KB`
+}
+
 const WIDE = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]|[\u{1F300}-\u{1FAFF}\u{20000}-\u{3FFFD}]/u
 /**
  * Signs a terminal draws as a two-cell emoji by default (✅ ❌ ⚡ ⭐ ⌛ 🀄 🆕),

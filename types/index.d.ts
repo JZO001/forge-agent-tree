@@ -125,6 +125,11 @@ export type TreeMain = {
   limitsEstimated?: boolean
   /** The highest context threshold (75 or 90) already logged. */
   warnedAt?: number
+  /**
+   * When the person asked for a compaction in the pane (plan 26): it waits (`‖ queued`) while a turn runs, then
+   * runs; cleared once it is seen, or the command answers with no turn holding it.
+   */
+  compactAsked?: number
 }
 
 export type AdvisorCall = {
@@ -245,8 +250,81 @@ export type TreeChoices = {
   runModels?: Record<string, string>
 }
 
-/** What the pane shows: the tree, the help, the options page, or the sounds page (plan 09) or the notifications page (plan 12) under it. */
-export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices'
+/**
+ * What the pane shows: the tree, the help, the options page, or the sounds page (plan 09) or the notifications page
+ * (plan 12) under it; the optimizations page and the knowledge base page under it (plan 22).
+ */
+export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'optimize' | 'knowledge'
+
+/** The knowledge-base skills a button on the knowledge base page starts (plan 22 §2.4). */
+export type KbSkill = 'check' | 'learn' | 'init'
+
+/** What the frame of a project's knowledge base lacks, as the init's survey finds it (plan 22 §2.3): the page names each in its language. */
+export type KbMissing = 'core' | 'import' | 'map' | 'policy' | 'policyNamed' | 'learningRule' | 'unmapped' | 'ignored'
+
+/**
+ * The knowledge base page's facts (plan 22 §3): what the mod read of the project's knowledge base, through `$.fs`,
+ * without walking the project (`hooks/kb/page.ts`). Times in milliseconds since the epoch.
+ */
+export type KbFacts = {
+  /** none: nothing is loaded into every session; claude-only, core-without-map: a core without its frame; kb: a core with its map. */
+  case: 'none' | 'claude-only' | 'core-without-map' | 'kb'
+  /** The numbers are counted from the files now (`kbCheck` not `off`), or taken from the last check's summary. */
+  live: boolean
+  /** What Claude Code loads into every session: the files, and their bytes and tokens (from the last check's summary where not live; none without one). */
+  core: { files: string[]; bytes?: number; tokens?: number }
+  /** The topic files the core names: how many, their bytes, their folder (`AI`), how many are over their budget (none where not counted). */
+  topics: { count?: number; bytes?: number; folder?: string; over?: number }
+  /** The last check (`AI/.kb/check-latest.json`): its verdict, when it ran, how, and the estimated saving. */
+  check?: {
+    at: number
+    verdict: 'leave' | 'tidy' | 'split'
+    byHand: boolean
+    further: boolean
+    mode: 'quick' | 'thorough'
+    /** The estimated saving: its share of the recorded work, or the tokens a request where none is recorded. */
+    saving?: { share?: number; net?: number; tokens?: number }
+    report: string
+  }
+  /**
+   * What changed since the recorded state (`AI/.kb/state.json`): the files edited, the knowledge base's files new since
+   * (absent in facts kept from before plan 24), the sections new at the core's end; absent without one.
+   */
+  changed?: { files: string[]; added?: string[]; appended: string[] }
+  /** The learning: the project's mode (absent: the policy does not say it plainly), whether there is a policy, the last entry of its log and the last harvest. */
+  learn: { mode?: 'writes' | 'proposes'; policy: boolean; last?: { at: number; entries: number }; harvested?: number }
+  /** What the frame lacks; none for a complete one. */
+  missing: KbMissing[]
+  /** The knowledge base's state as one hash (its files' hashes): one state, one automatic check. */
+  hash: string
+  /** What the skills write, each as a short hash: a change says a run finished. */
+  marks: { check?: string; learn?: string; state?: string }
+}
+
+/** A skill's run the page started (plan 22 §2.4). */
+export type KbRun = { at: number; started?: number; args: string; auto?: true; mark?: string }
+
+/**
+ * The knowledge base page's state (plan 22): its facts as last read and when, the skills a button started and how
+ * far they got, the skills whose approval (`► write`) the page offers, and what the mod ran on its own.
+ */
+export type TreeKb = {
+  facts?: KbFacts
+  readAt?: number
+  /**
+   * A skill started from the page, until its result shows: when it was asked for, when it started, its arguments,
+   * whether the mod started it on its own, and the mark of what it writes when it was asked for (`KbFacts.marks`).
+   */
+  runs?: Partial<Record<KbSkill, KbRun>>
+  /** The skills that stop for approval and ran in this session (the init, the proposing learning): their `► write`. */
+  approve?: KbSkill[]
+  /** The last check the mod started on its own: for which state, when, and the session's cost before and after it. */
+  auto?: { hash: string; at: number; before?: number; cost?: number }
+  /** A compaction of the main conversation seen since the learning last ran: when (plan 22 §5). */
+  compacted?: number
+  /** The compaction the mod already started a learning for (`kbAutoLearn`): once a compaction. */
+  learnedFor?: number
+}
 
 /** The languages the pane speaks: English, Hungarian and 21 more the user asked for. */
 export type Lang =
@@ -275,8 +353,8 @@ export type Lang =
   | 'ko'
   | 'zh'
 
-/** The choice panels under the header. */
-export type PickerId = 'lang' | 'model' | 'effort' | 'advisor' | 'agentModel' | 'agentEffort' | 'runModel' | 'msgEffort'
+/** The choice panels under the header; `compact` confirms a compaction (plan 26). */
+export type PickerId = 'lang' | 'model' | 'effort' | 'advisor' | 'agentModel' | 'agentEffort' | 'runModel' | 'msgEffort' | 'compact'
 
 export type TreeUi = {
   showFinished: boolean
@@ -302,7 +380,17 @@ export type TreeUi = {
    * rows that matter most. Not stored; a session swap starts without it.
    */
   treeAt?: number
+  /** The page the help was opened from (plan 23): the help speaks of it, and `h: back` goes back to it. Not stored. */
+  helpFrom?: HelpPage
+  /**
+   * A help or a page taller than the pane, from this row of it (plan 27): set by its `▲`, `▼`, `j` and `k`; none, from
+   * its start. Every change of view starts it over. Not stored.
+   */
+  pageAt?: number
 }
+
+/** The pages with a help of their own (plan 23): every view but the help itself. */
+export type HelpPage = Exclude<TreeView, 'help'>
 
 /**
  * What the pane draws with, read off Claude Code's settings (its theme,
@@ -337,6 +425,7 @@ declare module 'claude-code' {
       look: Shaped<TreeLook>
       start: Shaped<TreeStart>
       notice: Shaped<TreeNotice>
+      kb: Shaped<TreeKb>
     }
   }
 }

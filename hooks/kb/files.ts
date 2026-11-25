@@ -27,7 +27,8 @@ export type Snapshot = {
 // Folders that hold no knowledge base and can be large; a symbolic link is not followed either.
 export const SKIP = new Set(['.git', 'node_modules', 'bin', 'obj', '.vs', '.idea', '__pycache__', '.venv', 'venv'])
 
-const ROOTS = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']
+/** The instruction files Claude Code loads from a project's root, in its order (their `@` imports with them). */
+export const ROOTS = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md']
 export const STATE = 'AI/.kb/state.json'
 
 /** The `@path` imports of an instruction file, as Claude Code follows them (outside code and backticks). */
@@ -44,7 +45,14 @@ export function imports(text: string): string[] {
   return out
 }
 
-/** Topic files: Markdown files the loaded text names, in a folder from which it names at least three. */
+/** The knowledge base's policy: what is worth writing down, and where (the init's `AI/README.md`). */
+export const POLICY = 'AI/README.md'
+
+/**
+ * Topic files: Markdown files the loaded text names, in a folder from which it names at least three. The knowledge
+ * base's own folder (`AI/`, where the init puts them) counts from one, its policy aside: a young knowledge base has
+ * fewer than three, and the check, the survey and the pane count it alike (plan 24, the live check).
+ */
 export function topicFiles(files: string[], loaded: string[], texts: Map<string, string>): string[] {
   const all = new Set(files)
   const named = new Set<string>()
@@ -56,7 +64,9 @@ export function topicFiles(files: string[], loaded: string[], texts: Map<string,
   }
   const byDir = new Map<string, string[]>()
   for (const p of named) byDir.set(dirOf(p), [...(byDir.get(dirOf(p)) ?? []), p])
-  return [...byDir.values()].filter(ps => ps.length >= 3).flat().sort()
+  const core = loaded.map(f => texts.get(f) ?? '').join('\n')
+  const young = files.filter(f => /^AI\/[^/]+\.md$/.test(f) && f !== POLICY && !loaded.includes(f) && core.includes(f))
+  return [...new Set([...[...byDir.values()].filter(ps => ps.length >= 3).flat(), ...young])].sort()
 }
 
 async function walk(host: Host, dir: string, out: string[]): Promise<string[]> {

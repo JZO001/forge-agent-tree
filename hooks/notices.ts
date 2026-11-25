@@ -14,7 +14,7 @@ import { labelOf, runLabel, runTally } from './model'
 import { CRITICAL_CONTEXT } from './sounds'
 import type { Change } from './sounds'
 import { NAME } from './words'
-import type { OptionField, Words } from './words'
+import type { PageOption, Words } from './words'
 
 export type NoticeEvent = 'waiting' | 'failed' | 'run' | 'turn' | 'alert'
 
@@ -22,7 +22,7 @@ export type NoticeEvent = 'waiting' | 'failed' | 'run' | 'turn' | 'alert'
 export const NOTICE_EVENTS: readonly NoticeEvent[] = ['waiting', 'failed', 'run', 'turn', 'alert']
 
 /** Each event's switch among the options. */
-export const NOTICE_OPTION: Readonly<Record<NoticeEvent, OptionField>> = {
+export const NOTICE_OPTION: Readonly<Record<NoticeEvent, PageOption>> = {
   waiting: 'notifyWaiting',
   failed: 'notifyFailed',
   run: 'notifyRun',

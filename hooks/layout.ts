@@ -1,6 +1,6 @@
 // The pane as data: rows of styled segments sized to the pane's columns and
 // chosen to fit its rows. No engine access, so every width is tested alone.
-import type { Lang, LogEntry, PickerId, TreeAgent, TreeChoices, TreeNotice, TreeRun, TreeState, TreeUi, TreeView } from '../types'
+import type { HelpPage, KbFacts, KbSkill, Lang, LogEntry, PickerId, TreeAgent, TreeChoices, TreeKb, TreeNotice, TreeRun, TreeState, TreeUi, TreeView } from '../types'
 import {
   FAMILY_COLOR,
   NAME_COLORS,
@@ -14,13 +14,16 @@ import {
   bar,
   brighter,
   clock,
+  clusters,
   cost,
   cut,
   duration,
   EFFORT_LEVELS,
   EMOJI_ROOM,
+  age,
   effortName,
   effortShort,
+  kilobytes,
   LIMIT_THRESHOLDS,
   limitColor,
   modelColor,
@@ -37,15 +40,17 @@ import {
   windowSize,
   width,
 } from './format'
-import { anyActive, isActive, isEnded, isMember, runEnded, runFailed, runOf, runTally, stepModel, whoOf } from './model'
+import { anyActive, compactPending, compactable, isActive, isEnded, isMember, runEnded, runFailed, runOf, runTally, stepModel, whoOf } from './model'
 import type { LimitThresholds } from './format'
 import { LANGS, wordsFor } from './words'
-import type { OptionField, Words } from './words'
+import type { KbCheckWay, KbOption, OptionField, PageOption, Words } from './words'
 import { SOUND_EVENTS, SOUND_OPTION } from './sounds'
 import type { SoundEvent } from './sounds'
 import { NOTICE_EVENTS, NOTICE_GAPS, NOTICE_GAP_S, NOTICE_OPTION } from './notices'
 import type { NoticeEvent } from './notices'
 import { RADAR, skin } from './hud'
+import { BUDGET, TOPIC_BUDGET } from './kb/measure'
+import { troubles } from './kb/page'
 
 export type Seg = {
   text: string
@@ -137,7 +142,7 @@ export type Press =
   /** Opens the options page, or goes back from it. */
   | { kind: 'options' }
   /** Sets one of the mod's options (as `/config` does). */
-  | { kind: 'option'; field: OptionField; value: boolean | number }
+  | { kind: 'option'; field: OptionField; value: boolean | number | string }
   /** Opens the sounds page from the options page, or goes back from it. */
   | { kind: 'sounds' }
   /** Plays an event's sound now, to hear it (the sounds page's `►`). */
@@ -152,9 +157,20 @@ export type Press =
    * ring goes to after it, as the redraw hands out new handles (plan 19 §3).
    */
   | { kind: 'treeAt'; at?: number; focus?: string }
+  /** A help or a page taller than the pane from this row (plan 27); `focus` as the tree's. */
+  | { kind: 'pageAt'; at: number; focus?: string }
+  /** Opens the optimizations page (plan 22), or goes back from it, and from the knowledge base page to it. */
+  | { kind: 'optimize' }
+  /** Opens the knowledge base page from the optimizations page. */
+  | { kind: 'knowledge' }
+  /** Starts a knowledge-base skill (plan 22 §2.4), with its arguments: `thorough`, `propose`, `write`. */
+  | { kind: 'kbRun'; skill: KbSkill; args: string }
+  /** Switches the project's learning mode in its policy (plan 22 §2.5). */
+  | { kind: 'kbMode'; mode: 'writes' | 'proposes' }
 
 export type KeyButton = { key: string; hotkey: string; label: string; press: Press }
-export type KeyItem = { text: string } | KeyButton
+/** A word in the keys row (a hint, dim), or a sign in its own color (the knowledge base's `▲` beside `t`, plan 22 §5). */
+export type KeyItem = { text: string; color?: string } | KeyButton
 
 export type Row =
   /** `covered`: a line a field above draws (its second): the row holds its edges for measuring, nothing more is drawn for it. */
@@ -201,6 +217,8 @@ export type LayoutOptions = {
   version?: string
   /** What came of the last notification (plan 14): the notifications page shows it under its heading. */
   lastNotice?: TreeNotice
+  /** The knowledge base page's state (plan 22): its facts, the runs it started, its approvals and hints. */
+  kb?: TreeKb
 }
 
 export type Look = 'hud' | 'classic'
@@ -217,7 +235,7 @@ export function themeKind(name: unknown): ThemeKind {
 }
 
 /** The mod's options as in effect, and which of them a policy locks (shown with no buttons). */
-export type Settings = { values: Record<OptionField, boolean | number>; locked?: readonly OptionField[] }
+export type Settings = { values: Record<OptionField, boolean | number | string>; locked?: readonly OptionField[] }
 
 /** The options' defaults, as plugin.json declares them. */
 export const DEFAULT_SETTINGS: Settings['values'] = {
@@ -249,13 +267,27 @@ export const DEFAULT_SETTINGS: Settings['values'] = {
   // One kind at most this often, in seconds (plan 19 §4; the user's default of 2026-11-23).
   noticeGap: NOTICE_GAP_S,
   autoUpdate: true,
+  // The knowledge base (plan 22 §4): the check by the skill's script; the automation on, with its timer at 10 minutes
+  // (the user's request of 2026-11-24: it only reads); the model's runs off.
+  kbCheck: 'script',
+  kbAuto: true,
+  kbAutoMinutes: 10,
+  kbAutoModel: false,
+  kbAutoLearn: false,
 }
 
+/** The knowledge base page's options, in its order (plan 22 §4). */
+export const KB_OPTIONS: readonly KbOption[] = ['kbCheck', 'kbAuto', 'kbAutoMinutes', 'kbAutoModel', 'kbAutoLearn']
+/** How the check counts (`kbCheck`). */
+export const KB_WAYS: readonly KbCheckWay[] = ['script', 'model', 'off']
+/** The timer's steps in minutes (`kbAutoMinutes`; 0 is off). */
+export const KB_MINUTES: readonly number[] = [0, 5, 10, 30]
+
 /** The options page's rows, in this order: the sounds page's row after `sound`, the notifications page's after `notify`, the language last. */
-export const OPTION_ORDER: readonly OptionField[] = ['openOnStart', 'animate', 'hud', 'columns', 'logRows', 'limitWarnAt', 'limitAlertAt', 'bandLine', 'sound', 'notify', 'autoUpdate']
+export const OPTION_ORDER: readonly PageOption[] = ['openOnStart', 'animate', 'hud', 'columns', 'logRows', 'limitWarnAt', 'limitAlertAt', 'bandLine', 'sound', 'notify', 'autoUpdate']
 
 /** Every option of the mod: the options page's, the sounds page's and the notifications page's (its events, then the gap). */
-export const OPTION_FIELDS: readonly OptionField[] = [...OPTION_ORDER, ...SOUND_EVENTS.map(e => SOUND_OPTION[e]), ...NOTICE_EVENTS.map(e => NOTICE_OPTION[e]), 'noticeGap']
+export const OPTION_FIELDS: readonly OptionField[] = [...OPTION_ORDER, ...SOUND_EVENTS.map(e => SOUND_OPTION[e]), ...NOTICE_EVENTS.map(e => NOTICE_OPTION[e]), 'noticeGap', ...KB_OPTIONS]
 
 export const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const
 /** The mod's repository, shown in the help view. */
@@ -425,7 +457,7 @@ function barParts(fraction: number, cells: number, color: string | undefined, mo
  * What does not fit goes in that order from the end: `last turn`, the change,
  * the tokens. Absent while the window's fill is unknown.
  */
-function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | undefined, w: Words, gauge: Gauge): Seg[] | undefined {
+function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | undefined, w: Words, gauge: Gauge, now: number): Seg[] | undefined {
   const p = s.main.contextPercent
   if (p === undefined) return undefined
   const { icon, color } = weatherFor(p)
@@ -433,24 +465,47 @@ function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | und
   // The weather sign right before the bar; the room up to the column where the
   // limit bars start goes between `ctx` and the sign (the user's request).
   const lead = Math.max(1, gauge.ctxAt - width(CTX_LABEL) - width(icon) - 1)
+  // The compaction's `▾` right before the share it lowers (plan 26): it opens its panel; while one the pane asked for
+  // waits or runs, it stays, dim, and opens nothing. The shares' column has a cell for it (`gaugeOf`).
+  const pending = compactPending(s, now)
+  const share = percent(p, guess).trim()
+  const sign: Part[] = !compactable(s)
+    ? []
+    : pending
+      ? [{ text: '▾', dim: true }]
+      : [{ text: '▾', color: TITLE_COLOR, press: { kind: 'picker', id: 'compact' }, key: 'picker:compact' }]
+  const shareParts: Part[] =
+    sign.length > 0
+      ? [{ text: ' '.repeat(Math.max(1, (gauge.share ?? share.length + 2) - share.length - 1)) }, ...sign, { text: share, color, bold: true, ...(pending ? {} : { press: sign[0]!.press, key: sign[0]!.key }) }]
+      : [{ text: gauge.share === undefined ? percent(p, guess) : share.padStart(gauge.share), color, bold: true }]
   const left: Part[] = [
     { text: CTX_LABEL, dim: true, part: 'label' },
     { text: ' '.repeat(lead) },
     { text: `${icon} `, color },
     ...barParts(p / 100, mode === 'narrow' ? 6 : mode === 'wide' ? 20 : 10, color, motion),
-    { text: gauge.share === undefined ? percent(p, guess) : percent(p, guess).trim().padStart(gauge.share), color, bold: true },
+    ...shareParts,
   ]
-  const used = s.main.contextTokens
-  const window = s.main.contextWindow
-  const amount: Part | undefined =
-    used !== undefined && window ? { text: `${guess ? '~' : ''}${tokensFine(used)} / ${windowSize(window)}` } : undefined
-  const delta = !guess && s.main.turnDelta !== undefined ? tokenDelta(s.main.turnDelta) : undefined
   const candidates: Part[][] = []
-  if (amount && delta) {
-    candidates.push([amount, { text: '  ' }, { text: `${delta} ${w.lastTurn}`, dim: true }])
-    candidates.push([amount, { text: '  ' }, { text: delta, dim: true }])
+  if (pending) {
+    // A compaction the pane asked for (plan 26): waiting while a turn runs (`‖` yellow), then running (the spinner in
+    // the session model's color, moving with the motion), in the token count's place.
+    candidates.push(
+      s.main.isBusy
+        ? [{ text: '‖', color: 'warning' }, { text: ` ${w.kb.queued}` }]
+        : [{ text: motion !== undefined ? SPINNER[motion % SPINNER.length]! : '◌', color: modelColor(s.main.model), ...(motion !== undefined ? { live: true as const } : {}) }, { text: ` ${w.compact.running}` }],
+    )
+  } else {
+    const used = s.main.contextTokens
+    const window = s.main.contextWindow
+    const amount: Part | undefined =
+      used !== undefined && window ? { text: `${guess ? '~' : ''}${tokensFine(used)} / ${windowSize(window)}` } : undefined
+    const delta = !guess && s.main.turnDelta !== undefined ? tokenDelta(s.main.turnDelta) : undefined
+    if (amount && delta) {
+      candidates.push([amount, { text: '  ' }, { text: `${delta} ${w.lastTurn}`, dim: true }])
+      candidates.push([amount, { text: '  ' }, { text: delta, dim: true }])
+    }
+    if (amount) candidates.push([amount])
   }
-  if (amount) candidates.push([amount])
   candidates.push([])
   return fit(left, firstFit(left, candidates, cols), cols)
 }
@@ -778,7 +833,8 @@ function gaugeOf(s: TreeState, mode: Mode, w: Words): Gauge {
   // The narrow view keeps its room: no common column there (its limit labels are two cells).
   if (mode === 'narrow') return { ctxAt: ctx, limitAt: labels }
   const at = Math.max(ctx, labels)
-  return { ctxAt: at, limitAt: at, share: shares.reduce((n, t) => Math.max(n, width(t) + 1), 4) }
+  // A cell more for the compaction's `▾` before the context's share (plan 26), so every share still ends in one column.
+  return { ctxAt: at, limitAt: at, share: shares.reduce((n, t) => Math.max(n, width(t) + 1), 4) + (compactable(s) ? 1 : 0) }
 }
 
 function header(s: TreeState, mode: Mode, cols: number, now: number, motion: number | undefined, w: Words, thresholds?: LimitThresholds): HeadRow[] {
@@ -791,7 +847,7 @@ function header(s: TreeState, mode: Mode, cols: number, now: number, motion: num
     { row: text(modelRow(s, cols, w)), stay: 8 },
   ]
   const gauge = gaugeOf(s, mode, w)
-  const ctx = contextRow(s, mode, cols, motion, w, gauge)
+  const ctx = contextRow(s, mode, cols, motion, w, gauge, now)
   if (ctx) rows.push({ row: text(ctx), stay: 7 })
   const limits = limitRows(s, mode, cols, now, motion, w, gauge, thresholds)
   rows.push(
@@ -1525,28 +1581,36 @@ function logRows(s: TreeState, mode: Mode, cols: number, n: number, w: Words): R
   })
 }
 
-function keysRow(mode: Mode, cols: number, view: TreeView, w: Words): Row {
+/**
+ * The keys row: on the tree `f`, `l`, `t` (the optimizations page, plan 22), `o` and `h`, the hints before them where
+ * they fit; on a page its way back and the help. `flag`: the knowledge base's `▲` beside `t` (plan 22 §5). Where the
+ * buttons do not fit with the hints gone, `t` shows its key alone first, then every button (`f:`), which still press.
+ */
+function keysRow(mode: Mode, cols: number, view: TreeView, w: Words, flag = false, from?: HelpPage): Row {
   const k = w.keys
   const options: KeyButton = { key: 'key-options', hotkey: 'o', label: view === 'options' || view === 'sounds' || view === 'notices' ? k.back : k.options, press: { kind: 'options' } }
+  const optimize: KeyButton = { key: 'key-optimize', hotkey: 't', label: view === 'optimize' || view === 'knowledge' ? k.back : w.kb.key, press: { kind: 'optimize' } }
   const help: KeyButton = { key: 'key-help', hotkey: 'h', label: view === 'help' ? k.back : k.help, press: { kind: 'help' } }
-  const buttons: KeyButton[] =
+  const mark: KeyItem[] = flag && view === 'tree' ? [{ text: '▲', color: 'warning' }] : []
+  const row = (t: KeyButton): KeyItem[] =>
     view === 'tree'
-      ? [
-          { key: 'key-finished', hotkey: 'f', label: k.finished, press: { kind: 'finished' } },
-          { key: 'key-log', hotkey: 'l', label: k.log, press: { kind: 'log' } },
-          options,
-          help,
-        ]
-      : [options, help]
+      ? [{ key: 'key-finished', hotkey: 'f', label: k.finished, press: { kind: 'finished' } }, { key: 'key-log', hotkey: 'l', label: k.log, press: { kind: 'log' } }, t, ...mark, options, help]
+      : view === 'optimize' || view === 'knowledge'
+        ? [t, help]
+        : view === 'help' && from !== undefined && from !== 'tree'
+          ? [help]
+          : [options, help]
+  const buttons = row(optimize)
   const hints: KeyItem[] = view !== 'tree' || mode === 'narrow' ? [] : mode === 'wide' ? [{ text: k.focusWide }, { text: k.open }] : [{ text: k.focus }, { text: k.open }]
   let items: KeyItem[] = [...hints, ...buttons]
   while (items.length > buttons.length && rowWidth({ kind: 'keys', items }) > cols) items = items.slice(1)
-  // Too wide even so (the narrow view, a long language): the buttons show their keys alone (`f:`), which still press them.
-  if (rowWidth({ kind: 'keys', items }) > cols) items = buttons.map(b => ({ ...b, label: '' }))
+  // Too wide even so: the newest button, `t`, shows its key alone; then every button (the narrow view, a long language).
+  if (rowWidth({ kind: 'keys', items }) > cols && view === 'tree') items = row({ ...optimize, label: '' })
+  if (rowWidth({ kind: 'keys', items }) > cols) items = items.map(i => (isButton(i) ? { ...i, label: '' } : i))
   return { kind: 'keys', items }
 }
 
-function helpRows(mode: Mode, cols: number, w: Words, look?: Look, version?: string): Row[] {
+function helpRows(mode: Mode, cols: number, w: Words, look?: Look, version?: string, rows?: number, at?: number): Row[] {
   const l = w.legend
   const legend: Part[][] = [
     [{ text: SPINNER[2] }, { text: ` ${l.running}  ` }, { text: '✓', color: 'success' }, { text: ` ${l.done}  ` }, { text: '✗', color: 'error' }, { text: ` ${l.failed}  ` }, { text: '■', color: 'warning' }, { text: ` ${l.stopped}` }],
@@ -1587,6 +1651,9 @@ function helpRows(mode: Mode, cols: number, w: Words, look?: Look, version?: str
     [{ text: `${w.agents} `, dim: true }, { text: l.agents, flex: true }],
     [{ text: '✎    ', color: TITLE_COLOR }, { text: w.messageLegend, flex: true }],
     [{ text: '▣', color: TRUNK_COLOR }, { text: '    ' }, { text: l.workflow, flex: true }],
+    // The optimizations key and its sign (plan 23).
+    [{ text: 't', color: TITLE_COLOR }, { text: '    ' }, { text: w.pageHelp.optimizeKey, flex: true }],
+    [{ text: '▲', color: 'warning' }, { text: '    ' }, { text: w.pageHelp.optimizeFlag, flex: true }],
     // The Forge HUD's own signs (plan 08): the core at the tree's root, the lamp and its three states.
     ...(look === 'hud'
       ? [
@@ -1602,19 +1669,272 @@ function helpRows(mode: Mode, cols: number, w: Words, look?: Look, version?: str
         ]
       : []),
   ]
-  return [
-    titleRow(cols),
-    text(fit([{ text: l.title, bold: true, part: 'heading' }], [], cols)),
-    sep(cols),
-    ...legend.map(parts => text(fit(parts, [], cols))),
-    sep(cols, { close: true }),
-    ...l.keys.map(line => text(fit([{ text: line, dim: true, flex: true }], [], cols))),
-    // How to close the pane and open it again from the prompt (the user's request of 2026-11-19).
-    text(fit([{ text: l.commands, dim: true, flex: true }], [], cols)),
-    // The mod's own version (the user's request of 2026-11-20), then where it lives (2026-11-19): a link a click opens.
-    ...aboutRows(cols, w, version),
-    keysRow(mode, cols, 'help', w),
+  // Taller than the pane, it pages (plan 27): nothing left out.
+  return pagedRows(
+    [titleRow(cols), text(fit([{ text: l.title, bold: true, part: 'heading' }], [], cols)), sep(cols)],
+    [
+      ...legend.map(parts => text(fit(parts, [], cols))),
+      // Paging a help or a page taller than the pane (plan 27).
+      text(fit([{ text: 'j k  ', color: TITLE_COLOR }, { text: w.pageHelp.paging, flex: true }], [], cols)),
+      sep(cols, { close: true }),
+      ...l.keys.map(line => text(fit([{ text: line, dim: true, flex: true }], [], cols))),
+      // How to close the pane and open it again from the prompt (the user's request of 2026-11-19).
+      text(fit([{ text: l.commands, dim: true, flex: true }], [], cols)),
+      // The mod's own version (the user's request of 2026-11-20), then where it lives (2026-11-19): a link a click opens.
+      ...aboutRows(cols, w, version),
+    ],
+    keysRow(mode, cols, 'help', w, false, 'tree'),
+    rows,
+    at,
+    cols,
+  )
+}
+
+// ── each page's own help (plan 23) ─────────────────────────────────────
+
+/** A help's label column is at most this wide: a wider label stands on a row of its own, its text under it. */
+const HELP_COLUMN = 20
+
+/**
+ * A text on lines of at most `cells` cells, broken between words; a word wider than a line (a Japanese or Chinese
+ * sentence has no spaces) is broken between its characters.
+ */
+export function wrapText(said: string, cells: number): string[] {
+  const out: string[] = []
+  let line = ''
+  // A sign stays with the word after it (`► Check`), a number with its unit (`15 KB`).
+  const words: string[] = []
+  for (const word of said.split(/\s+/).filter(Boolean)) {
+    const last = words[words.length - 1]
+    if (last !== undefined && (/^[►▲▸▾~]$/.test(last) || (/^[~$≈]*\d[\d.,–-]*$/.test(last) && /^(KB|MB|k|%|s|m|h)\b/.test(word)))) words[words.length - 1] = `${last} ${word}`
+    else words.push(word)
+  }
+  for (const word of words) {
+    const gap = line ? ' ' : ''
+    if (width(line + gap + word) <= cells) {
+      line += gap + word
+      continue
+    }
+    if (width(word) <= cells) {
+      out.push(line)
+      line = word
+      continue
+    }
+    let first = true
+    for (const ch of clusters(word)) {
+      const piece = (first && line ? ' ' : '') + ch
+      if (line && width(line + piece) > cells) {
+        out.push(line)
+        line = ch
+      } else line += piece
+      first = false
+    }
+  }
+  if (line || out.length === 0) out.push(line)
+  return out
+}
+
+/** A help entry: its label, as the page draws it (its own word or sign, in its colors), and what it means. */
+type HelpEntry = { label: Part[]; said: string }
+
+/**
+ * A help entry's rows: the label in its column (one for the whole page), the text wrapped beside it; a label wider
+ * than the column, and every label in the narrow view, on a row of its own, its text indented under it.
+ */
+function entryRows(e: HelpEntry, column: number, mode: Mode, cols: number): Row[] {
+  const cells = sum(e.label)
+  if (mode === 'narrow' || cells + 2 > column) {
+    return [text(fit(e.label, [], cols)), ...wrapText(e.said, cols - 2).map(line => text(fit([{ text: `  ${line}` }], [], cols)))]
+  }
+  return wrapText(e.said, cols - column).map((line, i) =>
+    text(fit([...(i === 0 ? [...e.label, { text: ' '.repeat(column - cells) }] : [{ text: ' '.repeat(column) }]), { text: line }], [], cols)),
+  )
+}
+
+/** A text wrapped to the pane's width, a row a line. */
+function wrapRows(said: string, cols: number, dim = false): Row[] {
+  return wrapText(said, cols).map(line => text(fit([{ text: line, ...(dim ? { dim: true } : {}) }], [], cols)))
+}
+
+/**
+ * A help or a page in a pane `rows` tall (plan 27): its head and its keys always; nothing between them is left out.
+ * Where it does not fit, the rows between show a window, the tree's way (plan 13): a page is the rows shown less one,
+ * so the last row of one page is the first of the next; the paging row under it (`▲  ▼  9–16 / 34`, a dim arrow where
+ * there is nowhere to go; no `×`, there is no other view to go back to), and `j` / `k` in the keys row while they
+ * lead somewhere. A position past the end shows the last page.
+ */
+function pagedRows(head: Row[], body: Row[], keys: Row, rows: number | undefined, at: number | undefined, cols: number): Row[] {
+  if (rows === undefined || head.length + body.length + 1 <= rows) return [...head, ...body, keys]
+  const size = Math.max(1, rows - head.length - 2)
+  const last = Math.max(0, body.length - size)
+  const start = Math.min(Math.max(0, at ?? 0), last)
+  const shown = body.slice(start, start + size)
+  const step = Math.max(1, size - 1)
+  const up = start > 0 ? Math.max(0, start - step) : undefined
+  const down = start < last ? Math.min(last, start + step) : undefined
+  // After a press the focus ring stays on the arrow pressed while it still leads somewhere, else goes to the other one.
+  const upFocus = up !== undefined && up > 0 ? 'page:up' : 'page:down'
+  const downFocus = down !== undefined && down < last ? 'page:down' : 'page:up'
+  const arrow = (sign: string, to: number | undefined, key: string, focus: string): Part =>
+    to === undefined ? { text: sign, dim: true } : { text: sign, color: TITLE_COLOR, press: { kind: 'pageAt', at: to, focus }, key }
+  const paging = text(fit([arrow('▲', up, 'page:up', upFocus), { text: '  ' }, arrow('▼', down, 'page:down', downFocus), { text: '  ' }, { text: `${start + 1}–${start + shown.length} / ${body.length}`, flex: true }], [], cols))
+  return [...head, ...shown, paging, pagingKeys(keys, up, down, cols)]
+}
+
+/**
+ * The keys row of a help or a page that pages (plan 27): `j: ▼` while there is more below, `k: ▲` while there is more
+ * above, before its own keys; where they do not fit with their labels, every key alone, as the keys row does.
+ */
+function pagingKeys(keys: Row, up: number | undefined, down: number | undefined, cols: number): Row {
+  if (keys.kind !== 'keys') return keys
+  const paging: KeyButton[] = [
+    ...(down !== undefined ? [{ key: 'key-page-down', hotkey: 'j', label: '▼', press: { kind: 'pageAt', at: down } as Press }] : []),
+    ...(up !== undefined ? [{ key: 'key-page-up', hotkey: 'k', label: '▲', press: { kind: 'pageAt', at: up } as Press }] : []),
   ]
+  const items: KeyItem[] = [...paging, ...keys.items]
+  const row: Row = { kind: 'keys', items }
+  return rowWidth(row) <= cols ? row : { kind: 'keys', items: items.map(i => (isButton(i) ? { ...i, label: '' } : i)) }
+}
+
+/** A word of the page, as the help's label: bold, as the page's labels (plan 25); a sign in its color. */
+function label(word: string): Part[] {
+  return [{ text: word, bold: true }]
+}
+
+/** A `►` button's look, as a label: the sign and its word in cyan (plan 25). */
+function playLabel(word: string): Part[] {
+  return [{ text: '►', color: TITLE_COLOR }, { text: ` ${word}`, color: TITLE_COLOR }]
+}
+
+/**
+ * A page's own help (plan 23): its heading (`Help · Knowledge base`), what its rows, signs and buttons mean in
+ * parts, a note, the mod's version and its repository; only `h: back`, to the page.
+ */
+function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number, w: Words, o: LayoutOptions, at?: number): Row[] {
+  const h = w.pageHelp
+  const t = w.kb
+  // A switch's and a choice's signs as the pages draw them (plan 25): `●` lit, `○` cyan; the text says the rest, so
+  // the label stays narrow and the page's one column with it.
+  const radio: Part[] = [{ text: '●', color: PICKED_COLOR, bold: true }, { text: ' ' }, { text: '○', color: TITLE_COLOR }]
+  const toggle = radio
+  let name = ''
+  let intro: string | undefined
+  let parts: HelpEntry[][] = []
+  let note: string | undefined
+  switch (page) {
+    case 'optimize': {
+      const k = h.optimize
+      name = t.optimize.title
+      intro = k.intro
+      const sample = { at: 0, verdict: 'leave', byHand: false, further: false, mode: 'quick', report: '' } as const
+      parts = [
+        [
+          { label: label(t.optimize.row), said: k.row },
+          { label: [{ text: kilobytes(14_643, w.lang) }], said: k.size },
+          { label: verdictParts(sample, w), said: k.verdict },
+          { label: [{ text: age(2 * 3_600_000, w.lang), color: TIME_COLOR }], said: k.when },
+          { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(20_480, w.lang) }], said: k.over(BUDGET / 1024) },
+        ],
+        // The compaction's row (plan 26).
+        [{ label: label(w.compact.row), said: k.context }],
+      ]
+      note = k.note
+      break
+    }
+    case 'knowledge': {
+      const k = h.knowledge
+      name = t.title
+      parts = [
+        [
+          { label: label(t.loaded), said: k.loaded },
+          { label: label(t.topics), said: k.topics },
+          { label: label(t.lastCheck), said: k.lastCheck },
+          { label: label(t.saving), said: k.saving },
+          { label: label(t.changed), said: k.changed },
+        ],
+        [
+          // Each skill's name: what it does; its two buttons under it, indented.
+          { label: label(t.check), said: k.check },
+          { label: [{ text: '  ' }, ...playLabel(t.quick)], said: k.quick },
+          { label: [{ text: '  ' }, ...playLabel(t.thorough)], said: k.thorough },
+          { label: label(t.learn), said: k.learn },
+          { label: [{ text: '  ' }, ...playLabel(t.now)], said: k.now },
+          { label: [{ text: '  ' }, ...playLabel(t.propose)], said: k.propose },
+          { label: playLabel(t.init), said: k.init },
+          { label: playLabel(t.write), said: k.write },
+          // The run's words in the pages' blue; its signs (`‖`, the spinner) would widen the help's one column.
+          { label: [{ text: `${t.queued} · ${t.started}`, color: INFO_COLOR }], said: k.runs },
+          { label: [{ text: '▲', color: 'warning' }], said: k.trouble },
+        ],
+        [
+          { label: radio, said: k.pick },
+          { label: label(t.mode), said: k.mode },
+          { label: label(t.labels.kbCheck), said: k.way },
+          { label: label(t.labels.kbAuto), said: k.auto },
+          { label: label(t.labels.kbAutoModel), said: k.autoModel },
+          { label: label(t.labels.kbAutoLearn), said: k.autoLearn },
+        ],
+      ]
+      note = k.note
+      break
+    }
+    case 'options': {
+      const k = h.options
+      name = w.options.title
+      intro = k.intro
+      parts = [
+        [
+          { label: toggle, said: k.toggle },
+          { label: [{ text: '−', color: TITLE_COLOR }, { text: ' 56 ' }, { text: '+', color: TITLE_COLOR }], said: k.number },
+          { label: [{ text: '▸', color: TITLE_COLOR }], said: k.page },
+          { label: [{ text: '56' }], said: k.locked },
+          { label: [{ text: '▾', color: TITLE_COLOR }, { text: LANGS.find(l => l.code === w.lang)?.name ?? w.lang }], said: k.lang },
+        ],
+      ]
+      break
+    }
+    case 'sounds': {
+      const k = h.sounds
+      name = w.sounds.title
+      intro = k.intro
+      parts = [
+        [
+          { label: label(w.options.labels.sound), said: k.master },
+          { label: [{ text: '►', color: TITLE_COLOR }], said: k.play },
+          { label: toggle, said: k.event },
+        ],
+      ]
+      break
+    }
+    case 'notices': {
+      const k = h.notices
+      name = w.notices.title
+      intro = k.intro
+      parts = [
+        [
+          { label: label(w.options.labels.notify), said: k.master },
+          { label: [{ text: '►', color: TITLE_COLOR }], said: k.test },
+          { label: [{ text: '✓', color: 'success' }, { text: ' ' }, { text: '✗', color: 'error' }], said: k.last },
+          { label: label(w.options.labels.noticeGap), said: k.gap },
+        ],
+      ]
+      break
+    }
+  }
+  const head: Row[] = [titleRow(cols), text(fit([{ text: h.title(name), bold: true, part: 'heading' }], [], cols)), sep(cols)]
+  // Paging a help or a page taller than the pane (plan 27), on every help.
+  parts = [...parts, [{ label: [{ text: 'j k', color: TITLE_COLOR }], said: h.paging }]]
+  // One label column for the whole page; the parts apart by a separator, the intro before them.
+  const column = Math.min(HELP_COLUMN, Math.max(0, ...parts.flat().map(e => sum(e.label))) + 2)
+  const body: Row[] = [
+    ...(intro ? [...wrapRows(intro, cols), sep(cols)] : []),
+    ...parts.flatMap((entries, i) => [...(i > 0 ? [sep(cols)] : []), ...entries.flatMap(e => entryRows(e, column, mode, cols))]),
+    sep(cols, { close: true }),
+    ...(note ? wrapRows(note, cols, true) : []),
+    ...aboutRows(cols, w, o.version),
+  ]
+  // Taller than the pane, it pages (plan 27): nothing left out.
+  return pagedRows(head, body, keysRow(mode, cols, 'help', w, false, page), o.rows, at, cols)
 }
 
 /**
@@ -1638,12 +1958,14 @@ function aboutRows(cols: number, w: Words, version: string | undefined): Row[] {
  * stays above yellow). `steps`: the values it walks instead of a step; `seconds`:
  * a time, drawn as one (0 as off).
  */
-type NumberSpec = { min: number; max: number; step: number; percent?: true; steps?: readonly number[]; seconds?: true }
+type NumberSpec = { min: number; max: number; step: number; percent?: true; steps?: readonly number[]; seconds?: true; minutes?: true }
 
 function numberSpec(field: OptionField, v: Settings['values']): NumberSpec | undefined {
   switch (field) {
     case 'noticeGap':
       return { min: 0, max: 60, step: 0, steps: NOTICE_GAPS, seconds: true }
+    case 'kbAutoMinutes':
+      return { min: 0, max: 30, step: 0, steps: KB_MINUTES, minutes: true }
     case 'columns':
       return { min: 36, max: 120, step: 4 }
     case 'logRows':
@@ -1662,19 +1984,23 @@ function numberSpec(field: OptionField, v: Settings['values']): NumberSpec | und
  * (on in the chosen color); a number between `−` and `+`, each a step, held
  * to its bounds (a bound's sign dim and still). A locked one shows its value alone.
  */
-function optionValue(field: OptionField, value: boolean | number, v: Settings['values'], locked: boolean, w: Words): Part[] {
+function optionValue(field: OptionField, value: boolean | number | string, v: Settings['values'], locked: boolean, w: Words, dim = false): Part[] {
   const key = `option:${field}`
+  if (typeof value === 'string') return [{ text: value }]
   if (typeof value === 'boolean') {
-    const word = (value ? w.on : w.off).replace(/^\s*·\s*/, '')
-    const look: Partial<Part> = value ? { color: PICKED_COLOR, bold: true } : {}
-    return locked ? [{ text: word, ...look }] : [{ text: word, ...look, press: { kind: 'option', field, value: !value }, key }]
+    // A switch as a radio sign and its value (plan 25): `● on` lit, `○ off` cyan, a press flips it. One that cannot be
+    // pressed (a policy locks it, or it waits on another: the knowledge base's automation, plan 22 §4) is dim.
+    const shown = `${value ? '●' : '○'} ${(value ? w.on : w.off).replace(/^\s*·\s*/, '')}`
+    if (locked || dim) return [{ text: shown, dim: true }]
+    const look: Partial<Part> = value ? { color: PICKED_COLOR, bold: true } : { color: TITLE_COLOR }
+    return [{ text: shown, ...look, press: { kind: 'option', field, value: !value }, key }]
   }
   const spec = numberSpec(field, v)
   // A time is a time value: in the times' color, as every one (0 is off, no time).
-  const shown: Part = spec?.seconds
+  const shown: Part = spec?.seconds || spec?.minutes
     ? value > 0
-      ? { text: duration(value * 1000, w.lang), color: TIME_COLOR }
-      : { text: w.off.replace(/^\s*·\s*/, '') }
+      ? { text: spec.minutes ? `${value}${w.units.m}` : duration(value * 1000, w.lang), color: TIME_COLOR }
+      : { text: w.off.replace(/^\s*·\s*/, ''), ...(dim ? { dim: true } : {}) }
     : { text: `${value}${spec?.percent ? '%' : ''}` }
   if (locked || !spec) return [shown]
   // The next value down and up: a step, or the next of the values it walks.
@@ -1697,12 +2023,10 @@ function optionsRows(s: TreeState, ui: TreeUi, mode: Mode, cols: number, w: Word
   const v = o.settings?.values ?? DEFAULT_SETTINGS
   const locked = new Set(o.settings?.locked ?? [])
   const t = w.options
-  // `master`: the switch for all the sounds or all the notifications, which its own page holds too.
-  const lines: Array<{ row: Row; about?: true; master?: true }> = []
+  const lines: Array<{ row: Row }> = []
   for (const field of OPTION_ORDER) {
-    const value = text(fit([{ text: t.labels[field], flex: true }], optionValue(field, v[field], v, locked.has(field), w), cols, true))
-    lines.push(field === 'sound' || field === 'notify' ? { row: value, master: true } : { row: value })
-    if (mode !== 'narrow') lines.push({ row: text(fit([{ text: `  ${t.about[field]}`, dim: true, flex: true }], [], cols)), about: true })
+    lines.push({ row: text(fit([{ text: t.labels[field], flex: true }], optionValue(field, v[field], v, locked.has(field), w), cols, true)) })
+    if (mode !== 'narrow') lines.push({ row: text(fit([{ text: `  ${t.about[field]}`, dim: true, flex: true }], [], cols)) })
     // The sounds page (plan 09) and the notifications page (plan 12): how many events are on, and `▸` to open it.
     if (field === 'sound') lines.push({ row: pageRow('sounds', w.sounds.open, SOUND_EVENTS.filter(e => v[SOUND_OPTION[e]] !== false).length, SOUND_EVENTS.length, cols) })
     if (field === 'notify') lines.push({ row: pageRow('notices', w.notices.open, NOTICE_EVENTS.filter(e => v[NOTICE_OPTION[e]] !== false).length, NOTICE_EVENTS.length, cols) })
@@ -1718,20 +2042,16 @@ function optionsRows(s: TreeState, ui: TreeUi, mode: Mode, cols: number, w: Word
   const heading: Part[] = [{ text: t.title, bold: true, part: 'heading' }]
   const version = firstFit(heading, o.version ? [[{ text: `v${o.version}`, dim: true }], []] : [[]], cols)
   const head: Row[] = [titleRow(cols), ...panel, text(fit(heading, version, cols)), sep(cols)]
-  let body = lines
-  let note: Row[] = [sep(cols, { close: true }), text(fit([{ text: t.note, dim: true, flex: true }], [], cols))]
-  const total = (): number => head.length + body.length + note.length + 1
-  if (o.rows !== undefined && total() > o.rows) body = lines.filter(l => !l.about)
-  if (o.rows !== undefined && total() > o.rows) note = []
-  // Still too tall: the switches for all the sounds and all the notifications go, as their pages hold them too.
-  if (o.rows !== undefined && total() > o.rows) body = body.filter(l => !l.master)
-  return [...head, ...body.map(l => l.row), ...note, keysRow(mode, cols, 'options', w)]
+  const note: Row[] = [sep(cols, { close: true }), text(fit([{ text: t.note, dim: true, flex: true }], [], cols))]
+  // Taller than the pane, it pages (plan 27): nothing left out, the lines about the options and the note neither.
+  return pagedRows(head, [...lines.map(l => l.row), ...note], keysRow(mode, cols, 'options', w), o.rows, ui.pageAt, cols)
 }
 
 /** The options page's row to a page of events: its name, how many of them are on, `▸`; the whole row opens it. */
 function pageRow(page: 'sounds' | 'notices', name: string, on: number, all: number, cols: number): Row {
   const press: Press = page === 'sounds' ? { kind: 'sounds' } : { kind: 'notices' }
-  return { kind: 'press', key: page, press, segs: fit([{ text: name, flex: true }], [{ text: `${on}/${all} ` }, { text: '▸', color: TITLE_COLOR }], cols, true) }
+  // The whole row is a button: its name cyan (plan 25).
+  return { kind: 'press', key: page, press, segs: fit([{ text: name, color: TITLE_COLOR, flex: true }], [{ text: `${on}/${all} ` }, { text: '▸', color: TITLE_COLOR }], cols, true) }
 }
 
 /**
@@ -1742,7 +2062,7 @@ function pageRow(page: 'sounds' | 'notices', name: string, on: number, all: numb
  */
 function eventRows(
   view: 'sounds' | 'notices',
-  rows: ReadonlyArray<{ field: OptionField; test?: Press; key?: string }>,
+  rows: ReadonlyArray<{ field: PageOption; test?: Press; key?: string }>,
   title: string,
   noteText: string,
   mode: Mode,
@@ -1750,36 +2070,32 @@ function eventRows(
   w: Words,
   o: LayoutOptions,
   status?: Row,
+  at?: number,
 ): Row[] {
   const v = o.settings?.values ?? DEFAULT_SETTINGS
   const locked = new Set(o.settings?.locked ?? [])
   const t = w.options
-  const lines: Array<{ row: Row; about?: true }> = []
+  const lines: Row[] = []
   for (const { field, test, key } of rows) {
     const tryIt: Part[] = test ? [{ text: '►', color: TITLE_COLOR, press: test, key }, { text: '  ' }] : []
-    lines.push({ row: text(fit([{ text: t.labels[field], flex: true }], [...tryIt, ...optionValue(field, v[field], v, locked.has(field), w)], cols, true)) })
-    if (mode !== 'narrow') lines.push({ row: text(fit([{ text: `  ${t.about[field]}`, dim: true, flex: true }], [], cols)), about: true })
+    lines.push(text(fit([{ text: t.labels[field], flex: true }], [...tryIt, ...optionValue(field, v[field], v, locked.has(field), w)], cols, true)))
+    if (mode !== 'narrow') lines.push(text(fit([{ text: `  ${t.about[field]}`, dim: true, flex: true }], [], cols)))
   }
-  // A line under the heading (the notifications' last outcome) gives way after the lines about the events.
-  let under: Row[] = status ? [status] : []
-  const head = (): Row[] => [titleRow(cols), text(fit([{ text: title, bold: true, part: 'heading' }], [], cols)), ...under, sep(cols)]
-  let body = lines
-  let note: Row[] = [sep(cols, { close: true }), text(fit([{ text: noteText, dim: true, flex: true }], [], cols))]
-  const total = (): number => head().length + body.length + note.length + 1
-  if (o.rows !== undefined && total() > o.rows) body = lines.filter(l => !l.about)
-  if (o.rows !== undefined && total() > o.rows) under = []
-  if (o.rows !== undefined && total() > o.rows) note = []
-  return [...head(), ...body.map(l => l.row), ...note, keysRow(mode, cols, view, w)]
+  // The line under the heading (the notifications' last outcome) stays with it.
+  const head: Row[] = [titleRow(cols), text(fit([{ text: title, bold: true, part: 'heading' }], [], cols)), ...(status ? [status] : []), sep(cols)]
+  const note: Row[] = [sep(cols, { close: true }), text(fit([{ text: noteText, dim: true, flex: true }], [], cols))]
+  // Taller than the pane, it pages (plan 27): nothing left out.
+  return pagedRows(head, [...lines, ...note], keysRow(mode, cols, view, w), o.rows, at, cols)
 }
 
 /** The sounds page (plan 09, the user's request of 2026-11-19): `►` plays the event's sound now. */
-function soundsRows(mode: Mode, cols: number, w: Words, o: LayoutOptions): Row[] {
+function soundsRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, at?: number): Row[] {
   const rows = [{ field: 'sound' as const }, ...SOUND_EVENTS.map(e => ({ field: SOUND_OPTION[e], test: { kind: 'testSound', event: e } as Press, key: `test:${e}` }))]
-  return eventRows('sounds', rows, w.sounds.title, w.sounds.note, mode, cols, w, o)
+  return eventRows('sounds', rows, w.sounds.title, w.sounds.note, mode, cols, w, o, undefined, at)
 }
 
 /** The notifications page (plan 12, the user's decisions of 2026-11-20), as the sounds page: `►` sends the event's notification now. */
-function noticesRows(mode: Mode, cols: number, w: Words, o: LayoutOptions): Row[] {
+function noticesRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, at?: number): Row[] {
   const rows = [
     { field: 'notify' as const },
     ...NOTICE_EVENTS.map(e => ({ field: NOTICE_OPTION[e], test: { kind: 'testNotice', event: e } as Press, key: `notice:${e}` })),
@@ -1787,7 +2103,7 @@ function noticesRows(mode: Mode, cols: number, w: Words, o: LayoutOptions): Row[
     { field: 'noticeGap' as const },
   ]
   const last = o.lastNotice
-  return eventRows('notices', rows, w.notices.title, w.notices.note, mode, cols, w, o, last?.at !== undefined ? noticeStatus(last, last.at, cols, w) : undefined)
+  return eventRows('notices', rows, w.notices.title, w.notices.note, mode, cols, w, o, last?.at !== undefined ? noticeStatus(last, last.at, cols, w) : undefined, at)
 }
 
 /**
@@ -1824,20 +2140,347 @@ function glance(s: TreeState, cols: number, o: LayoutOptions, w: Words): Row {
   return text(fit([lead, { text: ' ' }, { text: what, flex: true }], right ? [{ text: right, dim: true }] : [], cols))
 }
 
+// ── the optimizations page and the knowledge base page (plan 22) ─────────
+
+/** A check's verdict: its sign and its word in one color (`✓` green, `▲` yellow: never the color alone; plan 25). */
+function verdictParts(c: NonNullable<KbFacts['check']>, w: Words): Part[] {
+  const v = w.kb.verdict
+  const word = c.verdict === 'leave' ? v.leave : c.verdict === 'split' ? (c.further ? v.further : v.split) : c.byHand ? v.byHand : v.tidy
+  const color = c.verdict === 'leave' ? 'success' : 'warning'
+  return [{ text: c.verdict === 'leave' ? '✓' : '▲', color }, { text: ' ' }, { text: word, color }]
+}
+
+/**
+ * Whether the keys row's `t` carries the knowledge base's `▲` (plan 22 §5): its trouble only with the automation on
+ * (and a check that counts); the compaction's hint whenever the learning does not run on its own after one. Never
+ * without a knowledge base.
+ */
+export function kbFlag(kb: TreeKb | undefined, v: Settings['values']): boolean {
+  const f = kb?.facts
+  if (!f || f.core.files.length === 0) return false
+  if (v.kbAuto === true && v.kbCheck !== 'off' && troubles(f).length > 0) return true
+  return v.kbAutoLearn !== true && kb?.compacted !== undefined
+}
+
+/**
+ * A run the page started (plan 25): `‖ queued 14:03` (yellow, waiting) while Claude Code holds it, then the spinner in
+ * the session model's color, `started 14:03`; one the mod started itself says so. The words in the pages' blue.
+ */
+function runParts(kb: TreeKb | undefined, skill: KbSkill, w: Words, o: LayoutOptions, model: string | undefined): Part[] {
+  const run = kb?.runs?.[skill]
+  if (!run) return []
+  const t = w.kb
+  const sign: Part = run.started !== undefined ? { text: o.animate ? spin(o) : '◌', color: modelColor(model), ...(o.animate ? { live: true as const } : {}) } : { text: '‖', color: 'warning' }
+  return [
+    ...(run.auto ? [{ text: `${t.byItself} · `, color: INFO_COLOR }] : []),
+    sign,
+    { text: ` ${run.started !== undefined ? t.started : t.queued} `, color: INFO_COLOR },
+    { text: clock(run.started ?? run.at), color: TIME_COLOR },
+  ]
+}
+
+/** A `►` button: the sign and its word in cyan, one button (plan 25: what can be pressed is cyan). */
+function playButton(word: string, press: Press, key: string): Part[] {
+  return [
+    { text: '►', color: TITLE_COLOR, press, key },
+    { text: ` ${word}`, color: TITLE_COLOR, press, key },
+  ]
+}
+
+/** A label padded to its column, at least a space after it: bold (plan 25), or dim where it cannot be used. */
+function column(label: string, cells: number, dim = false): Part {
+  return { text: `${label}${' '.repeat(Math.max(1, cells - width(label)))}`, ...(dim ? { dim: true } : { bold: true }) }
+}
+
+/**
+ * Choices side by side, as radio buttons (plan 25): `● script` the chosen one (`PICKED_COLOR`, bold), `○ model` each
+ * other, cyan where it may be pressed and dim where it may not; two spaces between them.
+ */
+function choiceParts(choices: ReadonlyArray<{ word: string; press?: Press; key: string; picked: boolean }>): Part[] {
+  return choices.flatMap((c, i): Part[] => [
+    ...(i > 0 ? [{ text: '  ' }] : []),
+    c.picked
+      ? { text: `● ${c.word}`, color: PICKED_COLOR, bold: true }
+      : c.press
+        ? { text: `○ ${c.word}`, color: TITLE_COLOR, press: c.press, key: c.key }
+        : { text: `○ ${c.word}`, dim: true },
+  ])
+}
+
+/**
+ * A label (bold, plan 25) and its value on the right; where the two do not fit whole side by side (a narrow pane, a
+ * long language), the value on a row of its own under it: a label is never cut for a choice (plan 25, `Tanul…`).
+ */
+function valueRows(label: string, value: readonly Part[], cols: number): Row[] {
+  if (cols - (sum(value) + 1) >= width(label)) return [text(fit([{ text: label, bold: true, flex: true }], value, cols, true))]
+  const head = text(fit([{ text: label, bold: true, flex: true }], [], cols))
+  if (sum(value) + 2 <= cols) return [head, text(fit([{ text: '  ' }, ...value], [], cols))]
+  // Choices too wide for a row of their own as well: one a row, never a choice cut (plan 25, 36 columns).
+  const groups: Part[][] = [[]]
+  for (const p of value) {
+    if (p.text === '  ' && p.press === undefined) groups.push([])
+    else groups[groups.length - 1]!.push(p)
+  }
+  return [head, ...groups.map(g => text(fit([{ text: '  ' }, ...g], [], cols)))]
+}
+
+/**
+ * The optimizations page (plan 22 §2.2): a row a technique, the whole row a button to its page, with a short state:
+ * the knowledge base's size, the last verdict and when; a line about it; the note. In a short pane the line about it
+ * goes first, then the note.
+ */
+function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: TreeState, ui: TreeUi): Row[] {
+  const t = w.kb
+  const f = o.kb?.facts
+  const c = f?.check
+  const size: Part[] =
+    f?.core.bytes !== undefined && f.core.files.length > 0
+      ? f.core.bytes > BUDGET
+        ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(f.core.bytes, w.lang), color: 'warning' }]
+        : [{ text: kilobytes(f.core.bytes, w.lang), color: INFO_COLOR }]
+      : []
+  const verdict = c ? verdictParts(c, w) : []
+  const when: Part[] = c ? [{ text: age(o.now - c.at, w.lang), color: TIME_COLOR }] : []
+  const join = (...groups: Part[][]): Part[] => groups.filter(g => g.length > 0).flatMap((g, i) => (i > 0 ? [{ text: ' · ' }, ...g] : g))
+  const arrow: Part[] = [{ text: ' ' }, { text: '▸', color: TITLE_COLOR }]
+  // The whole row is a button: its name cyan (plan 25).
+  const name: Part[] = [{ text: t.optimize.row, color: TITLE_COLOR }]
+  const right = firstFit(name, [[...join(size, verdict, when), ...arrow], [...join(size, verdict), ...arrow], [...join(size, verdict.slice(0, 1)), ...arrow], [...join(size), ...arrow], [arrow[1]!]], cols)
+  const row: Row = { kind: 'press', key: 'knowledge', press: { kind: 'knowledge' }, segs: fit([{ ...name[0]!, flex: true }], right, cols, true) }
+  // The compaction's row (plan 26) and its line about it; its panel, when open, under the title, as the options
+  // page's language panel: it shows whatever page the rows are on (plan 27).
+  const context = compactRow(s, cols, w, o)
+  const panel = context && ui.picker === 'compact' ? panelRows('compact', s, ui, cols, w) : []
+  const head: Row[] = [titleRow(cols), ...panel, text(fit([{ text: t.optimize.title, bold: true, part: 'heading' }], [], cols)), sep(cols)]
+  const aboutOf = (said: string): Row[] => (mode === 'narrow' ? [] : [text(fit([{ text: `  ${said}`, dim: true, flex: true }], [], cols))])
+  const note: Row[] = [sep(cols, { close: true }), text(fit([{ text: t.optimize.note, dim: true, flex: true }], [], cols))]
+  const body: Row[] = [row, ...aboutOf(t.optimize.about), ...(context ? [context, ...aboutOf(w.compact.about)] : []), ...note]
+  // Taller than the pane, it pages (plan 27): nothing left out.
+  return pagedRows(head, body, keysRow(mode, cols, 'optimize', w), o.rows, ui.pageAt, cols)
+}
+
+/**
+ * The optimizations page's row for the compaction (plan 26): `Context`, the share and the tokens in the pages' blue,
+ * a yellow `▲` from 75% (where the HUD's lamp says CAUTION); the whole row opens the compaction's panel (`▾`). While
+ * one the pane asked for waits or runs, its state instead, and no button. None while the context is unknown.
+ */
+function compactRow(s: TreeState, cols: number, w: Words, o: LayoutOptions): Row | undefined {
+  const p = s.main.contextPercent
+  if (p === undefined) return undefined
+  const high = p >= 75
+  const motion = o.animate ? o.frame : undefined
+  const pending = compactPending(s, o.now)
+  const open = compactable(s) && !pending
+  const used = s.main.contextTokens
+  const window = s.main.contextWindow
+  const share: Part[] = high ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: `${Math.round(p)}%`, color: 'warning' }] : [{ text: `${Math.round(p)}%`, color: INFO_COLOR }]
+  const amount: Part[] = used !== undefined && window ? [{ text: ' · ' }, { text: `${tokensFine(used)} / ${windowSize(window)}`, color: INFO_COLOR }] : []
+  const state: Part[] = pending
+    ? s.main.isBusy
+      ? [{ text: '‖', color: 'warning' }, { text: ` ${w.kb.queued}`, color: INFO_COLOR }]
+      : [{ text: motion !== undefined ? SPINNER[motion % SPINNER.length]! : '◌', color: modelColor(s.main.model), ...(motion !== undefined ? { live: true as const } : {}) }, { text: ` ${w.compact.running}`, color: INFO_COLOR }]
+    : []
+  const sign: Part[] = open ? [{ text: ' ' }, { text: '▾', color: TITLE_COLOR }] : []
+  const name: Part = { text: w.compact.row, ...(open ? { color: TITLE_COLOR } : {}), flex: true }
+  const right = pending ? firstFit([name], [state, []], cols) : firstFit([name], [[...share, ...amount, ...sign], [...share, ...sign], sign], cols)
+  const segs = fit([name], right, cols, true)
+  return open ? { kind: 'press', key: 'picker:compact', press: { kind: 'picker', id: 'compact' }, segs } : text(segs)
+}
+
+/**
+ * The knowledge base page (plan 22 §2.3): its state (what every session loads, the topic files, the last check and
+ * its saving, what changed), the three skills' buttons with a line about each, the learning's mode and the page's
+ * options, a note. Taller than the pane, it pages (plan 27): nothing is left out.
+ */
+function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: string | undefined, at?: number): Row[] {
+  const t = w.kb
+  const kb = o.kb
+  const f = kb?.facts
+  const v = o.settings?.values ?? DEFAULT_SETTINGS
+  const locked = new Set(o.settings?.locked ?? [])
+  const lines: Row[] = []
+  const add = (...rows: Row[]): void => {
+    for (const row of rows) lines.push(row)
+  }
+  const about = (said: string): void => {
+    if (mode !== 'narrow') add(text(fit([{ text: `  ${said}`, dim: true, flex: true }], [], cols)))
+  }
+  // Trouble (plan 22 §5): its sign and its words in yellow (plan 25).
+  const trouble = (said: string): Row => text(fit([{ text: '  ' }, { text: '▲', color: 'warning' }, { text: ' ' }, { text: said, color: 'warning', flex: true }], [], cols))
+  const loaded = (f?.core.files.length ?? 0) > 0
+  const ago = (at: number): Part => ({ text: age(o.now - at, w.lang), color: TIME_COLOR })
+  // What a row reports, in the pages' blue (plan 25): the labels bold, the values blue, the good green, the trouble yellow.
+  const info = (said: string, flex = true): Part => ({ text: said, color: INFO_COLOR, ...(flex ? { flex: true } : {}) })
+
+  // The state: what every session loads, the topic files, the last check, what changed since the recorded state.
+  if (f && !loaded) add(text(fit([info(t.nothingLoaded)], [], cols)))
+  if (f && loaded) {
+    const pad = Math.max(...[t.loaded, t.topics, t.lastCheck, ...(f.changed ? [t.changed] : [])].map(width)) + 2
+    const core = f.core
+    const coreSize: Part[] = core.bytes === undefined ? [] : [info(kilobytes(core.bytes, w.lang), false), { text: '  ' }, info(`~${tokensFine(core.tokens ?? 0)}`, false)]
+    // The narrow view leaves the files' names out: the size is what the row is for.
+    add(text(fit([column(t.loaded, pad), info(mode === 'narrow' ? '' : core.files.join(' + '))], coreSize, cols)))
+    if ((core.bytes ?? 0) > BUDGET) add(trouble(t.coreOver(BUDGET / 1024)))
+    const tp = f.topics
+    if (tp.count !== undefined) {
+      const where = tp.folder ? t.topicsIn(tp.count, tp.folder) : String(tp.count)
+      add(text(fit([column(t.topics, pad), info(where)], tp.bytes === undefined ? [] : [info(kilobytes(tp.bytes, w.lang), false)], cols)))
+      if ((tp.over ?? 0) > 0) add(trouble(t.topicsOver(tp.over ?? 0, TOPIC_BUDGET / 1024)))
+    }
+    const c = f.check
+    const verdict: Part[] = c ? verdictParts(c, w).map((p, i) => (i === 2 ? { ...p, flex: true } : p)) : [info(t.noCheck)]
+    add(text(fit([column(t.lastCheck, pad), ...verdict], c ? [ago(c.at)] : [], cols)))
+    // A check the mod started on its own (plan 22 §5): so said, with what it cost.
+    const auto = kb?.auto
+    if (c && auto && c.at >= auto.at - 60_000) add(text(fit([{ text: '  ' }, info(`${t.byItself}${auto.cost !== undefined ? ` · ${cost(auto.cost)}` : ''}`)], [], cols)))
+    if (c?.saving) {
+      const sv = c.saving
+      const said = sv.share !== undefined ? t.savingShare(`~${Math.round(sv.share * 100)}%`, cost(sv.net ?? 0)) : t.savingTokens(`~${tokensFine(sv.tokens ?? 0)}`)
+      add(text(fit([column(`  ${t.saving}`, pad), info(said)], [], cols)))
+    }
+    if (f.changed) {
+      // A file new since the recorded state with a `+` before it (plan 24).
+      const changes = [...f.changed.files, ...(f.changed.added ?? []).map(p => `+${p}`)]
+      add(text(fit([column(t.changed, pad), info(changes.join(', ') || t.nothingChanged)], [], cols)))
+      if (f.changed.appended.length > 0) add(trouble(t.appended(f.changed.appended.join(', '))))
+    }
+  }
+  if (f) add(sep(cols))
+
+  // The skills: `► Check`, `► Learn`, `► Init`; the init first where the frame is not whole.
+  // `Check` and `Learn` by name, a label: their buttons follow it (the user's choice of 2026-11-24); `► Init` is its own button.
+  const pad = Math.max(width(t.check), width(t.learn), width(`► ${t.init}`)) + 2
+  // A skill's name: a label, bold (plan 25), padded to the column; dim and alone where it cannot run.
+  const name = (word: string): Part[] => (loaded ? [{ text: word, bold: true }, { text: ' '.repeat(Math.max(1, pad - width(word))) }] : [{ text: word, dim: true }])
+  const run = (skill: KbSkill, args: string): Press => ({ kind: 'kbRun', skill, args })
+  const gap: Part = { text: '  ' }
+  // A skill's row: its name, its buttons, its run's state on the right. Where they do not fit together (a narrow
+  // pane, a long language), the buttons go on a row of their own under it, which a very short pane takes back.
+  const skill = (head: Part[], buttons: Part[], right: Part[]): void => {
+    const joined = text(fit([...head, ...buttons], right, cols))
+    if (buttons.length === 0 || sum(head) + sum(buttons) + (right.length > 0 ? sum(right) + 1 : 0) <= cols) return add(joined)
+    add(text(fit(head, right, cols)), text(fit([{ text: '  ' }, ...buttons], [], cols)))
+  }
+  const approve = new Set(kb?.approve ?? [])
+  // How the check counts: by the model, where the `kbCheck` option says so (plan 22 §4).
+  const checkArgs = (thorough: boolean): string => [thorough ? 'thorough' : '', v.kbCheck === 'model' ? 'model' : ''].filter(Boolean).join(' ')
+  const checkBlock = (): void => {
+    const buttons: Part[] = loaded ? [...playButton(t.quick, run('check', checkArgs(false)), 'kb:check:quick'), gap, ...playButton(t.thorough, run('check', checkArgs(true)), 'kb:check:thorough')] : []
+    skill(name(t.check), buttons, loaded ? runParts(kb, 'check', w, o, model) : [])
+    about(t.checkAbout)
+  }
+  const learnBlock = (): void => {
+    const buttons: Part[] = loaded
+      ? [
+          ...playButton(t.now, run('learn', ''), 'kb:learn:now'),
+          gap,
+          ...playButton(t.propose, run('learn', 'propose'), 'kb:learn:propose'),
+          ...(approve.has('learn') ? [gap, ...playButton(t.write, run('learn', 'write'), 'kb:learn:write')] : []),
+        ]
+      : []
+    // Its run's state on the right; the mode no longer (plan 25): the `Learning` row says it, and the two read alike.
+    skill(name(t.learn), buttons, loaded ? runParts(kb, 'learn', w, o, model) : [])
+    // The compaction's hint (plan 22 §5): until the learning runs, unless it runs on its own.
+    if (loaded && kb?.compacted !== undefined && v.kbAutoLearn !== true) add(trouble(t.compacted))
+    about(t.learnAbout)
+    const last = f?.learn.last
+    const harvested = f?.learn.harvested
+    if (loaded && (last || harvested !== undefined)) {
+      // A harvest well after the log's newest entry kept nothing.
+      const kept = last !== undefined && (harvested === undefined || harvested <= last.at + 10 * 60_000)
+      const when = kept ? last.at : (harvested ?? 0)
+      // What it kept, green with its `✓`; nothing kept, the pages' blue (plan 25).
+      const what: Part[] = kept ? [{ text: '✓', color: 'success' }, { text: ' ' }, { text: t.entries(last.entries), color: 'success', flex: true }] : [info(t.nothingKept)]
+      add(text(fit([{ text: `  ${t.last} ` }, ...what], [ago(when)], cols)))
+    }
+  }
+  const initBlock = (): void => {
+    // The frame's state (plan 25): whole, `✓` green; parts missing, yellow (its word `missing:` the sign: a `▲` would
+    // push the list past 56 columns); none yet, the pages' blue.
+    const note: Part[] = !f
+      ? []
+      : f.case === 'none'
+        ? [info(t.noKb)]
+        : f.missing.length > 0
+          ? [{ text: t.missing(f.missing.map(m => t.missingItem[m]).join(', ')), color: 'warning', flex: true }]
+          : [{ text: '✓', color: 'success' }, { text: ' ' }, { text: t.complete, color: 'success', flex: true }]
+    const left: Part[] = [
+      ...playButton(t.init, run('init', ''), 'kb:init'),
+      { text: ' '.repeat(Math.max(1, pad - width(`► ${t.init}`))) },
+      ...(approve.has('init') ? [...playButton(t.write, run('init', 'write'), 'kb:init:write'), gap] : []),
+      ...(note.length > 0 ? note : [{ text: '', flex: true }]),
+    ]
+    add(text(fit(left, runParts(kb, 'init', w, o, model), cols)))
+    about(t.initAbout)
+  }
+  if (f && f.case !== 'kb') initBlock()
+  checkBlock()
+  learnBlock()
+  if (!f || f.case === 'kb') initBlock()
+
+  // The learning's mode and the page's options (plan 22 §2.5, §4): each a row, a line about it.
+  add(sep(cols))
+  if (f) {
+    const modeParts: Part[] = !f.learn.policy
+      ? [{ text: t.noPolicy, color: INFO_COLOR }]
+      : !f.learn.mode
+        ? [{ text: t.modeElsewhere, color: INFO_COLOR }]
+        : choiceParts([
+            { word: t.writes, press: { kind: 'kbMode', mode: 'writes' }, key: 'kb:mode:writes', picked: f.learn.mode === 'writes' },
+            { word: t.proposes, press: { kind: 'kbMode', mode: 'proposes' }, key: 'kb:mode:proposes', picked: f.learn.mode === 'proposes' },
+          ])
+    add(...valueRows(t.mode, modeParts, cols))
+    about(t.modeAbout)
+  }
+  const way: KbCheckWay = KB_WAYS.find(x => x === v.kbCheck) ?? 'script'
+  const ways = choiceParts(
+    KB_WAYS.map(x => ({ word: t.ways[x], ...(locked.has('kbCheck') ? {} : { press: { kind: 'option', field: 'kbCheck', value: x } as Press }), key: `option:kbCheck:${x}`, picked: x === way })),
+  )
+  add(...valueRows(t.labels.kbCheck, ways, cols))
+  about(t.wayAbout[way])
+  // The automation waits on a check that counts; its timer and its model run on the automation.
+  const countable = way !== 'off'
+  const auto = countable && v.kbAuto === true
+  const toggle = (field: KbOption, value: boolean | number | string, free: boolean): void => {
+    add(...valueRows(t.labels[field], optionValue(field, value, v, locked.has(field) || !free, w, !free), cols))
+    if (field !== 'kbCheck') about(t.about[field])
+  }
+  toggle('kbAuto', countable ? v.kbAuto : false, countable)
+  toggle('kbAutoMinutes', v.kbAutoMinutes, auto)
+  toggle('kbAutoModel', v.kbAutoModel, auto)
+  toggle('kbAutoLearn', v.kbAutoLearn, true)
+  add(sep(cols, { close: true }), ...t.note.map(line => text(fit([{ text: line, dim: true, flex: true }], [], cols))))
+
+  const head: Row[] = [titleRow(cols), text(fit([{ text: t.title, bold: true, part: 'heading' }], [], cols)), sep(cols)]
+  // Taller than the pane, it pages (plan 27): nothing left out.
+  return pagedRows(head, lines, keysRow(mode, cols, 'knowledge', w), o.rows, at, cols)
+}
+
 // ── choice panel ────────────────────────────────────────────────────────
 
 /** A choice panel's frame and title: the cyan of the pane's name and its `▾`. */
 const PANEL_COLOR = TITLE_COLOR
 /** The value chosen now, in a choice panel. */
 export const PICKED_COLOR = 'cyanBright'
+/**
+ * The pages' neutral news and values (plan 25): what a row reports, neither good (`✓` green) nor asking for work
+ * (`▲` yellow); Claude Code's theme blue, readable on a dark and a light ground.
+ */
+export const INFO_COLOR = 'ide'
 /** The cells between two options side by side. */
 const OPTION_GAP = 3
 
-/** One option of a panel: its value, its name, and a short name where a pane is too short for the long ones. */
-export type Choice = { value: string; label: string; short?: string }
+/**
+ * One option of a panel: its value, its name, a short name where a pane is too short for the long ones, and a color of
+ * its own (the compaction's `► compact now`, cyan as every `►`: plan 25).
+ */
+export type Choice = { value: string; label: string; short?: string; color?: string }
 
-/** A panel: its title (`keep`, a name in it that keeps its case in the HUD's capitals), its options, the one in use, a note. */
-type Picker = { title: string; keep?: string; choices: Choice[]; current: string | undefined; note?: string }
+/**
+ * A panel: its title (`keep`, a name in it that keeps its case in the HUD's capitals), its options, the one in use, a
+ * note, and whether the note wraps (the compaction's says what it costs, whole) or is cut to a line.
+ */
+type Picker = { title: string; keep?: string; choices: Choice[]; current: string | undefined; note?: string; wrap?: boolean }
 
 function pickerOf(id: PickerId, s: TreeState, ui: TreeUi, w: Words): Picker {
   switch (id) {
@@ -1894,6 +2537,15 @@ function pickerOf(id: PickerId, s: TreeState, ui: TreeUi, w: Words): Picker {
         current: (ui.pickerFor !== undefined ? s.choices?.runModels?.[ui.pickerFor] : undefined) ?? 'auto',
         note: w.runModelNote,
       }
+    case 'compact':
+      // The confirmation (plan 26): one button that runs it, `×` that does not; the note what it reads and what it costs.
+      return {
+        title: w.compact.title,
+        choices: [{ value: 'now', label: `► ${w.compact.now}`, color: TITLE_COLOR }],
+        current: undefined,
+        note: w.compact.note(tokensFine(s.main.contextTokens ?? 0)),
+        wrap: true,
+      }
   }
 }
 
@@ -1920,7 +2572,7 @@ export function agentOffer(s: TreeState): string[] {
 export function panelRows(id: PickerId, s: TreeState, ui: TreeUi, cols: number, w: Words, withNote = true, short = false): Row[] {
   const p = pickerOf(id, s, ui, w)
   const choices = short ? p.choices.map(c => ({ ...c, label: c.short ?? c.label })) : p.choices
-  return frameRows(id, p.title, choices, p.current, cols, withNote ? p.note : undefined, p.keep !== undefined ? { keep: p.keep } : {})
+  return frameRows(id, p.title, choices, p.current, cols, withNote ? p.note : undefined, { ...(p.keep !== undefined ? { keep: p.keep } : {}), ...(p.wrap ? { wrap: true } : {}) })
 }
 
 /**
@@ -1934,7 +2586,7 @@ export function frameRows(
   current: string | undefined,
   cols: number,
   note?: string,
-  more: { lead?: Seg[]; after?: Row[]; foot?: string; keep?: string } = {},
+  more: { lead?: Seg[]; after?: Row[]; foot?: string; keep?: string; wrap?: boolean } = {},
 ): Row[] {
   const inner = cols - 4
   const edge = (t: string): Seg => ({ text: t, color: PANEL_COLOR })
@@ -1957,7 +2609,12 @@ export function frameRows(
     const gap = onLine > 0 ? OPTION_GAP : 0
     if (gap > 0) line.push({ text: ' '.repeat(gap) })
     const picked = c.value === current
-    line.push({ text: label, press: { kind: 'choose', id, value: c.value }, key: `choose:${id}:${c.value}`, ...(picked ? { color: PICKED_COLOR, bold: true, part: 'picked' as const } : {}) })
+    line.push({
+      text: label,
+      press: { kind: 'choose', id, value: c.value },
+      key: `choose:${id}:${c.value}`,
+      ...(picked ? { color: PICKED_COLOR, bold: true, part: 'picked' as const } : c.color ? { color: c.color } : {}),
+    })
     used += gap + cells
     onLine += 1
   }
@@ -1971,8 +2628,10 @@ export function frameRows(
     return { kind: 'text', segs, role: 'frame-side' } as Row
   })
   if (note) {
-    const said = cut(note, inner)
-    body.push({ kind: 'text', segs: [edge('│ '), { text: said, dim: true }, { text: ' '.repeat(Math.max(0, inner - width(said))) }, edge(' │')], role: 'frame-side' })
+    // Cut to a line, or wrapped whole where the note says what a press costs (the compaction's, plan 26).
+    for (const said of more.wrap ? wrapText(note, inner) : [cut(note, inner)]) {
+      body.push({ kind: 'text', segs: [edge('│ '), { text: said, dim: true }, { text: ' '.repeat(Math.max(0, inner - width(said))) }, edge(' │')], role: 'frame-side' })
+    }
   }
   // A word in the bottom edge (the message panel's hint), in the frame's color (the user's request).
   const said = more.foot ? cut(more.foot, Math.max(1, cols - 6)) : ''
@@ -2161,10 +2820,14 @@ export function layout(s: TreeState, ui: TreeUi, o: LayoutOptions): Row[] {
 
 function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Words): Row[] {
   const mode = modeOf(cols)
-  if (ui.view === 'help') return helpRows(mode, cols, w, o.look, o.version)
+  // The help of the page it was opened from (plan 23); the tree's, the legend.
+  // A help or a page taller than the pane pages from `ui.pageAt` (plan 27); every change of view starts it over.
+  if (ui.view === 'help') return ui.helpFrom !== undefined && ui.helpFrom !== 'tree' ? pageHelpRows(ui.helpFrom, mode, cols, w, o, ui.pageAt) : helpRows(mode, cols, w, o.look, o.version, o.rows, ui.pageAt)
   if (ui.view === 'options') return optionsRows(s, ui, mode, cols, w, o)
-  if (ui.view === 'sounds') return soundsRows(mode, cols, w, o)
-  if (ui.view === 'notices') return noticesRows(mode, cols, w, o)
+  if (ui.view === 'sounds') return soundsRows(mode, cols, w, o, ui.pageAt)
+  if (ui.view === 'notices') return noticesRows(mode, cols, w, o, ui.pageAt)
+  if (ui.view === 'optimize') return optimizeRows(mode, cols, w, o, s, ui)
+  if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt)
   let foot = 2 // a separator and the keys, or the message panel
   // Bars shimmer whenever motion is on, idle too; the trunk's pulse only while things work (treeRows).
   const fullHead = header(s, mode, cols, o.now, o.animate ? o.frame : undefined, w, o.limits)
@@ -2226,6 +2889,6 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
       for (let gap = o.rows - out.length - compose.length; gap > 0; gap--) out.push(text([{ text: ' ' }]))
     }
     out.push(...compose)
-  } else if (o.rows === undefined || out.length + foot <= o.rows) out.push(sep(cols, { close: true }), keysRow(mode, cols, 'tree', w))
+  } else if (o.rows === undefined || out.length + foot <= o.rows) out.push(sep(cols, { close: true }), keysRow(mode, cols, 'tree', w, kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS)))
   return out
 }

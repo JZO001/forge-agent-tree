@@ -45,7 +45,7 @@ Show the tree of files; for each file, its purpose and its trigger (when a task 
 2. Write the files:
    - **`AGENTS.md`, the core,** from its template: the introduction; "Knowledge base" (the map, "Always", the rules for keeping it, the rule for learning); the way of working and "won't do" from the interview; the minimal project map.
    - **`CLAUDE.md`:** the import only, from its template. Other `@` imports and `CLAUDE.local.md` stay where they are.
-   - **`AI/README.md`:** the policy, with the learning setting filled in.
+   - **`AI/README.md`:** the policy, with the learning setting filled in and the size limits' line kept (15 KB for the core, 25 KB for a topic file, unless the user asked for others).
    - **`AI/<topic>.md`:** the header from its template, and only the interview's answers and facts the code cannot tell. A topic file with nothing yet keeps its header and an empty section.
    - **`.gitignore`:** only the approved lines.
 3. `KB init end . --since <stamp>`: the guard. If it names errors, fix them (a line that was there comes back from `AI/.kb/backup-<stamp>/`) and run it again, once. A part of the frame the user declined is not added: say so instead.
@@ -54,8 +54,8 @@ Show the tree of files; for each file, its purpose and its trigger (when a task 
 **The templates' rules:**
 - Leave no `{{…}}` placeholder. A section with nothing to say is left out, except a topic file's first section.
 - With no "Always" rule from the interview, leave out the "Always" list and the half-sentence about it in the rules for keeping. Start with at most three lines, only rules for every task.
-- A knowledge base in another language than English is written in it, every file, the policy too.
-- The core stays far below 15 KB: every line in it is paid by every future session.
+- A knowledge base in another language than English is written in it, every file, the policy too; only the policy's size limits line stays as the template writes it, in English, because the tools read it.
+- The core stays far below its size limit (the policy's line, 15 KB by default): every line in it is paid by every future session.
 
 ## 5. A project that has a knowledge base
 

@@ -57,7 +57,7 @@ A correction is worth more than an addition. A missing entry fails to help; a wr
 - **One topic, one place.** Extend the entry that is there; do not open a second one beside it.
 - **When you point to something, name its file.** A section title alone breaks when the section moves.
 - **Keep the header of a topic file true:** what belongs in it, and when to read it. The map row in `AGENTS.md` says the same.
-- **Mind the limits:** `AGENTS.md` under 15 KB, a topic file under 25 KB. When a write takes a file past its limit, say so, and suggest checking the knowledge base (the `forge-kb-check` skill).
+- **Mind the size limits:** This project's size limits are **15 KB** for the core and **25 KB** for a topic file. The core is `AGENTS.md` with what `CLAUDE.md` imports. When a write takes a file past its limit, say so, and suggest checking the knowledge base (the `forge-kb-check` skill). The knowledge base page of the forge-agent-tree pane changes the two numbers; the tools read this line as it is written.
 - **Never commit.** Writing to the knowledge base is not a decision to commit it.
 
 ## Learning on your own

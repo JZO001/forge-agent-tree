@@ -2249,7 +2249,7 @@ function kbProject(): Record<string, string> {
   return {
     'CLAUDE.md': '# CLAUDE.md\n\n@AGENTS.md\n',
     'AGENTS.md': '# P\n\n| `AI/a.md` | a |\n| `AI/b.md` | b |\n| `AI/c.md` | c |\n\nThe policy: `AI/README.md`. Log each write in `AI/.kb/learn-log.md`.\n',
-    'AI/README.md': "# Knowledge base\n\n## Learning on your own\n\nThis project's setting is **writes on its own**.\n",
+    'AI/README.md': "# Knowledge base\n\nThis project's size limits are **15 KB** for the core and **25 KB** for a topic file.\n\n## Learning on your own\n\nThis project's setting is **writes on its own**.\n",
     'AI/a.md': '# A\n',
     'AI/b.md': '# B\n',
     'AI/c.md': '# C\n',
@@ -2392,6 +2392,25 @@ test('the learning’s mode: the page switches only the highlighted value in the
   await ui.unmount()
 })
 
+test('a size limit: the page sets only the two numbers of the policy’s line, backed up under AI/.kb/ first (plan 28)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  const policy = world.files!['AI/README.md']!
+  const { clock, fsWrites } = await session($, on, [], world)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await openKnowledge(ui, clock)
+  // the page may page in a short pane: the row a page away at most
+  for (let n = 0; n < 5 && (await ui.find({ key: 'kb:limit:core:up' })) === undefined && (await ui.find({ key: 'key-page-down' })) !== undefined; n++) await ui.press({ key: 'key-page-down' })
+  expect(await ui.find({ text: /^Core size limit +− 15 KB \+$/ })).toBeDefined()
+  await ui.press({ key: 'kb:limit:core:up' })
+  await clock.advance(300)
+  expect(fsWrites).toEqual([
+    { path: expect.stringMatching(/^AI\/\.kb\/backup-\d{8}-\d{6}\/AI\/README\.md$/), text: policy },
+    { path: 'AI/README.md', text: policy.replace('**15 KB** for the core', '**20 KB** for the core') },
+  ])
+  expect(await ui.find({ text: /^Core size limit +− 20 KB \+$/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('the automation (kbAuto): read at the start, and at the end of a turn that wrote a knowledge-base file; trouble puts ▲ beside t (plan 22 §5)', { options: { kbAuto: true } }, async ($, on) => {
   const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
   const { clock, commands } = await session($, on, [], world)
@@ -2407,7 +2426,7 @@ test('the automation (kbAuto): read at the start, and at the end of a turn that 
   // no model run without kbAutoModel
   expect(commands.some(c => c.command.startsWith('forge-agent-tree:forge-kb'))).toBe(false)
   await openKnowledge(ui, clock)
-  expect(await ui.find({ text: /^  ▲ over the 15 KB budget$/ })).toBeDefined()
+  expect(await ui.find({ text: /^  ▲ over the 15 KB size limit$/ })).toBeDefined()
   await ui.unmount()
 })
 

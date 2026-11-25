@@ -284,16 +284,24 @@ export type KbWords = {
   changed: string
   /** `14 in AI/`: how many topic files, and where. */
   topicsIn: (n: number, folder: string) => string
-  /** A trouble line: the core over its budget, topic files over theirs, a section new at the core's end. */
+  /** A trouble line: the core over its size limit, topic files over theirs, a section new at the core's end. */
   coreOver: (kb: number) => string
+  /**
+   * The project's size limits (plan 28; "size limit", never "budget": the user's word): the two rows' labels, the line
+   * about them, and what the rows say where the policy has no such line.
+   */
+  coreLimit: string
+  topicLimit: string
+  limitsAbout: string
+  limitsDefault: string
   topicsOver: (n: number, kb: number) => string
   appended: (heading: string) => string
   /** No check yet; nothing changed; nothing loaded into every session. */
   noCheck: string
   nothingChanged: string
   nothingLoaded: string
-  /** The check's verdict, as the page names it: its sign shows beside it. */
-  verdict: { leave: string; tidy: string; byHand: string; split: string; further: string }
+  /** The check's verdict, as the page names it: its sign shows beside it; `leaveOver` over the size limit (plan 28). */
+  verdict: { leave: string; leaveOver: string; tidy: string; byHand: string; split: string; further: string }
   /** The estimated saving: its share of the recorded work (`~12%`, `≈$4.10`), or the tokens a request where none is recorded. */
   savingShare: (share: string, net: string) => string
   savingTokens: (tokens: string) => string
@@ -375,6 +383,8 @@ export type HelpWords = {
     write: string
     runs: string
     trouble: string
+    /** The size limits' rows (plan 28). */
+    limits: string
     mode: string
     way: string
     auto: string
@@ -521,13 +531,17 @@ const EN: Words = {
     saving: 'saving',
     changed: 'Changed since',
     topicsIn: (n, folder) => `${n} in ${folder}/`,
-    coreOver: kb => `over the ${kb} KB budget`,
+    coreOver: kb => `over the ${kb} KB size limit`,
+    coreLimit: 'Core size limit',
+    topicLimit: 'Topic file size limit',
+    limitsAbout: 'this project’s size limits, in AI/README.md',
+    limitsDefault: 'the default; ► Init adds the line',
     topicsOver: (n, kb) => `${n} over ${kb} KB`,
     appended: heading => `a new section at the end: ${heading}`,
     noCheck: 'none yet',
     nothingChanged: 'nothing',
     nothingLoaded: 'Nothing is loaded into every session yet.',
-    verdict: { leave: 'leave it', tidy: 'tidy it', byHand: 'tidy it by hand', split: 'split it', further: 'split it further' },
+    verdict: { leaveOver: 'leave it, over the limit', leave: 'leave it', tidy: 'tidy it', byHand: 'tidy it by hand', split: 'split it', further: 'split it further' },
     savingShare: (share, net) => `${share} of the recorded work, ${net}`,
     savingTokens: tokens => `${tokens} tokens a request`,
     check: 'Check',
@@ -550,7 +564,7 @@ const EN: Words = {
     compacted: 'the session compacted: harvest what came before',
     complete: 'the frame is complete',
     missing: items => `missing: ${items}`,
-    missingItem: { core: 'AGENTS.md', import: 'its import', map: 'the map', policy: 'the policy', policyNamed: 'the policy’s name', learningRule: 'the learning rule', unmapped: 'map rows', ignored: 'AI/.kb/ ignored' },
+    missingItem: { limits: 'the size limits', core: 'AGENTS.md', import: 'its import', map: 'the map', policy: 'the policy', policyNamed: 'the policy’s name', learningRule: 'the learning rule', unmapped: 'map rows', ignored: 'AI/.kb/ ignored' },
     noKb: 'no knowledge base yet',
     mode: 'Learning',
     writes: 'writes on its own',
@@ -580,14 +594,14 @@ const EN: Words = {
       size: 'what every session loads now',
       verdict: 'the last check’s verdict; ▲ when it asks for work: tidy it, split it',
       when: 'when that check ran',
-      over: kb => `over its ${kb} KB budget`,
+      over: kb => `over its ${kb} KB size limit`,
       context: 'the conversation’s context; ▾ compacts it after a confirmation; ▲ from 75%',
       note: 'Nothing that costs tokens runs on its own unless an option of its page says so.',
     },
     knowledge: {
       loaded: 'CLAUDE.md and its @ imports: every session reads them; keep them under 15 KB',
       topics: 'read only when a task needs them; each under 25 KB',
-      lastCheck: 'the check’s verdict: leave it, tidy it (by hand), split it (further)',
+      lastCheck: 'the check’s verdict: leave it (over the limit too), tidy it (by hand), split it (further)',
       saving: 'what moving the splittable part into topic files would have saved of the recorded work',
       changed: 'edited, or new (+), since the knowledge base was recorded',
       pick: '● the value in use; ○ another: a press chooses it',
@@ -600,7 +614,8 @@ const EN: Words = {
       init: 'sets up the frame: the core, its map, the policy, the learning rule; never overwrites',
       write: 'approves what ► Init or ► propose listed',
       runs: 'Claude Code runs a skill when it is idle; the row says so until its result shows',
-      trouble: 'needs a look: a budget passed, a new section at the core’s end, a verdict asking for work, a compaction to learn from',
+      trouble: 'needs a look: a size limit passed, a new section at the core’s end, a verdict asking for work, a compaction to learn from',
+      limits: 'the size limits of the core and of a topic file, this project’s own, in AI/README.md; − + change them',
       mode: 'writes on its own, or proposes first: the project’s own setting, in AI/README.md',
       way: 'script: Node counts, exact; model: no Node, more tokens; off: the last report only',
       auto: 'recounts at start, after edits and on its timer; reads only, no tokens',
@@ -782,13 +797,17 @@ const HU: Words = {
     saving: 'megtakarítás',
     changed: 'Azóta változott',
     topicsIn: (n, folder) => `${n} itt: ${folder}/`,
-    coreOver: kb => `a ${kb} KB-os keret fölött`,
+    coreOver: kb => `a ${kb} KB-os méretkorlát fölött`,
+    coreLimit: 'A mag méretkorlátja',
+    topicLimit: 'Témafájl méretkorlátja',
+    limitsAbout: 'a projekt méretkorlátjai, az AI/README.md-ben',
+    limitsDefault: 'alapérték; az ► Init beírja a sort',
     topicsOver: (n, kb) => `${n} a ${kb} KB fölött`,
     appended: heading => `új szakasz a végén: ${heading}`,
     noCheck: 'még nincs',
     nothingChanged: 'semmi',
     nothingLoaded: 'Még semmi nem töltődik be minden sessionbe.',
-    verdict: { leave: 'hagyd így', tidy: 'tegyél rendet', byHand: 'kézzel rendet tenni', split: 'bontsd szét', further: 'bontsd tovább' },
+    verdict: { leaveOver: 'hagyd így, a korlát fölött', leave: 'hagyd így', tidy: 'tegyél rendet', byHand: 'kézzel rendet tenni', split: 'bontsd szét', further: 'bontsd tovább' },
     savingShare: (share, net) => `${share} a rögzített munkából, ${net}`,
     savingTokens: tokens => `${tokens} token kérésenként`,
     check: 'Felmérés',
@@ -811,7 +830,7 @@ const HU: Words = {
     compacted: 'a session tömörült: érdemes betakarítani a korábbit',
     complete: 'a keret teljes',
     missing: items => `hiányzik: ${items}`,
-    missingItem: { core: 'AGENTS.md', import: 'az importja', map: 'a térkép', policy: 'a szabályzat', policyNamed: 'a szabályzat neve', learningRule: 'a tanulási szabály', unmapped: 'térképsorok', ignored: 'az AI/.kb/ kizárása' },
+    missingItem: { limits: 'a méretkorlátok', core: 'AGENTS.md', import: 'az importja', map: 'a térkép', policy: 'a szabályzat', policyNamed: 'a szabályzat neve', learningRule: 'a tanulási szabály', unmapped: 'térképsorok', ignored: 'az AI/.kb/ kizárása' },
     noKb: 'még nincs tudásbázis',
     mode: 'Tanulás',
     writes: 'magától ír',
@@ -841,14 +860,14 @@ const HU: Words = {
       size: 'amit most minden session betölt',
       verdict: 'a legutóbbi felmérés ítélete; ▲, ha munkát kér: rendet tenni, szétbontani',
       when: 'mikor futott az a felmérés',
-      over: kb => `a ${kb} KB-os keret fölött`,
+      over: kb => `a ${kb} KB-os méretkorlát fölött`,
       context: 'a beszélgetés kontextusa; a ▾ megerősítés után tömöríti; 75%-tól ▲',
       note: 'Ami tokenbe kerül, magától nem fut, hacsak az oldala egy opciója nem kéri.',
     },
     knowledge: {
       loaded: 'a CLAUDE.md és az @ importjai: minden session beolvassa; maradjon 15 KB alatt',
       topics: 'csak a feladat kérésére olvasódnak be; egyenként 25 KB alatt',
-      lastCheck: 'a felmérés ítélete: hagyd így, tegyél rendet (kézzel), bontsd szét (tovább)',
+      lastCheck: 'a felmérés ítélete: hagyd így (a korlát fölött is), tegyél rendet (kézzel), bontsd szét (tovább)',
       saving: 'mennyit spórolt volna a rögzített munkán, ha a szétbontható rész témafájlokba kerül',
       changed: 'módosult vagy új (+), mióta a tudásbázist rögzítették',
       pick: '● a használt érték; ○ egy másik: egy nyomás azt választja',
@@ -861,7 +880,8 @@ const HU: Words = {
       init: 'felállítja a keretet: a magot, a térképet, a szabályzatot, a tanulási szabályt; sosem ír felül',
       write: 'jóváhagyja, amit a ► Init vagy a ► javasol listázott',
       runs: 'a Claude Code tétlenkor futtatja a skillt; a sor az eredményig jelzi',
-      trouble: 'érdemes megnézni: keret túllépve, új szakasz a mag végén, munkát kérő ítélet, tömörítés, amiből tanulni lehet',
+      trouble: 'érdemes megnézni: túllépett méretkorlát, új szakasz a mag végén, munkát kérő ítélet, tömörítés, amiből tanulni lehet',
+      limits: 'a mag és egy témafájl méretkorlátja, a projekt sajátja, az AI/README.md-ben; a − + módosítja',
       mode: 'magától ír, vagy előbb javasol: a projekt saját beállítása, az AI/README.md-ben',
       way: 'szkript: a Node számol, pontosan; modell: Node nélkül, több token; ki: csak a legutóbbi jelentés',
       auto: 'induláskor, szerkesztés után és az időzítőjére újraszámol; csak olvas, ingyenes',

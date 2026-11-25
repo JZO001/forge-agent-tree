@@ -11,7 +11,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { check, labelWarnings, machine, parseAnswer, prompt, report, reportPaths } from '../hooks/kb/check.ts'
 import type { Machine } from '../hooks/kb/check.ts'
-import { gather } from '../hooks/kb/files.ts'
+import { POLICY, gather } from '../hooks/kb/files.ts'
+import { limitsOf } from '../hooks/kb/limits.ts'
 import { ignores } from '../hooks/kb/refs.ts'
 import { WRITE_USAGE, writeMain } from './kb-write.ts'
 import { nodeHost } from './node-host.ts'
@@ -36,8 +37,10 @@ export async function main(argv: string[]): Promise<number> {
   }
   const root = resolve(project)
   const thorough = flags.includes('--thorough')
-  const snap = await gather(nodeHost(root))
-  const m = machine(snap)
+  const host = nodeHost(root)
+  const snap = await gather(host)
+  // The project's own size limits, from its policy's line (plan 28).
+  const m = machine(snap, limitsOf(await host.read(POLICY)))
   if (cmd === 'machine') {
     console.log(JSON.stringify(machineJson(m), null, 1))
     return 0

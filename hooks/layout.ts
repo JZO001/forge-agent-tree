@@ -49,8 +49,9 @@ import type { SoundEvent } from './sounds'
 import { NOTICE_EVENTS, NOTICE_GAPS, NOTICE_GAP_S, NOTICE_OPTION } from './notices'
 import type { NoticeEvent } from './notices'
 import { RADAR, skin } from './hud'
-import { BUDGET, TOPIC_BUDGET } from './kb/measure'
-import { troubles } from './kb/page'
+import { BUDGET } from './kb/measure'
+import { LIMIT_BOUNDS, LIMIT_STEP } from './kb/limits'
+import { limitsOfFacts, troubles } from './kb/page'
 
 export type Seg = {
   text: string
@@ -167,6 +168,8 @@ export type Press =
   | { kind: 'kbRun'; skill: KbSkill; args: string }
   /** Switches the project's learning mode in its policy (plan 22 §2.5). */
   | { kind: 'kbMode'; mode: 'writes' | 'proposes' }
+  /** Sets one of the project's size limits in its policy's line, in KB (plan 28): the knowledge base page's rows. */
+  | { kind: 'kbLimit'; which: 'core' | 'topic'; kb: number }
 
 export type KeyButton = { key: string; hotkey: string; label: string; press: Press }
 /** A word in the keys row (a hint, dim), or a sign in its own color (the knowledge base's `▲` beside `t`, plan 22 §5). */
@@ -1869,6 +1872,8 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
         [
           { label: radio, said: k.pick },
           { label: label(t.mode), said: k.mode },
+          // The size limits' rows (plan 28), as the page draws them.
+          { label: [{ text: '−', color: TITLE_COLOR }, { text: ' 15 KB ' }, { text: '+', color: TITLE_COLOR }], said: k.limits },
           { label: label(t.labels.kbCheck), said: k.way },
           { label: label(t.labels.kbAuto), said: k.auto },
           { label: label(t.labels.kbAutoModel), said: k.autoModel },
@@ -2145,7 +2150,7 @@ function glance(s: TreeState, cols: number, o: LayoutOptions, w: Words): Row {
 /** A check's verdict: its sign and its word in one color (`✓` green, `▲` yellow: never the color alone; plan 25). */
 function verdictParts(c: NonNullable<KbFacts['check']>, w: Words): Part[] {
   const v = w.kb.verdict
-  const word = c.verdict === 'leave' ? v.leave : c.verdict === 'split' ? (c.further ? v.further : v.split) : c.byHand ? v.byHand : v.tidy
+  const word = c.verdict === 'leave' ? (c.over ? v.leaveOver : v.leave) : c.verdict === 'split' ? (c.further ? v.further : v.split) : c.byHand ? v.byHand : v.tidy
   const color = c.verdict === 'leave' ? 'success' : 'warning'
   return [{ text: c.verdict === 'leave' ? '✓' : '▲', color }, { text: ' ' }, { text: word, color }]
 }
@@ -2235,7 +2240,7 @@ function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: T
   const c = f?.check
   const size: Part[] =
     f?.core.bytes !== undefined && f.core.files.length > 0
-      ? f.core.bytes > BUDGET
+      ? f.core.bytes > limitsOfFacts(f).core
         ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(f.core.bytes, w.lang), color: 'warning' }]
         : [{ text: kilobytes(f.core.bytes, w.lang), color: INFO_COLOR }]
       : []
@@ -2320,12 +2325,13 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     const coreSize: Part[] = core.bytes === undefined ? [] : [info(kilobytes(core.bytes, w.lang), false), { text: '  ' }, info(`~${tokensFine(core.tokens ?? 0)}`, false)]
     // The narrow view leaves the files' names out: the size is what the row is for.
     add(text(fit([column(t.loaded, pad), info(mode === 'narrow' ? '' : core.files.join(' + '))], coreSize, cols)))
-    if ((core.bytes ?? 0) > BUDGET) add(trouble(t.coreOver(BUDGET / 1024)))
+    const limits = limitsOfFacts(f)
+    if ((core.bytes ?? 0) > limits.core) add(trouble(t.coreOver(limits.core / 1024)))
     const tp = f.topics
     if (tp.count !== undefined) {
       const where = tp.folder ? t.topicsIn(tp.count, tp.folder) : String(tp.count)
       add(text(fit([column(t.topics, pad), info(where)], tp.bytes === undefined ? [] : [info(kilobytes(tp.bytes, w.lang), false)], cols)))
-      if ((tp.over ?? 0) > 0) add(trouble(t.topicsOver(tp.over ?? 0, TOPIC_BUDGET / 1024)))
+      if ((tp.over ?? 0) > 0) add(trouble(t.topicsOver(tp.over ?? 0, limits.topic / 1024)))
     }
     const c = f.check
     const verdict: Part[] = c ? verdictParts(c, w).map((p, i) => (i === 2 ? { ...p, flex: true } : p)) : [info(t.noCheck)]
@@ -2431,6 +2437,21 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
           ])
     add(...valueRows(t.mode, modeParts, cols))
     about(t.modeAbout)
+    // The project's size limits (plan 28): `− 15 KB +`, a step of 5 KB within their bounds, each press only the
+    // policy's line; where it has none (or there is no policy), the defaults, the whole stepper dim and no button, so it
+    // still shows what it is (plan 25: what cannot be pressed is dim and keeps its signs; the live check of plan 28).
+    const limits = limitsOfFacts(f)
+    const stepper = (which: 'core' | 'topic'): Part[] => {
+      const kb = Math.round(limits[which] / 1024)
+      if (!f.learn.policy || !limits.set) return [{ text: '−', dim: true }, { text: ' ' }, { text: `${kb} KB`, dim: true }, { text: ' ' }, { text: '+', dim: true }]
+      const bounds = LIMIT_BOUNDS[which]
+      const sign = (said: string, to: number, key: string): Part =>
+        to < bounds.min || to > bounds.max ? { text: said, dim: true } : { text: said, color: TITLE_COLOR, press: { kind: 'kbLimit', which, kb: to }, key }
+      return [sign('−', kb - LIMIT_STEP, `kb:limit:${which}:down`), { text: ' ' }, { text: `${kb} KB`, color: INFO_COLOR }, { text: ' ' }, sign('+', kb + LIMIT_STEP, `kb:limit:${which}:up`)]
+    }
+    add(...valueRows(t.coreLimit, stepper('core'), cols))
+    add(...valueRows(t.topicLimit, stepper('topic'), cols))
+    about(f.learn.policy && limits.set ? t.limitsAbout : t.limitsDefault)
   }
   const way: KbCheckWay = KB_WAYS.find(x => x === v.kbCheck) ?? 'script'
   const ways = choiceParts(

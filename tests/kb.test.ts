@@ -278,7 +278,10 @@ describe('the verdict', () => {
     expect(v({ bytes: BUDGET, findings: BY_HAND - 1, dead: 1 })).toBe('tidy-by-hand')
     expect(v({ bytes: BUDGET, findings: BY_HAND, dead: 1 })).toBe('tidy')
     expect(v({ bytes: BUDGET + 1, splittable: 0.5 })).toBe('split')
-    expect(v({ bytes: BUDGET + 1, splittable: 0.49 })).toBe('tidy')
+    // over the size limit, a split not worth it (plan 28): little to fix, leave it and raise the limit; a few findings by hand
+    expect(v({ bytes: BUDGET + 1, splittable: 0.49 })).toBe('leave-over')
+    expect(v({ bytes: BUDGET + 1, splittable: 0.49, findings: FEW + 1 })).toBe('tidy-by-hand')
+    expect(v({ bytes: BUDGET + 1, splittable: 0.49, findings: BY_HAND + 1 })).toBe('tidy')
     // a fault whatever the size: a dead reference, a contradiction, a statement the code contradicts
     expect(v({ bytes: 600, dead: 1 })).toBe('tidy-by-hand')
     expect(v({ bytes: 600, contradictions: 1 })).toBe('tidy-by-hand')
@@ -293,6 +296,14 @@ describe('the verdict', () => {
     expect(at({ ...base, findings: 11 })).toMatchObject({ sign: '▲', title: 'TIDY IT' })
     expect(at({ ...base, size: kb(BUDGET * 2), splittable: 0.9 })).toMatchObject({ sign: '▲', title: 'SPLIT IT' })
     expect(at({ ...base, size: kb(BUDGET * 2), splittable: 0.9, split: true })).toMatchObject({ sign: '▲', title: 'SPLIT IT FURTHER' })
+    // over the size limit, a split not worth it, little to fix (plan 28): leave it, with a size limit proposed
+    const over = verdict({ ...base, size: kb(15.5 * 1024), splittable: 0.2 })
+    expect(over).toMatchObject({ verdict: 'leave', over: true, raiseTo: 20 })
+    expect(verdictText(over)).toMatchObject({ sign: '✓', title: 'LEAVE IT, OVER THE SIZE LIMIT' })
+    expect(verdictText(over).next).toContain('raise the core\'s size limit to 20 KB')
+    // the project's own size limit counts, not the default
+    expect(verdict({ ...base, size: kb(15.5 * 1024), splittable: 0.2, limit: 20 * 1024 })).toMatchObject({ verdict: 'leave' })
+    expect(verdict({ ...base, size: kb(15.5 * 1024), splittable: 0.2, limit: 20 * 1024 }).over).toBeUndefined()
   })
 })
 
@@ -312,7 +323,7 @@ describe('the report', () => {
     expect(r.md).toContain('**▲ TIDY IT BY HAND:**')
     expect(r.md).toContain('**▲ 1 contradiction(s): a fault whatever the verdict.**')
     expect(r.md).toContain('- AGENTS.md:3 `Always use tabs` ↔ AGENTS.md:5 `Always use spaces`: tabs or spaces')
-    expect(r.md).toContain(`| Topic files over 25 KB | ▲ 1: AI/a.md 25.0 KB (listed only; not in the verdict) |`)
+    expect(r.md).toContain(`| Topic files over their 25 KB size limit | ▲ 1: AI/a.md 25.0 KB (listed only; not in the verdict) |`)
     expect(r.md).toContain('| Dead references | 1 |')
     expect(r.md).toContain('| Code drift | not checked (the quick mode) |')
     expect(r.md).toContain('| Estimated saving | not estimated (no transcripts read) |')

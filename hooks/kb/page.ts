@@ -11,7 +11,9 @@ import { ROOTS, STATE, imports, stateFiles, topicFiles } from './files'
 import { LEARN_LOG, POLICY } from './guard'
 import { learnMode } from './learn'
 import type { LearnMode } from './learn'
-import { BUDGET, TOPIC_BUDGET, change, size } from './measure'
+import { change, size } from './measure'
+import type { Limits } from './limits'
+import { DEFAULT_LIMITS, limitsOf } from './limits'
 import { survey } from './survey'
 import { dirOf, norm, sha256, spans } from './text'
 
@@ -168,6 +170,7 @@ function missingOf(v: ReturnType<typeof survey>, core: string): KbMissing[] {
     if (!v.policy) out.push('policy')
     else if (!core.includes(POLICY)) out.push('policyNamed')
     if (!v.learningRule) out.push('learningRule')
+    if (v.limitsLine === false) out.push('limits')
     if (v.unmapped.length) out.push('unmapped')
   }
   if (!v.kbIgnored) out.push('ignored')
@@ -195,6 +198,8 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
   const log = newestLog(s.texts.get(LEARN_LOG))
   const harvested = lastHarvest(s.texts.get(LEARN_STATE))
   const mode = learnMode(policy)
+  // The project's own size limits (plan 28): its policy's line, else the defaults.
+  const limits = limitsOf(policy)
   const state = [...new Set([...s.loaded, ...v.topics, POLICY])]
     .sort()
     .map(p => `${p}:${s.hashes.get(p) ?? '-'}`)
@@ -207,7 +212,7 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
       ? { files: [...s.loaded], bytes: v.coreBytes, tokens: v.coreTokens }
       : { files: [...s.loaded], ...(summary ? { bytes: summary.bytes, tokens: summary.tokens } : {}) },
     topics: o.live
-      ? { count: v.topics.length, bytes: topicSize.bytes, ...(folders.length === 1 ? { folder: folders[0] } : {}), over: topicSize.files.filter(f => f.bytes > TOPIC_BUDGET).length }
+      ? { count: v.topics.length, bytes: topicSize.bytes, ...(folders.length === 1 ? { folder: folders[0] } : {}), over: topicSize.files.filter(f => f.bytes > limits.topic).length }
       : summary
         ? { count: summary.topicFiles, bytes: summary.topicBytes, over: summary.oversized, ...(folders.length === 1 ? { folder: folders[0] } : {}) }
         : {},
@@ -217,6 +222,7 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
       ...(log ? { last: log } : {}),
       ...(harvested !== undefined ? { harvested } : {}),
     },
+    limits,
     missing: missingOf(v, coreText),
     hash: (await sha256(state)).slice(0, 16),
     marks: {
@@ -232,6 +238,7 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
       verdict: summary.verdict,
       byHand: summary.byHand === true,
       further: summary.further === true,
+      ...(summary.over === true ? { over: true as const, ...(typeof summary.raiseTo === 'number' ? { raiseTo: summary.raiseTo } : {}) } : {}),
       mode: summary.mode === 'thorough' ? 'thorough' : 'quick',
       ...(saving && saving.kind === 'replay' && saving.share !== null
         ? { saving: { share: saving.share, ...(saving.net !== null ? { net: saving.net } : {}) } }
@@ -245,7 +252,7 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
   return facts
 }
 
-/** What the page marks with a yellow `▲` (plan 22 §5): the core or a topic file over its budget, a new section at the core's end, a verdict but "leave it". */
+/** What the page marks with a yellow `▲` (plan 22 §5): the core or a topic file over its size limit (the project's own, plan 28), a new section at the core's end, a verdict but "leave it". */
 export type KbTrouble = 'core' | 'topics' | 'appended' | 'verdict'
 
 /**
@@ -259,7 +266,7 @@ export function countedOtherwise(f: KbFacts | undefined, live: boolean): boolean
 export function troubles(f: KbFacts | undefined): KbTrouble[] {
   if (!f) return []
   const out: KbTrouble[] = []
-  if ((f.core.bytes ?? 0) > BUDGET) out.push('core')
+  if ((f.core.bytes ?? 0) > limitsOfFacts(f).core) out.push('core')
   if ((f.topics.over ?? 0) > 0) out.push('topics')
   if ((f.changed?.appended.length ?? 0) > 0) out.push('appended')
   if (f.check && f.check.verdict !== 'leave') out.push('verdict')
@@ -294,4 +301,9 @@ export function isKbFile(path: string, cwd: string): boolean {
   else if (/^([a-z]:)?\//i.test(p)) return false
   rel = norm(rel)
   return ['CLAUDE.md', 'AGENTS.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'].includes(rel) || /^AI\/[^/]+\.md$/.test(rel)
+}
+
+/** The facts' size limits (plan 28); facts kept in `$.state` from before it have none: the defaults. */
+export function limitsOfFacts(f: KbFacts | undefined): Limits {
+  return f?.limits ?? DEFAULT_LIMITS
 }

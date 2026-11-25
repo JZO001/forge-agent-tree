@@ -260,7 +260,7 @@ export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'opt
 export type KbSkill = 'check' | 'learn' | 'init'
 
 /** What the frame of a project's knowledge base lacks, as the init's survey finds it (plan 22 §2.3): the page names each in its language. */
-export type KbMissing = 'core' | 'import' | 'map' | 'policy' | 'policyNamed' | 'learningRule' | 'unmapped' | 'ignored'
+export type KbMissing = 'core' | 'import' | 'map' | 'policy' | 'policyNamed' | 'learningRule' | 'limits' | 'unmapped' | 'ignored'
 
 /**
  * The knowledge base page's facts (plan 22 §3): what the mod read of the project's knowledge base, through `$.fs`,
@@ -281,6 +281,9 @@ export type KbFacts = {
     verdict: 'leave' | 'tidy' | 'split'
     byHand: boolean
     further: boolean
+    /** "Leave it" though the core is over its size limit, and the core's size limit the check proposes, in KB (plan 28). */
+    over?: true
+    raiseTo?: number
     mode: 'quick' | 'thorough'
     /** The estimated saving: its share of the recorded work, or the tokens a request where none is recorded. */
     saving?: { share?: number; net?: number; tokens?: number }
@@ -293,6 +296,11 @@ export type KbFacts = {
   changed?: { files: string[]; added?: string[]; appended: string[] }
   /** The learning: the project's mode (absent: the policy does not say it plainly), whether there is a policy, the last entry of its log and the last harvest. */
   learn: { mode?: 'writes' | 'proposes'; policy: boolean; last?: { at: number; entries: number }; harvested?: number }
+  /**
+   * The project's size limits in bytes (plan 28): its policy's line (`set`), else the defaults; absent in facts kept
+   * from before it (`limitsOfFacts`).
+   */
+  limits?: { core: number; topic: number; set: boolean }
   /** What the frame lacks; none for a complete one. */
   missing: KbMissing[]
   /** The knowledge base's state as one hash (its files' hashes): one state, one automatic check. */

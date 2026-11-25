@@ -96,6 +96,7 @@ import { stamp } from './kb/check'
 import type { Host } from './kb/files'
 import { POLICY } from './kb/guard'
 import { countedOtherwise, fsHost, isKbFile, kbPage, troubles, withLearnMode } from './kb/page'
+import { limitsOf, withLimits } from './kb/limits'
 
 const PANE = 'forge-tree'
 /** The plugin's name: its options are `/config` rows keyed `<plugin>.<field>`. */
@@ -1271,6 +1272,10 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
       await switchMode($, press.mode)
       return
     }
+    case 'kbLimit': {
+      await switchLimit($, press.which, press.kb)
+      return
+    }
     case 'testNotice': {
       // To see it: sent whatever the switches say, and now, with no delay: the person is right
       // here, and a host would hold a delayed one and drop it (`untilBack`). What came of it
@@ -1796,6 +1801,28 @@ async function runSkill($: EngineInterface, skill: KbSkill, args: string, auto =
  * Switches the project's learning mode (plan 22 §2.5): only the highlighted value in the policy's line, the policy
  * backed up under `AI/.kb/` first. The one file the mod writes; a policy whose line it does not know is not written.
  */
+/**
+ * Sets one of the project's size limits (plan 28): only the two numbers of the policy's line, the policy backed up under
+ * `AI/.kb/` first, as the learning's mode is switched. A policy whose line it does not know is not written.
+ */
+async function switchLimit($: EngineInterface, which: 'core' | 'topic', kb: number): Promise<void> {
+  const policy = await kbHost($).read(POLICY)
+  if (policy === undefined) return
+  const now = limitsOf(policy)
+  if (!now.set) return
+  const core = which === 'core' ? kb : Math.round(now.core / 1024)
+  const topic = which === 'topic' ? kb : Math.round(now.topic / 1024)
+  const next = withLimits(policy, core, topic)
+  if (next === undefined || next === policy) return
+  try {
+    await $.fs.write(`AI/.kb/backup-${stamp(new Date(await $.clock.now()))}/${POLICY}`, policy)
+    await $.fs.write(POLICY, next)
+  } catch (err) {
+    $.ui.toast(`${NAME}: ${String(err)}`)
+  }
+  await readKb($)
+}
+
 async function switchMode($: EngineInterface, mode: 'writes' | 'proposes'): Promise<void> {
   const policy = await kbHost($).read(POLICY)
   const next = policy === undefined ? undefined : withLearnMode(policy, mode)

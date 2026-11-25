@@ -5,7 +5,9 @@
 import type { Block, Snapshot } from './files'
 import { blocks } from './files'
 import type { Change, Size } from './measure'
-import { BUDGET, TOPIC_BUDGET, change, oversized, size } from './measure'
+import { BUDGET, change, oversized, size } from './measure'
+import type { Limits } from './limits'
+import { DEFAULT_LIMITS, proposedLimit } from './limits'
 import type { DeadRef } from './refs'
 import { deadRefs } from './refs'
 import type { Estimate, Workload } from './savings'
@@ -19,8 +21,9 @@ export type Repeat = { a: Place; b: Place; similarity: number; note?: string }
 export const FEW = 5
 /** From this share of always-loaded bytes that belong to one topic only, a split pays. */
 export const SPLITTABLE = 0.5
-// Within the budget, this many findings (repeats, stale text, dead references, contradictions, code drift) are fixed by
-// hand from the report's list: the paid tidying phase is not worth it (the user's decision of 2026-11-24, plan 15 §16.12).
+// This many findings (repeats, stale text, dead references, contradictions, code drift) are fixed by hand from the
+// report's list: the paid tidying phase is not worth it (the user's decision of 2026-11-24, plan 15 §16.12); over the
+// size limit too where a split would gain little (plan 28).
 export const BY_HAND = 10
 /** The thorough mode checks at most this many statements against the code (plan 15 §16.11/4). */
 export const MAX_DRIFT = 10
@@ -75,12 +78,14 @@ export type Machine = {
   /** The knowledge base's texts: the loaded files and the topic files. */
   texts: Map<string, string>
   files: string[]
+  /** The project's size limits (plan 28): its policy's line, else the defaults. */
+  limits: Limits
 }
 
 // The topic files' blocks are numbered apart, so that the always-loaded ones keep the numbers the model labels.
 const TOPIC_IDS = 100000
 
-export function machine(s: Snapshot): Machine {
+export function machine(s: Snapshot, limits: Limits = DEFAULT_LIMITS): Machine {
   const texts = new Map<string, string>()
   for (const f of [...s.loaded, ...s.topics]) texts.set(f, s.texts.get(f) ?? '')
   const core: Block[] = []
@@ -91,14 +96,15 @@ export function machine(s: Snapshot): Machine {
     loaded: s.loaded,
     topics: s.topics,
     topicBytes: size(s, s.topics).bytes,
-    size: size(s),
+    size: size(s, s.loaded, limits.core),
     change: change(s),
-    oversized: oversized(s),
+    oversized: oversized(s, limits.topic),
     blocks: core,
     verbatim: verbatim(texts, [...core, ...rest]),
     dead: deadRefs(s, [...s.loaded, ...s.topics]),
     texts,
     files: s.files,
+    limits,
   }
 }
 
@@ -334,36 +340,54 @@ export function shape(all: Block[], labels: Map<number, string>): Shape {
   }
 }
 
-export type Verdict = { verdict: 'leave' | 'tidy' | 'split'; byHand: boolean; further: boolean; why: string[] }
+/**
+ * The verdict. `over`: "leave it" though the core is over its size limit, where a split would gain little and there is
+ * little to fix (plan 28); `raiseTo` the core's size limit it proposes then, in KB.
+ */
+export type Verdict = { verdict: 'leave' | 'tidy' | 'split'; byHand: boolean; further: boolean; over?: true; raiseTo?: number; why: string[] }
 
-export type VerdictInput = { size: Size; split: boolean; findings: number; dead: number; contradictions: number; drift: number; splittable: number }
+/** `limit`: the core's size limit in bytes, the project's own (plan 28); the default where it is left out. */
+export type VerdictInput = { size: Size; split: boolean; findings: number; dead: number; contradictions: number; drift: number; splittable: number; limit?: number }
 
 export function verdict(o: VerdictInput): Verdict {
-  const within = o.size.bytes <= BUDGET
+  const limit = o.limit ?? BUDGET
+  const within = o.size.bytes <= limit
   // A fault whatever the size: a dead reference, a contradiction, a statement the code contradicts (plan 20 §10/7).
   const bad = o.dead > 0 || o.contradictions > 0 || o.drift > 0
   const why: string[] = []
-  why.push(within ? `the always-loaded part is within the ${BUDGET / 1024} KB budget` : `the always-loaded part is ${o.size.times.toFixed(1)}× the ${BUDGET / 1024} KB budget`)
+  why.push(within ? `the always-loaded part is within the ${limit / 1024} KB size limit` : `the always-loaded part is ${o.size.times.toFixed(1)}× the ${limit / 1024} KB size limit`)
   if (o.split) why.push('it is already split into topic files')
   if (o.contradictions) why.push(`${o.contradictions} contradiction(s)`)
   if (o.dead) why.push(`${o.dead} dead reference(s)`)
   if (o.drift) why.push(`${o.drift} statement(s) the code contradicts`)
   why.push(`${o.findings} repeat or stale finding(s) (${FEW} or fewer is fine)`)
   if (!within) why.push(`${Math.round(o.splittable * 100)}% splittable (from ${Math.round(SPLITTABLE * 100)}% a split pays)`)
-  // Over the budget and mostly splittable: split, and split further when topic files exist already (plan 15 §16.12).
+  // Over the size limit and mostly splittable: split, and split further when topic files exist already (plan 15 §16.12).
   if (!within && o.splittable >= SPLITTABLE) return { verdict: 'split', byHand: false, further: o.split, why }
-  if (within && o.findings <= FEW && !bad) return { verdict: 'leave', byHand: false, further: false, why }
-  const byHand = within && o.findings + o.dead + o.contradictions + o.drift <= BY_HAND
+  const clean = o.findings <= FEW && !bad
+  if (within && clean) return { verdict: 'leave', byHand: false, further: false, why }
+  // Over it, but a split would gain little and there is little to fix (plan 28): leave it, and raise the limit.
+  if (clean) return { verdict: 'leave', byHand: false, further: false, over: true, raiseTo: proposedLimit(o.size.bytes), why }
+  // Within it, or over it with a split not worth it: a few findings are fixed by hand (plan 28 question 6).
+  const byHand = o.findings + o.dead + o.contradictions + o.drift <= BY_HAND
   return { verdict: 'tidy', byHand, further: false, why }
 }
 
 /** The verdict as one key: leave, tidy, tidy-by-hand, split, split-further. */
-export function verdictKey(v: Pick<Verdict, 'verdict' | 'byHand' | 'further'>): string {
-  return v.verdict + (v.byHand ? '-by-hand' : '') + (v.further ? '-further' : '')
+export function verdictKey(v: Pick<Verdict, 'verdict' | 'byHand' | 'further' | 'over'>): string {
+  return v.verdict + (v.over ? '-over' : '') + (v.byHand ? '-by-hand' : '') + (v.further ? '-further' : '')
 }
 
 /** The verdict in words, with a sign of its own, so that it never rests on a color. */
 export function verdictText(v: Verdict): { sign: string; title: string; text: string; next: string } {
+  if (v.verdict === 'leave' && v.over) {
+    return {
+      sign: '✓',
+      title: 'LEAVE IT, OVER THE SIZE LIMIT',
+      text: 'the always-loaded part is over its size limit, but a split would gain little and there is little to fix',
+      next: `raise the core's size limit to ${v.raiseTo ?? '?'} KB: the knowledge base page's Core size limit row, or the line in AI/README.md`,
+    }
+  }
   if (v.verdict === 'leave') {
     return { sign: '✓', title: 'LEAVE IT', text: 'a few superfluous lines at most', next: 'nothing is needed; the findings below, if any, can be fixed by hand' }
   }
@@ -396,6 +420,9 @@ export type Summary = {
   verdict: Verdict['verdict']
   byHand: boolean
   further: boolean
+  /** "Leave it" over the size limit, and the core's size limit it proposes, in KB (plan 28). */
+  over?: true
+  raiseTo?: number
   bytes: number
   tokens: number
   times: number
@@ -479,7 +506,7 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   // A path named in several places is one finding.
   const dead = [...new Map(m.dead.filter(d => d.kind === 'dead').map(d => [d.ref.replace(/\/$/, ''), d])).values()]
   const notCounted = m.dead.filter(d => d.kind !== 'dead')
-  const v = verdict({ size: m.size, split: m.topics.length >= 3, findings, dead: dead.length, contradictions: c.contradictions.length, drift: c.drift.length, splittable: sh.splittable })
+  const v = verdict({ size: m.size, split: m.topics.length >= 3, findings, dead: dead.length, contradictions: c.contradictions.length, drift: c.drift.length, splittable: sh.splittable, limit: m.limits.core })
   const t = verdictText(v)
   const at = (p: { file: string; line: number }) => `${p.file}:${p.line}`
   const L: string[] = []
@@ -490,9 +517,9 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   L.push(`Next: ${t.next}.`, '')
   if (c.contradictions.length) L.push(`**▲ ${c.contradictions.length} contradiction(s): a fault whatever the verdict.**`, '')
   L.push('| Measure | Value |', '|---|---|')
-  L.push(`| Always loaded | ${kb(m.size.bytes)}, ~${(m.size.tokens / 1000).toFixed(1)}k tokens, ${m.size.times.toFixed(1)}× the ${BUDGET / 1024} KB budget (${m.size.files.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')}) |`)
+  L.push(`| Always loaded | ${kb(m.size.bytes)}, ~${(m.size.tokens / 1000).toFixed(1)}k tokens, ${m.size.times.toFixed(1)}× the ${m.limits.core / 1024} KB size limit${m.limits.set ? ', this project\'s own' : ''} (${m.size.files.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')}) |`)
   L.push(`| Topic files | ${m.topics.length}${m.topics.length ? `, ${kb(m.topicBytes)}, read only for their topics` : ''} |`)
-  L.push(`| Topic files over ${TOPIC_BUDGET / 1024} KB | ${m.oversized.length ? `▲ ${m.oversized.length}: ${m.oversized.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')} (listed only; not in the verdict)` : 'none'} |`)
+  L.push(`| Topic files over their ${m.limits.topic / 1024} KB size limit | ${m.oversized.length ? `▲ ${m.oversized.length}: ${m.oversized.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')} (listed only; not in the verdict)` : 'none'} |`)
   L.push(`| Splittable | ${Math.round(sh.splittable * 100)}% of the always-loaded bytes belong to one topic only |`)
   L.push(`| Fragmentation | ${sh.fragmented.length} topic(s) in 3 or more pieces${sh.fragmented.length ? ' (' + sh.fragmented.map(f => `${f.topic} ${f.pieces}`).join(', ') + ')' : ''}; ${sh.meanPieces.toFixed(1)} pieces a topic on average |`)
   L.push(`| Repeats | ${m.verbatim.length} word for word (machine), ${c.repeats.length} in other words (model) |`)
@@ -550,6 +577,7 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
     verdict: v.verdict,
     byHand: v.byHand,
     further: v.further,
+    ...(v.over ? { over: true as const, raiseTo: v.raiseTo } : {}),
     bytes: m.size.bytes,
     tokens: m.size.tokens,
     times: +m.size.times.toFixed(2),

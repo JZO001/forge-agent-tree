@@ -2970,7 +2970,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     const rows = page(KNOW, BUSY)
     const lines = rows.map(lineOf)
     const after = (start: string) => lines[lines.findIndex(l => l.startsWith(start)) + 1]
-    expect(after('Always loaded')).toBe('  ▲ over the 15 KB budget')
+    expect(after('Always loaded')).toBe('  ▲ over the 15 KB size limit')
     expect(after('Topic files')).toBe('  ▲ 1 over 25 KB')
     expect(lines.find(l => l.startsWith('Last check'))).toMatch(/^Last check     ▲ split it further +5m ago$/)
     expect(after('Changed since')).toBe('  ▲ a new section at the end: Notes')
@@ -3021,6 +3021,42 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(allSegs(manual).find(x => x.text === '○ off' && x.dim)).toBeDefined()
   })
 
+  test('the size limits: two rows that set the policy’s line, a step of 5 KB within bounds; the defaults dim; the project’s own limit for ▲ (plan 28)', () => {
+    const own = { ...FACTS, limits: { core: 20 * 1024, topic: 25 * 1024, set: true } }
+    const rows = page(KNOW, { facts: own })
+    const lines = rows.map(lineOf)
+    const at = (start: string) => lines.findIndex(l => l.startsWith(start))
+    expect(lines[at('Core size limit')]).toMatch(/^Core size limit +− 20 KB \+$/)
+    expect(lines[at('Topic file size limit')]).toMatch(/^Topic file size limit +− 25 KB \+$/)
+    expect(lines[at('Topic file size limit') + 1]).toBe('  this project’s size limits, in AI/README.md')
+    expect(at('Learning') < at('Core size limit') && at('Topic file size limit') < at('Check with')).toBe(true)
+    expect(pressOf(rows, 'kb:limit:core:down')).toEqual({ kind: 'kbLimit', which: 'core', kb: 15 })
+    expect(pressOf(rows, 'kb:limit:core:up')).toEqual({ kind: 'kbLimit', which: 'core', kb: 25 })
+    expect(pressOf(rows, 'kb:limit:topic:up')).toEqual({ kind: 'kbLimit', which: 'topic', kb: 30 })
+    expect(allSegs(rows).find(x => x.text === '20 KB')?.color).toBe(INFO_COLOR)
+    // at a bound the sign is dim and does nothing
+    const low = page(KNOW, { facts: { ...FACTS, limits: { core: 5 * 1024, topic: 100 * 1024, set: true } } })
+    expect(pressOf(low, 'kb:limit:core:down')).toBeUndefined()
+    expect(pressOf(low, 'kb:limit:topic:up')).toBeUndefined()
+    // no line in the policy: the defaults, dim and no button, and where to set them
+    const unset = page(KNOW, { facts: FACTS }).map(lineOf)
+    expect(unset.find(l => l.startsWith('Core size limit'))).toMatch(/^Core size limit +− 15 KB \+$/)
+    // the whole stepper dim, its signs kept (plan 25), so it shows what it is
+    for (const x of segsOf(page(KNOW, { facts: FACTS }).find(r => lineOf(r).startsWith('Core size limit'))).filter(x => ['−', '15 KB', '+'].includes(x.text))) expect(x.dim, x.text).toBe(true)
+    expect(unset).toContain('  the default; ► Init adds the line')
+    expect(pressOf(page(KNOW, { facts: FACTS }), 'kb:limit:core:up')).toBeUndefined()
+    // the ▲ follows the project's own limit: 20 KB of core over 15 KB, none under 25 KB
+    const big = { ...TROUBLE, core: { ...TROUBLE.core, bytes: 20_480 } }
+    expect(page(KNOW, { facts: big }).map(lineOf)).toContain('  ▲ over the 15 KB size limit')
+    expect(page(KNOW, { facts: { ...big, limits: { core: 25 * 1024, topic: 25 * 1024, set: true } } }).map(lineOf).some(l => l.includes('over the'))).toBe(false)
+    // "leave it, over the limit": green, with its ✓
+    const over = page(KNOW, { facts: { ...FACTS, check: { ...FACTS.check!, over: true, raiseTo: 20 } } })
+    expect(over.map(lineOf).find(l => l.startsWith('Last check'))).toMatch(/^Last check     ✓ leave it, over the limit +2h ago$/)
+    expect(allSegs(over).find(x => x.text === 'leave it, over the limit')?.color).toBe('success')
+    // every width and language: the rows fit
+    for (const l of LANGS) for (const cols of [36, 44, 56, 72, 120]) for (const row of page({ ...KNOW, lang: l.code }, { facts: own }, cols)) expect(rowWidth(row) <= cols, `${l.code} ${cols}: ${lineOf(row)}`).toBe(true)
+  })
+
   test('what a row reports: the labels bold, the values blue, the good green with ✓, trouble yellow with ▲, a run waiting ‖ (plan 25)', () => {
     const whole = page(KNOW, { facts: FACTS })
     const seg = (rows: Row[], text: string) => allSegs(rows).find(x => x.text === text)
@@ -3037,7 +3073,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     for (const said of ['nothing kept', 'none yet', 'nothing']) expect(seg(quiet, said)?.color, said).toBe(INFO_COLOR)
     // trouble: its sign and its words yellow; the verdict's word too; a frame lacking parts in yellow words
     const busy = page(KNOW, BUSY)
-    expect(seg(busy, 'over the 15 KB budget')?.color).toBe('warning')
+    expect(seg(busy, 'over the 15 KB size limit')?.color).toBe('warning')
     expect(seg(busy, 'split it further')?.color).toBe('warning')
     expect(seg(busy, 'missing: the learning rule')?.color).toBe('warning')
     // a run: waiting `‖` yellow, at work the spinner in the session model's color, moving with the motion
@@ -3222,7 +3258,7 @@ describe('each page’s own help (plan 23)', () => {
     expect(lines).toContain('14.3 KB         what every session loads now')
     expect(lines).toContain('✓ leave it      the last check’s verdict; ▲ when it asks')
     expect(lines).toContain('2h ago          when that check ran')
-    expect(lines).toContain('▲ 20.0 KB       over its 15 KB budget')
+    expect(lines).toContain('▲ 20.0 KB       over its 15 KB size limit')
     expect(lines.slice(-4)).toEqual(['option of its page says so.', 'Version  0.1.0', 'GitHub   https://github.com/JZO001/forge-agent-tree', 'h: back'])
     // the signs in their colors, the time in the times' color
     const segs = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs))

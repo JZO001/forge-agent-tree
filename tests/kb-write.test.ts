@@ -151,7 +151,7 @@ describe('the guard', () => {
     const before = { ...FRAME, 'AI/build.md': FRAME['AI/build.md'] + '- Old: `AI/gone.md`.\n' }
     const g = await guarded(before, { ...before, 'AI/build.md': before['AI/build.md'] + '- New: `AI/missing.md`.\n', 'AGENTS.md': before['AGENTS.md'] + 'x'.repeat(BUDGET) }, 'learn')
     expect(g.findings.map(f => [f.kind, f.file])).toEqual([['budget', 'CLAUDE.md + AGENTS.md'], ['dead', 'AI/build.md']])
-    expect(g.findings[0]?.text).toMatch(/^the core is \d+ B, over its 15360 B budget: suggest the forge-kb-check skill$/)
+    expect(g.findings[0]?.text).toMatch(/^the core is \d+ B, over its 15360 B size limit: suggest the forge-kb-check skill$/)
     expect(g.findings[1]?.text).toBe('line 5 names `AI/missing.md`, which is not in the project')
   })
 

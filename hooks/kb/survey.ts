@@ -5,6 +5,7 @@
 import type { Host, Snapshot } from './files'
 import { POLICY, SKIP, gather, imports } from './files'
 import { BYTES_PER_TOKEN } from './measure'
+import { limitsOf } from './limits'
 import { ignores } from './refs'
 import { bytesOf, dirOf, norm } from './text'
 
@@ -30,6 +31,8 @@ export type Survey = {
   /** The topic files' folder's other Markdown files the core does not name. */
   unmapped: string[]
   policy: string | null
+  /** Whether the policy carries the size limits' line (plan 28); null where there is no policy, or it was not read. */
+  limitsLine: boolean | null
   /** The core names the learning log, the mark of the learning rule (the template's `AI/.kb/learn-log.md`). */
   learningRule: boolean
   kbIgnored: boolean
@@ -60,6 +63,11 @@ const MAX_LIST = 20
 /** The snapshot the survey needs: the check's, and AGENTS.md's text where Claude Code does not load it. */
 export async function surveyOf(host: Host): Promise<{ snap: Snapshot; survey: Survey }> {
   const snap = await gather(host)
+  // The policy's text, for its size limits' line (plan 28).
+  if (snap.files.includes(POLICY) && !snap.texts.has(POLICY)) {
+    const text = await host.read(POLICY)
+    if (text !== undefined) snap.texts.set(POLICY, text)
+  }
   if (snap.files.includes('AGENTS.md') && !snap.texts.has('AGENTS.md')) {
     const text = await host.read('AGENTS.md')
     if (text !== undefined) snap.texts.set('AGENTS.md', text)
@@ -92,6 +100,8 @@ export function survey(s: Snapshot): Survey {
   const unmapped = s.files.filter(f => folders.has(dirOf(f)) && f.endsWith('.md') && f !== POLICY && !named.has(f) && !s.loaded.includes(f)).sort()
   const policy = has.has(POLICY) ? POLICY : null
   const learningRule = core.includes(LEARN_LOG)
+  const policyText = s.texts.get(POLICY)
+  const limitsLine = policy && policyText !== undefined ? limitsOf(policyText).set : null
   const kbIgnored = ignores(s)('AI/.kb/state.json')
   const kase: KbCase = !ownCore ? 'none' : agents === null && topics.length === 0 ? 'claude-only' : topics.length === 0 ? 'core-without-map' : 'kb'
   const missing: string[] = []
@@ -102,6 +112,7 @@ export function survey(s: Snapshot): Survey {
     if (!policy) missing.push(`the policy (${POLICY})`)
     else if (!core.includes(POLICY)) missing.push(`the core does not name the policy (${POLICY})`)
     if (!learningRule) missing.push('the learning rule in the core')
+    if (limitsLine === false) missing.push(`the size limits' line in the policy (${POLICY}): "This project's size limits are **15 KB** for the core and **25 KB** for a topic file."`)
     if (unmapped.length) missing.push(`a map row for ${unmapped.length} topic file(s): ${unmapped.slice(0, 5).join(', ')}${unmapped.length > 5 ? ', …' : ''}`)
   }
   if (!kbIgnored) missing.push('`AI/.kb/` in .gitignore')
@@ -122,6 +133,7 @@ export function survey(s: Snapshot): Survey {
     topics,
     unmapped,
     policy,
+    limitsLine,
     learningRule,
     kbIgnored,
     state: has.has('AI/.kb/state.json') || s.texts.has('AI/.kb/state.json'),

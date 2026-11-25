@@ -28,7 +28,7 @@ function host(files: Record<string, string>, listed: string[] = []): Host {
 }
 
 // A whole frame, as the init leaves it: a core with its map of three topic files, the policy and the learning rule.
-const POLICY_TEXT = '# The knowledge base\n\n## Learning on your own\n\nAt the end of a task. This project\'s setting is **writes on its own**.\n\n- **Writes on its own** (the default): it writes.\n'
+const POLICY_TEXT = '# The knowledge base\n\n- **Mind the size limits:** This project\'s size limits are **15 KB** for the core and **25 KB** for a topic file.\n\n## Learning on your own\n\nAt the end of a task. This project\'s setting is **writes on its own**.\n\n- **Writes on its own** (the default): it writes.\n'
 const FRAME: Record<string, string> = {
   'CLAUDE.md': '# CLAUDE.md\n\n@AGENTS.md\n',
   'AGENTS.md':
@@ -109,7 +109,8 @@ describe('the knowledge base page’s facts (plan 22 §3)', () => {
     expect(claude.case).toBe('claude-only')
     expect(claude.missing).toEqual(['core', 'map', 'policy', 'learningRule', 'ignored'])
     const apart = await kbPage(host({ 'CLAUDE.md': 'Notes.', 'AGENTS.md': '# Rules', 'AI/README.md': '# P' }))
-    expect(apart.missing).toEqual(['import', 'map', 'policyNamed', 'learningRule', 'ignored'])
+    // a policy without the size limits' line lacks it too (plan 28)
+    expect(apart.missing).toEqual(['import', 'map', 'policyNamed', 'learningRule', 'limits', 'ignored'])
   })
 
   test('the last check: its verdict, when, how, and the estimated saving; a summary of another form is none', async () => {

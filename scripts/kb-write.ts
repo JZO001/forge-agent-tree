@@ -20,7 +20,8 @@ import { LEARN_LOG, POLICY, guard, guardText, kbPaths, readTexts } from '../hook
 import type { Guard, Writer } from '../hooks/kb/guard.ts'
 import { digestParts, learnMode, markOf, window, withMark } from '../hooks/kb/learn.ts'
 import type { DigestEntry } from '../hooks/kb/learn.ts'
-import { BUDGET, TOPIC_BUDGET, oversized, size, stateOf } from '../hooks/kb/measure.ts'
+import { oversized, size, stateOf } from '../hooks/kb/measure.ts'
+import { limitsOf } from '../hooks/kb/limits.ts'
 import { surveyOf, surveyText } from '../hooks/kb/survey.ts'
 import { sha256 } from '../hooks/kb/text.ts'
 import { nodeHost } from './node-host.ts'
@@ -163,9 +164,11 @@ async function learn(cmd: string, root: string, flags: string[]): Promise<number
     const mode = flags.includes('--propose') ? 'proposes first (asked for this run)' : set ? (set === 'writes' ? 'writes on its own' : 'proposes first') + ` (${POLICY})` : policy !== undefined ? `read it in ${POLICY} ("Learning on your own"); writes on its own unless it says otherwise` : 'writes on its own (the default: the project has no policy)'
     const L = ['# Learning', '', `- **Mode:** ${mode}.`]
     L.push(policy !== undefined ? `- **Policy:** \`${POLICY}\`: read it before you write.` : `- **Policy:** the project has none. Use the bar of the template: \`${join(TEMPLATES, 'AI-README.template.md')}\` (the init's).`)
-    const core = size(snap)
-    const over = oversized(snap)
-    L.push(`- **Core:** ${core.bytes} B of its ${BUDGET} B budget${core.bytes > BUDGET ? ' (over)' : ''}; topic files over ${TOPIC_BUDGET} B: ${over.length ? over.map(f => `\`${f.path}\` ${f.bytes} B`).join(', ') : 'none'}.`)
+    // The project's own size limits, from its policy's line (plan 28).
+    const limits = limitsOf(policy)
+    const core = size(snap, snap.loaded, limits.core)
+    const over = oversized(snap, limits.topic)
+    L.push(`- **Core:** ${core.bytes} B of its ${limits.core} B size limit${limits.set ? ` (${POLICY})` : ''}${core.bytes > limits.core ? ' (over)' : ''}; topic files over their ${limits.topic} B size limit: ${over.length ? over.map(f => `\`${f.path}\` ${f.bytes} B`).join(', ') : 'none'}.`)
     const whole = flags.includes('--whole')
     const file = sessionFile(root, flag(flags, '--session'))
     let session: Session | undefined

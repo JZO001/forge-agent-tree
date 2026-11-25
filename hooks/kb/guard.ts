@@ -4,7 +4,7 @@
 // a line, and the guard lists each one, singling out a person's decision, which it must never take out on its own.
 import type { Host, Snapshot } from './files'
 import { POLICY } from './files'
-import { BUDGET, TOPIC_BUDGET } from './measure'
+import { limitsOf } from './limits'
 import { deadRefs, ignores } from './refs'
 import { bytesOf } from './text'
 
@@ -133,10 +133,12 @@ export function guard(before: Map<string, string>, after: Snapshot, texts: Map<s
   }
   const coreBytes = after.loaded.reduce((sum, f) => sum + bytesOf(all.get(f) ?? ''), 0)
   const touched = new Set(changes.map(c => c.path))
-  if (after.loaded.some(f => touched.has(f)) && coreBytes > BUDGET) add('budget', false, after.loaded.join(' + '), `the core is ${coreBytes} B, over its ${BUDGET} B budget: suggest the forge-kb-check skill`)
+  // The project's own size limits, from its policy's line (plan 28).
+  const limits = limitsOf(texts.get(POLICY))
+  if (after.loaded.some(f => touched.has(f)) && coreBytes > limits.core) add('budget', false, after.loaded.join(' + '), `the core is ${coreBytes} B, over its ${limits.core} B size limit: suggest the forge-kb-check skill`)
   for (const c of changes) {
     const now = c.bytes[1]
-    if (now !== null && !after.loaded.includes(c.path) && c.path.startsWith('AI/') && c.path.endsWith('.md') && now > TOPIC_BUDGET) add('budget', false, c.path, `${now} B, over a topic file's ${TOPIC_BUDGET} B budget: suggest the forge-kb-check skill`)
+    if (now !== null && !after.loaded.includes(c.path) && c.path.startsWith('AI/') && c.path.endsWith('.md') && now > limits.topic) add('budget', false, c.path, `${now} B, over a topic file's ${limits.topic} B size limit: suggest the forge-kb-check skill`)
   }
   // A dead reference counts only on a line this write added.
   const snap: Snapshot = { ...after, texts: all }

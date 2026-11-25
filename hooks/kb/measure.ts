@@ -1,27 +1,29 @@
-// The knowledge base's size and changes (plan 15 §16.2, M1 and M2; plan 20 §2.1): the budgets, the always-loaded
-// bytes and tokens, the topic files over their budget, and what changed since the last recorded state.
+// The knowledge base's size and changes (plan 15 §16.2, M1 and M2; plan 20 §2.1): the default size limits, the
+// always-loaded bytes and tokens, the topic files over their limit, and what changed since the last recorded state.
+// A project's own limits are a line of its policy (plan 28, `limits.ts`); these are the defaults.
 import type { Snapshot } from './files'
 import { STATE, stateFiles } from './files'
 import { bytesOf } from './text'
 
 // Measured on this repository (plan 15 §13): 78 600 bytes of instructions were 29 931 tokens.
 export const BYTES_PER_TOKEN = 78600 / 29931
-/** The always-loaded part's budget (plan 15 §11/4). */
+/** The always-loaded part's default size limit (plan 15 §11/4). */
 export const BUDGET = 15 * 1024
-/** A topic file's budget (plan 15 §11/4). */
+/** A topic file's default size limit (plan 15 §11/4). */
 export const TOPIC_BUDGET = 25 * 1024
 
 export type Size = { files: Array<{ path: string; bytes: number }>; bytes: number; tokens: number; times: number }
 
-export function size(s: Snapshot, paths: string[] = s.loaded): Size {
+/** The files' sizes; `times`: how many times `limit` that is (the core's size limit, the default unless given). */
+export function size(s: Snapshot, paths: string[] = s.loaded, limit = BUDGET): Size {
   const files = paths.map(path => ({ path, bytes: bytesOf(s.texts.get(path) ?? '') }))
   const bytes = files.reduce((sum, f) => sum + f.bytes, 0)
-  return { files, bytes, tokens: Math.round(bytes / BYTES_PER_TOKEN), times: bytes / BUDGET }
+  return { files, bytes, tokens: Math.round(bytes / BYTES_PER_TOKEN), times: bytes / limit }
 }
 
-/** Topic files over their budget, the largest first (plan 20 §10/8: listed, not counted in the verdict). */
-export function oversized(s: Snapshot): Array<{ path: string; bytes: number }> {
-  return size(s, s.topics).files.filter(f => f.bytes > TOPIC_BUDGET).sort((a, b) => b.bytes - a.bytes)
+/** Topic files over their size limit, the largest first (plan 20 §10/8: listed, not counted in the verdict). */
+export function oversized(s: Snapshot, limit = TOPIC_BUDGET): Array<{ path: string; bytes: number }> {
+  return size(s, s.topics).files.filter(f => f.bytes > limit).sort((a, b) => b.bytes - a.bytes)
 }
 
 export type Change = {

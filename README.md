@@ -52,6 +52,7 @@ It watches, and changes nothing unless you pick something in the pane. It makes 
 - [Token optimization](#token-optimization)
 - [Develop](#develop)
 - [Keywords](#keywords)
+- [Support the Project](#support-the-project)
 - [License](#license)
 
 ---
@@ -268,6 +269,24 @@ Claude Code advisor monitoring, Claude Code agent messaging, Claude Code usage l
 Claude Code 5-hour and 7-day limits, LLM token usage tracking, LLM cost estimation,
 context window visualization, terminal UI, TUI, cross-platform developer tools, Windows, macOS,
 Linux, multilingual interface, desktop notifications.
+
+---
+
+## Support the Project
+
+**Agent Tree // Forge** is developed and maintained independently and provided free of charge.
+
+If this plugin saves you development time, helps your business, or makes your daily work easier, please consider giving the repository a ⭐ on GitHub.
+
+- ⭐ [Star the repository](https://github.com/JZO001/forge-agent-tree/stargazers)
+- 💬 Share your feedback and experiences
+- 🐛 [Report bugs and suggest improvements](https://github.com/JZO001/forge-agent-tree/issues)
+- 📢 Recommend the plugin to other developers
+- ☕ Consider sponsoring its continued development
+
+Even a simple GitHub star is a meaningful way to say thank you.
+
+**Open source is free to use, but it is not free to create and maintain.**
 
 ---
 

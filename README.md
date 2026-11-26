@@ -1,5 +1,11 @@
 # Agent Tree // Forge
 
+**See everything. Control every agent.**
+
+*Your mission control for Claude Code.*
+
+Real-time observability · Interactive agent management · Native terminal integration
+
 **Agent Tree // Forge** is a mod (a plugin) for [Claude Code](https://claude.com/claude-code) that adds a live side pane to its terminal. The pane shows everything the current session runs as one tree: the main conversation, every subagent and workflow run, and the advisor's calls. Each comes with its model, effort, status, current tool and context use, under a header with the session's context, usage limits and cost.
 
 **What it is good for**
@@ -215,3 +221,18 @@ Files:
 ## License
 
 Apache-2.0
+
+## Keywords
+
+- Claude Code agent monitor
+- Claude Code usage monitor
+- Claude Code real-time dashboard
+- Claude Code subagent visualization
+- Claude Code token usage tracker
+- Claude Code cost tracker
+- Claude Code context window monitor
+- Claude Code agent observability
+- Claude Code terminal dashboard
+- Claude Code rate limit monitor
+- Claude Code agent management
+- Claude Code HUD

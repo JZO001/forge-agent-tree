@@ -2,6 +2,21 @@
 
 **See everything. Control every agent.**
 
+[![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
+[![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Windows](https://img.shields.io/badge/OS-Windows-0078D4?style=flat)](#install)
+[![macOS](https://img.shields.io/badge/OS-macOS-555555?style=flat&logo=apple&logoColor=white)](#install)
+[![Linux](https://img.shields.io/badge/OS-Linux-FCC624?style=flat&logo=linux&logoColor=black)](#install)
+
+[![License](https://img.shields.io/github/license/JZO001/forge-agent-tree?style=flat)](https://github.com/JZO001/forge-agent-tree)
+[![GitHub stars](https://img.shields.io/github/stars/JZO001/forge-agent-tree?style=flat&logo=github)](https://github.com/JZO001/forge-agent-tree/stargazers)
+
+[![Agent monitoring](https://img.shields.io/badge/Agents-Real--time_monitoring-555555?style=flat)](#see-it-in-action)
+[![Usage tracking](https://img.shields.io/badge/Usage-Context%2C_limits_%26_cost-555555?style=flat)](#use)
+[![Interactive controls](https://img.shields.io/badge/Agents-Interactive_controls-555555?style=flat)](#how-it-behaves)
+[![Workflows](https://img.shields.io/badge/Workflows-Live_visualization-555555?style=flat)](#see-it-in-action)
+[![Languages](https://img.shields.io/badge/Languages-24-555555?style=flat)](#use)
+
 *Your mission control for Claude Code.*
 
 Real-time observability · Interactive agent management · Native terminal integration
@@ -19,6 +34,27 @@ Real-time observability · Interactive agent management · Native terminal integ
 - Its interface speaks 24 languages. It comes in a sci-fi look, the Forge HUD, or a classic one, with optional sounds and notifications.
 
 It watches, and changes nothing unless you pick something in the pane. It makes no model calls, and its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
+
+---
+
+## Table of contents
+
+- [See it in action](#see-it-in-action)
+- [Install](#install)
+  - [The pane does not show up? Type `/tree`](#the-pane-does-not-show-up-type-tree)
+- [How it behaves](#how-it-behaves)
+- [Look and sound](#look-and-sound)
+- [Notifications on Windows](#notifications-on-windows)
+- [Use](#use)
+- [Options](#options)
+  - [Global or this session only](#global-or-this-session-only)
+- [Updates](#updates)
+- [Token optimization](#token-optimization)
+- [Develop](#develop)
+- [Keywords](#keywords)
+- [License](#license)
+
+---
 
 ## See it in action
 
@@ -218,21 +254,23 @@ Files:
 - `hooks/update.ts`: the daily update check, as pure decisions.
 - `types/index.d.ts`: the `$.state` contract.
 
+## Keywords
+
+Agent Tree // Forge, forge-agent-tree, Forge, Claude Code plugin, Claude Code mod,
+Claude Code mods API, Claude Code marketplace, TypeScript, Claude Code agent monitor,
+Claude Code usage monitor, Claude Code real-time dashboard, Claude Code subagent visualization,
+Claude Code token usage tracker, Claude Code cost tracker, Claude Code context window monitor,
+Claude Code agent observability, Claude Code terminal dashboard, Claude Code rate limit monitor,
+Claude Code agent management, Claude Code HUD, AI coding assistant, AI agent monitoring,
+AI agent observability, multi-agent workflows, real-time agent tree, interactive subagent control,
+Claude Code workflow visualization, Claude Code model switching, Claude Code effort control,
+Claude Code advisor monitoring, Claude Code agent messaging, Claude Code usage limits,
+Claude Code 5-hour and 7-day limits, LLM token usage tracking, LLM cost estimation,
+context window visualization, terminal UI, TUI, cross-platform developer tools, Windows, macOS,
+Linux, multilingual interface, desktop notifications.
+
+---
+
 ## License
 
 Apache-2.0
-
-## Keywords
-
-- Claude Code agent monitor
-- Claude Code usage monitor
-- Claude Code real-time dashboard
-- Claude Code subagent visualization
-- Claude Code token usage tracker
-- Claude Code cost tracker
-- Claude Code context window monitor
-- Claude Code agent observability
-- Claude Code terminal dashboard
-- Claude Code rate limit monitor
-- Claude Code agent management
-- Claude Code HUD

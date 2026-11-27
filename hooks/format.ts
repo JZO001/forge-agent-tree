@@ -226,9 +226,47 @@ const BRIGHTER: Readonly<Record<string, string>> = {
   error: 'redBright',
 }
 
-/** The shade a little lighter than a bar's color, for the cell that runs along it. */
+/** The shade a little lighter than a color: its named bright twin. */
 export function brighter(color: string | undefined): string {
   return (color && BRIGHTER[color]) || 'whiteBright'
+}
+
+/** The ground the pane is drawn on, from Claude Code's theme setting (`themeKind` in layout.ts). */
+export type ThemeKind = 'dark' | 'light' | 'ansi'
+
+/** The bars' colors made neon on a dark theme: the same hues as the token-weather scale and the limits' traffic light. */
+export const NEON_OF: Readonly<Record<string, string>> = {
+  yellow: '#FFD23F',
+  cyan: '#2EE6F2',
+  cyanBright: '#2EE6F2',
+  blue: '#4D8DFF',
+  magenta: '#E055FF',
+  red: '#FF4D6D',
+  success: '#3DDC84',
+  warning: '#FFC93C',
+  error: '#FF4D6D',
+}
+
+/** Two `#rrggbb` colors mixed: `t` of the way from `a` to `b`. */
+export function mix(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16)
+  const pb = parseInt(b.slice(1), 16)
+  const ch = (shift: number): number => Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t)
+  return `#${((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1)}`
+}
+
+/**
+ * The cell that runs along a bar: a very light shade of the bar's own hue.
+ * On a dark ground the bar's neon mixed 55% toward white, as the Forge HUD's
+ * own light (green: #A8EFC8). The user's requests of 2026-11-27: the bright
+ * twin did not show (green 78,186,98 beside 88,211,130), white was too far
+ * from the bar, "very light green". On an ANSI ground, where only named colors
+ * go, white; on a light one the bar's bright twin (white would read as a gap).
+ */
+export function runLight(color: string | undefined, theme: ThemeKind | undefined): string {
+  if (theme === 'light') return brighter(color)
+  const neon = color === undefined ? undefined : NEON_OF[color]
+  return theme !== 'ansi' && neon ? mix(neon, '#FFFFFF', 0.55) : PULSE_COLOR
 }
 
 /** Where a limit bar turns yellow and red, in percent: the `limitWarnAt` and `limitAlertAt` options. */

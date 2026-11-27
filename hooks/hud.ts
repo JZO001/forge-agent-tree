@@ -15,7 +15,7 @@
  * Every row keeps its width. No engine access: tested alone.
  */
 import type { TreeAgent, TreeState, TreeUi } from '../types'
-import { FAMILY_COLOR, LIMIT_THRESHOLDS, NAME_COLORS, TIME_COLOR, TRUNK_COLOR, brighter, clusters, cut, effortName, modelColor, modelName, padEndCells, width } from './format'
+import { FAMILY_COLOR, LIMIT_THRESHOLDS, NAME_COLORS, TIME_COLOR, TRUNK_COLOR, NEON_OF, brighter, mix, runLight, clusters, cut, effortName, modelColor, modelName, padEndCells, width } from './format'
 import type { LimitThresholds } from './format'
 import type { LayoutOptions, Mode, Rail, Row, Seg, ThemeKind } from './layout'
 import { runOf, runTally } from './model'
@@ -79,18 +79,7 @@ function paletteOf(theme: ThemeKind | undefined): Palette {
   return theme === 'light' || theme === 'ansi' ? NAMED : DARK
 }
 
-/** The bars' colors made neon on a dark theme: the same hues as the token-weather scale and the limits' traffic light. */
-const NEON_OF: Readonly<Record<string, string>> = {
-  yellow: '#FFD23F',
-  cyan: '#2EE6F2',
-  cyanBright: '#2EE6F2',
-  blue: '#4D8DFF',
-  magenta: '#E055FF',
-  red: '#FF4D6D',
-  success: '#3DDC84',
-  warning: '#FFC93C',
-  error: '#FF4D6D',
-}
+// The bars' neon (`NEON_OF`) and `mix` live in format.ts: the classic look's running light uses them too.
 
 /** The names' colors made neon on a dark theme, in the classic order. */
 const NAME_NEON: Readonly<Record<(typeof NAME_COLORS)[number], string>> = {
@@ -103,14 +92,6 @@ const NAME_NEON: Readonly<Record<(typeof NAME_COLORS)[number], string>> = {
 
 /** The terminal's black, which a tint fades toward. */
 const GROUND = '#0C0C0C'
-
-/** Two `#rrggbb` colors mixed: `t` of the way from `a` to `b`. */
-export function mix(a: string, b: string, t: number): string {
-  const pa = parseInt(a.slice(1), 16)
-  const pb = parseInt(b.slice(1), 16)
-  const ch = (shift: number): number => Math.round(((pa >> shift) & 255) * (1 - t) + ((pb >> shift) & 255) * t)
-  return `#${((1 << 24) + (ch(16) << 16) + (ch(8) << 8) + ch(0)).toString(16).slice(1)}`
-}
 
 const isHex = (c: string | undefined): c is string => c !== undefined && /^#[0-9a-f]{6}$/i.test(c)
 
@@ -279,7 +260,7 @@ function bars(segs: readonly Seg[], k: SkinContext, p: Palette): Seg[] {
     const wave = alarm ? (1 - Math.cos((k.o.frame / 16) * Math.PI * 2)) / 2 : 0
     const steady = alarm ? (isHex(color) ? mix(color, '#FFFFFF', 0.45 * wave) : wave > 0.5 ? brighter(color) : color) : color
     for (let c = 0; c < lit; c++) {
-      if (c === moving) out.push({ text: '▌', color: isHex(color) ? mix(color, '#FFFFFF', 0.55) : brighter(color), live: true })
+      if (c === moving) out.push({ text: '▌', color: isHex(color) ? mix(color, '#FFFFFF', 0.55) : runLight(color, k.o.theme), live: true })
       else out.push({ text: '▌', color: steady, ...(alarm ? { live: true as const } : {}) })
     }
     if (n > lit) out.push(p.hex && isHex(color) ? { text: '▌'.repeat(n - lit), color: mix(color, GROUND, 0.74) } : { text: '▏'.repeat(n - lit), color })

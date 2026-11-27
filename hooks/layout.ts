@@ -13,6 +13,7 @@ import {
   at,
   bar,
   brighter,
+  runLight,
   clock,
   clusters,
   cost,
@@ -41,7 +42,7 @@ import {
   width,
 } from './format'
 import { anyActive, compactPending, compactable, isActive, isEnded, isMember, runEnded, runFailed, runOf, runTally, stepModel, whoOf } from './model'
-import type { LimitThresholds } from './format'
+import type { LimitThresholds, ThemeKind } from './format'
 import { LANGS, wordsFor } from './words'
 import type { KbCheckWay, KbOption, OptionField, PageOption, Words } from './words'
 import { SOUND_EVENTS, SOUND_OPTION } from './sounds'
@@ -49,7 +50,6 @@ import type { SoundEvent } from './sounds'
 import { NOTICE_EVENTS, NOTICE_GAPS, NOTICE_GAP_S, NOTICE_OPTION } from './notices'
 import type { NoticeEvent } from './notices'
 import { RADAR, skin } from './hud'
-import { BUDGET } from './kb/measure'
 import { LIMIT_BOUNDS, LIMIT_STEP } from './kb/limits'
 import { limitsOfFacts, troubles } from './kb/page'
 
@@ -225,7 +225,7 @@ export type LayoutOptions = {
 }
 
 export type Look = 'hud' | 'classic'
-export type ThemeKind = 'dark' | 'light' | 'ansi'
+export type { ThemeKind } from './format'
 
 /**
  * Claude Code's theme setting as the HUD reads it: `light`, `light-daltonized`
@@ -434,23 +434,27 @@ function firstFit(left: readonly Part[], candidates: readonly (readonly Part[])[
 
 /**
  * A bar's parts in `color`: with motion on (`motion`, the frame; idle too)
- * and a fill of at least three cells, one cell of the fill, a shade lighter,
- * runs along it from left to right, then starts again at the left (never
- * right to left: the user's rule); the rest of the bar dim.
+ * and a fill of at least three cells, one cell of the fill, lit (`runLight`:
+ * a very light shade of the bar's hue), runs along it from left to right, its
+ * last part cell too, then starts again at the left (never right to left: the
+ * user's rule); the rest of the bar dim.
  */
-function barParts(fraction: number, cells: number, color: string | undefined, motion: number | undefined): Part[] {
+function barParts(fraction: number, cells: number, color: string | undefined, motion: number | undefined, theme?: ThemeKind): Part[] {
   const b = bar(fraction, cells)
   const full = b.fill.replace(/[^█]/g, '').length
+  const tail = b.fill.slice(full)
   const parts: Part[] = []
   // Each part says it is a bar and its share, so the HUD can draw it as LED segments.
   const tag: Partial<Part> = { part: 'bar', fill: Math.max(0, Math.min(1, fraction)) }
-  if (motion !== undefined && full >= SHIMMER_MIN) {
-    const at = motion % full
-    parts.push({ text: '█'.repeat(at), color, ...tag }, { text: '█', color: brighter(color), live: true, ...tag }, { text: '█'.repeat(full - at - 1), color, ...tag })
+  // The light walks the whole fill, the part cell at its end too (the user's request of 2026-11-27: it skipped it).
+  const at = motion !== undefined && full >= SHIMMER_MIN ? motion % (full + (tail ? 1 : 0)) : -1
+  const lit: Partial<Part> = { color: runLight(color, theme), live: true }
+  if (at >= 0 && at < full) {
+    parts.push({ text: '█'.repeat(at), color, ...tag }, { text: '█', ...lit, ...tag }, { text: '█'.repeat(full - at - 1), color, ...tag })
   } else {
     parts.push({ text: '█'.repeat(full), color, ...tag })
   }
-  parts.push({ text: b.fill.slice(full), color, ...tag }, { text: b.rest, dim: true, ...tag, part: 'barRest', ...(color ? { hue: color } : {}) })
+  parts.push({ text: tail, color, ...tag, ...(at === full ? lit : {}) }, { text: b.rest, dim: true, ...tag, part: 'barRest', ...(color ? { hue: color } : {}) })
   return parts.filter(p => p.text.length > 0)
 }
 
@@ -460,7 +464,7 @@ function barParts(fraction: number, cells: number, color: string | undefined, mo
  * What does not fit goes in that order from the end: `last turn`, the change,
  * the tokens. Absent while the window's fill is unknown.
  */
-function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | undefined, w: Words, gauge: Gauge, now: number): Seg[] | undefined {
+function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | undefined, w: Words, gauge: Gauge, now: number, theme: ThemeKind | undefined): Seg[] | undefined {
   const p = s.main.contextPercent
   if (p === undefined) return undefined
   const { icon, color } = weatherFor(p)
@@ -485,7 +489,7 @@ function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | und
     { text: CTX_LABEL, dim: true, part: 'label' },
     { text: ' '.repeat(lead) },
     { text: `${icon} `, color },
-    ...barParts(p / 100, mode === 'narrow' ? 6 : mode === 'wide' ? 20 : 10, color, motion),
+    ...barParts(p / 100, mode === 'narrow' ? 6 : mode === 'wide' ? 20 : 10, color, motion, theme),
     ...shareParts,
   ]
   const candidates: Part[][] = []
@@ -577,7 +581,7 @@ function limitLabel(kind: string, mode: Mode, w: Words): { text: string; isTime:
  * then when it resets, the clock time and how long until, in the time color.
  * Absent while no response has reported the limits (or off a subscription).
  */
-function limitRows(s: TreeState, mode: Mode, cols: number, now: number, motion: number | undefined, w: Words, gauge: Gauge, thresholds?: LimitThresholds): HeadRow[] {
+function limitRows(s: TreeState, mode: Mode, cols: number, now: number, motion: number | undefined, w: Words, gauge: Gauge, theme: ThemeKind | undefined, thresholds?: LimitThresholds): HeadRow[] {
   const limits = [...(s.main.limits ?? [])].sort((a, b) => limitOrder(a.kind) - limitOrder(b.kind))
   return limits.map(l => {
     const label = limitLabel(l.kind, mode, w)
@@ -585,7 +589,7 @@ function limitRows(s: TreeState, mode: Mode, cols: number, now: number, motion: 
     const left: Part[] = [
       { text: label.text, ...(label.isTime ? { color: TIME_COLOR } : { dim: true }), part: 'label' },
       { text: ' '.repeat(Math.max(1, gauge.limitAt - width(label.text))) },
-      ...barParts(l.percent / 100, mode === 'narrow' ? 6 : mode === 'wide' ? 20 : 10, color, motion),
+      ...barParts(l.percent / 100, mode === 'narrow' ? 6 : mode === 'wide' ? 20 : 10, color, motion, theme),
       { text: gauge.share === undefined ? percent(l.percent, s.main.limitsEstimated === true) : percent(l.percent, s.main.limitsEstimated === true).trim().padStart(gauge.share), color, bold: true },
     ]
     const resets = l.resetsAt ? Date.parse(l.resetsAt) : Number.NaN
@@ -840,7 +844,7 @@ function gaugeOf(s: TreeState, mode: Mode, w: Words): Gauge {
   return { ctxAt: at, limitAt: at, share: shares.reduce((n, t) => Math.max(n, width(t) + 1), 4) + (compactable(s) ? 1 : 0) }
 }
 
-function header(s: TreeState, mode: Mode, cols: number, now: number, motion: number | undefined, w: Words, thresholds?: LimitThresholds): HeadRow[] {
+function header(s: TreeState, mode: Mode, cols: number, now: number, motion: number | undefined, w: Words, theme: ThemeKind | undefined, thresholds?: LimitThresholds): HeadRow[] {
   // Drawn: title, model, context, the advisor, the limits, the team.
   // In a short pane higher stays longer: title, model, context, the session's
   // limit, the advisor, the weekly limit, the team, the advisor's last call.
@@ -850,9 +854,9 @@ function header(s: TreeState, mode: Mode, cols: number, now: number, motion: num
     { row: text(modelRow(s, cols, w)), stay: 8 },
   ]
   const gauge = gaugeOf(s, mode, w)
-  const ctx = contextRow(s, mode, cols, motion, w, gauge, now)
+  const ctx = contextRow(s, mode, cols, motion, w, gauge, now, theme)
   if (ctx) rows.push({ row: text(ctx), stay: 7 })
-  const limits = limitRows(s, mode, cols, now, motion, w, gauge, thresholds)
+  const limits = limitRows(s, mode, cols, now, motion, w, gauge, theme, thresholds)
   rows.push(
     ...advisorRows(s, mode, cols, now, w),
     // The limits' gap only with limits to open: else, left alone in a short pane, the HUD named the team's rail LIMITS.
@@ -1050,7 +1054,7 @@ function reasonText(a: TreeAgent, w: Words): string {
   }
 }
 
-function usageParts(a: TreeAgent, mode: Mode, withContext: boolean, motion?: number): Part[] {
+function usageParts(a: TreeAgent, mode: Mode, withContext: boolean, motion?: number, theme?: ThemeKind): Part[] {
   const parts: Part[] = []
   const gap: Part = { text: '  ' }
   if (mode === 'wide') {
@@ -1066,7 +1070,7 @@ function usageParts(a: TreeAgent, mode: Mode, withContext: boolean, motion?: num
       { text: 'ctx', dim: true, part: 'label' },
       { text: ' ' },
       { text: `${icon} `, color },
-      ...barParts(p / 100, mode === 'wide' ? 7 : 5, color, motion),
+      ...barParts(p / 100, mode === 'wide' ? 7 : 5, color, motion, theme),
       { text: percent(p), color, bold: true },
     )
   }
@@ -1081,7 +1085,7 @@ type Line = { left: Part[]; right: Part[] }
  * end. A working agent's line gives way at detail 2, a waiting or failed one's
  * only at 3.
  */
-function statusLine(a: TreeAgent, mode: Mode, detail: Detail, w: Words, motion?: number, member = false): Line | undefined {
+function statusLine(a: TreeAgent, mode: Mode, detail: Detail, w: Words, motion?: number, member = false, theme?: ThemeKind): Line | undefined {
   const tag = typeTag(a, member)
   // A workflow agent of the default type has no type to name: its state alone.
   const lead: Part[] = tag ? [{ text: `${tag} · `, dim: true }] : []
@@ -1089,7 +1093,7 @@ function statusLine(a: TreeAgent, mode: Mode, detail: Detail, w: Words, motion?:
     case 'starting':
     case 'running': {
       if (detail >= 2) return undefined
-      const right = usageParts(a, mode, true, motion)
+      const right = usageParts(a, mode, true, motion, theme)
       const starting: Part[] = a.state === 'starting' ? [{ text: tag ? w.starting : w.starting.replace(/^ · /, ''), dim: true }] : []
       if (!tag && starting.length === 0 && right.length === 0) return undefined
       return { left: [...(tag ? [{ text: tag, dim: true, flex: true }] : []), ...starting], right }
@@ -1098,7 +1102,7 @@ function statusLine(a: TreeAgent, mode: Mode, detail: Detail, w: Words, motion?:
       if (detail >= 3) return undefined
       return {
         left: [...lead, { text: a.label ? `${w.waiting} · ${a.label}` : w.waiting, color: 'warning', flex: true }],
-        right: usageParts(a, mode, true, motion),
+        right: usageParts(a, mode, true, motion, theme),
       }
     case 'failed':
       if (detail >= 3) return undefined
@@ -1199,7 +1203,7 @@ function agentRows(a: TreeAgent, item: Item, mode: Mode, cols: number, o: Layout
       : [{ kind: 'press', key: `agent:${a.id}`, press, segs, agent: a.id }]
   if (mode === 'narrow' || detail === 3) return rows
   const indent: Part = { text: detailIndent(item), dim: true }
-  for (const line of [statusLine(a, mode, detail, w, o.animate ? o.frame : undefined, member), commandLine(a, detail)]) {
+  for (const line of [statusLine(a, mode, detail, w, o.animate ? o.frame : undefined, member, o.theme), commandLine(a, detail)]) {
     if (line) rows.push(text(fit([indent, ...line.left], line.right, cols)))
   }
   return rows
@@ -1839,6 +1843,8 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           { label: verdictParts(sample, w), said: k.verdict },
           { label: [{ text: age(2 * 3_600_000, w.lang), color: TIME_COLOR }], said: k.when },
           { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(limits.core + 5_120, w.lang) }], said: k.over(limits.core / 1024) },
+          // Before the frame is set up (plan 30).
+          { label: [{ text: t.start.notSetUp, color: INFO_COLOR }], said: k.notSetUp },
         ],
         // The compaction's row (plan 26).
         [{ label: label(w.compact.row), said: k.context }],
@@ -1870,6 +1876,10 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           // The run's words in the pages' blue; its signs (`‖`, the spinner) would widen the help's one column.
           { label: [{ text: `${t.queued} · ${t.started}`, color: INFO_COLOR }], said: k.runs },
           { label: [{ text: '▲', color: 'warning' }], said: k.trouble },
+          // The guided start (plan 30): the block, the cue beside the next step, a step that waits.
+          { label: [{ text: t.start.title, bold: true }], said: k.guide },
+          { label: [{ text: `← ${t.start.startHere}`, color: INFO_COLOR }], said: k.cue },
+          { label: [{ text: t.start.afterInit, dim: true }], said: k.locked },
         ],
         [
           { label: radio, said: k.pick },
@@ -2194,6 +2204,28 @@ function playButton(word: string, press: Press, key: string): Part[] {
   ]
 }
 
+/**
+ * The knowledge base's frame set up (plan 30): a core with its map, a policy and the learning rule. Until then the
+ * page leads through the init, and the check and the learning wait for it.
+ */
+export function frameReady(f: KbFacts): boolean {
+  return f.case === 'kb' && !f.missing.includes('policy') && !f.missing.includes('learningRule')
+}
+
+/**
+ * The next step's button (plan 30): cyan and bright cyan by turns, four frames each (a second a round at work, the
+ * ticker's pace), its parts live so an idle pane keeps drawing it. Without motion it stands still, bold; its cue's
+ * words say the rest, so the color is never the only sign.
+ */
+function pulsed(parts: Part[], o: LayoutOptions): Part[] {
+  if (!o.animate) return parts.map(p => ({ ...p, bold: true }))
+  const lit = Math.floor(o.frame / 4) % 2 === 0
+  // A loud light the eye catches (the user's request of 2026-11-27: bright cyan was too close to cyan):
+  // the tree's pulse white, on a light theme blue, where white would wipe the word out.
+  const flash = o.theme === 'light' ? 'blue' : PULSE_COLOR
+  return parts.map(p => ({ ...p, color: lit ? flash : TITLE_COLOR, bold: true, live: true }))
+}
+
 /** A label padded to its column, at least a space after it: bold (plan 25), or dim where it cannot be used. */
 function column(label: string, cells: number, dim = false): Part {
   return { text: `${label}${' '.repeat(Math.max(1, cells - width(label)))}`, ...(dim ? { dim: true } : { bold: true }) }
@@ -2249,10 +2281,16 @@ function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: T
   const verdict = c ? verdictParts(c, w) : []
   const when: Part[] = c ? [{ text: age(o.now - c.at, w.lang), color: TIME_COLOR }] : []
   const join = (...groups: Part[][]): Part[] => groups.filter(g => g.length > 0).flatMap((g, i) => (i > 0 ? [{ text: ' · ' }, ...g] : g))
-  const arrow: Part[] = [{ text: ' ' }, { text: '▸', color: TITLE_COLOR }]
+  // Before the frame is set up (plan 30): `not set up · ← start here ▸`, its `▸` pulsing toward the page.
+  const fresh = f !== undefined && !frameReady(f)
+  const arrow: Part[] = [{ text: ' ' }, ...(fresh ? pulsed([{ text: '▸', color: TITLE_COLOR }], o) : [{ text: '▸', color: TITLE_COLOR }])]
   // The whole row is a button: its name cyan (plan 25).
   const name: Part[] = [{ text: t.optimize.row, color: TITLE_COLOR }]
-  const right = firstFit(name, [[...join(size, verdict, when), ...arrow], [...join(size, verdict), ...arrow], [...join(size, verdict.slice(0, 1)), ...arrow], [...join(size), ...arrow], [arrow[1]!]], cols)
+  const unset: Part[] = [{ text: t.start.notSetUp, color: INFO_COLOR }]
+  const candidates: Part[][] = fresh
+    ? [[...join(unset, [{ text: `← ${t.start.startHere}`, color: INFO_COLOR }]), ...arrow], [...unset, ...arrow], [arrow[1]!]]
+    : [[...join(size, verdict, when), ...arrow], [...join(size, verdict), ...arrow], [...join(size, verdict.slice(0, 1)), ...arrow], [...join(size), ...arrow], [arrow[1]!]]
+  const right = firstFit(name, candidates, cols)
   const row: Row = { kind: 'press', key: 'knowledge', press: { kind: 'knowledge' }, segs: fit([{ ...name[0]!, flex: true }], right, cols, true) }
   // The compaction's row (plan 26) and its line about it; its panel, when open, under the title, as the options
   // page's language panel: it shows whatever page the rows are on (plan 27).
@@ -2370,11 +2408,18 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     add(text(fit(head, right, cols)), text(fit([{ text: '  ' }, ...buttons], [], cols)))
   }
   const approve = new Set(kb?.approve ?? [])
+  // The frame set up (plan 30): until then the guided start stands in the skills' place.
+  const ready = f !== undefined && frameReady(f)
+  // A cue beside the step to take (plan 30): its words, so the pulse is never the only sign.
+  const cue = (said: string): Part => ({ text: `← ${said}`, color: INFO_COLOR })
   // How the check counts: by the model, where the `kbCheck` option says so (plan 22 §4).
   const checkArgs = (thorough: boolean): string => [thorough ? 'thorough' : '', v.kbCheck === 'model' ? 'model' : ''].filter(Boolean).join(' ')
   const checkBlock = (): void => {
-    const buttons: Part[] = loaded ? [...playButton(t.quick, run('check', checkArgs(false)), 'kb:check:quick'), gap, ...playButton(t.thorough, run('check', checkArgs(true)), 'kb:check:thorough')] : []
-    skill(name(t.check), buttons, loaded ? runParts(kb, 'check', w, o, model) : [])
+    // Set up, and no check yet: `► quick` pulses with its cue until a first verdict (plan 30); nothing waits on it.
+    const first = ready && f?.check === undefined && kb?.runs?.check === undefined
+    const quick = playButton(t.quick, run('check', checkArgs(false)), 'kb:check:quick')
+    const buttons: Part[] = loaded ? [...(first ? pulsed(quick, o) : quick), gap, ...playButton(t.thorough, run('check', checkArgs(true)), 'kb:check:thorough')] : []
+    skill(name(t.check), buttons, !loaded ? [] : first ? [cue(t.start.next)] : runParts(kb, 'check', w, o, model))
     about(t.checkAbout)
   }
   const learnBlock = (): void => {
@@ -2421,14 +2466,49 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     add(text(fit(left, runParts(kb, 'init', w, o, model), cols)))
     about(t.initAbout)
   }
-  if (f && f.case !== 'kb') initBlock()
-  checkBlock()
-  learnBlock()
-  if (!f || f.case === 'kb') initBlock()
+  // The guided start (plan 30, the user's request of 2026-11-27): until the frame is set up, the steps in order. The
+  // init is the one to take, its button pulsing beside its cue; once its turn has ended, `► write` pulses instead,
+  // as Claude waits in the conversation (the page cannot tell its questions from its proposal). The check and the
+  // learning are named with why they wait and what they will do, and are no buttons yet; typed, they run as ever.
+  const guideBlock = (facts: KbFacts): void => {
+    const s = t.start
+    const indent = '   '
+    const say = (said: string, color?: string): void => {
+      for (const line of wrapText(said, Math.max(1, cols - indent.length))) add(text(fit([{ text: `${indent}${line}`, ...(color ? { color } : {}) }], [], cols)))
+    }
+    add(text(fit([{ text: s.title, bold: true }], [], cols)))
+    const running = kb?.runs?.init !== undefined
+    const asked = approve.has('init')
+    const init = playButton(t.init, run('init', ''), 'kb:init')
+    const write = playButton(t.write, run('init', 'write'), 'kb:init:write')
+    const head: Part[] = [{ text: '1  ', bold: true }, ...(running || asked ? init : pulsed(init, o)), ...(asked && !running ? [gap, ...pulsed(write, o)] : [])]
+    const right = running ? runParts(kb, 'init', w, o, model) : []
+    const hint = running ? undefined : cue(asked ? s.whenProposed : s.startHere)
+    // The cue beside the buttons where it fits, else on a row of its own under them.
+    if (hint && sum(head) + 2 + sum([hint]) <= cols) add(text(fit([...head, gap, hint], [], cols)))
+    else {
+      add(text(fit(head, right, cols)))
+      if (hint) add(text(fit([{ text: indent }, { ...hint, flex: true }], [], cols)))
+    }
+    say(running ? s.working : asked ? s.waiting : facts.case === 'kb' ? s.initFill : s.initNew)
+    if (facts.case !== 'none' && facts.missing.length > 0) say(t.missing(facts.missing.map(m => t.missingItem[m]).join(', ')), 'warning')
+    // The steps that wait on the init: dim, with why (in the cue's column), and what each will do.
+    for (const [n, label, said] of [[2, t.check, t.checkAbout], [3, t.learn, t.learnAbout]] as const) {
+      add(text(fit([{ text: `${n}  `, dim: true }, { text: `${label}${' '.repeat(Math.max(1, pad - width(label)))}`, dim: true }, { text: s.afterInit, dim: true, flex: true }], [], cols)))
+      if (mode !== 'narrow') add(text(fit([{ text: `${indent}${said}`, dim: true, flex: true }], [], cols)))
+    }
+  }
+  if (f && !ready) guideBlock(f)
+  else {
+    checkBlock()
+    learnBlock()
+    initBlock()
+  }
 
   // The learning's mode and the page's options (plan 22 §2.5, §4): each a row, a line about it.
   add(sep(cols))
-  if (f) {
+  // The policy's two settings only where there is a policy (plan 30): before it, the guided start names it as missing.
+  if (f && f.learn.policy) {
     const modeParts: Part[] = !f.learn.policy
       ? [{ text: t.noPolicy, color: INFO_COLOR }]
       : !f.learn.mode
@@ -2757,20 +2837,23 @@ const BAND_BAR = 10
 /**
  * The context bar on the band line, where token-weather draws its chart: the
  * fill in the weather's color, with motion on (and a fill of at least three
- * cells) a cell a shade lighter running left to right, the rest dim; as the
+ * cells) a lit cell (`runLight`) running left to right, the rest dim; as the
  * header's bar (`barParts`).
  */
-function bandBar(fraction: number, color: string, motion: number | undefined): BandPart {
+function bandBar(fraction: number, color: string, motion: number | undefined, theme?: ThemeKind): BandPart {
   const b = bar(fraction, BAND_BAR)
   const full = b.fill.replace(/[^█]/g, '').length
+  const tail = b.fill.slice(full)
   const runs: Array<{ text: string; style: BandStyle }> = []
-  if (motion !== undefined && full >= SHIMMER_MIN) {
-    const at = motion % full
-    runs.push({ text: '█'.repeat(at), style: { color } }, { text: '█', style: { color: brighter(color) } }, { text: '█'.repeat(full - at - 1), style: { color } })
+  // As the header's bar: the light walks the whole fill, the part cell at its end too.
+  const at = motion !== undefined && full >= SHIMMER_MIN ? motion % (full + (tail ? 1 : 0)) : -1
+  const lit = runLight(color, theme)
+  if (at >= 0 && at < full) {
+    runs.push({ text: '█'.repeat(at), style: { color } }, { text: '█', style: { color: lit } }, { text: '█'.repeat(full - at - 1), style: { color } })
   } else {
     runs.push({ text: '█'.repeat(full), style: { color } })
   }
-  runs.push({ text: b.fill.slice(full), style: { color } }, { text: b.rest, style: { dimColor: true } })
+  runs.push({ text: tail, style: { color: at === full ? lit : color } }, { text: b.rest, style: { dimColor: true } })
   const kept = runs.filter(r => r.text.length > 0)
   return { text: kept.map(r => r.text).join(''), style: {}, runs: kept }
 }
@@ -2800,7 +2883,7 @@ function bandAgents(s: TreeState, o: { frame: number; animate: boolean }, w: Wor
  * With token-weather's own row in the band (`weatherShown`) only the agents'
  * part is left, so the two do not say the same twice; nothing to say, no line.
  */
-export function bandLine(s: TreeState, cols: number, o: { frame: number; animate: boolean; lang?: Lang; weatherShown?: boolean }): BandPart[] {
+export function bandLine(s: TreeState, cols: number, o: { frame: number; animate: boolean; lang?: Lang; weatherShown?: boolean; theme?: ThemeKind }): BandPart[] {
   const w = wordsFor(o.lang)
   const agents = bandAgents(s, o, w)
   const p = s.main.contextPercent
@@ -2814,7 +2897,7 @@ export function bandLine(s: TreeState, cols: number, o: { frame: number; animate
   const used = s.main.contextTokens
   const window = s.main.contextWindow
   const amount: BandPart | undefined = used !== undefined && window ? { text: `${guess ? '~' : ''}${tokensFine(used)} / ${windowSize(window)}`, style: {} } : undefined
-  const meter = bandBar(p / 100, weather.color, o.animate ? o.frame : undefined)
+  const meter = bandBar(p / 100, weather.color, o.animate ? o.frame : undefined, o.theme)
   const change = !guess && s.main.turnDelta !== undefined ? tokenDelta(s.main.turnDelta) : undefined
   const told: BandPart | undefined = change ? { text: `${change} ${w.lastTurn}`, style: { dimColor: true } } : undefined
   const terse: BandPart | undefined = change ? { text: change, style: { dimColor: true } } : undefined
@@ -2853,7 +2936,7 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
   if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt)
   let foot = 2 // a separator and the keys, or the message panel
   // Bars shimmer whenever motion is on, idle too; the trunk's pulse only while things work (treeRows).
-  const fullHead = header(s, mode, cols, o.now, o.animate ? o.frame : undefined, w, o.limits)
+  const fullHead = header(s, mode, cols, o.now, o.animate ? o.frame : undefined, w, o.theme, o.limits)
   // The message panel takes the foot, the keys' place, under a separator; the tree and the log give it room.
   let compose = ui.compose !== undefined ? composeRows(s, ui, cols, w, o.draft) : []
   if (compose.length > 0) foot = compose.length + 1

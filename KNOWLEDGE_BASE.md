@@ -63,16 +63,18 @@ AI/
 ## Getting started
 
 1. **Install the mod** (see the [README](README.md#install)). The skills come with it.
-2. **Open the page.** In the project's folder, open the pane, press `t` (the optimizations page), then the `Knowledge base` row.
+2. **Open the page.** In the project's folder, open the pane and press `t` (the optimizations page). Until the knowledge base is set up, its row says `not set up · ← start here ▸`. Press it.
    - Or type `/forge-agent-tree:forge-kb-init`: Claude Code lists the skills under the plugin's name.
-3. **Press `► Init`.**
+3. **Follow the `Getting started` block.** It numbers the three steps and marks the one to take: the step pulses, and a cue beside it says so (`← start here`). Check and Learn open once Init has written the frame.
+4. **Press `► Init`.**
    - It surveys the project and asks a few questions in one message. Each question can be skipped, and "the defaults" is an answer too.
    - Then it proposes the files: their tree, each file's purpose and trigger, and a draft of the core. It writes nothing yet.
-4. **Approve it.** Read the proposal, then press `► write`, or run the skill again with `write`.
+5. **Approve it.** Read the proposal, then press `► write` (it pulses, `← when Claude has proposed`), or run the skill again with `write`.
+   - `► write` appears as soon as the init's turn ends, after its questions too: the page cannot tell questions from a proposal. Press it once Claude has proposed the files.
    - Why a second press: a skill's permissions last only for the turn it was started in.
    - A plain "yes" also works, but then Claude Code asks you for permission before every write.
-5. **From then on:**
-   - `► quick` checks the knowledge base and gives a verdict;
+6. **From then on** the whole page shows:
+   - `► quick` pulses, with `← next: a first verdict`, until the first check. It checks the knowledge base and gives a verdict;
    - the learning keeps it up to date (see [below](#forge-kb-learn-keep-it-growing)).
 
 ## The skills
@@ -233,7 +235,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | `Learn  ► now  ► propose` | Runs the learning. `► now` writes or lists, as the project's mode says. Under it is the learning log's last entry (`last: ✓ 3 entries`, or `last: nothing kept`). |
 | `► Init` | Runs the init. Beside it, `✓ the frame is complete`, or what the frame lacks (`missing: the policy, …`). |
 | `► write` | Appears once `► Init` or `► propose` has finished in this session, and approves what it proposed. |
-| `Learning  ● writes on its own  ○ proposes first` | The learning mode. A press changes the policy's line. |
+| `Learning  ● writes on its own  ○ proposes first` | The learning mode. A press changes the policy's line. Shown once the project has a policy. |
 | `Core size limit  − 15 KB +` | The core's size limit. A press changes the policy's line. Dim, and not a button, while the policy has no such line. |
 | `Topic file size limit  − 25 KB +` | The same, for a topic file. |
 
@@ -244,7 +246,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - what can be pressed is cyan;
   - `●` marks the value in use, and `○` another value;
   - `▲` means something needs a look.
-- **A project with no knowledge base** shows "Nothing is loaded into every session yet." and offers `► Init` first.
+- **Under each skill** a line says what it does to the files: `only reads: …` (Check), `writes to AGENTS.md or AI/; ► propose asks first` (Learn), `proposes, writes after ► write; never overwrites` (Init).
+- **Until the knowledge base is set up**, a `Getting started` block stands in the skills' place:
+  - three numbered steps: `► Init`, then Check and Learn, dim and marked `after Init`, with no button until the init has written the frame;
+  - the step to take pulses, and a cue in words beside it says so: `← start here` beside `► Init`, then `← when Claude has proposed` beside `► write`;
+  - under `► Init`, what the frame lacks (`missing: …`); a project with no knowledge base at all says "Nothing is loaded into every session yet." above the block;
+  - the learning mode and the size limits appear once the init has written the policy.
+  - Typed, every skill still runs: the block only guides.
+  - Once the frame is set up, the page shows in full, and `► quick` pulses with `← next: a first verdict` until the first check.
+  - With the Motion option off nothing pulses; the cues stay.
 
 **Its options** stand at the page's foot. They are also in `/config`, as "Knowledge base: …".
 

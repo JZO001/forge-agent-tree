@@ -262,7 +262,7 @@ Claude Code loads a project's instruction file (`CLAUDE.md`, and what it imports
 - **`forge-kb-check`** checks the size, repeats, stale text, contradictions and dead references, and says whether to leave it, tidy it or split it. It only reads.
 - **`forge-kb-learn`** keeps what a session taught, by a strict bar and with evidence. It writes on its own and logs it, or proposes first, as the project's policy says.
 
-Press `t`, then `Knowledge base`. The page shows what every session loads, the last check's verdict and what changed since, with a button for each skill, and the policy's learning mode and size limits. A run is an ordinary turn of your session and costs tokens. Nothing runs by itself unless you switch on one of two options.
+Press `t`, then `Knowledge base`. The page shows what every session loads, the last check's verdict and what changed since, with a button for each skill, and the policy's learning mode and size limits. Until the knowledge base is set up, a `Getting started` block in its place numbers the steps and marks the one to take. A run is an ordinary turn of your session and costs tokens. Nothing runs by itself unless you switch on one of two options.
 
 Everything about it, from the first setup to the verdicts, is in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md).
 

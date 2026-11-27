@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { BAND_GAP, DEFAULT_SETTINGS, INFO_COLOR, PICKED_COLOR, aliasOf, kbFlag, wrapText, bandLine, fieldKey, frameRows, hasLiveCell, isButton, layout, modelChoiceLabel, placeholderCells, rowWidth, runOpen, themeKind } from '../hooks/layout'
+import { BAND_GAP, DEFAULT_SETTINGS, INFO_COLOR, PICKED_COLOR, aliasOf, kbFlag, wrapText, bandLine, fieldKey, frameReady, frameRows, hasLiveCell, isButton, layout, modelChoiceLabel, placeholderCells, rowWidth, runOpen, themeKind } from '../hooks/layout'
 import { PULSE_COLOR, TIME_COLOR, TITLE_COLOR, TRUNK_COLOR, modelColor, width } from '../hooks/format'
 import { LANGS, wordsFor } from '../hooks/words'
 import type { LayoutOptions, Row, Settings } from '../hooks/layout'
@@ -509,48 +509,56 @@ describe('motion', () => {
     const row = rows.find(r => r.kind !== 'keys' && r.segs[0]?.text === 'ctx')
     return row && row.kind !== 'keys' ? row.segs : []
   }
-  const lightAt = (segs: { text: string; color?: string }[]) => {
+  // The bar's running light: its live cell (white on a dark theme, plan 30 §12.1).
+  const isLight = (seg: { part?: string; live?: boolean }) => seg.part === 'bar' && seg.live === true
+  const lightAt = (segs: { text: string; color?: string; part?: string; live?: boolean }[]) => {
     let at = 0
     for (const seg of segs) {
-      if (seg.color === 'cyanBright') return at
+      if (isLight(seg)) return at
       at += width(seg.text)
     }
     return -1
   }
 
-  test('a light cell runs left to right along a bar of three cells or more, then starts again at the left, its text unchanged', () => {
+  test('a light cell runs left to right along a bar of three cells or more, its last part cell too, then starts again at the left, its text unchanged', () => {
     const seen: number[] = []
     for (let f = 0; f < 8; f++) {
       const segs = ctxRow(rowsAt(f))
       expect(segs.map(x => x.text).join('').startsWith('ctx  ☁  ████▊░░░░░ ▾47% ')).toBe(true)
-      expect(segs.filter(x => x.color === 'cyanBright').map(x => x.text)).toEqual(['█'])
+      // one cell lit, a very light cyan (the bar's neon 55% toward white; plan 30 §12.1)
+      expect(segs.filter(isLight).map(x => x.color)).toEqual(['#a1f4f9'])
       seen.push(lightAt(segs))
     }
-    // four full cells after "ctx  ☁  " (8 cells, where the limit bars start): 8, 9, 10, 11, then from the left again, never back
-    expect(seen).toEqual([8, 9, 10, 11, 8, 9, 10, 11])
+    // four full cells after "ctx  ☁  " (8 cells, where the limit bars start) and the part cell ▊: 8 to 12, then from the left again, never back
+    expect(seen).toEqual([8, 9, 10, 11, 12, 8, 9, 10])
+    expect(ctxRow(rowsAt(4)).filter(isLight).map(x => x.text)).toEqual(['▊'])
   })
 
   test('a bar with fewer than three full cells stays still', () => {
     const segs = ctxRow(rowsAt(2, true, s => (s.main.contextPercent = 25)))
-    expect(segs.some(x => x.color === 'cyanBright' || x.color === 'blueBright')).toBe(false)
+    expect(segs.some(isLight)).toBe(false)
   })
 
   test('a bar of exactly three full cells has its light (review of 2026-11-20)', () => {
     // 35% of ten cells: three full and a part
     const segs = ctxRow(rowsAt(2, true, s => (s.main.contextPercent = 35)))
-    expect(segs.filter(x => x.live === true && x.color === 'cyanBright').map(x => x.text)).toEqual(['█'])
+    expect(segs.filter(isLight).map(x => x.text)).toEqual(['█'])
+    // the light never stops on the part cell's place when there is none: 30% is three full cells and no part
+    const even = (f: number) => ctxRow(rowsAt(f, true, s => (s.main.contextPercent = 30))).filter(isLight).map(x => x.text)
+    for (const f of [0, 1, 2, 3]) expect(even(f), `frame ${f}`).toEqual(['█'])
   })
 
   test('nothing moves without motion; idle, the bars still shimmer and the light still runs on the tree lines (as the user asked)', () => {
-    expect(ctxRow(rowsAt(2, false)).some(x => x.color === 'cyanBright')).toBe(false)
+    expect(ctxRow(rowsAt(2, false)).some(x => x.live)).toBe(false)
     expect(hasLiveCell(rowsAt(2, false))).toBe(false)
     const idle = (s: ReturnType<typeof busyTree>) => {
       s.main.isBusy = false
       s.agents = s.agents.map(a => (a.state === 'running' || a.state === 'waiting' ? { ...a, state: 'done' as const } : a))
     }
-    expect(ctxRow(rowsAt(2, true, idle)).some(x => x.color === 'cyanBright' && x.live)).toBe(true)
+    expect(ctxRow(rowsAt(2, true, idle)).some(isLight)).toBe(true)
     expect(hasLiveCell(rowsAt(2, true, idle))).toBe(true)
-    const lit = rowsAt(2, true, idle).flatMap(r => (r.kind === 'keys' ? [] : r.segs)).filter(x => x.color === 'whiteBright')
+    // the trunk's pulse: the one white cell that is not a bar's light
+    const lit = rowsAt(2, true, idle).flatMap(r => (r.kind === 'keys' ? [] : r.segs)).filter(x => x.color === 'whiteBright' && x.part !== 'bar')
     expect(lit).toHaveLength(1)
     // with no bar to shimmer, the moving lines alone keep an idle pane redrawing, at the light's rest too
     const still = (s: ReturnType<typeof busyTree>) => {
@@ -562,17 +570,29 @@ describe('motion', () => {
     expect(hasLiveCell(rowsAt(2, false, still))).toBe(false)
   })
 
-  test('the limit bars shimmer too, a shade lighter than their traffic-light color', () => {
+  test('the limit bars shimmer too: the light a very light shade of their traffic-light color, white on an ANSI theme, the bright twin on a light one (plan 30 §12.1)', () => {
     const high = (s: ReturnType<typeof busyTree>) => {
       s.main.limits = [{ kind: 'five_hour', percent: 63 }, { kind: 'seven_day', percent: 91 }]
     }
-    const rows = rowsAt(1, true, high)
-    const row = (label: string) => {
-      const r = rows.find(x => x.kind !== 'keys' && x.segs[0]?.text === label)
-      return r && r.kind !== 'keys' ? r.segs : []
+    const lights = (theme: 'dark' | 'light' | 'ansi' | undefined) => {
+      const s = busyTree()
+      high(s)
+      const rows = layout(s, UI, { cols: 56, now: NOW, frame: 1, animate: true, ...(theme ? { theme } : {}) })
+      return (label: string) => {
+        const r = rows.find(x => x.kind !== 'keys' && x.segs[0]?.text === label)
+        return (r && r.kind !== 'keys' ? r.segs : []).filter(x => x.live).map(x => x.color)
+      }
     }
-    expect(row('session').filter(x => x.live).map(x => x.color)).toEqual(['yellowBright'])
-    expect(row('all').filter(x => x.live).map(x => x.color)).toEqual(['redBright'])
+    for (const theme of [undefined, 'dark'] as const) {
+      // the HUD's neon mixed 55% toward white: a very light yellow and a very light red
+      expect(lights(theme)('session'), String(theme)).toEqual(['#ffe7a7'])
+      expect(lights(theme)('all'), String(theme)).toEqual(['#ffafbd'])
+    }
+    // an ANSI theme takes named colors only
+    expect(lights('ansi')('session')).toEqual(['whiteBright'])
+    expect(lights('ansi')('all')).toEqual(['whiteBright'])
+    expect(lights('light')('session')).toEqual(['yellowBright'])
+    expect(lights('light')('all')).toEqual(['redBright'])
     // 23% of 10 cells is two full cells: no light
     expect(rowsAt(1, true).some(x => x.kind !== 'keys' && x.segs[0]?.text === 'session' && x.segs.some(y => y.live))).toBe(false)
   })
@@ -599,7 +619,7 @@ describe('motion', () => {
     const litRows: string[] = []
     for (let f = 0; f < 5; f++) {
       const rows = rowsAt(f)
-      const lit = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs.filter(x => x.color === 'whiteBright')))
+      const lit = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs.filter(x => x.color === 'whiteBright' && x.part !== 'bar')))
       expect(lit.length).toBe(1)
       litRows.push(lit[0]!.text)
     }
@@ -1259,12 +1279,18 @@ describe('the line above the prompt', () => {
   test('the bar’s light runs left to right, a cell a frame; with motion off it stands', () => {
     const lit = (frame: number, animate = true) => {
       const runs = bandLine(busyTree(), 120, { frame, animate })[3]!.runs ?? []
-      const i = runs.findIndex(r => r.style.color === 'cyanBright')
+      const i = runs.findIndex(r => r.style.color === '#a1f4f9')
       return i < 0 ? -1 : runs.slice(0, i).reduce((n, r) => n + width(r.text), 0)
     }
-    // 47%: four full cells, so the light walks them, then starts again at the left
-    expect([0, 1, 2, 3, 4].map(f => lit(f))).toEqual([0, 1, 2, 3, 0])
+    // 47%: four full cells and a part cell, so the light walks all five, then starts again at the left
+    expect([0, 1, 2, 3, 4, 5].map(f => lit(f))).toEqual([0, 1, 2, 3, 4, 0])
     expect(lit(2, false)).toBe(-1)
+    // a very light cyan on a dark theme, white on an ANSI one, the bar's bright twin on a light one (plan 30 §12.1)
+    const colors = (theme: 'dark' | 'light' | 'ansi') => (bandLine(busyTree(), 120, { frame: 1, animate: true, theme })[3]!.runs ?? []).map(r => r.style.color)
+    expect(colors('dark')).toContain('#a1f4f9')
+    expect(colors('ansi')).toContain('whiteBright')
+    expect(colors('light')).toContain('cyanBright')
+    expect(colors('light')).not.toContain('whiteBright')
   })
 
   test('gives way from the end as the line narrows: the agents, the words “last turn”, the bar, the change, the tokens', () => {
@@ -2731,24 +2757,37 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     marks: {},
   }
   const NONE: KbFacts = { case: 'none', live: true, core: { files: [], bytes: 0, tokens: 0 }, topics: { count: 0, bytes: 0, over: 0 }, learn: { policy: false }, missing: ['ignored'], hash: 'h0', marks: {} }
+  // Set up, with trouble: its frame lacks only what does not hold the steps back (plan 30), map rows.
   const TROUBLE: KbFacts = {
     ...FACTS,
-    case: 'core-without-map',
     core: { ...FACTS.core, bytes: 20_480, tokens: 7_800 },
     topics: { ...FACTS.topics, over: 1 },
     check: { ...FACTS.check!, verdict: 'split', further: true, at: NOW - 5 * 60_000 },
     changed: { files: ['AGENTS.md'], appended: ['Notes'] },
     learn: { policy: true },
-    missing: ['learningRule'],
+    missing: ['unmapped'],
   }
+  // Not set up (plan 30): a CLAUDE.md alone, the guided start; queued; its turn over, waiting for ► write.
+  const FRESH: KbFacts = {
+    case: 'claude-only',
+    live: true,
+    core: { files: ['CLAUDE.md'], bytes: 412, tokens: 157 },
+    topics: { over: 0 },
+    learn: { policy: false },
+    missing: ['core', 'map', 'policy', 'learningRule', 'ignored'],
+    hash: 'h2',
+    marks: {},
+  }
+  const FRESH_RUN: TreeKb = { facts: FRESH, runs: { init: { at: NOW - 20_000, args: '' } } }
+  const FRESH_ASKED: TreeKb = { facts: FRESH, approve: ['init'] }
   const BUSY: TreeKb = {
     facts: TROUBLE,
     compacted: NOW - 60_000,
     runs: { learn: { at: NOW - 60_000, args: '' }, check: { at: NOW - 90_000, started: NOW - 30_000, args: 'thorough', auto: true } },
     approve: ['init', 'learn'],
   }
-  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet. */
-  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}]
+  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write. */
+  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED]
   const OPT: TreeUi = { ...UI, view: 'optimize' }
   const KNOW: TreeUi = { ...UI, view: 'knowledge' }
   const page = (ui: TreeUi, kb: TreeKb = { facts: FACTS }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
@@ -2764,7 +2803,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
           for (const view of ['optimize', 'knowledge'] as const) {
             for (const kb of STATES) {
               for (const look of ['classic', 'hud'] as const) {
-                const which = `${ui.lang} ${view} ${look} ${cols}×${rows ?? 'all'} ${kb.facts?.case ?? 'unread'}${kb.runs ? ' busy' : ''}`
+                const which = `${ui.lang} ${view} ${look} ${cols}×${rows ?? 'all'} ${kb.facts?.case ?? 'unread'}${kb.runs ? ' busy' : ''}${kb.approve ? ' asked' : ''}`
                 // Every page of it (plan 27): `▼` leads to the next until there is none.
                 const pages: Row[][] = []
                 for (let at: number | undefined = undefined; pages.length < 60; ) {
@@ -2786,7 +2825,13 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
                   // nothing is left out, however short the pane: each skill's button is a page away
                   const all = pages.flat()
                   expect(pressOf(all, 'kb:init'), `${which}: ► Init`).toEqual({ kind: 'kbRun', skill: 'init', args: '' })
-                  if (kb.facts && kb.facts.case !== 'none') for (const key of ['kb:check:quick', 'kb:check:thorough', 'kb:learn:now', 'kb:learn:propose']) expect(pressOf(all, key), `${which}: ${key}`).toBeDefined()
+                  // set up, the check's and the learning's buttons; before it (plan 30), none: they wait for the init
+                  const set = kb.facts !== undefined && frameReady(kb.facts)
+                  for (const key of ['kb:check:quick', 'kb:check:thorough', 'kb:learn:now', 'kb:learn:propose']) {
+                    if (set) expect(pressOf(all, key), `${which}: ${key}`).toBeDefined()
+                    else if (kb.facts) expect(pressOf(all, key), `${which}: ${key}`).toBeUndefined()
+                  }
+                  if (kb.approve?.includes('init')) expect(pressOf(all, 'kb:init:write'), `${which}: ► write`).toEqual({ kind: 'kbRun', skill: 'init', args: 'write' })
                 }
               }
             }
@@ -2874,12 +2919,13 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(onlyNew[7]).toBe('Changed since  +AI/kb-skills.md')
     expect(lines[8]).toBe('─'.repeat(56))
     expect(lines[9]).toBe('Check   ► quick  ► thorough')
-    expect(lines[10]).toBe('  size, repeats, stale text, dead references: a verdict')
+    // each skill's line says what it does to the files (plan 30)
+    expect(lines[10]).toBe('  only reads: size, repeats, stale text; a verdict')
     expect(lines[11]).toBe('Learn   ► now  ► propose')
-    expect(lines[12]).toBe('  what this session taught, by the bar, with evidence')
+    expect(lines[12]).toBe('  writes to AGENTS.md or AI/; ► propose asks first')
     expect(lines[13]).toMatch(/^  last: ✓ 3 entries +1d ago$/)
     expect(lines[14]).toBe('► Init  ✓ the frame is complete')
-    expect(lines[15]).toBe('  sets up or fills in the frame; never overwrites')
+    expect(lines[15]).toBe('  proposes, writes after ► write; never overwrites')
     const at = (start: string) => lines.findIndex(l => l.startsWith(start))
     expect(lines[at('Learning')]).toMatch(/^Learning +● writes on its own  ○ proposes first$/)
     expect(lines[at('Check with')]).toMatch(/^Check with +● script  ○ model  ○ off$/)
@@ -2948,22 +2994,102 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(pressOf(locked, 'option:kbAutoLearn')).toBeUndefined()
   })
 
-  test('no knowledge base: one line in the state’s place, ► Init first, the check and the learning dim with no button', () => {
-    const rows = page(KNOW, { facts: NONE })
+  test('not set up: the guided start in the skills’ place; ► Init pulsing with its cue; the check and the learning wait, dim, with no button (plan 30)', () => {
+    // a CLAUDE.md alone: the steps in order, what the init will do, what the frame lacks
+    const rows = page(KNOW, { facts: FRESH })
     const lines = rows.map(lineOf)
-    expect(lines[3]).toBe('Nothing is loaded into every session yet.')
-    expect(lines[5]).toBe('► Init  no knowledge base yet')
-    expect(lines[7]).toBe('Check')
-    expect(lines[9]).toBe('Learn')
-    for (const key of ['kb:check', 'kb:check:quick', 'kb:learn', 'kb:learn:propose']) expect(pressOf(rows, key), key).toBeUndefined()
-    expect(segsOf(rows[7]).find(x => x.text === 'Check')?.dim).toBe(true)
-    expect(lines.find(l => l.startsWith('Learning'))).toMatch(/^Learning +no policy yet: ► Init sets one up$/)
-    // a core without its frame: ► Init first, saying what it lacks
-    const partial = page(KNOW, { facts: { ...FACTS, case: 'core-without-map', missing: ['map', 'policy', 'learningRule'] } }).map(lineOf)
-    expect(partial[9]).toBe('► Init  missing: the map, the policy, the learning rule')
-    expect(partial[11]).toMatch(/^Check /)
-    // a policy whose setting the page does not recognize: only where it is set
+    const at = lines.indexOf('Getting started')
+    expect(at).toBe(6)
+    expect(lines.slice(at + 1, at + 12)).toEqual([
+      '1  ► Init  ← start here',
+      '   Claude looks at the project, asks a few questions in',
+      '   the conversation, then proposes the files. Nothing is',
+      '   written until you press ► write.',
+      '   missing: AGENTS.md, the map, the policy, the learning',
+      '   rule, AI/.kb/ ignored',
+      '2  Check   after Init',
+      '   only reads: size, repeats, stale text; a verdict',
+      '3  Learn   after Init',
+      '   writes to AGENTS.md or AI/; ► propose asks first',
+      '─'.repeat(56),
+    ])
+    for (const key of ['kb:check', 'kb:check:quick', 'kb:check:thorough', 'kb:learn', 'kb:learn:now', 'kb:learn:propose']) expect(pressOf(rows, key), key).toBeUndefined()
+    expect(pressOf(rows, 'kb:init')).toEqual({ kind: 'kbRun', skill: 'init', args: '' })
+    for (const word of ['Check   ', 'after Init']) expect(allSegs(rows).find(x => x.text === word)?.dim, word).toBe(true)
+    expect(allSegs(rows).find(x => x.text.trimStart().startsWith('missing:'))?.color).toBe('warning')
+    expect(allSegs(rows).find(x => x.text === '← start here')?.color).toBe(INFO_COLOR)
+    // no policy yet: its two settings do not show; the mod's own options do
+    for (const label of ['Learning', 'Core size limit', 'Topic file size limit']) expect(lines.some(l => l.startsWith(label)), label).toBe(false)
+    expect(lines.some(l => l.startsWith('Check with'))).toBe(true)
+    // no knowledge base at all: one line in the state's place, the same steps, no list of what is missing
+    const none = page(KNOW, { facts: NONE }).map(lineOf)
+    expect(none[3]).toBe('Nothing is loaded into every session yet.')
+    expect(none[6]).toBe('1  ► Init  ← start here')
+    expect(none.some(l => l.includes('missing:'))).toBe(false)
+    // a knowledge base whose frame lacks the policy: the same, the init filling it in
+    const partial = page(KNOW, { facts: { ...FACTS, learn: { policy: false }, missing: ['policy', 'learningRule'] } }).map(lineOf)
+    expect(partial).toContain('   Claude fills in what the frame lacks, after a few')
+    expect(partial).toContain('   missing: the policy, the learning rule')
+    // set up, a policy whose setting the page does not recognize: only where it is set
     expect(page(KNOW, { facts: { ...FACTS, learn: { policy: true } } }).map(lineOf).find(l => l.startsWith('Learning'))).toMatch(/^Learning +set in AI\/README\.md$/)
+  })
+
+  test('the init under way: its state on its row, no cue; its turn over: ► write pulses beside its cue, as Claude waits in the conversation (plan 30)', () => {
+    const queued = page(KNOW, FRESH_RUN).map(lineOf)
+    const at = queued.indexOf('Getting started')
+    expect(queued[at + 1]).toMatch(/^1  ► Init +‖ queued 14:11$/)
+    expect(queued[at + 2]).toBe('   Claude works on it in the conversation.')
+    expect(queued.some(l => l.includes('←'))).toBe(false)
+    const asked = page(KNOW, FRESH_ASKED)
+    const lines = asked.map(lineOf)
+    expect(lines[at + 1]).toBe('1  ► Init  ► write  ← when Claude has proposed')
+    expect(lines.slice(at + 2, at + 5)).toEqual(['   Claude is waiting for you in the conversation: answer', '   its questions; once it proposes the files, read them', '   and press ► write.'])
+    expect(pressOf(asked, 'kb:init:write')).toEqual({ kind: 'kbRun', skill: 'init', args: 'write' })
+    // narrow: the cue under the buttons
+    const narrow = page(KNOW, FRESH_ASKED, 36).map(lineOf)
+    const n = narrow.indexOf('Getting started')
+    expect(narrow.slice(n + 1, n + 3)).toEqual(['1  ► Init  ► write', '   ← when Claude has proposed'])
+  })
+
+  test('the next step pulses: cyan and the tree’s pulse white by turns (blue on a light theme), live; still and bold without motion, its cue there either way (plan 30)', () => {
+    const at = (rows: Row[], key: string) => allSegs(rows).filter(x => x.key === key)
+    const drawn = (kb: TreeKb, frame: number, animate = true) => layout(busyTree(), KNOW, { cols: 56, now: NOW, frame, animate, kb })
+    // ► Init before anything ran: lit at frame 0, not at frame 4, live both times
+    for (const x of at(drawn({ facts: FRESH }, 0), 'kb:init')) expect(x).toMatchObject({ color: PULSE_COLOR, bold: true, live: true })
+    for (const x of at(drawn({ facts: FRESH }, 4), 'kb:init')) expect(x).toMatchObject({ color: TITLE_COLOR, bold: true, live: true })
+    expect(hasLiveCell(drawn({ facts: FRESH }, 4))).toBe(true)
+    // a light theme: blue, where white would wipe the word out
+    const light = layout(busyTree(), KNOW, { cols: 56, now: NOW, frame: 0, animate: true, kb: { facts: FRESH }, theme: 'light' })
+    for (const x of at(light, 'kb:init')) expect(x).toMatchObject({ color: 'blue', bold: true, live: true })
+    // without motion: still, bold, no live cell; the cue's words still there
+    const still = drawn({ facts: FRESH }, 0, false)
+    for (const x of at(still, 'kb:init')) expect(x).toMatchObject({ color: TITLE_COLOR, bold: true })
+    expect(at(still, 'kb:init').some(x => x.live)).toBe(false)
+    expect(still.map(lineOf)).toContain('1  ► Init  ← start here')
+    // its turn over: ► write pulses, ► Init no longer
+    expect(at(drawn(FRESH_ASKED, 0), 'kb:init:write').every(x => x.color === PULSE_COLOR && x.live)).toBe(true)
+    expect(at(drawn(FRESH_ASKED, 0), 'kb:init').some(x => x.live)).toBe(false)
+    // set up and no check yet: ► quick pulses beside its cue, nothing waits on it; once checked, no pulse
+    const unchecked: KbFacts = { ...FACTS }
+    delete unchecked.check
+    const set = drawn({ facts: unchecked }, 0)
+    expect(set.map(lineOf).find(l => l.startsWith('Check '))).toMatch(/^Check   ► quick  ► thorough +← next: a first verdict$/)
+    expect(at(set, 'kb:check:quick').every(x => x.live)).toBe(true)
+    expect(at(set, 'kb:check:thorough').some(x => x.live)).toBe(false)
+    expect(pressOf(set, 'kb:learn:now')).toBeDefined()
+    expect(drawn({ facts: FACTS }, 0).map(lineOf).some(l => l.includes('next: a first verdict'))).toBe(false)
+    // the optimizations page: not set up, start here, its ▸ pulsing
+    const opt = layout(busyTree(), OPT, { cols: 56, now: NOW, frame: 0, animate: true, kb: { facts: FRESH } })
+    expect(lineOf(opt[3]!)).toMatch(/^Knowledge base +not set up · ← start here ▸$/)
+    expect(segsOf(opt[3]).find(x => x.text === '▸')).toMatchObject({ color: PULSE_COLOR, live: true })
+    expect(lineOf(layout(busyTree(), OPT, { cols: 36, now: NOW, frame: 0, animate: true, kb: { facts: FRESH } })[3]!)).toMatch(/^Knowledge base +not set up ▸$/)
+  })
+
+  test('every language names its own ► write in the init’s words (plan 30)', () => {
+    for (const l of LANGS) {
+      const t = wordsFor(l.code).kb
+      for (const said of [t.start.initNew, t.start.initFill, t.start.waiting]) expect(said, l.code).toContain(`► ${t.write}`)
+    }
   })
 
   test('trouble: a yellow ▲ and words under the row it is about; a run’s state on its skill’s row; ► write after an init or a proposing learning', () => {
@@ -2976,7 +3102,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(after('Changed since')).toBe('  ▲ a new section at the end: Notes')
     for (const row of rows.filter(r => lineOf(r).trimStart().startsWith('▲'))) expect(segsOf(row).find(x => x.text === '▲')?.color).toBe('warning')
     // the init first (the frame lacks its parts), its ► write; the check started on its own; the learning queued, its ► write, the compaction's hint
-    expect(lines.find(l => l.startsWith('► Init'))).toBe('► Init  ► write  missing: the learning rule')
+    expect(lines.find(l => l.startsWith('► Init'))).toBe('► Init  ► write  missing: map rows')
     expect(lines.find(l => l.startsWith('Check '))).toMatch(/^Check   ► quick  ► thorough +on its own · ◌ started 14:11$/)
     expect(lines.find(l => l.startsWith('Learn '))).toMatch(/^Learn   ► now  ► propose  ► write +‖ queued 14:11$/)
     expect(after('Learn ')).toBe('  ▲ the session compacted: harvest what came before')
@@ -3075,7 +3201,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     const busy = page(KNOW, BUSY)
     expect(seg(busy, 'over the 15 KB size limit')?.color).toBe('warning')
     expect(seg(busy, 'split it further')?.color).toBe('warning')
-    expect(seg(busy, 'missing: the learning rule')?.color).toBe('warning')
+    expect(seg(busy, 'missing: map rows')?.color).toBe('warning')
     // a run: waiting `‖` yellow, at work the spinner in the session model's color, moving with the motion
     expect(seg(busy, '‖')?.color).toBe('warning')
     expect(seg(busy, ' queued ')?.color).toBe(INFO_COLOR)

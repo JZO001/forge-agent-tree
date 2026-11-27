@@ -2185,7 +2185,7 @@ export const register: Register = (on, options: Options) => {
     const ui = await read($, uiState)
     const f = await read($, frameAtom)
     const look = await read($, lookAtom)
-    const line = bandLine(s, e.props.bodyColumns, { frame: f, animate: motionOf(options, look), lang: ui.lang, weatherShown })
+    const line = bandLine(s, e.props.bodyColumns, { frame: f, animate: motionOf(options, look), lang: ui.lang, weatherShown, theme })
     if (line.length === 0) return next(e)
     const { Text } = $.ui.resolve(e)
     return (

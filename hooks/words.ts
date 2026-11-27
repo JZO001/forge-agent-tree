@@ -333,6 +333,27 @@ export type KbWords = {
   missing: (items: string) => string
   missingItem: Record<KbMissing, string>
   noKb: string
+  /**
+   * The guided start (plan 30): the block that stands in the skills' place until the frame is set up.
+   * - `startHere`, `next`, `whenProposed`: the cues beside the step to take; the page puts `← ` before them.
+   * - `afterInit`: why a later step cannot be pressed yet.
+   * - `initNew`, `initFill`: what the init does, in a project with no knowledge base, and in one whose frame lacks parts;
+   *   each names the language's own `► write`.
+   * - `working`, `waiting`: while the init runs, and once its turn has ended (questions or a proposal in the conversation).
+   * - `notSetUp`: the optimizations page's row where the frame is not set up.
+   */
+  start: {
+    title: string
+    startHere: string
+    next: string
+    afterInit: string
+    whenProposed: string
+    initNew: string
+    initFill: string
+    working: string
+    waiting: string
+    notSetUp: string
+  }
   /** The learning's mode: its row's label, the two modes, a line about it; a policy the page cannot switch, none at all. */
   mode: string
   writes: string
@@ -361,8 +382,8 @@ export type HelpWords = {
   optimizeFlag: string
   /** Every help's line on paging (plan 27): `j k`, and the `▲ ▼` above the keys. */
   paging: string
-  /** `context`: the compaction's row (plan 26). */
-  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; context: string; note: string }
+  /** `context`: the compaction's row (plan 26); `notSetUp`: the knowledge base's row before its frame (plan 30). */
+  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; notSetUp: string; context: string; note: string }
   /** `loaded`, `topics`: with the project's own size limits in KB (plan 28). */
   knowledge: {
     loaded: (kb: number) => string
@@ -384,6 +405,10 @@ export type HelpWords = {
     write: string
     runs: string
     trouble: string
+    /** The guided start (plan 30): the block, the cue beside the next step, a step not open yet. */
+    guide: string
+    cue: string
+    locked: string
     /** The size limits' rows (plan 28). */
     limits: string
     mode: string
@@ -548,13 +573,13 @@ const EN: Words = {
     check: 'Check',
     quick: 'quick',
     thorough: 'thorough',
-    checkAbout: 'size, repeats, stale text, dead references: a verdict',
+    checkAbout: 'only reads: size, repeats, stale text; a verdict',
     learn: 'Learn',
     now: 'now',
     propose: 'propose',
-    learnAbout: 'what this session taught, by the bar, with evidence',
+    learnAbout: 'writes to AGENTS.md or AI/; ► propose asks first',
     init: 'Init',
-    initAbout: 'sets up or fills in the frame; never overwrites',
+    initAbout: 'proposes, writes after ► write; never overwrites',
     write: 'write',
     queued: 'queued',
     started: 'started',
@@ -567,6 +592,18 @@ const EN: Words = {
     missing: items => `missing: ${items}`,
     missingItem: { limits: 'the size limits', core: 'AGENTS.md', import: 'its import', map: 'the map', policy: 'the policy', policyNamed: 'the policy’s name', learningRule: 'the learning rule', unmapped: 'map rows', ignored: 'AI/.kb/ ignored' },
     noKb: 'no knowledge base yet',
+    start: {
+      title: 'Getting started',
+      startHere: 'start here',
+      next: 'next: a first verdict',
+      afterInit: 'after Init',
+      whenProposed: 'when Claude has proposed',
+      initNew: 'Claude looks at the project, asks a few questions in the conversation, then proposes the files. Nothing is written until you press ► write.',
+      initFill: 'Claude fills in what the frame lacks, after a few questions in the conversation; it never overwrites. Nothing is written until you press ► write.',
+      working: 'Claude works on it in the conversation.',
+      waiting: 'Claude is waiting for you in the conversation: answer its questions; once it proposes the files, read them and press ► write.',
+      notSetUp: 'not set up',
+    },
     mode: 'Learning',
     writes: 'writes on its own',
     proposes: 'proposes first',
@@ -596,6 +633,7 @@ const EN: Words = {
       verdict: 'the last check’s verdict; ▲ when it asks for work: tidy it, split it',
       when: 'when that check ran',
       over: kb => `over its ${kb} KB size limit`,
+      notSetUp: 'no knowledge base yet: the row opens its page, which starts there',
       context: 'the conversation’s context; ▾ compacts it after a confirmation; ▲ from 75%',
       note: 'Nothing that costs tokens runs on its own unless an option of its page says so.',
     },
@@ -616,6 +654,9 @@ const EN: Words = {
       write: 'approves what ► Init or ► propose listed',
       runs: 'Claude Code runs a skill when it is idle; the row says so until its result shows',
       trouble: 'needs a look: a size limit passed, a new section at the core’s end, a verdict asking for work, a compaction to learn from',
+      guide: 'until the knowledge base is set up: the steps in order; Check and Learn open once Init has written the frame',
+      cue: 'the next step; it pulses until you take it',
+      locked: 'not yet: it opens once Init has set up the frame',
       limits: 'the size limits of the core and of a topic file, this project’s own, in AI/README.md; − + change them',
       mode: 'writes on its own, or proposes first: the project’s own setting, in AI/README.md',
       way: 'script: Node counts, exact; model: no Node, more tokens; off: the last report only',
@@ -814,13 +855,13 @@ const HU: Words = {
     check: 'Felmérés',
     quick: 'gyors',
     thorough: 'alapos',
-    checkAbout: 'méret, ismétlés, elavulás, halott hivatkozás: ítélet',
+    checkAbout: 'csak olvas: méret, ismétlés, elavulás; ítélet',
     learn: 'Tanulás',
     now: 'most',
     propose: 'javasol',
-    learnAbout: 'amit a session tanított, mérce szerint, bizonyítékkal',
+    learnAbout: 'AGENTS.md-be vagy AI/-ba ír; ► javasol előbb kérdez',
     init: 'Init',
-    initAbout: 'felállítja vagy kiegészíti a keretet; sosem ír felül',
+    initAbout: 'javasol, a ► beír után ír; sosem ír felül',
     write: 'beír',
     queued: 'sorban',
     started: 'elindult',
@@ -833,6 +874,18 @@ const HU: Words = {
     missing: items => `hiányzik: ${items}`,
     missingItem: { limits: 'a méretkorlátok', core: 'AGENTS.md', import: 'az importja', map: 'a térkép', policy: 'a szabályzat', policyNamed: 'a szabályzat neve', learningRule: 'a tanulási szabály', unmapped: 'térképsorok', ignored: 'az AI/.kb/ kizárása' },
     noKb: 'még nincs tudásbázis',
+    start: {
+      title: 'Első lépések',
+      startHere: 'itt kezdd',
+      next: 'következő: egy első ítélet',
+      afterInit: 'az Init után',
+      whenProposed: 'ha Claude javasolt',
+      initNew: 'Claude megnézi a projektet, a beszélgetésben feltesz néhány kérdést, aztán javasolja a fájlokat. Semmi nem íródik, amíg meg nem nyomod a ► beír gombot.',
+      initFill: 'Claude néhány kérdés után a beszélgetésben pótolja, ami a keretből hiányzik; sosem ír felül. Semmi nem íródik, amíg meg nem nyomod a ► beír gombot.',
+      working: 'Claude a beszélgetésben dolgozik rajta.',
+      waiting: 'Claude a beszélgetésben vár rád: válaszolj a kérdéseire; ha javasolta a fájlokat, olvasd el őket, és nyomd meg a ► beír gombot.',
+      notSetUp: 'nincs beállítva',
+    },
     mode: 'Tanulás',
     writes: 'magától ír',
     proposes: 'előbb javasol',
@@ -862,6 +915,7 @@ const HU: Words = {
       verdict: 'a legutóbbi felmérés ítélete; ▲, ha munkát kér: rendet tenni, szétbontani',
       when: 'mikor futott az a felmérés',
       over: kb => `a ${kb} KB-os méretkorlát fölött`,
+      notSetUp: 'még nincs tudásbázis: a sor megnyitja az oldalát, ott kezdődik',
       context: 'a beszélgetés kontextusa; a ▾ megerősítés után tömöríti; 75%-tól ▲',
       note: 'Ami tokenbe kerül, magától nem fut, hacsak az oldala egy opciója nem kéri.',
     },
@@ -882,6 +936,9 @@ const HU: Words = {
       write: 'jóváhagyja, amit a ► Init vagy a ► javasol listázott',
       runs: 'a Claude Code tétlenkor futtatja a skillt; a sor az eredményig jelzi',
       trouble: 'érdemes megnézni: túllépett méretkorlát, új szakasz a mag végén, munkát kérő ítélet, tömörítés, amiből tanulni lehet',
+      guide: 'amíg a tudásbázis nincs beállítva: a lépések sorrendben; a Felmérés és a Tanulás akkor nyílik, ha az Init megírta a keretet',
+      cue: 'a következő lépés; lüktet, amíg meg nem teszed',
+      locked: 'még nem: akkor nyílik, ha az Init beállította a keretet',
       limits: 'a mag és egy témafájl méretkorlátja, a projekt sajátja, az AI/README.md-ben; a − + módosítja',
       mode: 'magától ír, vagy előbb javasol: a projekt saját beállítása, az AI/README.md-ben',
       way: 'szkript: a Node számol, pontosan; modell: Node nélkül, több token; ki: csak a legutóbbi jelentés',

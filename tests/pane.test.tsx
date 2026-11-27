@@ -598,7 +598,7 @@ test('idle, the light keeps running along a bar of three full cells', async ($, 
     let cells = 0
     for (const c of row?.children ?? []) {
       const part = c as { props?: { color?: string }; children?: unknown[] }
-      if (part.props?.color === 'cyanBright') return cells
+      if (part.props?.color === '#a1f4f9') return cells // the light: a very light cyan on a dark theme (plan 30 §12.1)
       cells += String(part.children?.[0] ?? '').length
     }
     return -1
@@ -2537,7 +2537,9 @@ test('no knowledge base: no hint after a compaction, nothing started on its own'
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await openKnowledge(ui, clock)
   expect(await ui.find({ text: /^Nothing is loaded into every session yet\.$/ })).toBeDefined()
-  expect(await ui.find({ text: /^► Init  no knowledge base yet$/ })).toBeDefined()
+  // the guided start (plan 30): ► Init the step to take, the check waiting for it
+  expect(await ui.find({ text: /^Getting started$/ })).toBeDefined()
+  expect(await ui.find({ text: /^1  ► Init  ← start here$/ })).toBeDefined()
   expect(await ui.find({ key: 'kb:check:quick' })).toBeUndefined()
   await ui.unmount()
 })

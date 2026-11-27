@@ -221,8 +221,8 @@ export function slavicWords(NAME: string): { sk: Words; sl: Words; sr: Words; hr
         note: 'Nič, čo stojí tokeny, sa nespustí samo, ak to nežiada nastavenie jeho stránky.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md a jeho @ importy: číta ich každá relácia; nech zostanú pod 15 KB',
-        topics: 'čítajú sa, len keď ich úloha potrebuje; každý pod 25 KB',
+        loaded: kb => `CLAUDE.md a jeho @ importy: číta ich každá relácia; nech zostanú pod ${kb} KB`,
+        topics: kb => `čítajú sa, len keď ich úloha potrebuje; každý pod ${kb} KB`,
         lastCheck: 'verdikt kontroly: nechať tak (aj nad limitom), upratať (ručne), rozdeliť (ďalej)',
         saving: 'koľko zaznamenanej práce by ušetril presun rozdeliteľnej časti do tematických súborov',
         changed: 'upravené alebo nové (+), odkedy init zaznamenal bázu znalostí',
@@ -487,8 +487,8 @@ export function slavicWords(NAME: string): { sk: Words; sl: Words; sr: Words; hr
         note: 'Nič, kar stane žetone, ne teče samo, razen če tako določa nastavitev njegove strani.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md in njegovi @ uvozi: bere jih vsaka seja; naj ostanejo pod 15 KB',
-        topics: 'berejo se le, ko jih naloga potrebuje; vsaka pod 25 KB',
+        loaded: kb => `CLAUDE.md in njegovi @ uvozi: bere jih vsaka seja; naj ostanejo pod ${kb} KB`,
+        topics: kb => `berejo se le, ko jih naloga potrebuje; vsaka pod ${kb} KB`,
         lastCheck: 'ocena pregleda: pusti tako (tudi nad omejitvijo), uredi (ročno), razdeli (dodatno)',
         saving: 'koliko zabeleženega dela bi prihranila selitev razdeljivega dela v datoteke tem',
         changed: 'urejeno ali novo (+), odkar je init zabeležil bazo znanja',
@@ -753,8 +753,8 @@ export function slavicWords(NAME: string): { sk: Words; sl: Words; sr: Words; hr
         note: 'Ništa što troši tokene ne pokreće se samo, osim ako to traži podešavanje njegove stranice.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md i njegovi @ uvozi: čita ih svaka sesija; neka ostanu ispod 15 KB',
-        topics: 'čitaju se samo kad ih zadatak traži; svaka ispod 25 KB',
+        loaded: kb => `CLAUDE.md i njegovi @ uvozi: čita ih svaka sesija; neka ostanu ispod ${kb} KB`,
+        topics: kb => `čitaju se samo kad ih zadatak traži; svaka ispod ${kb} KB`,
         lastCheck: 'ocena provere: ostavi tako (i preko ograničenja), sredi (ručno), podeli (dalje)',
         saving: 'koliko bi zabeleženog rada uštedelo premeštanje deljivog dela u datoteke tema',
         changed: 'izmenjeno ili novo (+) otkako je init zabeležio bazu znanja',
@@ -1019,8 +1019,8 @@ export function slavicWords(NAME: string): { sk: Words; sl: Words; sr: Words; hr
         note: 'Ništa što troši tokene ne pokreće se samo, osim ako to traži postavka njegove stranice.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md i njegovi @ uvozi: čita ih svaka sesija; neka ostanu ispod 15 KB',
-        topics: 'čitaju se samo kad ih zadatak treba; svaka ispod 25 KB',
+        loaded: kb => `CLAUDE.md i njegovi @ uvozi: čita ih svaka sesija; neka ostanu ispod ${kb} KB`,
+        topics: kb => `čitaju se samo kad ih zadatak treba; svaka ispod ${kb} KB`,
         lastCheck: 'ocjena provjere: ostavi tako (i iznad ograničenja), sredi (ručno), podijeli (dalje)',
         saving: 'koliko bi zabilježenog rada uštedjelo premještanje djeljivog dijela u datoteke tema',
         changed: 'izmijenjeno ili novo (+) otkako je init zabilježio bazu znanja',

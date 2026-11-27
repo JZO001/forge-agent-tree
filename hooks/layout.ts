@@ -1816,6 +1816,8 @@ function playLabel(word: string): Part[] {
 function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number, w: Words, o: LayoutOptions, at?: number): Row[] {
   const h = w.pageHelp
   const t = w.kb
+  // The project's own size limits (plan 28), as the pages measure against them.
+  const limits = limitsOfFacts(o.kb?.facts)
   // A switch's and a choice's signs as the pages draw them (plan 25): `●` lit, `○` cyan; the text says the rest, so
   // the label stays narrow and the page's one column with it.
   const radio: Part[] = [{ text: '●', color: PICKED_COLOR, bold: true }, { text: ' ' }, { text: '○', color: TITLE_COLOR }]
@@ -1836,7 +1838,7 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           { label: [{ text: kilobytes(14_643, w.lang) }], said: k.size },
           { label: verdictParts(sample, w), said: k.verdict },
           { label: [{ text: age(2 * 3_600_000, w.lang), color: TIME_COLOR }], said: k.when },
-          { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(20_480, w.lang) }], said: k.over(BUDGET / 1024) },
+          { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(limits.core + 5_120, w.lang) }], said: k.over(limits.core / 1024) },
         ],
         // The compaction's row (plan 26).
         [{ label: label(w.compact.row), said: k.context }],
@@ -1849,8 +1851,8 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
       name = t.title
       parts = [
         [
-          { label: label(t.loaded), said: k.loaded },
-          { label: label(t.topics), said: k.topics },
+          { label: label(t.loaded), said: k.loaded(limits.core / 1024) },
+          { label: label(t.topics), said: k.topics(limits.topic / 1024) },
           { label: label(t.lastCheck), said: k.lastCheck },
           { label: label(t.saving), said: k.saving },
           { label: label(t.changed), said: k.changed },
@@ -1873,7 +1875,7 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           { label: radio, said: k.pick },
           { label: label(t.mode), said: k.mode },
           // The size limits' rows (plan 28), as the page draws them.
-          { label: [{ text: '−', color: TITLE_COLOR }, { text: ' 15 KB ' }, { text: '+', color: TITLE_COLOR }], said: k.limits },
+          { label: [{ text: '−', color: TITLE_COLOR }, { text: ` ${limits.core / 1024} KB ` }, { text: '+', color: TITLE_COLOR }], said: k.limits },
           { label: label(t.labels.kbCheck), said: k.way },
           { label: label(t.labels.kbAuto), said: k.auto },
           { label: label(t.labels.kbAutoModel), said: k.autoModel },

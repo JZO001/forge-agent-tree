@@ -363,9 +363,10 @@ export type HelpWords = {
   paging: string
   /** `context`: the compaction's row (plan 26). */
   optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; context: string; note: string }
+  /** `loaded`, `topics`: with the project's own size limits in KB (plan 28). */
   knowledge: {
-    loaded: string
-    topics: string
+    loaded: (kb: number) => string
+    topics: (kb: number) => string
     lastCheck: string
     saving: string
     changed: string
@@ -599,8 +600,8 @@ const EN: Words = {
       note: 'Nothing that costs tokens runs on its own unless an option of its page says so.',
     },
     knowledge: {
-      loaded: 'CLAUDE.md and its @ imports: every session reads them; keep them under 15 KB',
-      topics: 'read only when a task needs them; each under 25 KB',
+      loaded: kb => `CLAUDE.md and its @ imports: every session reads them; keep them under ${kb} KB`,
+      topics: kb => `read only when a task needs them; each under ${kb} KB`,
       lastCheck: 'the check’s verdict: leave it (over the limit too), tidy it (by hand), split it (further)',
       saving: 'what moving the splittable part into topic files would have saved of the recorded work',
       changed: 'edited, or new (+), since the knowledge base was recorded',
@@ -865,8 +866,8 @@ const HU: Words = {
       note: 'Ami tokenbe kerül, magától nem fut, hacsak az oldala egy opciója nem kéri.',
     },
     knowledge: {
-      loaded: 'a CLAUDE.md és az @ importjai: minden session beolvassa; maradjon 15 KB alatt',
-      topics: 'csak a feladat kérésére olvasódnak be; egyenként 25 KB alatt',
+      loaded: kb => `a CLAUDE.md és az @ importjai: minden session beolvassa; maradjon ${kb} KB alatt`,
+      topics: kb => `csak a feladat kérésére olvasódnak be; egyenként ${kb} KB alatt`,
       lastCheck: 'a felmérés ítélete: hagyd így (a korlát fölött is), tegyél rendet (kézzel), bontsd szét (tovább)',
       saving: 'mennyit spórolt volna a rögzített munkán, ha a szétbontható rész témafájlokba kerül',
       changed: 'módosult vagy új (+), mióta a tudásbázist rögzítették',

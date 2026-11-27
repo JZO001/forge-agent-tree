@@ -207,8 +207,8 @@ export function nordicWords(NAME: string): { sv: Words; da: Words; no: Words; fi
         note: 'Inget som kostar tokens körs av sig självt, om inte en inställning på dess sida säger det.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md och dess @-importer: varje session läser dem; håll dem under 15 KB',
-        topics: 'läses bara när en uppgift behöver dem; var och en under 25 KB',
+        loaded: kb => `CLAUDE.md och dess @-importer: varje session läser dem; håll dem under ${kb} KB`,
+        topics: kb => `läses bara när en uppgift behöver dem; var och en under ${kb} KB`,
         lastCheck: 'kontrollens omdöme: låt den vara (även över gränsen), städa den (för hand), dela upp den (ytterligare)',
         saving: 'vad en flytt av den delbara delen till ämnesfiler hade sparat av det loggade arbetet',
         changed: 'ändrat eller nytt (+) sedan Init registrerade kunskapsbasen',
@@ -473,8 +473,8 @@ export function nordicWords(NAME: string): { sv: Words; da: Words; no: Words; fi
         note: 'Intet, der koster tokens, kører af sig selv, medmindre en indstilling på dets side siger det.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md og dens @-importer: hver session læser dem; hold dem under 15 KB',
-        topics: 'læses kun, når en opgave har brug for dem; hver under 25 KB',
+        loaded: kb => `CLAUDE.md og dens @-importer: hver session læser dem; hold dem under ${kb} KB`,
+        topics: kb => `læses kun, når en opgave har brug for dem; hver under ${kb} KB`,
         lastCheck: 'tjekkets dom: lad den være (også over grænsen), ryd op i den (manuelt), del den op (yderligere)',
         saving: 'hvad en flytning af den delbare del til emnefiler ville have sparet af det loggede arbejde',
         changed: 'ændret eller ny (+), siden Init registrerede vidensbasen',
@@ -739,8 +739,8 @@ export function nordicWords(NAME: string): { sv: Words; da: Words; no: Words; fi
         note: 'Ingenting som koster tokens, kjører av seg selv, med mindre en innstilling på siden dens sier det.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md og dens @-importer: hver økt leser dem; hold dem under 15 KB',
-        topics: 'leses bare når en oppgave trenger dem; hver under 25 KB',
+        loaded: kb => `CLAUDE.md og dens @-importer: hver økt leser dem; hold dem under ${kb} KB`,
+        topics: kb => `leses bare når en oppgave trenger dem; hver under ${kb} KB`,
         lastCheck: 'sjekkens dom: la den være (også over grensen), rydd opp i den (for hånd), del den opp (ytterligere)',
         saving: 'hva det ville ha spart av det loggede arbeidet å flytte den delbare delen til emnefiler',
         changed: 'endret eller ny (+) siden Init registrerte kunnskapsbasen',
@@ -1005,8 +1005,8 @@ export function nordicWords(NAME: string): { sv: Words; da: Words; no: Words; fi
         note: 'Mikään tokeneita maksava ei käynnisty itsestään, ellei jokin sen sivun asetus niin sano.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md ja sen @-tuonnit: jokainen istunto lukee ne; pidä ne alle 15 KB:n',
-        topics: 'luetaan vain, kun tehtävä tarvitsee niitä; kukin alle 25 KB:n',
+        loaded: kb => `CLAUDE.md ja sen @-tuonnit: jokainen istunto lukee ne; pidä ne alle ${kb} KB:n`,
+        topics: kb => `luetaan vain, kun tehtävä tarvitsee niitä; kukin alle ${kb} KB:n`,
         lastCheck: 'tarkistuksen arvio: jätä ennalleen (myös rajan yli), siisti (käsin), jaa osiin (vielä pienemmiksi)',
         saving: 'paljonko kirjatusta työstä olisi säästynyt, jos jaettavissa oleva osa olisi siirretty aihetiedostoihin',
         changed: 'muuttunut tai uusi (+) sen jälkeen, kun Init kirjasi tietämyskannan',

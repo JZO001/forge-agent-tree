@@ -3266,6 +3266,19 @@ describe('each page’s own help (plan 23)', () => {
     expect(segs.find(x => x.text === '2h ago')?.color).toBe(TIME_COLOR)
   })
 
+  test('both helps name the project’s own size limits; the defaults where it sets none (plan 28)', () => {
+    const own = { kb: { facts: { limits: { core: 20 * 1024, topic: 30 * 1024, set: true } } as unknown as KbFacts } }
+    const said = (from: 'knowledge' | 'optimize', extra = {}) => help(from, UI, 120, undefined, extra).map(lineOf).join('\n')
+    expect(said('knowledge', own)).toContain('every session reads them; keep them under 20 KB')
+    expect(said('knowledge', own)).toContain('each under 30 KB')
+    expect(said('knowledge', own)).toMatch(/− 20 KB \+ +the size limits/)
+    expect(said('optimize', own)).toMatch(/▲ 25\.0 KB +over its 20 KB size limit/)
+    expect(said('knowledge')).toContain('keep them under 15 KB')
+    expect(said('knowledge')).toContain('each under 25 KB')
+    // every language says the number
+    for (const ui of ALL_LANGS) expect(help('knowledge', ui, 120, undefined, own).map(lineOf).join(' '), ui.lang).toContain('20 KB')
+  })
+
   test('the knowledge base page’s help: the state, the skills and their signs, the options, in one label column', () => {
     const lines = help('knowledge').map(lineOf)
     expect(lines[1]).toBe('Help · Knowledge base')

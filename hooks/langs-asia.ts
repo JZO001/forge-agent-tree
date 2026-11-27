@@ -207,8 +207,8 @@ export function asianWords(NAME: string): { ja: Words; ko: Words; zh: Words } {
         note: 'トークンを消費するものは、そのページの設定で指定しない限り自動では実行しない。',
       },
       knowledge: {
-        loaded: 'CLAUDE.md とその @ インポート: 全セッションが読み込む; 15 KB 未満に保つ',
-        topics: 'タスクに必要な時だけ読み込む; 各 25 KB 未満',
+        loaded: kb => `CLAUDE.md とその @ インポート: 全セッションが読み込む; ${kb} KB 未満に保つ`,
+        topics: kb => `タスクに必要な時だけ読み込む; 各 ${kb} KB 未満`,
         lastCheck: '診断の判定: このままで (上限超過でも)、(手作業で) 整理する、(さらに) 分割する',
         saving: '分割できる部分をトピックファイルに移していれば、記録された作業で節約できた量',
         changed: 'Init がナレッジベースを記録した後に編集された、または新しく加わった (+)',
@@ -473,8 +473,8 @@ export function asianWords(NAME: string): { ja: Words; ko: Words; zh: Words } {
         note: '토큰이 드는 작업은 해당 페이지의 설정이 허용하지 않는 한 스스로 실행되지 않습니다.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md와 그 @ 임포트: 모든 세션이 읽음; 15 KB 미만 유지',
-        topics: '작업에 필요할 때만 읽음; 각각 25 KB 미만',
+        loaded: kb => `CLAUDE.md와 그 @ 임포트: 모든 세션이 읽음; ${kb} KB 미만 유지`,
+        topics: kb => `작업에 필요할 때만 읽음; 각각 ${kb} KB 미만`,
         lastCheck: '점검의 판정: 그대로 두기 (제한 초과여도), (직접) 정리하기, (더) 분할하기',
         saving: '분할 가능한 부분을 주제 파일로 옮겼다면 기록된 작업에서 절약했을 양',
         changed: 'Init이 지식 베이스를 기록한 뒤 편집되었거나 새로 생김 (+)',
@@ -739,8 +739,8 @@ export function asianWords(NAME: string): { ja: Words; ko: Words; zh: Words } {
         note: '消耗 token 的操作不会自动运行, 除非其页面的某个选项要求。',
       },
       knowledge: {
-        loaded: 'CLAUDE.md 及其 @ 导入: 每个会话都会读取; 保持在 15 KB 以下',
-        topics: '仅在任务需要时读取; 每个在 25 KB 以下',
+        loaded: kb => `CLAUDE.md 及其 @ 导入: 每个会话都会读取; 保持在 ${kb} KB 以下`,
+        topics: kb => `仅在任务需要时读取; 每个在 ${kb} KB 以下`,
         lastCheck: '检查的结论: 保持原样 (超出上限也可)、(手动) 整理、(进一步) 拆分',
         saving: '若把可拆分部分移入主题文件, 在已记录的工作中可节省的量',
         changed: '自 Init 记录知识库以来已被编辑或新增 (+)',

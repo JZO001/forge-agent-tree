@@ -1,46 +1,67 @@
 # Token optimization
 
-We are working on ways to spend fewer tokens in Claude Code without getting worse answers. This page records each technique openly: what we did, what we measured, what it cost and what went wrong, so that anyone can check our claims.
+We are working on ways to spend fewer tokens in Claude Code without getting worse answers. This page records each technique openly, so that anyone can check our claims:
+- what we did;
+- what we measured;
+- what it cost;
+- what went wrong.
+
+The methods are written for any project. The figures come from the projects we measured, and are labeled as examples.
 
 | Technique | Status |
 |---|---|
-| [Knowledge base optimization](#knowledge-base-optimization) | **Experiment.** Tried by hand on this repository in November 2026, and not in the mod yet. When it ships, it will run only when you ask for it, never on its own. |
+| [Knowledge base optimization](#knowledge-base-optimization) | **Partly in the mod since 0.2.0.** Three skills and a page in the pane set up a project's knowledge base, check it and keep it up to date (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). The optimizer, which would split and condense a knowledge base, is not built yet; until then, the method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
 | [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
 
 ## Knowledge base optimization
 
 ### The problem
 
-Claude Code loads a project's instruction file (`CLAUDE.md`, and `AGENTS.md` through it) into **every** session. Every general-purpose subagent and workflow agent loads it again. Over time such a file grows: ours had reached 91 KB, about 30,000 tokens, and most of it was relevant only to a few tasks.
+Claude Code loads a project's instruction file into **every** session: `CLAUDE.md`, and `AGENTS.md` through it. Every general-purpose subagent and every workflow agent loads it again. Such a file grows with the project, until most of it is relevant only to a few tasks. In the first repository we measured, it had reached 91 KB, about 30,000 tokens, loaded into every session and every agent.
 
-The idea: keep a small **core** that every task needs, move the rest into **topic files** (`AI/*.md`), and give the core a **map** that states, for every topic file, the tasks before which reading it is mandatory.
+### The approach
 
-> In this repository the instruction files, the topic files and the optimization's working folder are kept local (git-ignored). The files named on this page are therefore not on GitHub; this page describes them.
+- **A small core** that every task needs stays in the instruction file.
+- **Topic files** (`AI/*.md`) take the rest, one topic a file.
+- **A map** in the core states, for every topic file, the tasks before which reading it is mandatory.
+- **"Always":** a few rules that every task must keep, and that cut across topics, get a one-line summary in the core, with a pointer to their file.
+
+How the mod's skills set this up and keep it in shape is in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md). This chapter covers two more things:
+- the method for moving an existing instruction file that has grown large to this layout, without losing anything;
+- how to tell whether the move paid.
 
 ### The method
 
-1. **Backup.** Every run first copies the files it will touch. The instruction files are often git-ignored, as they are here, so git cannot be relied on to restore them.
-2. **Inventory before.** The knowledge base is broken into atomic items, each one a rule, decision, fact, lesson, procedure or reference. Every item has:
+1. **Back up.** Every run first copies the files it will touch. Instruction files are often git-ignored or uncommitted, so git cannot be relied on to restore them.
+2. **Take an inventory before.** Break the knowledge base into atomic items, each one a rule, decision, fact, lesson, procedure or reference. Every item has:
    - a one-sentence statement;
    - a strength: must, should or info;
    - an exact quote from the source, with its line;
    - a date, who decided it, and the reason, when the text gives them.
 
    A script checks that every quote exists verbatim in the source and that every heading and paragraph is covered.
-3. **Phase 1: a verbatim move.** The sections move to topic files unchanged. Only the core's map, its one-line summaries ("Always") and its working rules are new text. A script then checks that every non-empty line of the old file still exists, unchanged, in the new files.
-4. **Comparison after.** Because the move is verbatim, every item's quoted line can be found mechanically, and its load condition comes from the map:
+3. **Phase 1: move verbatim.** The sections move to topic files unchanged. Only the core's map, its one-line summaries ("Always") and its working rules are new text. A script then checks that every non-empty line of the old file still exists, unchanged, in the new files.
+4. **Compare after.** Because the move is verbatim, every item's quoted line can be found mechanically. Its load condition comes from the map:
    - **kept in the core:** always loaded;
    - **demoted:** loaded only on its trigger;
    - **unreachable:** no trigger leads to it;
    - **lost.**
-5. **Phase 2: condensing.** This phase removes duplicates and outdated parts. Every deliberate removal goes into a change log with its reason. *Not run yet.*
-6. **Knowledge exam.** The same questions go to the old and the new knowledge base, to see whether the model still finds and applies the rules (details below).
+5. **Phase 2: condense, carefully.**
+   - **What goes:** repeats, stale text, references to a section by its title alone, and wordiness.
+   - **What stays:**
+     - a design decision, even when the code carries it out, because the code does not show that it is a requirement;
+     - every rule, number, condition, reason and date.
+   - **The change log:** every change goes into it, with its kind, the old text word for word, the new text, and why.
+   - **The check:** a script checks that every line of the old files is either still there or accounted for in the log. It then replays the log: every logged change, applied to the old text, must give the new text exactly.
+6. **Take the knowledge exam.** The same questions go to the old and the new knowledge base, to see whether the model still finds and applies the rules (details below).
+   - It is worth its cost after a split.
+   - After a condensing, run it only on the files that shrank by at least 10%.
 
 #### The knowledge exam
 
-- **Questions from the old inventory:** 60 questions, 8 on the core and 4 for each topic file.
-  - **44 scenario questions:** a realistic small task whose right answer depends on a rule, without naming it (for example, "you add `started 3m ago` to an agent row: what color do `3m` and `ago` take?").
-  - **16 recall questions.**
+- **Questions from the old inventory:** a few on the core and on each topic file. Our first exam had 60 questions, 8 on the core and 4 for each topic file.
+  - **Scenario questions** (44 of the 60): a realistic small task whose right answer depends on a rule, without naming it. For example: "you add `started 3m ago` to an agent row: what color do `3m` and `ago` take?"
+  - **Recall questions** (16 of the 60).
   - Each question has an answer key and a "wrong if" condition.
 - **Two sandboxes.** Both are local clones of the repository with no remote. One holds the old instruction file, the other the new core and topic files.
 - **Fresh headless sessions.** Every question runs in a new `claude -p` session in each sandbox, twice:
@@ -50,32 +71,6 @@ The idea: keep a small **core** that every task needs, move the rest into **topi
   The session's log shows which topic files the model read.
 - **Blind grading.** A separate session in a neutral folder grades the four answers to each question against the key. It sees them under shuffled labels and never learns which knowledge base wrote which.
 - **Regression:** the old knowledge base scores at least half a point better on average, counting pass as 1, partial as 0.5 and fail as 0.
-
-### What we measured
-
-All figures come from one repository, Claude Opus 5.5 at the user's settings, and API prices. On a subscription, the same work is counted against the usage limits instead.
-
-| | Before | After |
-|---|---|---|
-| Instruction file always loaded | 91,340 bytes | 12,740 bytes (core) and 13 topic files of 3–11 KB |
-| Prompt tokens of a minimal headless run | 71,962 | 42,031 (**29,931 fewer per load**) |
-| Exam score, after the fixes below | 0.96 | **1.00** |
-| Exam cost per question (mean) | $0.214 | **$0.12** (44% less), with 5.5 turns instead of 3.1 |
-
-- **The prompt-token figure is a gross ceiling.** It comes from one run on each side. The net saving per load is about 29,900 tokens minus what the task reads from the topic files.
-- **Claude Code writes its prompt cache with the one-hour lifetime.** On Opus 5.5 that costs $8 per million tokens, twice the input price. The cost of a run matched this to the cent. A cold start therefore costs about $0.24 less with the smaller core.
-- **The model read the topic file a question belonged to in 74–76% of runs.** Where it did not, it mostly still answered correctly from the core or the code.
-- **The exam's 60 questions are short question-and-answer tasks.** A long working session may show a different ratio.
-
-#### What it cost to find out
-
-- **The inventory:** six parallel agents, about 796,000 tokens in total, more than our earlier estimate for a whole run.
-- **Re-rating the strength in one pass:** about 164,000 tokens.
-- **Writing the exam:** about 203,000 tokens.
-- **The two measuring runs:** $0.62.
-- **The exam:** about $45, counting the runs, the grading, a smoke test, and a faulty rerun attempt we discarded.
-
-**The one-time cost of the inventory and the exam is real.** Whether the optimization pays for itself has to be measured on real work, not assumed.
 
 ### Estimating the saving
 
@@ -100,15 +95,15 @@ The estimate replays that past work as if the smaller core had been in place.
   - The topic files a task reads stay in the rest of that context.
   - Reading them can take extra turns, and each extra turn re-reads the whole context.
 
-**Without history** (a new project, or an instruction file copied from another project), there is nothing to replay. The tool then shows:
+**Without history** (a new project, or an instruction file copied from another project), there is nothing to replay. The check then shows:
 - the gain per event: a cached request, a cold start, a new agent, an advisor consultation;
 - generic example sessions, labeled as examples.
 
 It also says that no project data exists yet, and that a real estimate is worth running after a few days of work.
 
-#### Example: this repository
+#### Example: the first repository
 
-This is a projection, not a measurement. It takes two days of plugin development before the experiment ($497 at API prices) and recomputes them with today's file sizes.
+This is a projection, not a measurement. It takes two days of work on the repository before the split ($497 at API prices) and recomputes them with the file sizes after it.
 
 | Topic files read per context | Net saving | Stays positive while the reads add fewer than |
 |---|---|---|
@@ -124,23 +119,25 @@ This is a projection, not a measurement. It takes two days of plugin development
 - **Long main sessions gain little.** Their context runs to hundreds of thousands of tokens, so 30,000 fewer is a small share, and cache reads are cheap.
 - **Cold starts gain the most:** new agents, headless runs, an expired cache. In the exam's short headless runs, the new layout cost 44% less per question.
 - **Reading every topic file loses.** The split pays only when the triggers are precise.
-- **The net depends on two things not yet measured on real work:** how many topic files a context reads, and how many turns that adds.
-  - A later measurement on real sessions with the new layout replaces these assumptions.
-  - The tool runs it only when you ask.
+- **The net depends on two things not yet measured on real work:**
+  - how many topic files a context reads;
+  - how many turns that adds.
 
-### What we learned (and what the tool must do)
+  A later measurement on real sessions with the new layout replaces these assumptions. Like every estimate here, it runs only when you ask for it.
 
-1. **Move verbatim first, condense later.** A verbatim move can be proven lossless by a script: 502 of 502 lines here. Rewording cannot be proven that way, so it comes second, after the user approves the first phase, with a change log.
-2. **Always back up.** Here the instruction files were git-ignored, so git would not have restored them.
+### What we learned (and what a tool must do)
+
+1. **Move verbatim first, condense later.** A verbatim move can be proven lossless by a script: 502 of 502 lines in our first split. Rewording cannot be proven that way, so it comes second, with a change log, after the first phase is approved.
+2. **Always back up.** In our first project the instruction files were git-ignored, so git would not have restored them.
 3. **Give the inventory's raters one rubric.**
-   - Six raters working on slices labelled "must" between 12% and 85% of similar descriptive text, so the counts could not be compared.
+   - Our six raters, each working on its own slice, labelled between 12% and 85% of similar descriptive text "must", so the counts could not be compared.
    - Re-rating everything in one pass, with one rubric and shared examples, fixed it: 703 must, 4 should, 254 info.
-4. **"0 unreachable" proved nothing.** The map and the files came from the same list, so every file was reachable by construction. Only behaviour tests show whether a trigger fires for a real task.
-5. **Check the summary lines.** The core's one-line summaries are new text. Two of our first seven were inaccurate against the source:
+4. **"0 unreachable" proves nothing** when the map and the files come from the same list: every file is reachable by construction. Only behaviour tests show whether a trigger fires for a real task.
+5. **Check the summary lines.** The core's one-line summaries are new text. Two of our first seven were inaccurate against the source. The rules they misstated:
    - model names and signs are not translated;
    - three weather signs are the known exception to the one-cell rule.
 6. **Name a trigger by topic, not only by files.**
-   - The exam found two triggers that named files but not the topic. A question about logging notifications never opened the notifications file, so the model did not know a rule that forbids exactly that hook.
+   - Our exam found two triggers that named files but not the topic. A question about logging notifications never opened the notifications file, so the model did not know a rule that forbids exactly that hook.
    - Widening both triggers fixed it.
    - For a cross-cutting rule that is costly to break, a one-line "Always" summary in the core worked even where the topic file was not opened.
 7. **A single score can hide a knowledge gap.**
@@ -148,14 +145,14 @@ This is a projection, not a measurement. It takes two days of plugin development
    - Grade two things separately: does the answer **know** the rule, and does it **comply**.
    - When the task conflicts with a rule, flagging the conflict and asking counts as correct.
 8. **The exam also finds drift between the knowledge base and the code.**
-   - The new version opened the layout test and reported what it really does: it tests 7 widths. The instruction file said "every width from 36 to 120", and the old version repeated that.
+   - In our exam, the new version opened a test and reported what it really does: it tests 7 widths. The instruction file said "every width from 36 to 120", and the old version repeated that.
    - It looked like a regression. It was a wrong rule, and we corrected the text.
-   - A tool must report such cases as their own category: knowledge base and code disagree.
+   - A tool must report such cases as their own category: the knowledge base and the code disagree.
 9. **Grading is noisy.** The same answer was graded "pass" once and "partial" once, depending on the answers graded beside it. Repeat every question, at least twice per version, and count a regression only when it is consistent.
 10. **The runner must respect the budget exactly.**
     - Our first rerun counted earlier runs' cost twice and stopped after one run. We fixed it.
     - Running all first trials before any second trial means a budget stop still leaves every question answered once in both versions.
-11. **Experiment in a sandbox.** We used local clones without a remote, no MCP servers, and read-only tools, so no test session could push, post or write anywhere.
+11. **Experiment in a sandbox.** Use local clones without a remote, no MCP servers, and read-only tools, so that no test session can push, post or write anywhere.
 12. **Subagents cannot stand in for fresh sessions.**
     - A subagent works in the parent's folder, gets the instructions the way the parent does, and inherits its framing.
     - Only a separate headless session shows how a new session behaves with a given knowledge base, and only that reports its exact tokens and cost.
@@ -164,58 +161,97 @@ This is a projection, not a measurement. It takes two days of plugin development
     - It is larger where many agents start or the cache goes cold, and every session gains context room.
     - We do not promise a quality gain.
     - On a subscription we cannot say how much more slowly the limits are used.
+14. **The large gain is the split. Condensing is a correction.**
+    - In both projects we measured, the split cut the always-loaded text by 86% and 69%.
+    - Careful condensing gained 0.6% and 2.2%.
+    - Its value is correctness: stale text, contradictions and wrong references go.
+15. **So work in this order:**
+    1. check;
+    2. split, when the core is over its size limit and much of it belongs to one topic only;
+    3. then tidy, by hand or guided.
+16. **A map row is paid for in every session.** Give it the file and its trigger only. In one of our splits, a description in each row cost 6 KB for seven rows.
+17. **Replay the change log.** A line check misses a change that runs across lines. Applying every logged change to the old text must give the new text exactly.
 
-### Limits of this experiment
+### Example 1: the first split (this repository, November 2026)
 
-- One model, and question-and-answer tasks rather than real working sessions. The exam ran on this repository only; the second project (below) was checked by machine and by an independent model pass.
-- Phase 2 (condensing) has run carefully, on this repository's split knowledge base and on one topic file of the second project (see below).
-- The saving estimate is a projection of past work, not a measurement of work done with the new layout.
-- The grader is itself a model.
+> This repository keeps its instruction files, its topic files and the optimization's working folder local (git-ignored), so the files named here are not on GitHub. That is unusual: most projects share their knowledge base in the repository, and the mod's init does so by default.
 
-#### Phase 2 on this repository (November 2026)
+All figures come from one repository, Claude Opus 5.5 at the user's settings, and API prices. On a subscription, the same work is counted against the usage limits instead.
 
-Two days after the split, the knowledge base had grown to 115 KB, and we ran phase 2 on it: condensing, in a sandbox copy.
-- **Careful by choice.** It removes repeats, stale text, references to a section by its title alone, and wordiness. A design decision stays even when the code carries it out, because the code does not show that it is a requirement. No rule, number, condition, reason or date may go.
-- **One model call a file,** each returning the new text and a log of every change: its kind, the old text word for word, the new text, and why.
-- **A script then checked** that every line of the old files was either still there or accounted for in the log.
+| | Before | After |
+|---|---|---|
+| Instruction file always loaded | 91,340 bytes | 12,740 bytes (core) and 13 topic files of 3–11 KB |
+| Prompt tokens of a minimal headless run | 71,962 | 42,031 (**29,931 fewer per load**) |
+| Exam score, after the fixes in the lessons above | 0.96 | **1.00** |
+| Exam cost per question (mean) | $0.214 | **$0.12** (44% less), with 5.5 turns instead of 3.1 |
+
+- **The prompt-token figure is a gross ceiling.** It comes from one run on each side. The net saving per load is about 29,900 tokens minus what the task reads from the topic files.
+- **Claude Code writes its prompt cache with the one-hour lifetime.** On Opus 5.5 that costs $8 per million tokens, twice the input price. The cost of a run matched this to the cent. A cold start therefore costs about $0.24 less with the smaller core.
+- **The model read the topic file a question belonged to in 74–76% of runs.** Where it did not, it mostly still answered correctly from the core or the code.
+- **The exam's 60 questions are short question-and-answer tasks.** A long working session may show a different ratio.
+
+**What it cost to find out:**
+- **The inventory:** six parallel agents, about 796,000 tokens in total, more than our earlier estimate for a whole run.
+- **Re-rating the strength in one pass:** about 164,000 tokens.
+- **Writing the exam:** about 203,000 tokens.
+- **The two measuring runs:** $0.62.
+- **The exam:** about $45, counting the runs, the grading, a smoke test, and a faulty rerun attempt we discarded.
+
+**The one-time cost of the inventory and the exam is real.** Whether the optimization pays for itself has to be measured on real work, not assumed.
+
+### Example 2: condensing the same knowledge base (November 2026)
+
+Two days after the split, the knowledge base had grown to 115 KB. We ran phase 2 on it, carefully, as [the method](#the-method) describes, in a sandbox copy: one model call a file, each returning the new text and its change log.
 
 What came of it:
 - **44 changes:** 16 references now name a file, 14 repeats became a pointer to the file that holds the rule, 9 stale passages, and 5 wordy ones.
   - One of the stale passages was a real error in the core: it still counted the languages from before one was added.
 - **Only 0.6% smaller** (654 bytes of 114 KB). The core did not get shorter at all. The gain is quality, not tokens.
-- **The knowledge-base check had predicted this.** This is a cheap, read-only check we are building; it will get a section of its own here. Its verdict on the core was "tidy it by hand", not "split" or "condense".
+- **The knowledge base check had predicted this.** That check is now the `forge-kb-check` skill (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). Its verdict on the core was "tidy it by hand", not "split" or "condense".
 - **28 of the 1,162 inventory items had their wording touched.** An independent pass found 27 of them in the new text, reworded or merged. The 28th was a sentence of history, removed on purpose and logged. No rule was weakened.
 - **We skipped the full exam.** By our own rule it runs only on files that shrink by at least 10%, and none did.
 - **The cost:** $7.90 (the inventory of what had been added since the split $1.45, the condensing $5.56, the independent check $0.89).
 
 **What we learned:** condensing a freshly split, hand-kept knowledge base gains little. We expected it to pay on one that had grown unchecked for a long time. On a second, larger project it did not either (below).
 
-#### On a second, larger project (November 2026)
+### Example 3: a second, larger project (November 2026)
 
-We tried the same steps on a copy of a second, larger project. It is a private one, so only numbers are given here; its files, inventories and reports stay in the sandbox. Its core instruction file had grown to 50.8 KB, 3.3 times the budget. Its topic files held another 1.56 MB.
+We tried the same steps on a copy of a second, larger project. It is a private one, so only numbers are given here; its files, inventories and reports stay in the sandbox. Its core instruction file had grown to 50.8 KB, 3.3 times the 15 KB default size limit. Its topic files held another 1.56 MB.
 - **Phase 1 on the core** (a verbatim move into new topic files):
-  - The split map came from the knowledge-base check's two runs, merged and settled by one model call. A script then moved the text.
+  - The split map came from the knowledge base check's two runs, merged and settled by one model call. A script then moved the text.
   - **The core went from 50.8 KB to 15.5 KB (−69%).** Seven new topic files took the rest, and a line check found all 368 lines.
   - The check's verdict changed from "split it further" to "tidy it".
 - **A mistake on the way.** In our first try the core came out at 19.3 KB, because each new row of the map carried a long description: 6 KB for seven rows. A map row is paid for in every session, so it now carries only the title and the trigger.
 - **Phase 2, careful, on one 25 KB topic file: only 2.2% smaller.**
   - 7 changes: 3 repeats and 4 stale passages. One of them was a real contradiction: an old rule against a later decision, which the check had also reported. The later decision stayed, and the change was logged.
   - Of the file's 216 inventory items, 9 had their wording touched: 7 are there, and 2 were removed on purpose.
-- **A better check.** Our line check flagged 3 lines as unlogged. Only the end of each had changed, and the logged change ran across several lines. So we now also replay the log: every logged change, applied to the old text, must give the new text exactly. It did, here and for all 14 files of this repository.
+- **A better check.** Our line check flagged 3 lines as unlogged. Only the end of each had changed, and the logged change ran across several lines. So we now also replay the log. It gave the new text exactly, here and for all 14 files of the first repository.
 - **The cost:** $4.73 (the split map $1.06, the check $0.45, phase 2 $3.22).
 
 **What both projects show:**
-- **The large gain is the split:** −69% of the always-loaded text here, −86% in this repository.
-- **Careful condensing gains little in tokens in both** (0.6% and 2.2%). Its value is correctness: stale text, contradictions and wrong references go.
-- **So a tool should run in this order:** check; split when the core is over its budget; then tidy, by hand or guided. Condensing is a correction, not a token technique.
+- the split brought the large gain: −69% of the always-loaded text here, −86% in the first repository;
+- careful condensing gained little in tokens in both (0.6% and 2.2%).
 
-**Next:**
-- real working sessions with the new layout;
-- behaviour tests on real coding tasks.
+Lessons 14 to 17 above come from these two projects.
+
+### Limits of this experiment
+
+- **One model**, and question-and-answer tasks rather than real working sessions.
+- **The exam ran on the first repository only.** The second project was checked by machine and by an independent model pass.
+- **Phase 2 has run** carefully, on the first repository's split knowledge base and on one topic file of the second project.
+- **The saving estimate is a projection of past work,** not a measurement of work done with the new layout.
+- **The grader is itself a model.**
+- **Next:**
+  - real working sessions with the new layout;
+  - behaviour tests on real coding tasks.
 
 ### Where the data goes
 
-Everything runs on your machine, through your own Claude Code. The model calls are the ones Claude Code makes for you; the mod sends nothing anywhere else. The saving estimate only reads Claude Code's local transcripts of the project, and makes no model call. The backups, inventories, reports, estimates and exam results stay in the project (`AI/.kb/`). Nothing is committed or pushed by the procedure.
+- **Everything runs on your machine,** through your own Claude Code. The model calls are the ones Claude Code makes for you; the mod sends nothing anywhere else.
+- **The saving estimate** only reads Claude Code's local transcripts of the project, and makes no model call.
+- **The backups, inventories, reports, estimates and exam results** stay in the project (`AI/.kb/`).
+- **Nothing is committed or pushed** by the procedure.
+- **The same holds for the mod's skills** (see [PRIVACY.md](PRIVACY.md)).
 
 ## Delegation hints: model and effort for subtasks
 

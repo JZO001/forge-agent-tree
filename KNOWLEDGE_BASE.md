@@ -1,0 +1,308 @@
+# Knowledge base
+
+> **New in 0.2.0.** Three skills and a page in the pane set up, check and grow the instructions that Claude Code loads into every session of a project. They run only when you start them, or when you switch on one of two options that are off by default. The parts that are not built yet are listed under [What it is not yet](#what-it-is-not-yet).
+
+Claude Code loads a project's instruction file into every session. That is `CLAUDE.md`, together with every file it imports. Every general-purpose subagent and every workflow agent loads it again. Such a file tends to grow until most of it is about tasks other than the one at hand.
+
+A knowledge base keeps it small. It has two parts:
+- a **core** that every task needs;
+- **topic files** that a task reads only when it needs them.
+
+The core holds a **map**, which names the tasks that must read each topic file.
+
+The method behind it, the measurements and what they cost are on [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.md#knowledge-base-optimization).
+
+## Contents
+
+- [The layout](#the-layout)
+- [Why keep the core small](#why-keep-the-core-small)
+- [Getting started](#getting-started)
+- [The skills](#the-skills)
+  - [forge-kb-init: set it up](#forge-kb-init-set-it-up)
+  - [forge-kb-check: is it in shape?](#forge-kb-check-is-it-in-shape)
+  - [forge-kb-learn: keep it growing](#forge-kb-learn-keep-it-growing)
+- [The policy's two settings](#the-policys-two-settings)
+- [The pane's page](#the-panes-page)
+- [Safety](#safety)
+- [Requirements](#requirements)
+- [Cost and data](#cost-and-data)
+- [What it is not yet](#what-it-is-not-yet)
+
+## The layout
+
+```text
+CLAUDE.md          imports AGENTS.md, nothing else
+AGENTS.md          the core, loaded into every session:
+                     what the project is; the map of topic files and their triggers;
+                     "Always", one-line rules every task keeps; the rules for keeping
+                     the knowledge base and for learning; the way of working; what
+                     will not be built; a minimal project map
+AI/
+  README.md        the policy: what is worth writing down, where it goes, the form
+                   of an entry, the learning mode and the size limits
+  <topic>.md       one topic a file, read when a task matches its trigger
+  .kb/             the tools' working folder: backups, reports, state, the learning log
+```
+
+- **The core is `AGENTS.md`**, and `CLAUDE.md` only imports it, because other coding tools read `AGENTS.md` too.
+- **The map is what makes it work.** Each row names a topic file and the tasks that must read it first, for example "touching the payment flow, or a refund". Name the tasks and the topic, not only the files: in our tests, a trigger that named only files did not fire for a task that was about its topic.
+- **"Always"** holds a few one-line rules that every task must keep, each pointing to the file with the details. A rule that is costly to break and cuts across topics belongs here. Such a line worked even when the topic file was not opened.
+- **Share it.** Commit `CLAUDE.md`, `AGENTS.md` and `AI/`, so everyone who works on the project gets the same instructions. Only `AI/.kb/` stays out of version control. This is what the init sets up, unless you ask otherwise.
+
+## Why keep the core small
+
+- **Every line of the core is paid for again and again.**
+  - When a session or an agent starts, or the prompt cache has expired, the core is written to the cache. Claude Code uses the one-hour cache lifetime, and writing to it costs twice the input price.
+  - On every other request, the core is read from the cache at a small fraction of the input price.
+- **The gain is largest where many contexts start cold:** subagents, workflow agents, headless runs, a cache that has expired. In a long conversation the core is read from the cache, which is cheap, so the saving there is small. Every session still gains room in its context.
+- **Reading topic files costs too.** A topic file that a task reads stays in its context, and reading can take extra turns. A split pays only when the triggers are precise. If every task reads every topic file, nothing is saved.
+- **No promises.**
+  - We do not promise better answers.
+  - On a subscription, we cannot say how much more slowly the usage limits run down.
+
+## Getting started
+
+1. **Install the mod** (see the [README](README.md#install)). The skills come with it.
+2. **Open the page.** In the project's folder, open the pane, press `t` (the optimizations page), then the `Knowledge base` row.
+   - Or type `/forge-agent-tree:forge-kb-init`: Claude Code lists the skills under the plugin's name.
+3. **Press `► Init`.**
+   - It surveys the project and asks a few questions in one message. Each question can be skipped, and "the defaults" is an answer too.
+   - Then it proposes the files: their tree, each file's purpose and trigger, and a draft of the core. It writes nothing yet.
+4. **Approve it.** Read the proposal, then press `► write`, or run the skill again with `write`.
+   - Why a second press: a skill's permissions last only for the turn it was started in.
+   - A plain "yes" also works, but then Claude Code asks you for permission before every write.
+5. **From then on:**
+   - `► quick` checks the knowledge base and gives a verdict;
+   - the learning keeps it up to date (see [below](#forge-kb-learn-keep-it-growing)).
+
+## The skills
+
+Each skill runs as an ordinary turn of your session, on its model, as if you had typed it. The pane's buttons type it for you. While Claude is busy, Claude Code queues the run until the turn ends.
+
+### forge-kb-init: set it up
+
+`/forge-agent-tree:forge-kb-init [write | answers or wishes]`
+
+What a knowledge base adds is not a summary of the code: the code describes itself, and a copy drifts from it. The init writes three things:
+1. **The frame:**
+   - the core with its map, the rules for keeping it and the rule for learning;
+   - a `CLAUDE.md` that only imports the core;
+   - the policy;
+   - topic files for the project's areas.
+2. **What only people know:** what the project is for, the decisions and why, and what not to do. It comes from your answers, never from guessing.
+3. **A minimal project map:** only what is slow to find out. That means how to build, test and run the project, its entry points, and a short table of the top folders.
+
+**The steps:**
+1. **A survey.** It reads what Claude Code loads, the topic files, the policy, other tools' instruction files, the manifests, CI, the documents and folders, and the history's size and age.
+2. **An interview**, every question skippable:
+   - what the project is for, and for whom;
+   - the language to talk to you in (by default, the one you write in), and the knowledge base's language (by default, English);
+   - the decisions so far, what must not be done, and what will not be built;
+   - the way of working;
+   - conventions that the code does not show;
+   - whether to keep the knowledge base out of version control (by default, no);
+   - the learning mode (by default, it writes on its own).
+3. **A proposal**, and a stop until you approve it.
+4. **The write**: a backup first, then the files, then the guard (see [Safety](#safety)).
+
+**On a project that already has instructions:**
+- **It never overwrites.** What it adds goes beside the existing text, and the guard checks that every line that was there is still there. A line may also have moved to another file.
+- **A `CLAUDE.md` with content** has its text moved word for word into `AGENTS.md`, and becomes the import.
+- **An existing `AGENTS.md` or policy stays.** Only the parts of the frame they lack are proposed, in their own voice.
+- **Other tools' instruction files** (Copilot, Cursor, Gemini) are read: their project rules are proposed for the core, with their source. None of them is deleted.
+- **It does not split or tidy.** It suggests the check, which says whether either is needed.
+
+**In another language,** every file is written in that language, with one exception: the policy's size limits line stays in English, because the tools read it.
+
+### forge-kb-check: is it in shape?
+
+`/forge-agent-tree:forge-kb-check [thorough] [model]`
+
+It checks the core and the topic files, and gives a verdict.
+
+**What it checks:**
+- **Counted by a script,** exactly and for free:
+  - the sizes, against the project's size limits;
+  - repeats, word for word;
+  - dead references to files and paths that do not exist;
+  - whether `AI/.kb/` is ignored by version control;
+  - what changed since the knowledge base was recorded, such as a new section added at the end of the core.
+- **Judged by the model:**
+  - repeats in other words;
+  - stale text;
+  - contradictions;
+  - which parts of the core belong to one topic only: the share of the core that could be split.
+- **With `thorough`,** it also checks up to 10 statements against the code.
+
+**It only reads.** It writes its report and nothing else, under `AI/.kb/`: `check-<time>.md` with a `.json` beside it, and `check-latest.json` for the pane.
+
+**The verdicts:**
+
+| Verdict | When | What to do |
+|---|---|---|
+| ▲ **Split it** | The core is over its size limit, and half of it or more could be split. This verdict comes before the others. | Move what only some tasks need into topic files, word for word, then tidy. |
+| ▲ **Split it further** | The same, where topic files exist already. | The same. |
+| ✓ **Leave it** | The core is within its size limit, with at most 5 repeat or stale findings, and no fault. | Nothing. The report lists the findings, if you want to fix them. |
+| ✓ **Leave it, over the size limit** | The same, but the core is over its limit. | Raise the core's size limit to the value the report proposes: the core's size plus a tenth, rounded up to 5 KB. Use the page's `Core size limit` row, or edit the policy's line. |
+| ▲ **Tidy it by hand** | More than 5 findings, or a fault, but at most 10 in all. | Fix the listed findings (each comes with `file:line`), or ask Claude to fix them. |
+| ▲ **Tidy it** | More than 10 in all. | Remove the repeats, the stale text and the errors from the list. |
+
+- **A fault counts whatever the size:** a dead reference, a contradiction, or a statement that the code contradicts.
+- **The last four verdicts apply** when the core is within its size limit, or over it with less than half that could be split.
+- **The thresholds** (5, 10 and a half) are judgment values. They were set on a handful of projects and are the same for every project.
+
+**The estimated saving.** The report also estimates what a split would have saved. It replays the project's recorded interactive work from Claude Code's local transcripts, as if the part of the core that could be split had already been in topic files.
+- It is a projection, not a measurement, and the verdict does not depend on it.
+- A project with no history gets the gain per event (a cached request, a cold start, a new agent) and an example day, labeled as such.
+
+**Two ways to count:**
+- **`script`** (the default): Node counts. It is exact and uses fewer tokens.
+- **`model`**: the model counts by itself, with no Node needed. It costs more tokens and is less exact.
+- Where Node is missing, the skill says so and offers the model mode. It never switches on its own.
+
+### forge-kb-learn: keep it growing
+
+`/forge-agent-tree:forge-kb-learn [propose | write [items]] [session <id>]`
+
+**The bar.** An entry goes in only if a future session could not find it out from the code in five minutes, and it would save that session hours. Examples are a measurement, a wall that was hit, an alternative that was rejected (and why), or a trap. "Nothing worth keeping" is a valid and common answer.
+
+**Learning happens in two ways:**
+1. **At the end of a task, by the core's learning rule**, which the init writes. Claude asks itself whether the task taught something that clears the bar. If it did, Claude writes it where it belongs, with its evidence, logs it, and ends its answer with one line saying what it wrote. In the proposes-first mode, it lists the candidates instead. If nothing clears the bar, it says nothing. This needs no separate run.
+2. **The skill, for a deliberate harvest:**
+   - of this session since its last harvest, up to the last compaction (what came after is still in Claude's context);
+   - or of a past session of the project (`session <id>`).
+
+**How the skill works:**
+- **It reads a digest of the session's transcript:** the words of both sides, one line for each tool call, the first lines of an error, and the subagents' answers. It leaves out the thinking and the tool results. A long session is read in parts.
+- **It fixes before it adds.** What the work proved wrong or out of date comes first, each correction as an entry of its own.
+- **It routes each candidate:**
+  - the core, only for what shapes every task;
+  - a topic file, where the reader will be when they need it;
+  - a code comment;
+  - the assistant's personal memory, for how one person likes to work. It only lists these, it does not write them;
+  - or nowhere.
+
+**The two modes,** set in the policy:
+- **Writes on its own** (the default): it writes the entries and logs each one in `AI/.kb/learn-log.md`, newest first. A correction keeps the old text in the log.
+- **Proposes first:** it lists the candidates, numbered, with their evidence, and stops. `► write`, or the skill with `write 1 3`, writes the ones you keep.
+- **`propose`** always lists first, whatever the mode.
+
+**What it never does:**
+- **It never removes or reverses a person's decision**, such as a rule you set or a "won't do". It lists the decision for you instead.
+- **It never commits.**
+
+## The policy's two settings
+
+The policy (`AI/README.md`) belongs to the project. It says:
+- what is worth writing down, and where it goes;
+- what form an entry takes: the rule or the fact, why, and how we know it (measured, read, or inferred);
+- to fix before you add;
+- how to write.
+
+Two of its lines are settings that the tools read:
+
+```text
+This project's setting is **writes on its own**.
+This project's size limits are **15 KB** for the core and **25 KB** for a topic file.
+```
+
+- **The learning mode** is `writes on its own` or `proposes first`.
+- **The size limits:**
+  - **The defaults are 15 KB for the core and 25 KB for a topic file.** They are judgment values, not measurements.
+  - **A well-organized large project may need a larger core for good.** The check then says "leave it, over the size limit" and proposes a new value.
+  - **Without the line, the defaults hold.** `► Init` adds the line beside the existing text.
+- **Changing them:**
+  - The page changes either setting with a press, and backs up the policy first.
+  - The size limits change in steps of 5 KB, within 5–100 KB for the core and 10–100 KB for a topic file.
+  - Or edit the line by hand.
+- **Both lines are recognized only in English, as written above.** In a knowledge base written in another language, these two lines stay in English.
+
+## The pane's page
+
+`t` opens the optimizations page, a row for each way to spend fewer tokens. Its `Knowledge base` row opens this page. `h` shows the page's own help.
+
+<p align="center"><img src="docs/hud-knowledge.gif" width="440" alt="The knowledge base page in the Forge HUD: a quick check waits for the turn, runs, and turns the verdict from tidy it by hand to leave it"></p>
+
+| Row | What it shows |
+|---|---|
+| `Always loaded` | The core's files, their size and an estimate of their tokens. Under it, `▲ over the 15 KB size limit` when the core is over its limit. |
+| `Topic files` | How many there are, where, and their size. `▲ 1 over 25 KB` when a file is over its limit. |
+| `Last check` | The verdict with its sign, and when it ran. Under it, the estimated saving, and `on its own · ≈$0.31` when the mod started the check itself. |
+| `Changed since` | The files edited since the knowledge base was recorded, and the new ones (`+AI/x.md`). `▲ a new section at the end: …` when the core has grown at its end, which is not where new knowledge should go. |
+| `Check  ► quick  ► thorough` | Runs the check. |
+| `Learn  ► now  ► propose` | Runs the learning. `► now` writes or lists, as the project's mode says. Under it is the learning log's last entry (`last: ✓ 3 entries`, or `last: nothing kept`). |
+| `► Init` | Runs the init. Beside it, `✓ the frame is complete`, or what the frame lacks (`missing: the policy, …`). |
+| `► write` | Appears once `► Init` or `► propose` has finished in this session, and approves what it proposed. |
+| `Learning  ● writes on its own  ○ proposes first` | The learning mode. A press changes the policy's line. |
+| `Core size limit  − 15 KB +` | The core's size limit. A press changes the policy's line. Dim, and not a button, while the policy has no such line. |
+| `Topic file size limit  − 25 KB +` | The same, for a topic file. |
+
+- **Pressing a skill's button:**
+  - While Claude works, the row shows `‖ queued`.
+  - When the run starts, the row shows a spinner until its result appears.
+- **The signs:**
+  - what can be pressed is cyan;
+  - `●` marks the value in use, and `○` another value;
+  - `▲` means something needs a look.
+- **A project with no knowledge base** shows "Nothing is loaded into every session yet." and offers `► Init` first.
+
+**Its options** stand at the page's foot. They are also in `/config`, as "Knowledge base: …".
+
+| Option | Default | |
+|---|---|---|
+| Check with | `script` | How the check counts when a button starts it: `script` (Node; exact, fewer tokens) or `model` (no Node; more tokens, less exact). `off` shows no live numbers on the page, only the last report's, and runs no automation. |
+| Automation | on | Counts the page's numbers again once when a session starts, after a turn that edited a knowledge base file, and on its timer. Trouble puts a yellow `▲` beside `t`. It only reads files and costs no tokens. |
+| Timer | 10 minutes | With the automation on, it also counts every this many minutes (0, 5, 10 or 30), so that an edit made in another editor shows too. |
+| Auto check | off | With the automation on, when it finds new trouble, the mod starts `► quick` by itself. It does so once for each state of the knowledge base, when Claude is idle. **It costs tokens**: about $0.2–0.6 on Claude Opus 5.5 at API prices. |
+| Auto learn | off | After the conversation is compacted, the mod starts the learning at the end of the turn, once a compaction. **It costs tokens.** While it is off, a `▲` after a compaction says the learning may be worth running. |
+
+## Safety
+
+- **A backup before every write.** The init, the learning and the page's two settings all back up the files they will change first, to `AI/.kb/backup-<time>/`. Instruction files are often uncommitted or ignored, so git cannot be relied on to bring them back. A run that changed nothing removes its backup.
+- **A guard after every write.** The init and the learning compare the files' lines before and after.
+  - **For the init, these are errors:**
+    - a line removed or replaced (a line moved to another file is fine);
+    - a placeholder left in the text;
+    - a topic file missing from the map;
+    - a frame with a part missing.
+  - **For the learning, these are errors:**
+    - a person's decision removed;
+    - a topic file with no row in the map.
+  - **A correction is allowed**, and listed for the log.
+  - **What happens to an error:** the skill fixes it from the backup and runs the guard again.
+- **Narrow permissions.** Each skill may write only these files:
+  - the check: `AI/.kb/`;
+  - the init and the learning: `CLAUDE.md`, `AGENTS.md` and `AI/`;
+  - and the init also `.gitignore`.
+  - Anything else is not pre-approved: Claude Code's usual permission rules apply to it.
+- **The page writes one file:** the two lines of the policy, on a press, after a backup.
+- **Never:** a commit, a push, a change to the code, or a run of a build or a test.
+
+## Requirements
+
+- **Claude Code 2.1.328 or newer**, with the mod installed.
+- **Node.js 22.18 or newer** for the skills' scripts, which run TypeScript directly. Without it:
+  - the check offers its model mode;
+  - the init and the learning go on without the script. They still back up each file first, but there is no guard and no recorded state, and they say so.
+- The skills are plain agent skills. GitHub Copilot CLI loaded them in one test, but only Claude Code is supported.
+
+## Cost and data
+
+- **A run is an ordinary turn of your session, on its model.** It costs tokens at API prices, or counts against your plan's usage limits on a subscription.
+- **What runs cost in our tests.** These are measured examples, not promises: November 2026, Claude Opus 5.5, API prices, a handful of projects.
+  - an init: $0.6–1.0;
+  - a learning: $0.25–0.8;
+  - a quick check: $0.2–0.6.
+- **The automation and its timer only read files and cost no tokens.** Only Auto check and Auto learn start runs by themselves, and both are off by default.
+- **What is read:**
+  - the project's files;
+  - for the learning and the estimated saving, Claude Code's local transcripts of this project (`~/.claude/projects/<project>/`).
+- **What leaves your machine:** nothing beyond your Claude Code session's own model calls. See [PRIVACY.md](PRIVACY.md).
+
+## What it is not yet
+
+- **No optimizer yet.** Splitting and guided tidying are planned for a later version. For now:
+  - the verdict says what to do, and the report lists the places;
+  - you split by hand, or ask Claude to, word for word first, as described in [the method](TOKEN_OPTIMIZATION.md#knowledge-base-optimization).
+- **The thresholds and the default size limits are judgment values.** They come from a handful of projects, from an empty one to one whose core had grown past 50 KB.
+- **The model's part of a check can differ between runs.** The script's part is exact.

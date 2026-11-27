@@ -214,8 +214,8 @@ export function southernWords(NAME: string): { it: Words; pt: Words; ro: Words; 
         note: 'Nulla che costi token parte da sé, a meno che un’opzione della sua pagina non lo dica.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md e i suoi import @: ogni sessione li legge; tienili sotto 15 KB',
-        topics: 'letti solo quando un compito li richiede; ciascuno sotto 25 KB',
+        loaded: kb => `CLAUDE.md e i suoi import @: ogni sessione li legge; tienili sotto ${kb} KB`,
+        topics: kb => `letti solo quando un compito li richiede; ciascuno sotto ${kb} KB`,
         lastCheck: 'il verdetto della verifica: lascialo così (anche oltre il limite), riordinalo (a mano), dividilo (ancora)',
         saving: 'quanto del lavoro registrato avrebbe risparmiato spostare la parte divisibile nei file tematici',
         changed: 'modificati o nuovi (+) da quando l’init ha registrato la base di conoscenza',
@@ -480,8 +480,8 @@ export function southernWords(NAME: string): { it: Words; pt: Words; ro: Words; 
         note: 'Nada que custe tokens corre sozinho, a menos que uma opção da sua página o diga.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md e as suas importações @: cada sessão lê-os; mantenha-os abaixo de 15 KB',
-        topics: 'lidos só quando uma tarefa precisa deles; cada um abaixo de 25 KB',
+        loaded: kb => `CLAUDE.md e as suas importações @: cada sessão lê-os; mantenha-os abaixo de ${kb} KB`,
+        topics: kb => `lidos só quando uma tarefa precisa deles; cada um abaixo de ${kb} KB`,
         lastCheck: 'o veredito da análise: deixar assim (também acima do limite), arrumar (à mão), dividir (mais)',
         saving: 'quanto do trabalho registado teria poupado mover a parte divisível para ficheiros de tópicos',
         changed: 'editado ou novo (+) desde que o init registou a base de conhecimento',
@@ -746,8 +746,8 @@ export function southernWords(NAME: string): { it: Words; pt: Words; ro: Words; 
         note: 'Nimic din ce costă tokeni nu rulează singur, decât dacă o opțiune a paginii sale o cere.',
       },
       knowledge: {
-        loaded: 'CLAUDE.md și importurile sale @: fiecare sesiune le citește; țineți-le sub 15 KB',
-        topics: 'citite doar când o sarcină are nevoie de ele; fiecare sub 25 KB',
+        loaded: kb => `CLAUDE.md și importurile sale @: fiecare sesiune le citește; țineți-le sub ${kb} KB`,
+        topics: kb => `citite doar când o sarcină are nevoie de ele; fiecare sub ${kb} KB`,
         lastCheck: 'verdictul analizei: lasă-l așa (și peste limită), fă ordine (manual), împarte-l (mai mult)',
         saving: 'cât ar fi economisit din munca înregistrată mutarea părții divizibile în fișiere tematice',
         changed: 'modificat sau nou (+) de când init-ul a înregistrat baza de cunoștințe',
@@ -1012,8 +1012,8 @@ export function southernWords(NAME: string): { it: Words; pt: Words; ro: Words; 
         note: 'Τίποτα που κοστίζει tokens δεν τρέχει μόνο του, εκτός αν το λέει μια ρύθμιση της σελίδας του.',
       },
       knowledge: {
-        loaded: 'το CLAUDE.md και οι εισαγωγές του με @: τα διαβάζει κάθε συνεδρία· κρατήστε τα κάτω από 15 KB',
-        topics: 'διαβάζονται μόνο όταν τα χρειάζεται μια εργασία· το καθένα κάτω από 25 KB',
+        loaded: kb => `το CLAUDE.md και οι εισαγωγές του με @: τα διαβάζει κάθε συνεδρία· κρατήστε τα κάτω από ${kb} KB`,
+        topics: kb => `διαβάζονται μόνο όταν τα χρειάζεται μια εργασία· το καθένα κάτω από ${kb} KB`,
         lastCheck: 'η ετυμηγορία του ελέγχου: αφήστε το (και πάνω από το όριο), τακτοποιήστε το (χειροκίνητα), χωρίστε το (κι άλλο)',
         saving: 'πόσο από την καταγεγραμμένη δουλειά θα γλίτωνε η μεταφορά του διαιρέσιμου μέρους σε αρχεία θεμάτων',
         changed: 'άλλαξαν ή είναι νέα (+) αφότου το init κατέγραψε τη βάση γνώσεων',

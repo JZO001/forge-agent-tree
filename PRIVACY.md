@@ -1,10 +1,12 @@
 # Privacy
 
-Agent Tree // Forge runs inside Claude Code on your machine. It reads what Claude Code tells it about your session, such as agents, models, context use, limits and cost, to draw its pane. It sends none of that anywhere.
+Agent Tree // Forge runs inside Claude Code on your machine. It reads what Claude Code tells it about your session, such as agents, models, context use, limits and cost, to draw its pane. It sends none of that anywhere. Its knowledge base skills also read your project's files, when you run them (see [The knowledge base skills](#the-knowledge-base-skills)).
 
 ## What leaves your machine
 
 The mod itself sends nothing except its update check. The check is on by default and you can switch it off. Its notifications go through Claude Code (see [Notifications](#notifications)).
+
+A knowledge base skill, and a compaction you confirm in the pane, run as ordinary turns of your session. Claude Code sends them to the model as it sends any prompt of yours. The mod adds no network call of its own for them.
 
 **The update check** runs at most once a day, when an interactive session starts:
 
@@ -29,6 +31,25 @@ With the **Notifications** option on (on by default), the mod raises a notificat
 - **On Windows, where Claude Code has no notification channel in the terminal** (Windows Terminal, for one), the mod shows it itself as a Windows notification, through Windows PowerShell. It stays on your machine, in Windows' notification center. Never where you turned notifications off in Claude Code.
 - The mod sends it nowhere else. Switch them all, or each event, off on the options page (`o`, then `Notification events`).
 
+## The knowledge base skills
+
+The three skills (`forge-kb-init`, `forge-kb-check`, `forge-kb-learn`; see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)) run only when you start them: a `►` on the knowledge base page, or typed. Two options, both off by default, let the mod start one by itself: the quick check on new trouble, and the learning after a compaction.
+
+- **What they read:**
+  - The project's instruction files: `CLAUDE.md`, `AGENTS.md` and `AI/`.
+  - The init also reads the project's manifests, README, CI files and folder list.
+  - The learning reads Claude Code's local transcript of the session it harvests (`~/.claude/projects/<project>/`), as a digest: the words of both sides and one line for each tool call, without the tool results.
+  - The check's estimated saving reads the token counts of the project's local transcripts. A script counts them, and only the result reaches the model.
+- **What reaches the model:** what a skill reads goes into your session's context, as any file Claude reads for you does, and so to the model, through Claude Code.
+- **What they write**, in the project only:
+  - the init and the learning: `CLAUDE.md`, `AGENTS.md` and `AI/`, and the init also a line in `.gitignore`;
+  - the check: only its report;
+  - all of them: their backups, reports, state and the learning log, under `AI/.kb/`.
+  - They commit nothing and push nothing.
+- **The pane's knowledge base page:**
+  - It reads the same instruction files with the mod's own code. It never reads the whole project, and never calls a model.
+  - It writes only the two settings' lines of `AI/README.md`, on a press, after a backup.
+
 ## What stays on your machine
 
 **In the mod's own store** (under `~/.claude/plugins/`):
@@ -36,10 +57,13 @@ With the **Notifications** option on (on by default), the mod raises a notificat
 - whether finished agents and the log show;
 - the subagent choices of each session, deleted after 30 days;
 - the last known plan limits;
-- when the last update check ran, and a version that failed to install.
+- when the last update check ran, and a version that failed to install;
+- with Knowledge base: check on its own, which state of a project's knowledge base it has checked (its files' hash, by project folder).
 
 **In Claude Code's settings:**
 - the options, kept as `/config` keeps them;
 - a model, effort or advisor you pick in the pane: the pane runs `/model`, `/effort` or `/advisor` for you, and Claude Code saves the choice as those commands do.
 
-**Elsewhere:** nothing. The mod writes no other files and makes no model calls. Its only other local processes play its sounds: in an interactive session with the Sound option on (on by default; switch it off on the options page), and when you press ► on the sounds page to hear one: PowerShell on Windows, `paplay` or `aplay` on Linux. They play the plugin's own sound files and send nothing anywhere. On Windows, PowerShell also shows the mod's notifications where Claude Code has no channel (see [Notifications](#notifications)).
+**In the project:** the knowledge base files, only as [The knowledge base skills](#the-knowledge-base-skills) says.
+
+**Elsewhere:** nothing. The mod writes no other files. It makes no model calls of its own: a skill or `/compact` runs as a turn of your session. Its only other local processes play its sounds: in an interactive session with the Sound option on (on by default; switch it off on the options page), and when you press ► on the sounds page to hear one: PowerShell on Windows, `paplay` or `aplay` on Linux. They play the plugin's own sound files and send nothing anywhere. On Windows, PowerShell also shows the mod's notifications where Claude Code has no channel (see [Notifications](#notifications)).

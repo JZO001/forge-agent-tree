@@ -16,6 +16,7 @@
 [![Interactive controls](https://img.shields.io/badge/Agents-Interactive_controls-555555?style=flat)](#how-it-behaves)
 [![Workflows](https://img.shields.io/badge/Workflows-Live_visualization-555555?style=flat)](#see-it-in-action)
 [![Languages](https://img.shields.io/badge/Languages-24-555555?style=flat)](#use)
+[![Knowledge base](https://img.shields.io/badge/Knowledge_base-Init%2C_check%2C_learn-555555?style=flat)](#knowledge-base)
 
 *Your mission control for Claude Code.*
 
@@ -26,14 +27,15 @@ Real-time observability · Interactive agent management · Native terminal integ
 **What it is good for**
 - **Seeing what Claude does while it works:** which agents run, on which model, what each is doing now, and which finished, wait or failed.
 - **Keeping an eye on the budget:** the context window, the 5-hour and 7-day usage limits with their reset times, the estimated cost, and how often the advisor was called.
-- **Steering from the pane:** switch the session's model, effort or advisor, choose what new subagents get, move a running agent to another model, or send an agent a message.
+- **Steering from the pane:** switch the session's model, effort or advisor, choose what new subagents get, move a running agent to another model, send an agent a message, or compact the conversation.
+- **Keeping the project's instructions small and current:** skills that set up, check and grow the knowledge base Claude Code loads into every session, with a page of their own in the pane (see [Knowledge base](#knowledge-base)).
 
 **Where and with what**
 - Claude Code 2.1.328 or newer, in its terminal interface, on Windows, macOS or Linux. It runs on Claude Code's mods API, which is early access and may change between releases.
 - The pane docks beside the chat in fullscreen mode when the terminal is wide enough (about 110 columns); otherwise `/tree` opens it (see [The pane does not show up?](#the-pane-does-not-show-up-type-tree)).
 - Its interface speaks 24 languages. It comes in a sci-fi look, the Forge HUD, or a classic one, with optional sounds and notifications.
 
-It watches, and changes nothing unless you pick something in the pane. It makes no model calls, and its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
+It watches, and changes nothing unless you pick something in the pane. It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, or, with one of two options that are off by default, when the mod starts a skill. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
 
 ---
 
@@ -49,6 +51,7 @@ It watches, and changes nothing unless you pick something in the pane. It makes 
 - [Options](#options)
   - [Global or this session only](#global-or-this-session-only)
 - [Updates](#updates)
+- [Knowledge base](#knowledge-base)
 - [Token optimization](#token-optimization)
 - [Develop](#develop)
 - [Keywords](#keywords)
@@ -73,7 +76,8 @@ It watches, and changes nothing unless you pick something in the pane. It makes 
     <td width="50%" valign="top"><img src="docs/hud-empty.gif" width="100%" alt="An empty tree with a radar sweeping beside the words No subagents yet"><br><b>An empty tree.</b> Until the first subagent starts, a radar sweeps beside “No subagents yet.” The header and the log work as ever.</td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/hud-boot.gif" width="48%" alt="The boot sequence: the title types in, the systems report OK, then the pane draws itself in"><br><b>The boot.</b> The first time the pane opens, the Forge HUD boots: the title types in, the systems report, then the pane draws itself in. The Motion option, or Claude Code's reduced-motion setting, stills this and every other effect.</td>
+    <td width="50%" valign="top"><img src="docs/hud-knowledge.gif" width="100%" alt="The knowledge base page: what every session loads, the last check's verdict, the skills' buttons and the options; a quick check waits for the turn, runs, and turns the verdict to leave it"><br><b>The knowledge base page.</b> <code>t</code>, then <code>Knowledge base</code>: what every session loads, the last check's verdict and what changed, with a button for each skill. Here <code>► quick</code> waits for Claude's turn to end, runs, and its verdict turns from “tidy it by hand” to “leave it”.</td>
+    <td width="50%" valign="top"><img src="docs/hud-boot.gif" width="100%" alt="The boot sequence: the title types in, the systems report OK, then the pane draws itself in"><br><b>The boot.</b> The first time the pane opens, the Forge HUD boots: the title types in, the systems report, then the pane draws itself in. The Motion option, or Claude Code's reduced-motion setting, stills this and every other effect.</td>
   </tr>
 </table>
 
@@ -107,9 +111,12 @@ The mod watches. It changes something only when you pick it in the pane:
 - the model and effort new subagents get, for the session;
 - a running subagent's model, from its next request;
 - a message you send an agent from the pane, and the effort it goes with;
-- the mod's own options, on its options page (as `/config` sets them).
+- the mod's own options, on its options page (as `/config` sets them);
+- a compaction of the conversation, once you confirm it in its panel (it runs `/compact`, as if typed; a running turn holds it until its end);
+- a knowledge base skill, from its page's `►` (it runs the skill, as if typed);
+- the two settings of a project's knowledge base policy (`AI/README.md`): the learning mode and the size limits, each with a backup first.
 
-Every other hook passes its event on unchanged, and so does a fault in the mod.
+Only two options, both off by default, let the mod start a knowledge base skill by itself (see [Knowledge base](#knowledge-base)). Every other hook passes its event on unchanged, and so does a fault in the mod.
 
 ## Look and sound
 
@@ -141,15 +148,19 @@ The notifications page shows what came of the last one under its heading (`last:
   - `f` shows or hides finished agents.
   - `l` shows or hides the log. Both `f` and `l` are remembered for the next sessions.
   - `o` opens the options page: every option of the mod, switched or stepped with a press (`on`/`off`, `− 5 +`), and the language. The choices go into Claude Code's settings, as `/config` saves them, for every session. Its `Sound events ▸` row opens the sounds page: each sound with `►` to hear it now and its own switch. Its `Notification events ▸` row opens the notifications page: each notification with `►` to send a test now (a toast says whether it went out, and through which channel) and its own switch.
-  - `h` opens the legend; it also says how to close the pane (`/tree close`) and open it again (`/tree`).
+  - `t` opens the optimizations page, a row for each way to spend fewer tokens. `Knowledge base` opens the knowledge base page (see [Knowledge base](#knowledge-base)), and `Context` the compaction's panel. A yellow `▲` beside `t` says the knowledge base needs a look.
+  - `h` opens the legend; it also says how to close the pane (`/tree close`) and open it again (`/tree`). On a page (options, sounds, notifications, optimizations, knowledge base), `h` opens that page's own help, which explains its every row and button.
+  - A help or a page taller than the pane pages: `j` goes a page down, `k` a page up, and the `▲  ▼  9–16 / 34` row above the keys does the same. Nothing is left out.
+  - On the pages, what can be pressed is cyan: `►` runs something now, `●` marks the value in use, and `○` another one a press chooses.
 - `▾Opus 5.5 · ▾xhigh` in the second row: press the model or the effort to pick another in a panel under the header. The pane runs `/model` or `/effort` for you, so Claude Code also saves the choice as the default for new sessions, as it does when you type them. Until it has taken effect the row shows it pending (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: press it to choose the advisor (Fable, Opus, Sonnet) or turn it off; the pane runs `/advisor` for you.
+- `▾47%` in the context row: press it to compact the conversation. A panel under the header says what the compaction reads and asks you to confirm (`► compact now`); the pane then runs `/compact` for you. While Claude works it waits for the turn's end (`‖ queued`), then the row says `compacting`.
 - `agents  model: ▾auto   effort: ▾auto`: what new subagents get, this session only. A model chosen here applies even where Claude asks for another (not to forks, resumed runs or workflow agents). An effort chosen here goes with every request of the subagents that start afterwards; agents already at work keep theirs. A `/resume` brings the session's choice back.
 - `▾Haiku 5.5 · low` on a running subagent's row: press the model to switch that agent to another from its next request on (`auto` gives it back its own). A new model reads the agent's context again at its own price. The rest of the row still opens the agent's transcript. The effort of a running agent cannot be switched: Claude Code keeps the level its run started with.
 - `✎` on an agent's row: write that agent a message. A framed panel opens at the foot of the pane, with the effort to send it with (`auto` keeps the agent's own), and under it a field of three lines that scrolls (`↑` / `↓` move in it); `Enter` sends, `Shift+Enter` starts a new line, `×` closes. A running agent reads it at its next request; a finished one is resumed with it. The log notes each message sent; one that was not delivered keeps the panel open and says why. What you typed is kept while the panel is closed.
 - `▣ review-changes  × 6  4✓ 1⠹ 1✗` is a workflow run: one row for the whole run, with its name, when it started (where there is room), how many agents it started and where they stand, and its time. Under it are the agents at work, waiting or failed; the finished ones are only counted. Press the row to show all of its agents, and again to fold them (`f` shows every run's). The workflow script's description is on the line below. The log notes when a run starts and how it ends, not each of its agents. A run's agents take no message and no model switch: in a test, a message sent to one did not reach the workflow but started a second run of that agent afterwards.
 - `+ n more` at the foot of the tree, where the pane cannot hold every agent: press it to page through the whole tree, a row an agent, the header and the keys staying in place. `▲` and `▼` turn the page (each page keeps the last row of the one before), `×` goes back. Once everything fits again (a taller pane, agents finishing), the pane goes back by itself.
-- `▾en` at the end of the top row is the pane's language. Press it (a click, or `ctrl+x tab`, the arrows and `Enter`) and choose one of 23 in the panel that opens under the header: English, Magyar, Čeština, Dansk, Deutsch, Español, Français, Italiano, Nederlands, Norsk, Polski, Português, Română, Slovenčina, Slovenščina, Srpski, Suomi, Svenska, Türkçe, Ελληνικά, 日本語, 한국어, 中文. The choice is kept for every session. Until you choose, the pane follows Claude Code's `language` setting, then the system's display language, else English.
+- `▾en` at the end of the top row is the pane's language. Press it (a click, or `ctrl+x tab`, the arrows and `Enter`) and choose one of 24 in the panel that opens under the header: English, Magyar, Čeština, Dansk, Deutsch, Español, Français, Hrvatski, Italiano, Nederlands, Norsk, Polski, Português, Română, Slovenčina, Slovenščina, Srpski, Suomi, Svenska, Türkçe, Ελληνικά, 日本語, 한국어, 中文. The choice is kept for every session. Until you choose, the pane follows Claude Code's `language` setting, then the system's display language, else English.
 
 | Sign | Meaning |
 |---|---|
@@ -164,11 +175,13 @@ The notifications page shows what came of the last one under its heading (`last:
 | `◆2` | beside an agent: it asked the advisor twice |
 | `ctx` | share of the context window as weather, the token-weather scale: ☀ <25% yellow, ☁ <50% cyan, ☂ <75% blue, ☇ <90% magenta, ↯ 90%+ red |
 | `643.6k / 1M` | the context row: tokens in use over the window, as the token-weather band writes them |
+| `▾47%` | the context's share; press it to compact the conversation (runs `/compact` once you confirm) |
+| `‖ queued` / `compacting` | a compaction you asked for, waiting for the turn's end, then running; a knowledge base skill shows `‖ queued`, then a spinner, the same way |
 | `▲ +23.7k` / `▼` | how the context grew or shrank over the last main turn (a compaction shrinks it) |
 | `~` | the context share is a local estimate: right after a start, a `/resume`, a `/clear` or a compaction, until the first reply measures it |
 | `≈$` | client-side cost estimate, not the bill |
 | `session` / `all` | the plan's usage, a row a window (the session's 5 hours; the week's, which counts every model's use): a bar and the share used (green, yellow from 60%, red from 90%; both are options), then when it resets, the local time (another day by its name: `Friday 18:12`) and how long until (`resets 16:24 · in 2h12m`). Narrow panes name them `5h` and `7d`. The rows appear once a response has reported the limits, and only on a subscription; from a session's start the last known ones show, marked `~` (windows already reset left out), until a response confirms them. A /resume or /clear keeps them: they are the account's, not the session's |
-| `▾en` | the pane's language; press it to choose one of 23 |
+| `▾en` | the pane's language; press it to choose one of 24 |
 | `▾Opus 5.5` / `▾xhigh` | the session's model and effort; press to change them (runs `/model` / `/effort`) |
 | `→ Sonnet` | a model or effort the pane asked for, until it has taken effect |
 | `◆ ▾Fable 5.2` | the advisor; press to change it or turn it off (runs `/advisor`) |
@@ -179,6 +192,10 @@ The notifications page shows what came of the last one under its heading (`last:
 | `▣` | a workflow run, its agents under it, in the tree's line color (red when it failed); press to show all of its agents |
 | `× 6  4✓ 1⠹ 1✗` | a workflow run's agents: how many it started, then how many are done (green), working (the model's color), failed (red); waiting `‖` and stopped `■` in yellow |
 | `▲  ▼  9–16 / 34  ×` | the whole tree a page at a time, after pressing `+ n more`: turn the page, which rows show of how many, back |
+| `▲  ▼  9–16 / 34` | a help or a page taller than the pane; `j` and `k` turn the page too |
+| `►` | on a page: runs something now (a skill, a sound, a test notification, a compaction) |
+| `●` / `○` | on a page: the value in use / another one, which a press chooses |
+| `▲` beside `t` | the knowledge base needs a look: a size limit passed, a verdict that asks for work, a compaction to learn from |
 | `· high` | effort, beside the session's and each agent's model: low, med, high, xhigh, max (narrow pane: lo, md, hi, xh, mx) |
 
 ## Options
@@ -198,6 +215,11 @@ These are set on the pane's options page (`o`) or from `/config`; both save them
 | Notifications | on | Every notification at once, through Claude Code's notification channel (`/config`); each event has its own switch on the notifications page, all on: agent waiting, failure, workflow done, turn complete, red alert; and the Gap there, 10 seconds by default, is how often one kind comes at most. The text names the agent, the workflow run or the start of your prompt. On Windows, where Claude Code has no channel in the terminal, the mod shows it as a Windows notification through PowerShell (see [Notifications on Windows](#notifications-on-windows)) |
 | Line above the prompt | on | While the pane is closed, a line above the prompt reads as token-weather's does, with the pane's own context bar where token-weather draws its chart, and the agents at work after it: `☁ Cloudy  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k last turn  ⠹ 2 running · 1 waiting`. Where token-weather's own line is there too, this one keeps only the agents at work |
 | Auto-update | on | Once a day, a copy installed from the marketplace checks GitHub for a newer version and installs it (see [Updates](#updates)) |
+| Knowledge base: check with | script | How the knowledge base check counts when its page starts it: `script` (Node; exact, fewer tokens) or `model` (no Node; more tokens, less exact). `off` shows no live numbers on the page, only the last report's, and no automation (see [Knowledge base](#knowledge-base)) |
+| Knowledge base: automation | on | Counts the knowledge base page's numbers again at a start, after a turn that edited a knowledge base file, and on its timer; trouble puts a yellow `▲` beside `t`. It only reads files and costs no tokens |
+| Knowledge base: timer | 10 | With the automation on, it also counts every this many minutes (0, 5, 10 or 30), so that an edit made in another editor shows too |
+| Knowledge base: check on its own | off | With the automation on, on new trouble the mod starts the quick check by itself, once for each state of the knowledge base, when Claude is idle. It costs tokens |
+| Knowledge base: learn after a compaction | off | After the conversation is compacted, the mod starts the learning by itself at the end of the turn, once a compaction. It costs tokens |
 
 ### Global or this session only
 
@@ -210,10 +232,12 @@ What the pane sets, and how long it lasts:
 | | the session's model (`▾Opus 5.5`), effort (`▾xhigh`) and advisor (`◆ ▾Fable`) | Claude Code's settings: the pane runs `/model`, `/effort` and `/advisor`, which save them as the defaults for new sessions |
 | | whether finished agents (`f`) and the log (`l`) show | the mod's own store |
 | | when the last update check ran (once a day, see [Updates](#updates)) | the mod's own store |
+| **This project** | the knowledge base's learning mode and size limits | the project's policy, `AI/README.md`, which the knowledge base page changes (with a backup under `AI/.kb/`); everyone who works on the project shares it once it is committed |
+| | which state of the knowledge base the mod has checked on its own (Knowledge base: check on its own) | the mod's own store, by project folder |
 | **This session only** | the model and effort new subagents get (`agents  model: ▾auto   effort: ▾auto`) | the mod's own store, by session: a `/resume` brings them back, a new session starts on `auto` |
 | | a running subagent switched to another model | that agent, while it runs |
 | | the effort sent with a message to a subagent | that agent's next requests |
-| | the workflow runs opened or folded, the view shown (tree, help, options) | until the session ends |
+| | the workflow runs opened or folded, the view shown (tree, a help, a page) | until the session ends |
 
 ## Updates
 
@@ -230,11 +254,24 @@ Claude Code updates plugins from a marketplace only where that marketplace has a
 
 Claude Code's own auto-update can be switched on for this marketplace too: `/plugin` → Marketplaces → `forge-agent-tree` → enable auto-update.
 
+## Knowledge base
+
+Claude Code loads a project's instruction file (`CLAUDE.md`, and what it imports) into every session and every agent it starts. The mod brings three skills that keep that file small and current:
+
+- **`forge-kb-init`** sets up a small core (`AGENTS.md`) with a map of topic files, which a task reads only when it needs them, a policy and a learning rule. It asks a few questions, proposes the files, and writes them only after you approve. It never overwrites.
+- **`forge-kb-check`** checks the size, repeats, stale text, contradictions and dead references, and says whether to leave it, tidy it or split it. It only reads.
+- **`forge-kb-learn`** keeps what a session taught, by a strict bar and with evidence. It writes on its own and logs it, or proposes first, as the project's policy says.
+
+Press `t`, then `Knowledge base`. The page shows what every session loads, the last check's verdict and what changed since, with a button for each skill, and the policy's learning mode and size limits. A run is an ordinary turn of your session and costs tokens. Nothing runs by itself unless you switch on one of two options.
+
+Everything about it, from the first setup to the verdicts, is in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md).
+
 ## Token optimization
 
-We are working on ways to spend fewer tokens without getting worse answers. The first, **knowledge base optimization**, splits a project's large instruction file into a small core and topic files that the model reads only when a task needs them. It is still an experiment and not in the mod yet. When it ships, it will run only when you ask for it.
+We are working on ways to spend fewer tokens without getting worse answers.
 
-The second, **delegation hints**, is still at the research stage. When a task can be split, the model would hand parts of it to subagents, each on a model and an effort level that fit the part.
+- **Knowledge base optimization** keeps what every session loads small: a core, and topic files read only when a task needs them. The setup, the check and the learning ship with the mod (see [Knowledge base](#knowledge-base)). The optimizer that splits and condenses a grown instruction file is not built yet; the method works by hand too.
+- **Delegation hints** are still at the research stage. When a task can be split, the model would hand parts of it to subagents, each on a model and an effort level that fit the part.
 
 We document it openly: the method, the measurements, the costs and the mistakes are in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.md).
 
@@ -253,6 +290,9 @@ Files:
 - `hooks/format.ts`: names, numbers and widths; times in the pane's language.
 - `hooks/words.ts` and `hooks/langs-*.ts`: the pane's words in each of its 24 languages.
 - `hooks/update.ts`: the daily update check, as pure decisions.
+- `hooks/kb/`: the knowledge base's decisions as pure functions, shared by the skills' scripts and the pane.
+- `scripts/`: the skills' Node entry (Node 22.18 or newer); it only reads and writes files.
+- `skills/forge-kb-*/`: the knowledge base skills.
 - `types/index.d.ts`: the `$.state` contract.
 
 ## Keywords
@@ -268,7 +308,9 @@ Claude Code workflow visualization, Claude Code model switching, Claude Code eff
 Claude Code advisor monitoring, Claude Code agent messaging, Claude Code usage limits,
 Claude Code 5-hour and 7-day limits, LLM token usage tracking, LLM cost estimation,
 context window visualization, terminal UI, TUI, cross-platform developer tools, Windows, macOS,
-Linux, multilingual interface, desktop notifications.
+Linux, multilingual interface, desktop notifications,
+CLAUDE.md, AGENTS.md, Claude Code knowledge base, project instructions, Claude Code skills,
+context engineering, token optimization, Claude Code compact.
 
 ---
 

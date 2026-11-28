@@ -6,6 +6,7 @@
 //                                           input → the verdict and the report, written under <project>/AI/.kb/ and printed;
 //                                           the estimated saving replays the project's local transcripts (transcripts.ts)
 //   init …, learn …                         the init's and the learning's commands (kb-write.ts)
+//   optimize …                              the optimizer's commands (kb-optimize.ts)
 // Thin on purpose: it reads files, standard input and arguments and writes the report; every decision is in hooks/kb/.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
@@ -13,10 +14,12 @@ import { check, labelWarnings, machine, parseAnswer, prompt, report, reportPaths
 import type { Machine } from '../hooks/kb/check.ts'
 import { POLICY, gather } from '../hooks/kb/files.ts'
 import { limitsOf } from '../hooks/kb/limits.ts'
+import { topicReads } from '../hooks/kb/reads.ts'
 import { ignores } from '../hooks/kb/refs.ts'
+import { OPTIMIZE_USAGE, optimizeMain } from './kb-optimize.ts'
 import { WRITE_USAGE, writeMain } from './kb-write.ts'
 import { nodeHost } from './node-host.ts'
-import { readWork } from './transcripts.ts'
+import { readSessions, readWork } from './transcripts.ts'
 
 const USAGE = 'usage: node kb.mjs check machine|prompt|report <project> [--thorough] [--answer <file>]'
 
@@ -31,8 +34,9 @@ function machineJson(m: Machine) {
 export async function main(argv: string[]): Promise<number> {
   const [group, cmd, project, ...flags] = argv
   if (group === 'init' || group === 'learn') return writeMain(argv)
+  if (group === 'optimize') return optimizeMain(argv)
   if (group !== 'check' || !cmd || !project) {
-    console.log(USAGE + '\n' + WRITE_USAGE)
+    console.log(USAGE + '\n' + WRITE_USAGE + '\n' + OPTIMIZE_USAGE)
     return 1
   }
   const root = resolve(project)
@@ -83,7 +87,9 @@ export async function main(argv: string[]): Promise<number> {
   const at = new Date()
   // M5: this project's recorded work, from Claude Code's local transcripts (plan 15 §15).
   const work = await readWork(root)
-  const r = report(m, check(m, parsed.answer), { title: basename(root), at, mode: thorough ? 'thorough' : 'quick', work })
+  // The topic files' real reads in this project's recorded sessions (plan 32 §5).
+  const reads = m.topics.length ? topicReads(await readSessions(root), m.topics) : undefined
+  const r = report(m, check(m, parsed.answer), { title: basename(root), at, mode: thorough ? 'thorough' : 'quick', work, ...(reads ? { reads } : {}) })
   const warnings = labelWarnings(m.blocks, parsed.answer)
   const paths = reportPaths(at)
   const write = (path: string, text: string) => {

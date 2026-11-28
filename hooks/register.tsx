@@ -86,6 +86,7 @@ import {
   kbRead,
   kbStarted,
   kbTurnDone,
+  afterStop,
 } from './model'
 import type { ContextSeen, ListedAgent, PinBefore, RunFacts, SpawnFacts } from './model'
 import { NAME, chooseLang, isLang, wordsFor } from './words'
@@ -1368,7 +1369,7 @@ async function askCompact($: EngineInterface): Promise<void> {
   )
   // Answered: over, unless a turn still holds it queued (then its compaction, seen, ends it).
   if (failed !== undefined || !mem?.main.isBusy) change(compactOver)
-  if (failed !== undefined) $.ui.toast(wordsFor(lang).compact.failed(failed))
+  if (failed !== undefined) $.ui.toast(afterStop(failed) ? wordsFor(lang).stoppedHint : wordsFor(lang).compact.failed(failed))
   await flush($, await $.clock.now(), true)
 }
 
@@ -1590,14 +1591,14 @@ async function switchMain($: EngineInterface, command: Switch, value: string): P
     .run({ command, args: value })
     .then(
       r => ({ ran: true, text: r.text }),
-      () => ({ ran: false, text: undefined }),
+      (err: unknown) => ({ ran: false, text: undefined, stopped: afterStop(err) }),
     )
     .finally(() => {
       asking[command] -= 1
     })
   if (!answer.ran) {
     change(s => unpend(s, command, value))
-    $.ui.toast(wordsFor(lang).switchFailed(command, value))
+    $.ui.toast('stopped' in answer && answer.stopped ? wordsFor(lang).stoppedHint : wordsFor(lang).switchFailed(command, value))
   } else if (answer.text && LANDED[command].test(answer.text)) {
     // Its own answer says it took effect: shown now, whatever the settings read back.
     await landed($, command, value)
@@ -1683,7 +1684,7 @@ async function chooseLanguage($: EngineInterface, chosen: Lang): Promise<void> {
 // ── the knowledge base page (plan 22) ───────────────────────────────────
 
 /** The skills the page starts, by their names in the plugin (`forge-agent-tree:forge-kb-check`). */
-const KB_SKILL: Readonly<Record<KbSkill, string>> = { check: 'forge-kb-check', learn: 'forge-kb-learn', init: 'forge-kb-init' }
+const KB_SKILL: Readonly<Record<KbSkill, string>> = { check: 'forge-kb-check', learn: 'forge-kb-learn', init: 'forge-kb-init', optimize: 'forge-kb-optimize' }
 /** While a run the page started waits for its result, the page's facts are read again this often (plan 22 §3). */
 const KB_POLL_MS = 10_000
 /** The tools whose file a turn may write into the knowledge base (plan 22 §5). */
@@ -1790,9 +1791,12 @@ async function runSkill($: EngineInterface, skill: KbSkill, args: string, auto =
       await update($, kbAtom, (k: TreeKb): TreeKb => kbStarted(k, skill, at))
       await readKb($)
     },
-    async () => {
+    async (err: unknown) => {
       await update($, kbAtom, (k: TreeKb): TreeKb => kbDropped(k, skill)).catch(() => undefined)
-      $.ui.toast(wordsFor(lang).switchFailed(command, args).replace(/ {2,}/g, ' '))
+      // Claude Code's own reason, as it gave it (an unknown name, a Stop, a limit): the live check of plan 32 could
+      // not tell why without it.
+      const why = (err instanceof Error ? err.message : String(err ?? '')).replace(/\s+/g, ' ').trim().slice(0, 160)
+      $.ui.toast(afterStop(err) ? wordsFor(lang).stoppedHint : wordsFor(lang).switchFailed(command, args).replace(/ {2,}/g, ' ') + (why ? ` (${why})` : ''))
     },
   )
 }
@@ -1843,8 +1847,10 @@ async function switchMode($: EngineInterface, mode: 'writes' | 'proposes'): Prom
 async function kbTurnEnded($: EngineInterface): Promise<void> {
   const kb = await read($, kbAtom)
   if (Object.values(kb.runs ?? {}).some(r => r?.started !== undefined)) {
-    await update($, kbAtom, (k: TreeKb): TreeKb => kbTurnDone(k, mem?.main.costUsd))
+    // The facts first: a run whose file changed ends there; the rest end here, a `write` that wrote nothing offering
+    // its `► write` again (the live check of plan 32).
     await readKb($)
+    await update($, kbAtom, (k: TreeKb): TreeKb => kbTurnDone(k, mem?.main.costUsd))
   }
   if (kbEdited) {
     kbEdited = false

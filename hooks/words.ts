@@ -213,6 +213,8 @@ export type Words = {
   version: string
   said: (text: string) => string
   switchFailed: (command: string, value: string) => string
+  /** A run Claude Code refused after an interrupt until the person types (plan 32 §15): what to do. */
+  stoppedHint: string
   notApplied: (command: string, value: string) => string
   /** The mod's own update (plan 07): the toast after it installed a newer version, and the one when it could not, with the command to run by hand. */
   updated: (version: string) => string
@@ -301,7 +303,7 @@ export type KbWords = {
   nothingChanged: string
   nothingLoaded: string
   /** The check's verdict, as the page names it: its sign shows beside it; `leaveOver` over the size limit (plan 28). */
-  verdict: { leave: string; leaveOver: string; tidy: string; byHand: string; split: string; further: string }
+  verdict: { leave: string; leaveOver: string; tidy: string; byHand: string; split: string; further: string; /** After the optimizer wrote what the check asked for: `✓ tidy it · done` (plan 32 §15). */ done: string }
   /** The estimated saving: its share of the recorded work (`~12%`, `≈$4.10`), or the tokens a request where none is recorded. */
   savingShare: (share: string, net: string) => string
   savingTokens: (tokens: string) => string
@@ -316,6 +318,29 @@ export type KbWords = {
   learnAbout: string
   init: string
   initAbout: string
+  /**
+   * The optimizer's row (plan 32): its label, its buttons (`► plan`, `► tidy`, `► full`; `► go` runs the full pass where
+   * it stopped for its estimate), the line about it, the full pass's line with its estimate in dollars, why its buttons
+   * wait before a first check, and its last step under it (`planned`, `keep`: a plan; `split`: one written; `edits`,
+   * `written`, `clean`: a tidy; `waits`: the full pass waiting for its word).
+   */
+  opt: {
+    label: string
+    plan: string
+    tidy: string
+    full: string
+    go: string
+    about: string
+    fullAbout: (usd: string) => string
+    afterCheck: string
+    planned: (from: string, to: string, gain: string) => string
+    keep: (gain: string) => string
+    split: (from: string, to: string) => string
+    edits: (n: number) => string
+    written: (n: number) => string
+    clean: string
+    waits: (size: string, usd: string) => string
+  }
   /** The approval of what the init or a proposing learning listed (`► write`). */
   write: string
   /** A run started from the page: asked for (Claude Code holds it until it is idle), then started; one the mod started itself. */
@@ -409,6 +434,12 @@ export type HelpWords = {
     guide: string
     cue: string
     locked: string
+    /** The optimizer's row and its buttons (plan 32); `full` says when the full pass is worth it, what it costs, what to watch. */
+    optimize: string
+    plan: string
+    tidy: string
+    full: string
+    go: string
     /** The size limits' rows (plan 28). */
     limits: string
     mode: string
@@ -567,7 +598,7 @@ const EN: Words = {
     noCheck: 'none yet',
     nothingChanged: 'nothing',
     nothingLoaded: 'Nothing is loaded into every session yet.',
-    verdict: { leaveOver: 'leave it, over the limit', leave: 'leave it', tidy: 'tidy it', byHand: 'tidy it by hand', split: 'split it', further: 'split it further' },
+    verdict: { leaveOver: 'leave it, over the limit', leave: 'leave it', tidy: 'tidy it', byHand: 'tidy it by hand', split: 'split it', further: 'split it further', done: 'done' },
     savingShare: (share, net) => `${share} of the recorded work, ${net}`,
     savingTokens: tokens => `${tokens} tokens a request`,
     check: 'Check',
@@ -580,6 +611,23 @@ const EN: Words = {
     learnAbout: 'writes to AGENTS.md or AI/; ► propose asks first',
     init: 'Init',
     initAbout: 'proposes, writes after ► write; never overwrites',
+    opt: {
+      label: 'Optimize',
+      plan: 'plan',
+      tidy: 'tidy',
+      full: 'full',
+      go: 'go',
+      about: 'plans, then writes after ► write, with a backup',
+      fullAbout: usd => `► full reads every file · ${usd} · rarely worth it`,
+      afterCheck: 'after a check',
+      planned: (from, to, gain) => `plan: split it · ${from} → ${to} · ${gain}`,
+      keep: gain => `plan: keep it · ${gain}`,
+      split: (from, to) => `split · ${from} → ${to}`,
+      edits: n => `${plural(n, 'edit', 'edits')} to approve`,
+      written: n => `${plural(n, 'edit', 'edits')} written`,
+      clean: 'nothing to fix',
+      waits: (size, usd) => `full pass waits · ${size} · ${usd}`,
+    },
     write: 'write',
     queued: 'queued',
     started: 'started',
@@ -640,7 +688,7 @@ const EN: Words = {
     knowledge: {
       loaded: kb => `CLAUDE.md and its @ imports: every session reads them; keep them under ${kb} KB`,
       topics: kb => `read only when a task needs them; each under ${kb} KB`,
-      lastCheck: 'the check’s verdict: leave it (over the limit too), tidy it (by hand), split it (further)',
+      lastCheck: 'the check’s verdict: leave it (over the limit too), tidy it (by hand), split it (further); ✓ · done: the optimizer has done it since',
       saving: 'what moving the splittable part into topic files would have saved of the recorded work',
       changed: 'edited, or new (+), since the knowledge base was recorded',
       pick: '● the value in use; ○ another: a press chooses it',
@@ -651,11 +699,16 @@ const EN: Words = {
       now: 'writes it, or lists it first, as the project’s mode says',
       propose: 'lists it first and writes nothing, whatever the mode; ► write approves it',
       init: 'sets up the frame: the core, its map, the policy, the learning rule; never overwrites',
-      write: 'approves what ► Init or ► propose listed',
+      write: 'approves what was proposed: the files of ► Init, the list of ► propose, the optimizer’s plan or edits',
       runs: 'Claude Code runs a skill when it is idle; the row says so until its result shows',
       trouble: 'needs a look: a size limit passed, a new section at the core’s end, a verdict asking for work, a compaction to learn from',
       guide: 'until the knowledge base is set up: the steps in order; Check and Learn open once Init has written the frame',
       cue: 'the next step; it pulses until you take it',
+      optimize: 'splits the core where it pays, judged from this project’s own tasks, or tidies what the check found; writes only after ► write, with a backup',
+      plan: 'estimates what a split saves against what the tasks read back, and splits only where that pays; ► write approves it',
+      tidy: 'proposes an edit for each finding of the last check; ► write applies the ones you keep',
+      full: 'reads every line of every file: repeats, stale text, wrong references, wordy text; it adds no rule and removes no decision. Worth it only after a large rework (many documents merged, an old project’s first tidy, a big split): on a knowledge base kept up by hand it gains little (measured: 0.6% smaller, a few fixes). About $3–6 for 115 KB, more for a larger one; over 200 KB it stops with its estimate first. Read the numbered list before ► write: it rewrites text, and the contradictions are yours to decide',
+      go: 'runs the full pass that stopped for its estimate',
       locked: 'not yet: it opens once Init has set up the frame',
       limits: 'the size limits of the core and of a topic file, this project’s own, in AI/README.md; − + change them',
       mode: 'writes on its own, or proposes first: the project’s own setting, in AI/README.md',
@@ -693,6 +746,7 @@ const EN: Words = {
   version: 'Version',
   said: text => `${NAME}: ${text}`,
   switchFailed: (command, value) => `${NAME}: /${command} ${value} did not run`,
+  stoppedHint: `${NAME}: Claude was stopped (Esc). Send it any message, then try again.`,
   notApplied: (command, value) => `${NAME}: /${command} ${value} has not taken effect`,
   updated: version => `${NAME}: updated to ${version}; /reload-plugins or a restart loads it`,
   updateFailed: (version, command) => `${NAME}: could not update to ${version}; by hand: ${command}`,
@@ -849,7 +903,7 @@ const HU: Words = {
     noCheck: 'még nincs',
     nothingChanged: 'semmi',
     nothingLoaded: 'Még semmi nem töltődik be minden sessionbe.',
-    verdict: { leaveOver: 'hagyd így, a korlát fölött', leave: 'hagyd így', tidy: 'tegyél rendet', byHand: 'kézzel rendet tenni', split: 'bontsd szét', further: 'bontsd tovább' },
+    verdict: { leaveOver: 'hagyd így, a korlát fölött', leave: 'hagyd így', tidy: 'tegyél rendet', byHand: 'kézzel rendet tenni', split: 'bontsd szét', further: 'bontsd tovább', done: 'kész' },
     savingShare: (share, net) => `${share} a rögzített munkából, ${net}`,
     savingTokens: tokens => `${tokens} token kérésenként`,
     check: 'Felmérés',
@@ -862,6 +916,23 @@ const HU: Words = {
     learnAbout: 'AGENTS.md-be vagy AI/-ba ír; ► javasol előbb kérdez',
     init: 'Init',
     initAbout: 'javasol, a ► beír után ír; sosem ír felül',
+    opt: {
+      label: 'Optimalizálás',
+      plan: 'terv',
+      tidy: 'rendez',
+      full: 'teljes',
+      go: 'indul',
+      about: 'előbb tervez, a ► beír után ír, mentéssel',
+      fullAbout: usd => `► teljes: minden fájl · ${usd} · ritkán éri meg`,
+      afterCheck: 'felmérés után',
+      planned: (from, to, gain) => `terv: bontsd · ${from} → ${to} · ${gain}`,
+      keep: gain => `terv: hagyd így · ${gain}`,
+      split: (from, to) => `bontva · ${from} → ${to}`,
+      edits: n => `${n} javítás jóváhagyásra`,
+      written: n => `${n} javítás beírva`,
+      clean: 'nincs mit javítani',
+      waits: (size, usd) => `a teljes átnézés vár · ${size} · ${usd}`,
+    },
     write: 'beír',
     queued: 'sorban',
     started: 'elindult',
@@ -922,7 +993,7 @@ const HU: Words = {
     knowledge: {
       loaded: kb => `a CLAUDE.md és az @ importjai: minden session beolvassa; maradjon ${kb} KB alatt`,
       topics: kb => `csak a feladat kérésére olvasódnak be; egyenként ${kb} KB alatt`,
-      lastCheck: 'a felmérés ítélete: hagyd így (a korlát fölött is), tegyél rendet (kézzel), bontsd szét (tovább)',
+      lastCheck: 'a felmérés ítélete: hagyd így (a korlát fölött is), tegyél rendet (kézzel), bontsd szét (tovább); ✓ · kész: az optimalizálás azóta elvégezte',
       saving: 'mennyit spórolt volna a rögzített munkán, ha a szétbontható rész témafájlokba kerül',
       changed: 'módosult vagy új (+), mióta a tudásbázist rögzítették',
       pick: '● a használt érték; ○ egy másik: egy nyomás azt választja',
@@ -933,11 +1004,16 @@ const HU: Words = {
       now: 'beírja, vagy előbb listát ad, ahogy a projekt módja szól',
       propose: 'előbb listát ad, és nem ír semmit, a módtól függetlenül; a ► beír hagyja jóvá',
       init: 'felállítja a keretet: a magot, a térképet, a szabályzatot, a tanulási szabályt; sosem ír felül',
-      write: 'jóváhagyja, amit a ► Init vagy a ► javasol listázott',
+      write: 'jóváhagyja, amit javasolt: a ► Init fájljait, a ► javasol listáját, az optimalizálás tervét vagy javításait',
       runs: 'a Claude Code tétlenkor futtatja a skillt; a sor az eredményig jelzi',
       trouble: 'érdemes megnézni: túllépett méretkorlát, új szakasz a mag végén, munkát kérő ítélet, tömörítés, amiből tanulni lehet',
       guide: 'amíg a tudásbázis nincs beállítva: a lépések sorrendben; a Felmérés és a Tanulás akkor nyílik, ha az Init megírta a keretet',
       cue: 'a következő lépés; lüktet, amíg meg nem teszed',
+      optimize: 'felosztja a magot, ahol megéri (a projekt saját feladataiból becsülve), vagy rendbe teszi, amit a felmérés talált; csak a ► beír után ír, mentéssel',
+      plan: 'megbecsüli, mennyit spórol a felosztás ahhoz képest, amit a feladatok visszaolvasnak, és csak ott bont, ahol megéri; a ► beír hagyja jóvá',
+      tidy: 'a legutóbbi felmérés minden találatára javítást javasol; a ► beír a megtartottakat írja be',
+      full: 'minden fájl minden sorát átolvassa: ismétlés, elavult szöveg, rossz hivatkozás, bőbeszédű mondat; új szabályt nem talál ki, döntést nem vesz ki. Csak nagy átalakítás után éri meg (sok dokumentum egybeolvasztása, egy régi projekt első rendrakása, egy nagy felosztás): egy rendszeresen karbantartott tudásbázison keveset hoz (mérve: 0,6%-kal kisebb, néhány javítás). Kb. $3–6 egy 115 KB-osnál, nagyobbnál több; 200 KB fölött előbb megáll a becsléssel. A ► beír előtt olvasd át a számozott listát: szöveget ír át, és az ellentmondásokról te döntesz',
+      go: 'elindítja a teljes átnézést, amely a becslésénél megállt',
       locked: 'még nem: akkor nyílik, ha az Init beállította a keretet',
       limits: 'a mag és egy témafájl méretkorlátja, a projekt sajátja, az AI/README.md-ben; a − + módosítja',
       mode: 'magától ír, vagy előbb javasol: a projekt saját beállítása, az AI/README.md-ben',
@@ -975,6 +1051,7 @@ const HU: Words = {
   version: 'Verzió',
   said: text => `${NAME}: ${text}`,
   switchFailed: (command, value) => `${NAME}: a /${command} ${value} nem futott le`,
+  stoppedHint: `${NAME}: Claude megállt (Esc). Írj neki bármit, aztán próbáld újra.`,
   notApplied: (command, value) => `${NAME}: a /${command} ${value} nem lépett életbe`,
   updated: version => `${NAME}: frissítve erre: ${version}; a /reload-plugins vagy egy újraindítás tölti be`,
   updateFailed: (version, command) => `${NAME}: nem sikerült frissíteni erre: ${version}; kézzel: ${command}`,

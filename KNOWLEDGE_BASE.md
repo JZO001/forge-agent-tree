@@ -1,6 +1,6 @@
 # Knowledge base
 
-> **New in 0.2.0.** Three skills and a page in the pane set up, check and grow the instructions that Claude Code loads into every session of a project. They run only when you start them, or when you switch on one of two options that are off by default. The parts that are not built yet are listed under [What it is not yet](#what-it-is-not-yet).
+> **New in 0.2.0.** Four skills and a page in the pane set up, check, grow and optimize the instructions that Claude Code loads into every session of a project. They run only when you start them, or when you switch on one of two options that are off by default. The parts that are not built yet are listed under [What it is not yet](#what-it-is-not-yet).
 
 Claude Code loads a project's instruction file into every session. That is `CLAUDE.md`, together with every file it imports. Every general-purpose subagent and every workflow agent loads it again. Such a file tends to grow until most of it is about tasks other than the one at hand.
 
@@ -21,6 +21,7 @@ The method behind it, the measurements and what they cost are on [TOKEN_OPTIMIZA
   - [forge-kb-init: set it up](#forge-kb-init-set-it-up)
   - [forge-kb-check: is it in shape?](#forge-kb-check-is-it-in-shape)
   - [forge-kb-learn: keep it growing](#forge-kb-learn-keep-it-growing)
+  - [forge-kb-optimize: split it where it pays, tidy it](#forge-kb-optimize-split-it-where-it-pays-tidy-it)
 - [The policy's two settings](#the-policys-two-settings)
 - [The pane's page](#the-panes-page)
 - [Safety](#safety)
@@ -65,7 +66,7 @@ AI/
 1. **Install the mod** (see the [README](README.md#install)). The skills come with it.
 2. **Open the page.** In the project's folder, open the pane and press `t` (the optimizations page). Until the knowledge base is set up, its row says `not set up · ← start here ▸`. Press it.
    - Or type `/forge-agent-tree:forge-kb-init`: Claude Code lists the skills under the plugin's name.
-3. **Follow the `Getting started` block.** It numbers the three steps and marks the one to take: the step pulses, and a cue beside it says so (`← start here`). Check and Learn open once Init has written the frame.
+3. **Follow the `Getting started` block.** It numbers the steps and marks the one to take: the step pulses, and a cue beside it says so (`← start here`). Check, Learn and Optimize open once Init has written the frame.
 4. **Press `► Init`.**
    - It surveys the project and asks a few questions in one message. Each question can be skipped, and "the defaults" is an answer too.
    - Then it proposes the files: their tree, each file's purpose and trigger, and a draft of the core. It writes nothing yet.
@@ -126,7 +127,7 @@ It checks the core and the topic files, and gives a verdict.
 - **Counted by a script,** exactly and for free:
   - the sizes, against the project's size limits;
   - repeats, word for word;
-  - dead references to files and paths that do not exist;
+  - dead references to files and paths that do not exist, and to a section by its title alone (`see "Sounds"`) when that section stands in another file, as a split leaves them;
   - whether `AI/.kb/` is ignored by version control;
   - what changed since the knowledge base was recorded, such as a new section added at the end of the core.
 - **Judged by the model:**
@@ -142,12 +143,12 @@ It checks the core and the topic files, and gives a verdict.
 
 | Verdict | When | What to do |
 |---|---|---|
-| ▲ **Split it** | The core is over its size limit, and half of it or more could be split. This verdict comes before the others. | Move what only some tasks need into topic files, word for word, then tidy. |
+| ▲ **Split it** | The core is over its size limit, and half of it or more could be split. This verdict comes before the others. | Run [the optimizer](#forge-kb-optimize-split-it-where-it-pays-tidy-it): it estimates the balance first, and moves the text word for word only where that pays. |
 | ▲ **Split it further** | The same, where topic files exist already. | The same. |
 | ✓ **Leave it** | The core is within its size limit, with at most 5 repeat or stale findings, and no fault. | Nothing. The report lists the findings, if you want to fix them. |
 | ✓ **Leave it, over the size limit** | The same, but the core is over its limit. | Raise the core's size limit to the value the report proposes: the core's size plus a tenth, rounded up to 5 KB. Use the page's `Core size limit` row, or edit the policy's line. |
 | ▲ **Tidy it by hand** | More than 5 findings, or a fault, but at most 10 in all. | Fix the listed findings (each comes with `file:line`), or ask Claude to fix them. |
-| ▲ **Tidy it** | More than 10 in all. | Remove the repeats, the stale text and the errors from the list. |
+| ▲ **Tidy it** | More than 10 in all. | Run the optimizer with `tidy`: it proposes an edit for each finding, and applies the ones you keep. |
 
 - **A fault counts whatever the size:** a dead reference, a contradiction, or a statement that the code contradicts.
 - **The last four verdicts apply** when the core is within its size limit, or over it with less than half that could be split.
@@ -156,6 +157,8 @@ It checks the core and the topic files, and gives a verdict.
 **The estimated saving.** The report also estimates what a split would have saved. It replays the project's recorded interactive work from Claude Code's local transcripts, as if the part of the core that could be split had already been in topic files.
 - It is a projection, not a measurement, and the verdict does not depend on it.
 - A project with no history gets the gain per event (a cached request, a cold start, a new agent) and an example day, labeled as such.
+
+**Topic file reads.** Where topic files exist, the report also counts, from the same local transcripts, how many of the newest interactive sessions (up to 30) read each topic file. A file read in at least half of them, once there are 10 sessions, is named: it may belong in the core. This is a measurement, it is listed only, and the verdict does not depend on it. Only the main thread's reads are counted, not a subagent's.
 
 **Two ways to count:**
 - **`script`** (the default): Node counts. It is exact and uses fewer tokens.
@@ -192,6 +195,48 @@ It checks the core and the topic files, and gives a verdict.
 **What it never does:**
 - **It never removes or reverses a person's decision**, such as a rule you set or a "won't do". It lists the decision for you instead.
 - **It never commits.**
+
+### forge-kb-optimize: split it where it pays, tidy it
+
+`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+
+It does two things, and writes only after you approve:
+1. **Split:** it moves what only some tasks need out of the core into topic files, word for word, where the balance pays.
+2. **Tidy:** it fixes what the check found (repeats, stale text, dead references), or, on request, goes through every line.
+
+**Why it estimates first.** Moving text out of the core saves its tokens on every request of a session that does not read it. A session that does read it pays the file's tokens back, and each read takes extra turns, each of which re-reads the whole context. In our tests a split saved 20% on one project and cost 15% more on another: there, little left the core, and most tasks read the new files back one by one. So the optimizer estimates the balance before it proposes anything, and proposes nothing when it does not pay.
+
+**`plan`** (the default) only reads:
+1. **A sample of the project's own tasks:** the newest 30 requests from Claude Code's local transcripts of the project (a session's first real request, and each one after `/clear` or a long pause). With fewer than 10, the model writes 15 typical tasks itself, and the report says so.
+2. **The model's pass:** a target for every block of the core (stay, a new topic file, an existing one), each new file's name and trigger, and for each task of the sample the files it would read. A task whose text does not say what it is about (an approval, a "go on") is marked unclear and left out.
+3. **The rules, by a script:**
+   - a file that half the tasks or more would read stays in the core;
+   - two files read together by at least 70% of the tasks that read either, one of them under 3 KB, become one;
+   - a file under 2 KB joins the file it is read with most, or stays in the core;
+   - each new file's row in the map is counted too: it is loaded into every session.
+4. **The balance:** for each new file, its tokens on every request of a session that does not read it, against 4 extra turns of the session's context where it is read. The session's length and context are the project's own medians, from its transcripts; with fewer than 3 recorded sessions, defaults (40 requests, an 80k-token context), and the report says so. 4 turns a read was calibrated on measured runs of two projects. Where topic files exist already and enough sessions are recorded, their measured read shares are used.
+5. **The verdict:** "split it" when the net saving reaches 10% of what the core costs a session; otherwise "keep it as it is", and, where the core is over its size limit, the advice to raise the limit.
+
+The report (`AI/.kb/optimize-<time>.md`) gives the core before and after, the new files with their triggers and shares, what stays in the core and why, and the balance. It shows no task's text, only counts and shares.
+
+**`write`** is the approval: run the skill again with `write`, or press `► write`. A script does the work, with no model:
+- a backup first;
+- the blocks move word for word, under the headings they stood under; each new file opens with its title and a line saying when to read it; the map gets one row a file, with the file and its trigger only;
+- each file keeps its line endings;
+- **the line check:** every line of the old core must be in the new files word for word. On a miss, or an error of the guard, the write is undone and the backup restored;
+- it writes nothing if the knowledge base changed since the plan.
+
+**`tidy`** works from the last check's findings. If the check is older than the knowledge base's last change, it asks for a check first.
+- The model proposes an edit for each finding: the exact old text, the new text, the kind and why.
+- **It never** invents a rule, weakens a must, or removes a person's decision or a "won't do" line. A design decision stays even where the code carries it out. A contradiction is listed for you, never settled.
+- You get a numbered list. `tidy write`, with the numbers to keep (none: all), or `► write`, applies them: a backup, each edit only where its old text stands exactly once, the log's replay (the edits applied to the old text must give the new text exactly), the guard, and a change log (`AI/.kb/changes-<time>.md`).
+
+**`tidy full`** is the careful pass over every line of every file, on request only: a subagent a file, with the same rules, and one more check, that every old line is either kept or accounted for by an edit.
+- **When it is worth it:** only after a large rework, such as many documents merged, an old project's first tidy, or a big split. On a knowledge base kept up by hand it gains little: in our measurement it made one 0.6% smaller, and its value was a few fixes, one of them a real error the check had not seen.
+- **What it costs:** about $3–6 for a 115 KB knowledge base, more for a larger one. Over 200 KB it first stops with its estimate, and `tidy full go` (or `► go` on the page) runs it.
+- **What to watch:** read the numbered list before you approve it. It rewrites text, and the contradictions are yours to decide.
+
+**What it does not do:** it does not split a topic file (only the core), does not commit, and does not run on its own: no option starts it.
 
 ## The policy's two settings
 
@@ -235,6 +280,8 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | `Learn  ► now  ► propose` | Runs the learning. `► now` writes or lists, as the project's mode says. Under it is the learning log's last entry (`last: ✓ 3 entries`, or `last: nothing kept`). |
 | `► Init` | Runs the init. Beside it, `✓ the frame is complete`, or what the frame lacks (`missing: the policy, …`). |
 | `► write` | Appears once `► Init` or `► propose` has finished in this session, and approves what it proposed. |
+| `Optimize  ► plan  ► tidy  ► full` | Runs the optimizer: a split's plan with its balance, a tidy from the last check, or the full pass. Under it, the full pass's estimate from the knowledge base's size, and the last step (`last: ▲ plan: split it · 89.5 KB → 10.3 KB · ≈ +50%`, `last: ✓ 2 edits written`). Its buttons wait for a first check. |
+| `► write`, `► go` (Optimize) | The approval the optimizer's last step waits for: `► write` after a plan that says split, or a list of edits; `► go` for the full pass that stopped at its estimate. It pulses. |
 | `Learning  ● writes on its own  ○ proposes first` | The learning mode. A press changes the policy's line. Shown once the project has a policy. |
 | `Core size limit  − 15 KB +` | The core's size limit. A press changes the policy's line. Dim, and not a button, while the policy has no such line. |
 | `Topic file size limit  − 25 KB +` | The same, for a topic file. |
@@ -246,9 +293,10 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - what can be pressed is cyan;
   - `●` marks the value in use, and `○` another value;
   - `▲` means something needs a look.
-- **Under each skill** a line says what it does to the files: `only reads: …` (Check), `writes to AGENTS.md or AI/; ► propose asks first` (Learn), `proposes, writes after ► write; never overwrites` (Init).
+- **Under each skill** a line says what it does to the files: `only reads: …` (Check), `writes to AGENTS.md or AI/; ► propose asks first` (Learn), `plans, then writes after ► write, with a backup` (Optimize), `proposes, writes after ► write; never overwrites` (Init).
+- **What pulses:** `► plan` on a "split it" verdict, `► tidy` on "tidy it", the optimizer's `► write` or `► go` while its last step waits for you. `► full` never pulses: it rarely pays.
 - **Until the knowledge base is set up**, a `Getting started` block stands in the skills' place:
-  - three numbered steps: `► Init`, then Check and Learn, dim and marked `after Init`, with no button until the init has written the frame;
+  - numbered steps: `► Init`, then Check, Learn and Optimize, dim and marked `after Init`, with no button until the init has written the frame;
   - the step to take pulses, and a cue in words beside it says so: `← start here` beside `► Init`, then `← when Claude has proposed` beside `► write`;
   - under `► Init`, what the frame lacks (`missing: …`); a project with no knowledge base at all says "Nothing is loaded into every session yet." above the block;
   - the learning mode and the size limits appear once the init has written the policy.
@@ -268,7 +316,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 
 ## Safety
 
-- **A backup before every write.** The init, the learning and the page's two settings all back up the files they will change first, to `AI/.kb/backup-<time>/`. Instruction files are often uncommitted or ignored, so git cannot be relied on to bring them back. A run that changed nothing removes its backup.
+- **A backup before every write.** The init, the learning, the optimizer and the page's two settings all back up the files they will change first, to `AI/.kb/backup-<time>/`. Instruction files are often uncommitted or ignored, so git cannot be relied on to bring them back. A run that changed nothing removes its backup.
 - **A guard after every write.** The init and the learning compare the files' lines before and after.
   - **For the init, these are errors:**
     - a line removed or replaced (a line moved to another file is fine);
@@ -279,11 +327,13 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
     - a person's decision removed;
     - a topic file with no row in the map.
   - **A correction is allowed**, and listed for the log.
+  - **The optimizer's split** is held as the init is (a line may move, never go), and its tidy as the learning is. On an error it undoes the write itself.
   - **What happens to an error:** the skill fixes it from the backup and runs the guard again.
 - **Narrow permissions.** Each skill may write only these files:
   - the check: `AI/.kb/`;
   - the init and the learning: `CLAUDE.md`, `AGENTS.md` and `AI/`;
-  - and the init also `.gitignore`.
+  - and the init also `.gitignore`;
+  - the optimizer: `AI/.kb/` (its answers); its script changes the knowledge base only in a `write` step you asked for.
   - Anything else is not pre-approved: Claude Code's usual permission rules apply to it.
 - **The page writes one file:** the two lines of the policy, on a press, after a backup.
 - **Never:** a commit, a push, a change to the code, or a run of a build or a test.
@@ -302,17 +352,19 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 - **What runs cost in our tests.** These are measured examples, not promises: November 2026, Claude Opus 5.5, API prices, a handful of projects.
   - an init: $0.6–1.0;
   - a learning: $0.25–0.8;
-  - a quick check: $0.2–0.6.
+  - a quick check: $0.2–0.6;
+  - an optimizer's plan: $0.6–0.75; a tidy: about $0.25; a `write` step: $0.15–0.45 (the turn; the move itself is a script);
+  - a full pass: about $3–6 for 115 KB.
 - **The automation and its timer only read files and cost no tokens.** Only Auto check and Auto learn start runs by themselves, and both are off by default.
 - **What is read:**
   - the project's files;
-  - for the learning and the estimated saving, Claude Code's local transcripts of this project (`~/.claude/projects/<project>/`).
+  - for the learning and the estimated saving, Claude Code's local transcripts of this project (`~/.claude/projects/<project>/`);
+  - for the optimizer's plan, the text of the newest requests in those transcripts (at most 30, each cut to 400 characters), as its sample. It goes to your session's model like any file Claude reads; its report holds only counts.
 - **What leaves your machine:** nothing beyond your Claude Code session's own model calls. See [PRIVACY.md](PRIVACY.md).
 
 ## What it is not yet
 
-- **No optimizer yet.** Splitting and guided tidying are planned for a later version. For now:
-  - the verdict says what to do, and the report lists the places;
-  - you split by hand, or ask Claude to, word for word first, as described in [the method](TOKEN_OPTIMIZATION.md#knowledge-base-optimization).
+- **The optimizer's balance is an estimate.** Its 4 turns a read was calibrated on two projects, and its sample is the model's judgment of which files each task would read. After a split, the check's "Topic file reads" section shows the real reads.
+- **Topic files are not split,** only the core. A topic file is paid for only when a task reads it.
 - **The thresholds and the default size limits are judgment values.** They come from a handful of projects, from an empty one to one whose core had grown past 50 KB.
 - **The model's part of a check can differ between runs.** The script's part is exact.

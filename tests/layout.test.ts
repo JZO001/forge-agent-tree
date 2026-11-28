@@ -827,8 +827,8 @@ describe('in Hungarian', () => {
     expect(text).toContain('└─ + 3 befejezett')
     expect(text).toMatch(/advisor {10}hívta: main +4,1mp/)
     expect(text).toMatch(/Run test suite +kész · 14 eszköz +1p12mp/)
-    // the optimizations page's `t` (plan 22) shows its key alone first, where all five do not fit
-    expect(lines[lines.length - 1]).toBe('f: befejezett  l: napló  t:   o: beállítások  h: súgó')
+    // where all five do not fit with their labels, the keys break into two rows, every label kept (plan 32 §15)
+    expect(lines.slice(-2)).toEqual(['f: befejezett  l: napló  t: optimalizálás', 'o: beállítások  h: súgó'])
   })
 
   test('a log entry an older version wrote keeps its own text', () => {
@@ -2786,8 +2786,18 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     runs: { learn: { at: NOW - 60_000, args: '' }, check: { at: NOW - 90_000, started: NOW - 30_000, args: 'thorough', auto: true } },
     approve: ['init', 'learn'],
   }
-  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write. */
-  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED]
+  // The optimizer (plan 32): a plan that says split, waiting for ► write; a list of edits; the full pass waiting for its
+  // word on a large knowledge base, with a run of it under way.
+  const OPT_PLAN: TreeKb = { facts: { ...TROUBLE, optimize: { at: NOW - 3 * 60_000, step: 'plan', verdict: 'split', coreBefore: 91_636, coreAfter: 10_506, ratio: 0.496 } } }
+  const OPT_TIDY: TreeKb = { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy' }, optimize: { at: NOW - 60_000, step: 'tidy', edits: 3, applied: 2 } } }
+  const OPT_WAIT: TreeKb = {
+    facts: { ...FACTS, core: { ...FACTS.core, bytes: 51_145 }, topics: { ...FACTS.topics, bytes: 1_557_496 }, optimize: { at: NOW - 30_000, step: 'full-wait', full: true, wait: { bytes: 1_608_641, low: 41.97, high: 83.94 } } },
+    runs: { optimize: { at: NOW - 10_000, started: NOW - 5_000, args: 'tidy full go' } },
+  }
+  // A check's verdict the optimizer carried out since: its longest word, `tidy it by hand`, with `· done` (plan 32 §15).
+  const OPT_DONE: TreeKb = { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy', byHand: true, at: NOW - 5 * 60_000 }, optimize: { at: NOW - 60_000, step: 'tidy-write', edits: 11, applied: 11 } } }
+  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write; the optimizer's four. */
+  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED, OPT_PLAN, OPT_TIDY, OPT_WAIT, OPT_DONE]
   const OPT: TreeUi = { ...UI, view: 'optimize' }
   const KNOW: TreeUi = { ...UI, view: 'knowledge' }
   const page = (ui: TreeUi, kb: TreeKb = { facts: FACTS }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
@@ -2924,8 +2934,12 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(lines[11]).toBe('Learn   ► now  ► propose')
     expect(lines[12]).toBe('  writes to AGENTS.md or AI/; ► propose asks first')
     expect(lines[13]).toMatch(/^  last: ✓ 3 entries +1d ago$/)
-    expect(lines[14]).toBe('► Init  ✓ the frame is complete')
-    expect(lines[15]).toBe('  proposes, writes after ► write; never overwrites')
+    // the optimizer (plan 32): its buttons, what it does, and the full pass's estimate from the size (125 KB)
+    expect(lines[14]).toBe('Optimize  ► plan  ► tidy  ► full')
+    expect(lines[15]).toBe('  plans, then writes after ► write, with a backup')
+    expect(lines[16]).toBe('  ► full reads every file · ≈ $3–7 · rarely worth it')
+    expect(lines[17]).toBe('► Init  ✓ the frame is complete')
+    expect(lines[18]).toBe('  proposes, writes after ► write; never overwrites')
     const at = (start: string) => lines.findIndex(l => l.startsWith(start))
     expect(lines[at('Learning')]).toMatch(/^Learning +● writes on its own  ○ proposes first$/)
     expect(lines[at('Check with')]).toMatch(/^Check with +● script  ○ model  ○ off$/)
@@ -3000,7 +3014,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     const lines = rows.map(lineOf)
     const at = lines.indexOf('Getting started')
     expect(at).toBe(6)
-    expect(lines.slice(at + 1, at + 12)).toEqual([
+    expect(lines.slice(at + 1, at + 13)).toEqual([
       '1  ► Init  ← start here',
       '   Claude looks at the project, asks a few questions in',
       '   the conversation, then proposes the files. Nothing is',
@@ -3011,7 +3025,8 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
       '   only reads: size, repeats, stale text; a verdict',
       '3  Learn   after Init',
       '   writes to AGENTS.md or AI/; ► propose asks first',
-      '─'.repeat(56),
+      '4  Optimize after Init',
+      '   plans, then writes after ► write, with a backup',
     ])
     for (const key of ['kb:check', 'kb:check:quick', 'kb:check:thorough', 'kb:learn', 'kb:learn:now', 'kb:learn:propose']) expect(pressOf(rows, key), key).toBeUndefined()
     expect(pressOf(rows, 'kb:init')).toEqual({ kind: 'kbRun', skill: 'init', args: '' })
@@ -3285,6 +3300,99 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(lines.at(-1)).toBe('t: vissza  h: súgó')
   })
 
+  test('the optimizer\'s row (plan 32): its buttons dim before a first check; ► plan pulses on "split it", ► tidy on "tidy it", ► full never', () => {
+    const at = (lines: string[]) => lines.findIndex(l => l.startsWith('Optimize'))
+    // before a first check: the buttons wait, dim, with why; none is a button
+    const unchecked = page(KNOW, { facts: { ...FACTS, check: undefined } })
+    expect(lineOf(unchecked[at(unchecked.map(lineOf))]!)).toMatch(/^Optimize  ► plan  ► tidy  ► full +after a check$/)
+    for (const key of ['kb:optimize:plan', 'kb:optimize:tidy', 'kb:optimize:tidy-full']) expect(pressOf(unchecked, key), key).toBeUndefined()
+    expect(allSegs(unchecked).find(x => x.text === '► plan')?.dim).toBe(true)
+    // "leave it": all three pressable, none pulsing
+    const leave = page(KNOW, { facts: FACTS }, 56, undefined, { animate: true })
+    expect(pressOf(leave, 'kb:optimize:plan')).toEqual({ kind: 'kbRun', skill: 'optimize', args: '' })
+    expect(pressOf(leave, 'kb:optimize:tidy')).toEqual({ kind: 'kbRun', skill: 'optimize', args: 'tidy' })
+    expect(pressOf(leave, 'kb:optimize:tidy-full')).toEqual({ kind: 'kbRun', skill: 'optimize', args: 'tidy full' })
+    for (const key of ['kb:optimize:plan', 'kb:optimize:tidy', 'kb:optimize:tidy-full']) expect(allSegs(leave).find(x => x.key === key)?.live, key).toBeUndefined()
+    // "split it": ► plan pulses; "tidy it": ► tidy pulses; ► full never
+    const split = page(KNOW, { facts: TROUBLE }, 56, undefined, { animate: true })
+    expect(allSegs(split).find(x => x.key === 'kb:optimize:plan')?.live).toBe(true)
+    expect(allSegs(split).find(x => x.key === 'kb:optimize:tidy-full')?.live).toBeUndefined()
+    const tidy = page(KNOW, { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy' } } }, 56, undefined, { animate: true })
+    expect(allSegs(tidy).find(x => x.key === 'kb:optimize:tidy')?.live).toBe(true)
+    expect(allSegs(tidy).find(x => x.key === 'kb:optimize:plan')?.live).toBeUndefined()
+    // a plan after the check said keep it: nothing pulses, nothing waits; a newer check lights ► plan again (plan 32 §15)
+    const kept = { ...TROUBLE, optimize: { at: TROUBLE.check!.at + 60_000, step: 'plan' as const, verdict: 'keep' as const, coreBefore: 93_714, coreAfter: 13_295, ratio: -0.757 } }
+    const keep = page(KNOW, { facts: kept }, 56, undefined, { animate: true })
+    expect(allSegs(keep).find(x => x.key === 'kb:optimize:plan')?.live).toBeUndefined()
+    expect(pressOf(keep, 'kb:optimize:plan')).toEqual({ kind: 'kbRun', skill: 'optimize', args: '' })
+    expect(pressOf(keep, 'kb:optimize:write')).toBeUndefined()
+    const again = page(KNOW, { facts: { ...kept, check: { ...kept.check!, at: kept.optimize.at + 60_000 } } }, 56, undefined, { animate: true })
+    expect(allSegs(again).find(x => x.key === 'kb:optimize:plan')?.live).toBe(true)
+    // the verdict carried out (plan 32 §15): green with `· done` once the optimizer wrote what it asked for, after it
+    const lastCheck = (rows: Row[]) => rows.map(lineOf).find(l => l.startsWith('Last check'))
+    const doneRows = page(KNOW, { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy', at: NOW - 5 * 60_000 }, optimize: { at: NOW - 60_000, step: 'tidy-write', edits: 11, applied: 11 } } }, 56)
+    expect(lastCheck(doneRows)).toMatch(/^Last check +✓ tidy it · done +5m ago$/)
+    expect(allSegs(doneRows).find(x => x.text === ' · done')?.color).toBe('success')
+    const splitDone = { ...TROUBLE, optimize: { at: TROUBLE.check!.at + 60_000, step: 'write' as const, verdict: 'split' as const, coreBefore: 93_714, coreAfter: 12_000 } }
+    expect(lastCheck(page(KNOW, { facts: splitDone }, 56))).toMatch(/✓ split it further · done/)
+    // open still: edits to approve, a plan that said keep it, a check newer than the write, or the other step
+    expect(lastCheck(page(KNOW, { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy', at: NOW - 5 * 60_000 }, optimize: { at: NOW - 60_000, step: 'tidy', edits: 11, applied: 11 } } }, 56))).toMatch(/▲ tidy it +5m ago$/)
+    expect(lastCheck(page(KNOW, { facts: { ...TROUBLE, optimize: { ...splitDone.optimize, step: 'plan', verdict: 'keep' } } }, 56))).toMatch(/▲ split it further/)
+    expect(lastCheck(page(KNOW, { facts: { ...splitDone, check: { ...splitDone.check!, at: splitDone.optimize.at + 1 } } }, 56))).toMatch(/▲ split it further/)
+    expect(lastCheck(page(KNOW, { facts: { ...splitDone, optimize: { ...splitDone.optimize, step: 'tidy-write' } } }, 56))).toMatch(/▲ split it further/)
+    // the full pass's line: its estimate from the knowledge base's size
+    expect(leave.map(lineOf)).toContain('  ► full reads every file · ≈ $3–7 · rarely worth it')
+  })
+
+  /** The optimizer's `last:` line: the first under its row (the learning has one of its own above). */
+  const optLast = (lines: string[]) => lines.slice(lines.findIndex(l => l.startsWith('Optimize'))).find(l => l.startsWith('  last:'))
+
+  test('the optimizer\'s approval pulses alone: ► write after a plan that says split or a list of edits, ► go for the full pass at its stop; its last step under it', () => {
+    const plan = page(KNOW, OPT_PLAN, 56, undefined, { animate: true })
+    expect(pressOf(plan, 'kb:optimize:write')).toEqual({ kind: 'kbRun', skill: 'optimize', args: 'write' })
+    expect(allSegs(plan).find(x => x.key === 'kb:optimize:write')?.live).toBe(true)
+    // the verdict's own ► plan waits while the approval does
+    expect(allSegs(plan).find(x => x.key === 'kb:optimize:plan')?.live).toBeUndefined()
+    const lines = plan.map(lineOf)
+    // 56 columns: the gain left out for the time; 72: the whole line
+    expect(optLast(lines)).toMatch(/^  last: ▲ plan: split it · 89\.5 KB → 10\.3 KB +3m ago$/)
+    expect(optLast(page(KNOW, OPT_PLAN, 72).map(lineOf))).toMatch(/^  last: ▲ plan: split it · 89\.5 KB → 10\.3 KB · ≈ \+50% +3m ago$/)
+    expect(allSegs(plan).find(x => x.text.startsWith('plan: split it'))?.color).toBe('warning')
+    // a list of edits: ► write runs `tidy write`
+    const tidy = page(KNOW, OPT_TIDY)
+    expect(pressOf(tidy, 'kb:optimize:tidy-write')).toEqual({ kind: 'kbRun', skill: 'optimize', args: 'tidy write' })
+    expect(optLast(tidy.map(lineOf))).toMatch(/^  last: ▲ 2 edits to approve +1m ago$/)
+    // the full pass waiting for its word: ► go; while it runs, its state, and nothing pulses
+    const waits = { ...OPT_WAIT, runs: {} }
+    expect(pressOf(page(KNOW, waits), 'kb:optimize:tidy-full-go')).toEqual({ kind: 'kbRun', skill: 'optimize', args: 'tidy full go' })
+    expect(optLast(page(KNOW, waits).map(lineOf))).toMatch(/^  last: ▲ full pass waits · 1[.,]5\d* MB|^  last: ▲ full pass waits · 1\d{3}[.,]\d KB/)
+    const running = page(KNOW, OPT_WAIT, 56, undefined, { animate: true })
+    expect(running.map(lineOf).find(l => l.startsWith('Optimize'))).toMatch(/started/)
+    expect(allSegs(running).find(x => x.key === 'kb:optimize:tidy-full-go')?.live).toBeUndefined()
+    // done: green, with its sign
+    const done = page(KNOW, { facts: { ...FACTS, optimize: { at: NOW - 60_000, step: 'write', verdict: 'split', coreBefore: 91_636, coreAfter: 9_984 } } })
+    expect(optLast(done.map(lineOf))).toMatch(/^  last: ✓ split · 89\.5 KB → 9\.8 KB +1m ago$/)
+    expect(pressOf(done, 'kb:optimize:write')).toBeUndefined()
+    const clean = page(KNOW, { facts: { ...FACTS, optimize: { at: NOW - 60_000, step: 'tidy', edits: 0, applied: 0 } } })
+    expect(optLast(clean.map(lineOf))).toMatch(/^  last: ✓ nothing to fix/)
+    expect(allSegs(clean).find(x => x.text === 'nothing to fix')?.color).toBe('success')
+  })
+
+  test('the optimizer before the frame: a fourth step that waits, with what it will do (plan 32 §6)', () => {
+    const rows = page(KNOW, { facts: FRESH })
+    expect(rows.map(lineOf)).toContain('4  Optimize after Init')
+    for (const key of ['kb:optimize:plan', 'kb:optimize:tidy', 'kb:optimize:tidy-full']) expect(pressOf(rows, key), key).toBeUndefined()
+  })
+
+  test('the optimizer in Hungarian, and in its help', () => {
+    const hu = page({ ...KNOW, lang: 'hu' }, OPT_PLAN).map(lineOf)
+    expect(hu.find(l => l.startsWith('Optimalizálás'))).toBe('Optimalizálás  ► terv  ► rendez  ► teljes  ► beír')
+    expect(hu).toContain('  előbb tervez, a ► beír után ír, mentéssel')
+    const help = layout(busyTree(), { ...KNOW, view: 'help', helpFrom: 'knowledge' }, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } }).map(lineOf)
+    expect(help.some(l => l.startsWith('Optimize'))).toBe(true)
+    expect(help.join(' ')).toMatch(/Worth it only\s+after a large rework/)
+  })
+
   test('the HUD redraws the pages as the others: the title bar, the heading in capitals, the rails', () => {
     for (const ui of [OPT, KNOW]) {
       const lines = page(ui, { facts: FACTS }, 56, undefined, { look: 'hud', theme: 'dark' }).map(lineOf)
@@ -3312,11 +3420,21 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(lineOf(keys({ facts: FACTS, compacted: NOW }, { ...DEFAULT_SETTINGS, kbAutoLearn: true }))).not.toContain('▲')
     expect(kbFlag({ facts: NONE, compacted: NOW }, DEFAULT_SETTINGS)).toBe(false)
     expect(kbFlag({}, { ...DEFAULT_SETTINGS, kbAuto: true })).toBe(false)
-    // too wide: t's label goes first, then every label
-    expect(lineOf(keys({ facts: FACTS }, DEFAULT_SETTINGS, 56, 'hu'))).toBe('f: befejezett  l: napló  t:   o: beállítások  h: súgó')
-    expect(lineOf(keys({ facts: FACTS, compacted: NOW }, DEFAULT_SETTINGS, 36))).toBe('f:   l:   t:   ▲  o:   h: ')
+    // a verdict the optimizer carried out is no trouble: no ▲ by t (plan 32 §15)
+    expect(kbFlag(OPT_DONE, { ...DEFAULT_SETTINGS, kbAuto: true })).toBe(false)
+    // too wide for one row: two, every label kept, t's ▲ beside it (plan 32 §15)
+    const both = (kb: TreeKb, cols: number, lang?: TreeUi['lang'], rows?: number, ui: Partial<TreeUi> = {}) =>
+      layout(busyTree(), { ...UI, ...ui, ...(lang ? { lang } : {}) }, { cols, rows, now: NOW, frame: 0, animate: false, kb, settings: { values: DEFAULT_SETTINGS } }).filter(r => r.kind === 'keys').map(lineOf)
+    expect(both({ facts: FACTS }, 56, 'hu')).toEqual(['f: befejezett  l: napló  t: optimalizálás', 'o: beállítások  h: súgó'])
+    expect(both({ facts: FACTS, compacted: NOW }, 36)).toEqual(['f: finished  l: log  t: optimize  ▲', 'o: options  h: help'])
+    // one row where it fits: the hints before the buttons, as ever
+    expect(both({ facts: FACTS }, 72)).toHaveLength(1)
+    // a pane too short for the second row: the one row, t's label first gone, then every label
+    const tall = layout(busyTree(), { ...UI, lang: 'hu', showLog: false }, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } }).length
+    expect(both({ facts: FACTS }, 56, 'hu', tall - 1, { showLog: false })).toEqual(['f: befejezett  l: napló  t:   o: beállítások  h: súgó'])
+    expect(both({ facts: FACTS }, 56, 'hu', tall, { showLog: false })).toHaveLength(2)
     // every row of the tree still fits with the sign, in every language and width
-    for (const cols of [36, 44, 56, 71, 72, 78, 120]) for (const ui of ALL_LANGS) expect(rowWidth(keys({ facts: TROUBLE }, { ...DEFAULT_SETTINGS, kbAuto: true }, cols, ui.lang)) <= cols, `${ui.lang} ${cols}`).toBe(true)
+    for (const cols of [36, 44, 56, 71, 72, 78, 120]) for (const ui of ALL_LANGS) for (const row of layout(busyTree(), { ...UI, lang: ui.lang }, { cols, now: NOW, frame: 0, animate: false, kb: { facts: TROUBLE }, settings: { values: { ...DEFAULT_SETTINGS, kbAuto: true } } }).filter(r => r.kind === 'keys')) expect(rowWidth(row) <= cols, `${ui.lang} ${cols}`).toBe(true)
   })
 })
 
@@ -3408,7 +3526,7 @@ describe('each page’s own help (plan 23)', () => {
   test('the knowledge base page’s help: the state, the skills and their signs, the options, in one label column', () => {
     const lines = help('knowledge').map(lineOf)
     expect(lines[1]).toBe('Help · Knowledge base')
-    for (const start of ['Always loaded', 'Topic files', 'Last check', 'saving', 'Changed since', 'Check', '  ► quick', '  ► thorough', 'Learn', '  ► now', '  ► propose', '► Init', '► write', 'queued · started', '▲', 'Learning', 'Check with', 'Automation', 'Auto check', 'Auto learn']) {
+    for (const start of ['Always loaded', 'Topic files', 'Last check', 'saving', 'Changed since', 'Check', '  ► quick', '  ► thorough', 'Learn', '  ► now', '  ► propose', 'Optimize', '  ► plan', '  ► tidy', '  ► full', '  ► go', 'Init', '  ► Init', '  ► write', 'queued · started', '▲', 'Learning', 'Check with', 'Automation', 'Auto check', 'Auto learn']) {
       const line = lines.find(l => l.startsWith(`${start} `))
       expect(line, start).toBeDefined()
       // one column for the whole page: every text starts at the same cell
@@ -3420,6 +3538,13 @@ describe('each page’s own help (plan 23)', () => {
     const check = lines.findIndex(l => l.startsWith('Check '))
     expect(lines.slice(check, check + 3)).toEqual(['Check             checks the knowledge base and gives a', '                  verdict', '  ► quick         sizes, repeats, stale text, dead'])
     expect(lines.find(l => l.startsWith('  ► propose '))).toBe('  ► propose       lists it first and writes nothing,')
+    // the init first, as the work starts with it, a group of its own with its two buttons; then the page's order
+    // (the user's requests of 2026-11-28)
+    const order = ['Init ', 'Check ', 'Learn ', 'Optimize '].map(g => lines.findIndex(l => l.startsWith(g)))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    const init = lines.findIndex(l => l.startsWith('Init '))
+    expect(lines.slice(init).find(l => l.startsWith('  ► Init '))).toMatch(/^ {2}► Init {10}Claude looks at the project/)
+    expect(lines.slice(init).find(l => l.startsWith('  ► write '))).toMatch(/^ {2}► write {9}approves what was proposed/)
     expect(lines).toContain('A run uses this session’s model and costs tokens; it')
     // the narrow view: each label on its own row, its text under it
     const narrow = help('knowledge', UI, 36).map(lineOf)

@@ -256,11 +256,12 @@ Claude Code's own auto-update can be switched on for this marketplace too: `/plu
 
 ## Knowledge base
 
-Claude Code loads a project's instruction file (`CLAUDE.md`, and what it imports) into every session and every agent it starts. The mod brings three skills that keep that file small and current:
+Claude Code loads a project's instruction file (`CLAUDE.md`, and what it imports) into every session and every agent it starts. The mod brings four skills that keep that file small and current:
 
 - **`forge-kb-init`** sets up a small core (`AGENTS.md`) with a map of topic files, which a task reads only when it needs them, a policy and a learning rule. It asks a few questions, proposes the files, and writes them only after you approve. It never overwrites.
 - **`forge-kb-check`** checks the size, repeats, stale text, contradictions and dead references, and says whether to leave it, tidy it or split it. It only reads.
 - **`forge-kb-learn`** keeps what a session taught, by a strict bar and with evidence. It writes on its own and logs it, or proposes first, as the project's policy says.
+- **`forge-kb-optimize`** splits the core where it pays: it first estimates, from the project's own recent tasks, what leaves the core against what the tasks would read back, and moves the text word for word only where the balance pays. It also tidies what the check found, and on request goes through every line. It writes only after you approve, with a backup.
 
 Press `t`, then `Knowledge base`. The page shows what every session loads, the last check's verdict and what changed since, with a button for each skill, and the policy's learning mode and size limits. Until the knowledge base is set up, a `Getting started` block in its place numbers the steps and marks the one to take. A run is an ordinary turn of your session and costs tokens. Nothing runs by itself unless you switch on one of two options.
 
@@ -270,7 +271,7 @@ Everything about it, from the first setup to the verdicts, is in [KNOWLEDGE_BASE
 
 We are working on ways to spend fewer tokens without getting worse answers.
 
-- **Knowledge base optimization** keeps what every session loads small: a core, and topic files read only when a task needs them. The setup, the check and the learning ship with the mod (see [Knowledge base](#knowledge-base)). The optimizer that splits and condenses a grown instruction file is not built yet; the method works by hand too.
+- **Knowledge base optimization** keeps what every session loads small: a core, and topic files read only when a task needs them. The setup, the check, the learning and the optimizer ship with the mod (see [Knowledge base](#knowledge-base)); the method works by hand too.
 - **Delegation hints** are still at the research stage. When a task can be split, the model would hand parts of it to subagents, each on a model and an effort level that fit the part.
 
 We document it openly: the method, the measurements, the costs and the mistakes are in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.md).

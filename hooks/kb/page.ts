@@ -56,6 +56,8 @@ export function fsHost(fs: FsLike): Host {
 
 /** What the check leaves for the pane (plan 20 §4). */
 export const CHECK_LATEST = 'AI/.kb/check-latest.json'
+/** What the optimizer leaves for the pane (plan 32): its last step. */
+export const OPTIMIZE_LATEST = 'AI/.kb/optimize-latest.json'
 /** How far each session was harvested (plan 21 §4): the learning writes it at its end, a proposing one too. */
 export const LEARN_STATE = 'AI/.kb/learn-state.json'
 /** At most this many folders the core names Markdown files in are listed: a core that names many is read in part. */
@@ -114,7 +116,7 @@ export async function glimpse(host: Host): Promise<Snapshot> {
   for (const d of [...dirs].slice(0, MAX_DIRS)) await list(d)
   const all = [...files].sort()
   for (const f of topicFiles(all, loaded, texts)) await read(f)
-  for (const f of ['.gitignore', STATE, POLICY, CHECK_LATEST, LEARN_STATE, LEARN_LOG]) if (files.has(f)) await read(f)
+  for (const f of ['.gitignore', STATE, POLICY, CHECK_LATEST, OPTIMIZE_LATEST, LEARN_STATE, LEARN_LOG]) if (files.has(f)) await read(f)
   for (const p of Object.keys(stateFiles(texts.get(STATE)))) await read(p)
   const hashes = new Map<string, string>()
   for (const [path, text] of texts) hashes.set(path, await sha256(text))
@@ -127,6 +129,29 @@ export function summaryOf(raw: string | undefined): Summary | undefined {
   try {
     const s = JSON.parse(raw) as Partial<Summary>
     return s.kind === 'forge-kb-check' && s.version === 1 && typeof s.at === 'string' && typeof s.verdict === 'string' ? (s as Summary) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The optimizer's last step, when the file holds one of this version (plan 32). */
+export function optimizeOf(raw: string | undefined): KbFacts['optimize'] {
+  if (raw === undefined) return undefined
+  try {
+    const s = JSON.parse(raw) as { kind?: unknown; version?: unknown; at?: unknown; step?: unknown } & Record<string, unknown>
+    if (s.kind !== 'forge-kb-optimize' || s.version !== 1 || typeof s.at !== 'string' || typeof s.step !== 'string') return undefined
+    if (!['plan', 'write', 'tidy', 'tidy-write', 'full-wait'].includes(s.step)) return undefined
+    const at = Date.parse(s.at)
+    const num = (k: string) => (typeof s[k] === 'number' ? { [k]: s[k] as number } : {})
+    const wait = s['wait'] as { bytes?: unknown; low?: unknown; high?: unknown } | undefined
+    return {
+      at: Number.isFinite(at) ? at : 0,
+      step: s.step as NonNullable<KbFacts['optimize']>['step'],
+      ...(s['verdict'] === 'split' || s['verdict'] === 'keep' ? { verdict: s['verdict'] } : {}),
+      ...num('coreBefore'), ...num('coreAfter'), ...num('ratio'), ...num('edits'), ...num('applied'),
+      ...(s['full'] === true ? { full: true } : {}),
+      ...(wait && typeof wait.bytes === 'number' && typeof wait.low === 'number' && typeof wait.high === 'number' ? { wait: { bytes: wait.bytes, low: wait.low, high: wait.high } } : {}),
+    }
   } catch {
     return undefined
   }
@@ -166,7 +191,9 @@ function missingOf(v: ReturnType<typeof survey>, core: string): KbMissing[] {
   if (v.case !== 'none') {
     if (v.agents === null) out.push('core')
     else if (!v.agents.loaded) out.push('import')
-    if (v.topics.length === 0) out.push('map')
+    // A core with its policy and learning rule but no topic file yet is set up: an existing core's init adds the
+    // rules beside it and leaves the splitting to the optimizer (live check, plan 32 §15).
+    if (v.topics.length === 0 && !(v.policy && v.learningRule)) out.push('map')
     if (!v.policy) out.push('policy')
     else if (!core.includes(POLICY)) out.push('policyNamed')
     if (!v.learningRule) out.push('learningRule')
@@ -229,8 +256,11 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
       ...(mark(s, CHECK_LATEST) ? { check: mark(s, CHECK_LATEST) } : {}),
       ...(mark(s, LEARN_STATE) ? { learn: mark(s, LEARN_STATE) } : {}),
       ...(mark(s, STATE) ? { state: mark(s, STATE) } : {}),
+      ...(mark(s, OPTIMIZE_LATEST) ? { optimize: mark(s, OPTIMIZE_LATEST) } : {}),
     },
   }
+  const optimize = optimizeOf(s.texts.get(OPTIMIZE_LATEST))
+  if (optimize) facts.optimize = optimize
   if (summary) {
     const at = Date.parse(summary.at)
     facts.check = {
@@ -269,8 +299,20 @@ export function troubles(f: KbFacts | undefined): KbTrouble[] {
   if ((f.core.bytes ?? 0) > limitsOfFacts(f).core) out.push('core')
   if ((f.topics.over ?? 0) > 0) out.push('topics')
   if ((f.changed?.appended.length ?? 0) > 0) out.push('appended')
-  if (f.check && f.check.verdict !== 'leave') out.push('verdict')
+  if (f.check && f.check.verdict !== 'leave' && !actedOn(f)) out.push('verdict')
   return out
+}
+
+/**
+ * The last check's verdict carried out (plan 32 §15, the user's decision of 2026-11-28): the optimizer wrote what it
+ * asked for after it, the split for "split it", a list of edits for "tidy it". A plan that said keep it, edits still to
+ * approve, or the other step leave the verdict open.
+ */
+export function actedOn(f: KbFacts | undefined): boolean {
+  const c = f?.check
+  const o = f?.optimize
+  if (!c || !o || o.at < c.at) return false
+  return (c.verdict === 'split' && o.step === 'write') || (c.verdict === 'tidy' && o.step === 'tidy-write')
 }
 
 /**

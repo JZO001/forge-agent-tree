@@ -108,7 +108,9 @@ export function survey(s: Snapshot): Survey {
   if (kase !== 'none') {
     if (agents === null) missing.push('AGENTS.md as the core (the CLAUDE.md text moved there word for word, CLAUDE.md the import)')
     else if (!agents.loaded) missing.push('CLAUDE.md does not import AGENTS.md, so Claude Code does not load it')
-    if (topics.length === 0) missing.push('a map of topic files in the core')
+    // A core with its policy and learning rule lacks no map: its topics stand in it until the optimizer splits it
+    // (live check, plan 32 §15); the page counts the same (`missingOf`).
+    if (topics.length === 0 && !(policy && learningRule)) missing.push('a map of topic files in the core')
     if (!policy) missing.push(`the policy (${POLICY})`)
     else if (!core.includes(POLICY)) missing.push(`the core does not name the policy (${POLICY})`)
     if (!learningRule) missing.push('the learning rule in the core')

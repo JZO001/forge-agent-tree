@@ -8,8 +8,10 @@ import type { Change, Size } from './measure'
 import { BUDGET, change, oversized, size } from './measure'
 import type { Limits } from './limits'
 import { DEFAULT_LIMITS, proposedLimit } from './limits'
+import type { TopicReads } from './reads'
+import { readsSection } from './reads'
 import type { DeadRef } from './refs'
-import { deadRefs } from './refs'
+import { deadRefs, sectionRefs } from './refs'
 import type { Estimate, Workload } from './savings'
 import { estimate, estimateRow, estimateSection, typical } from './savings'
 import { firstLine, jaccard, locateAll, norm, prose, shingles, words } from './text'
@@ -101,7 +103,7 @@ export function machine(s: Snapshot, limits: Limits = DEFAULT_LIMITS): Machine {
     oversized: oversized(s, limits.topic),
     blocks: core,
     verbatim: verbatim(texts, [...core, ...rest]),
-    dead: deadRefs(s, [...s.loaded, ...s.topics]),
+    dead: [...deadRefs(s, [...s.loaded, ...s.topics]), ...sectionRefs(s, [...s.loaded, ...s.topics])],
     texts,
     files: s.files,
     limits,
@@ -396,12 +398,12 @@ export function verdictText(v: Verdict): { sign: string; title: string; text: st
       sign: '▲',
       title: v.further ? 'SPLIT IT FURTHER' : 'SPLIT IT',
       text: v.further ? 'split it further, then tidy it' : 'split it, then tidy it',
-      next: 'move what only some tasks need into topic files, word for word, then tidy them (the forge-kb-optimize skill, in a later version)',
+      next: 'run the forge-kb-optimize skill: it estimates first what a split saves against what the tasks read back, and moves the text word for word only where that pays',
     }
   }
   return v.byHand
     ? { sign: '▲', title: 'TIDY IT BY HAND', text: 'the few findings below are quicker to fix by hand; the tidying phase is not needed', next: 'fix the findings below by hand, or ask Claude to fix them' }
-    : { sign: '▲', title: 'TIDY IT', text: 'remove repeats, stale text and errors; splitting would gain little', next: 'tidy it from the list below (the forge-kb-optimize skill\'s tidying phase, in a later version)' }
+    : { sign: '▲', title: 'TIDY IT', text: 'remove repeats, stale text and errors; splitting would gain little', next: 'run the forge-kb-optimize skill with `tidy`: it proposes an edit for each finding below, and applies them once you approve' }
 }
 
 // ---- the report ----
@@ -496,16 +498,17 @@ export function stamp(at: Date): string {
 
 /**
  * The report. `work` is the project's recorded work for the estimated saving (M5): null where none is recorded, left
- * out where the transcripts were not read.
+ * out where the transcripts were not read. `reads`: the topic files' reads in the recorded sessions (plan 32 §5).
  */
-export function report(m: Machine, c: Checked, o: { title: string; at: Date; mode: Mode; work?: Workload | null }): Report {
+export function report(m: Machine, c: Checked, o: { title: string; at: Date; mode: Mode; work?: Workload | null; reads?: TopicReads }): Report {
   const sh = shape(m.blocks, c.labels)
   // M5: the splittable part moved out, over the topics the model named for it.
   const est = o.work === undefined ? undefined : estimate(Math.round(sh.splittable * m.size.tokens), new Set([...c.labels.values()].filter(t => t !== 'core')).size, o.work)
   const findings = m.verbatim.length + c.repeats.length + c.stale.length
-  // A path named in several places is one finding.
-  const dead = [...new Map(m.dead.filter(d => d.kind === 'dead').map(d => [d.ref.replace(/\/$/, ''), d])).values()]
-  const notCounted = m.dead.filter(d => d.kind !== 'dead')
+  // A path named in several places is one finding; a section named by its title, one in each place (each needs its file).
+  const dead = [...new Map(m.dead.filter(d => d.kind === 'dead' || d.kind === 'section').map(d => [d.kind === 'section' ? `${d.file}:${d.line}:${d.ref}` : d.ref.replace(/\/$/, ''), d])).values()]
+  const notCounted = m.dead.filter(d => d.kind !== 'dead' && d.kind !== 'section')
+  const sections = dead.filter(d => d.kind === 'section').length
   const v = verdict({ size: m.size, split: m.topics.length >= 3, findings, dead: dead.length, contradictions: c.contradictions.length, drift: c.drift.length, splittable: sh.splittable, limit: m.limits.core })
   const t = verdictText(v)
   const at = (p: { file: string; line: number }) => `${p.file}:${p.line}`
@@ -526,7 +529,7 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   L.push(`| Stale text | ${c.stale.length} |`)
   L.push(`| Contradictions | ${c.contradictions.length} |`)
   const nBare = notCounted.filter(d => d.kind === 'bare').length
-  L.push(`| Dead references | ${dead.length}${notCounted.length ? ` (not counted: ${nBare} file name(s) without a folder, ${notCounted.length - nBare} path(s) outside this project)` : ''} |`)
+  L.push(`| Dead references | ${dead.length}${sections ? `, ${sections} of them a section named by its title that stands in another file` : ''}${notCounted.length ? ` (not counted: ${nBare} file name(s) without a folder, ${notCounted.length - nBare} path(s) outside this project)` : ''} |`)
   L.push(`| Code drift | ${c.checked === null ? 'not checked (the quick mode)' : `${c.drift.length} of ${c.checked} statement(s) checked against the code`} |`)
   const appended = m.change?.appended.length ? `; a new section at the end of the core: ${m.change.appended.map(a => `${a.heading.replace(/\|/g, '\\|')} (${a.path})`).join(', ')}` : ''
   const changes = m.change ? [...m.change.files.filter(f => f.edited).map(f => `${f.path} ${f.then}→${f.now ?? 'gone'} B`), ...m.change.added.map(p => `+${p} (new)`)] : []
@@ -562,11 +565,13 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   }
   if (m.dead.length) {
     L.push('## Dead references', '')
-    for (const x of dead) L.push(`- ${x.file}:${x.line} \`${x.ref}\``)
+    for (const x of dead) L.push(x.kind === 'section' ? `- ${x.file}:${x.line} see "${x.ref}": the section is in \`${x.home}\`` : `- ${x.file}:${x.line} \`${x.ref}\``)
     for (const x of notCounted) L.push(`- not counted: ${x.file}:${x.line} \`${x.ref}\` (${x.kind === 'bare' ? 'a file name without a folder' : 'outside this project'})`)
     L.push('')
   }
   L.push(...estimateSection(est))
+  // The topic files' real reads (plan 32 §5): listed, not in the verdict.
+  L.push(...readsSection(o.reads))
   const replay = est?.kind === 'replay' ? { c: typical(est.saving), total: est.work.actual + est.work.actualAdvisor, w: est.work } : null
   const summary: Summary = {
     kind: 'forge-kb-check',

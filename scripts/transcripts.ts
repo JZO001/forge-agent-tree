@@ -1,6 +1,7 @@
-// The project's local Claude Code transcripts (~/.claude/projects/<folder>/), for the estimated saving (M5) and the
-// learning's digest: listed and read line by line, since one can be over a hundred megabytes. Every decision is in
-// hooks/kb/savings.ts and hooks/kb/learn.ts; this file only reads, and nothing leaves the machine.
+// The project's local Claude Code transcripts (~/.claude/projects/<folder>/), for the estimated saving (M5), the
+// learning's digest, and the optimizer's sample and topic file reads: listed and read line by line, since one can be
+// over a hundred megabytes. Every decision is in hooks/kb/savings.ts, learn.ts and reads.ts; this file only reads, and
+// nothing leaves the machine.
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -9,6 +10,8 @@ import type { Agent, Workload } from '../hooks/kb/savings.ts'
 import { projectFolder, transcriptFiles, transcriptReader, workload } from '../hooks/kb/savings.ts'
 import type { DigestEntry } from '../hooks/kb/learn.ts'
 import { digestReader } from '../hooks/kb/learn.ts'
+import type { Session } from '../hooks/kb/reads.ts'
+import { sessionReader } from '../hooks/kb/reads.ts'
 
 /** Where Claude Code keeps this project's transcripts. */
 export function transcriptsDir(root: string): string {
@@ -73,4 +76,21 @@ export async function readDigest(file: string): Promise<DigestEntry[]> {
   const reader = digestReader()
   for await (const line of createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity })) reader.line(line)
   return reader.done()
+}
+
+/**
+ * The project's sessions for the optimizer (hooks/kb/reads.ts): each session's own transcript (a subagent's is not
+ * one), its tasks and its main thread's reads. Empty where nothing is recorded.
+ */
+export async function readSessions(root: string): Promise<Session[]> {
+  const dir = transcriptsDir(root)
+  if (!existsSync(dir)) return []
+  const out: Session[] = []
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isFile() || !e.name.endsWith('.jsonl')) continue
+    const r = sessionReader()
+    for await (const line of createInterface({ input: createReadStream(join(dir, e.name), 'utf8'), crlfDelay: Infinity })) r.line(line)
+    out.push({ id: e.name.slice(0, -'.jsonl'.length), ...r.done() })
+  }
+  return out
 }

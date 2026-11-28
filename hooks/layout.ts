@@ -51,7 +51,8 @@ import { NOTICE_EVENTS, NOTICE_GAPS, NOTICE_GAP_S, NOTICE_OPTION } from './notic
 import type { NoticeEvent } from './notices'
 import { RADAR, skin } from './hud'
 import { LIMIT_BOUNDS, LIMIT_STEP } from './kb/limits'
-import { limitsOfFacts, troubles } from './kb/page'
+import { actedOn, limitsOfFacts, troubles } from './kb/page'
+import { fullEstimate } from './kb/optimize'
 
 export type Seg = {
   text: string
@@ -1617,6 +1618,33 @@ function keysRow(mode: Mode, cols: number, view: TreeView, w: Words, flag = fals
   return { kind: 'keys', items }
 }
 
+/**
+ * The tree's keys row in two rows where its buttons do not fit on one with their labels (the user's request of
+ * 2026-11-28, plan 32 §15: in Hungarian `t:` stood alone at 56 columns): they break after the last that fits, so no
+ * label is lost, and `t`'s `▲` stays beside it. One row where it fits with its labels, or where even two rows do not
+ * (then `keysRow`'s keys alone). The hints give way to the second row.
+ */
+function treeKeysRows(mode: Mode, cols: number, w: Words, flag = false): Row[] {
+  const one = keysRow(mode, cols, 'tree', w, flag)
+  if (one.kind !== 'keys' || one.items.every(i => !isButton(i) || i.label !== '')) return [one]
+  const full = keysRow(mode, Number.MAX_SAFE_INTEGER, 'tree', w, flag)
+  if (full.kind !== 'keys') return [one]
+  // The buttons, each with what stands beside it (the `▲` after `t`); the hints left out.
+  const units: KeyItem[][] = []
+  for (const item of full.items) {
+    if (isButton(item)) units.push([item])
+    else if (item.text === '▲' && units.length > 0) units[units.length - 1]!.push(item)
+  }
+  const rows: KeyItem[][] = [[]]
+  for (const u of units) {
+    const last = rows[rows.length - 1]!
+    if (last.length > 0 && rowWidth({ kind: 'keys', items: [...last, ...u] }) > cols) rows.push([...u])
+    else last.push(...u)
+  }
+  if (rows.length !== 2 || rows.some(r => rowWidth({ kind: 'keys', items: r }) > cols)) return [one]
+  return rows.map(items => ({ kind: 'keys', items }))
+}
+
 function helpRows(mode: Mode, cols: number, w: Words, look?: Look, version?: string, rows?: number, at?: number): Row[] {
   const l = w.legend
   const legend: Part[][] = [
@@ -1864,6 +1892,11 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           { label: label(t.changed), said: k.changed },
         ],
         [
+          // The init first, as the work starts with it (the user's request of 2026-11-28), a group of its own: what it
+          // sets up, its button, and `► write`, the approval every skill's proposal waits for.
+          { label: label(t.init), said: k.init },
+          { label: [{ text: '  ' }, ...playLabel(t.init)], said: t.start.initNew },
+          { label: [{ text: '  ' }, ...playLabel(t.write)], said: k.write },
           // Each skill's name: what it does; its two buttons under it, indented.
           { label: label(t.check), said: k.check },
           { label: [{ text: '  ' }, ...playLabel(t.quick)], said: k.quick },
@@ -1871,8 +1904,12 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           { label: label(t.learn), said: k.learn },
           { label: [{ text: '  ' }, ...playLabel(t.now)], said: k.now },
           { label: [{ text: '  ' }, ...playLabel(t.propose)], said: k.propose },
-          { label: playLabel(t.init), said: k.init },
-          { label: playLabel(t.write), said: k.write },
+          // The optimizer (plan 32): its name, its buttons, and `► go` for the full pass that stopped at its estimate.
+          { label: label(t.opt.label), said: k.optimize },
+          { label: [{ text: '  ' }, ...playLabel(t.opt.plan)], said: k.plan },
+          { label: [{ text: '  ' }, ...playLabel(t.opt.tidy)], said: k.tidy },
+          { label: [{ text: '  ' }, ...playLabel(t.opt.full)], said: k.full },
+          { label: [{ text: '  ' }, ...playLabel(t.opt.go)], said: k.go },
           // The run's words in the pages' blue; its signs (`‖`, the spinner) would widen the help's one column.
           { label: [{ text: `${t.queued} · ${t.started}`, color: INFO_COLOR }], said: k.runs },
           { label: [{ text: '▲', color: 'warning' }], said: k.trouble },
@@ -2159,12 +2196,16 @@ function glance(s: TreeState, cols: number, o: LayoutOptions, w: Words): Row {
 
 // ── the optimizations page and the knowledge base page (plan 22) ─────────
 
-/** A check's verdict: its sign and its word in one color (`✓` green, `▲` yellow: never the color alone; plan 25). */
-function verdictParts(c: NonNullable<KbFacts['check']>, w: Words): Part[] {
+/**
+ * A check's verdict: its sign and its word in one color (`✓` green, `▲` yellow: never the color alone; plan 25). One
+ * the optimizer has carried out since (`done`, `actedOn`) is green with its word: `✓ tidy it · done` (plan 32 §15).
+ */
+function verdictParts(c: NonNullable<KbFacts['check']>, w: Words, done = false): Part[] {
   const v = w.kb.verdict
   const word = c.verdict === 'leave' ? (c.over ? v.leaveOver : v.leave) : c.verdict === 'split' ? (c.further ? v.further : v.split) : c.byHand ? v.byHand : v.tidy
-  const color = c.verdict === 'leave' ? 'success' : 'warning'
-  return [{ text: c.verdict === 'leave' ? '✓' : '▲', color }, { text: ' ' }, { text: word, color }]
+  const color = c.verdict === 'leave' || done ? 'success' : 'warning'
+  const sign = c.verdict === 'leave' || done ? '✓' : '▲'
+  return [{ text: sign, color }, { text: ' ' }, { text: word, color }, ...(done ? [{ text: ` · ${v.done}`, color }] : [])]
 }
 
 /**
@@ -2196,6 +2237,12 @@ function runParts(kb: TreeKb | undefined, skill: KbSkill, w: Words, o: LayoutOpt
   ]
 }
 
+/** An estimate in dollars, `≈ $3–6` (`≈ $0.3–0.5` under a dollar); one number where both round alike. */
+function dollarRange(low: number, high: number): string {
+  const d = (x: number): string => (x < 1 ? x.toFixed(1) : String(Math.round(x)))
+  return d(low) === d(high) ? `≈ $${d(low)}` : `≈ $${d(low)}–${d(high)}`
+}
+
 /** A `►` button: the sign and its word in cyan, one button (plan 25: what can be pressed is cyan). */
 function playButton(word: string, press: Press, key: string): Part[] {
   return [
@@ -2205,11 +2252,12 @@ function playButton(word: string, press: Press, key: string): Part[] {
 }
 
 /**
- * The knowledge base's frame set up (plan 30): a core with its map, a policy and the learning rule. Until then the
- * page leads through the init, and the check and the learning wait for it.
+ * The knowledge base's frame set up (plan 30): a core with a policy and the learning rule. Until then the page leads
+ * through the init, and the check and the learning wait for it. A core without topic files counts once both are
+ * there: an existing core's init adds the rules beside it, and the optimizer splits it (live check, plan 32 §15).
  */
 export function frameReady(f: KbFacts): boolean {
-  return f.case === 'kb' && !f.missing.includes('policy') && !f.missing.includes('learningRule')
+  return (f.case === 'kb' || f.case === 'core-without-map') && !f.missing.includes('policy') && !f.missing.includes('learningRule')
 }
 
 /**
@@ -2278,7 +2326,7 @@ function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: T
         ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: kilobytes(f.core.bytes, w.lang), color: 'warning' }]
         : [{ text: kilobytes(f.core.bytes, w.lang), color: INFO_COLOR }]
       : []
-  const verdict = c ? verdictParts(c, w) : []
+  const verdict = c ? verdictParts(c, w, actedOn(f)) : []
   const when: Part[] = c ? [{ text: age(o.now - c.at, w.lang), color: TIME_COLOR }] : []
   const join = (...groups: Part[][]): Part[] => groups.filter(g => g.length > 0).flatMap((g, i) => (i > 0 ? [{ text: ' · ' }, ...g] : g))
   // Before the frame is set up (plan 30): `not set up · ← start here ▸`, its `▸` pulsing toward the page.
@@ -2374,7 +2422,7 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
       if ((tp.over ?? 0) > 0) add(trouble(t.topicsOver(tp.over ?? 0, limits.topic / 1024)))
     }
     const c = f.check
-    const verdict: Part[] = c ? verdictParts(c, w).map((p, i) => (i === 2 ? { ...p, flex: true } : p)) : [info(t.noCheck)]
+    const verdict: Part[] = c ? verdictParts(c, w, actedOn(f)).map((p, i) => (i === 2 ? { ...p, flex: true } : p)) : [info(t.noCheck)]
     add(text(fit([column(t.lastCheck, pad), ...verdict], c ? [ago(c.at)] : [], cols)))
     // A check the mod started on its own (plan 22 §5): so said, with what it cost.
     const auto = kb?.auto
@@ -2447,6 +2495,87 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
       add(text(fit([{ text: `  ${t.last} ` }, ...what], [ago(when)], cols)))
     }
   }
+  // The optimizer's row (plan 32): `► plan`, `► tidy`, `► full`, and the approval its last step waits for: `► write`
+  // for a plan that says split or a list of edits, `► go` for the full pass that stopped at its estimate. That approval
+  // pulses; otherwise `► plan` pulses on a "split it" verdict and `► tidy` on "tidy it"; `► full` never (it rarely
+  // pays). Before a first check the buttons wait, dim, with why.
+  const optimizeBlock = (): void => {
+    const op = t.opt
+    const last = f?.optimize
+    const checked = f?.check !== undefined
+    const busy = kb?.runs?.optimize !== undefined
+    const head: Part[] = loaded ? [{ text: op.label, bold: true }, { text: ' '.repeat(Math.max(2, pad - width(op.label))) }] : [{ text: op.label, dim: true }]
+    const approval =
+      last?.step === 'plan' && last.verdict === 'split'
+        ? { args: 'write', word: t.write }
+        : last?.step === 'tidy' && (last.applied ?? 0) > 0
+          ? { args: 'tidy write', word: t.write }
+          : last?.step === 'full-wait'
+            ? { args: 'tidy full go', word: op.go }
+            : undefined
+    const waiting = approval !== undefined && !busy
+    const verdict = f?.check?.verdict
+    const button = (word: string, args: string, beat: boolean): Part[] => {
+      const parts = playButton(word, run('optimize', args), `kb:optimize:${args.replace(/ /g, '-') || 'plan'}`)
+      return beat ? pulsed(parts, o) : parts
+    }
+    const dimmed = (word: string): Part[] => [{ text: `► ${word}`, dim: true }]
+    // The optimizer answered the latest check already (a plan, its write, a tidy): the verdict's button rests, so a
+    // plan that said keep it does not ask for another (live check, plan 32 §15). A newer check lights it again.
+    const answered = last !== undefined && f?.check !== undefined && last.at >= f.check.at
+    const idle = !waiting && !busy && !answered
+    const first: Part[] = !loaded
+      ? []
+      : !checked
+        ? [...dimmed(op.plan), gap, ...dimmed(op.tidy), gap, ...dimmed(op.full)]
+        : [...button(op.plan, '', idle && verdict === 'split'), gap, ...button(op.tidy, 'tidy', idle && verdict === 'tidy'), gap, ...button(op.full, 'tidy full', false)]
+    const second: Part[] = loaded && checked && approval ? button(approval.word, approval.args, waiting) : []
+    const right: Part[] = !loaded ? [] : !checked ? [{ text: op.afterCheck, dim: true }] : runParts(kb, 'optimize', w, o, model)
+    const all = second.length ? [...first, gap, ...second] : first
+    // One row where it all fits; else the buttons under the name, and the approval on a row of its own if need be.
+    if (first.length === 0 || sum(head) + sum(all) + (right.length ? sum(right) + 1 : 0) <= cols) add(text(fit([...head, ...all], right, cols)))
+    else {
+      add(text(fit(head, right, cols)))
+      if (sum(all) + 2 <= cols) add(text(fit([{ text: '  ' }, ...all], [], cols)))
+      else {
+        add(text(fit([{ text: '  ' }, ...first], [], cols)))
+        if (second.length) add(text(fit([{ text: '  ' }, ...second], [], cols)))
+      }
+    }
+    about(op.about)
+    if (loaded) {
+      const est = fullEstimate((f?.core.bytes ?? 0) + (f?.topics.bytes ?? 0))
+      about(op.fullAbout(dollarRange(est.low, est.high)))
+    }
+    if (loaded && last) {
+      const kbOf = (b: number | undefined): string => (b === undefined ? '?' : kilobytes(b, w.lang))
+      const gain = last.ratio !== undefined ? `≈ ${last.ratio >= 0 ? '+' : '−'}${Math.round(Math.abs(last.ratio) * 100)}%` : ''
+      // A step that waits for the person: `▲` yellow; one done or with nothing to do: `✓` green (plan 25).
+      const done = last.step === 'write' || last.step === 'tidy-write' || (last.step === 'plan' && last.verdict !== 'split') || (last.step === 'tidy' && (last.applied ?? 0) === 0)
+      const sign = done ? '✓' : '▲'
+      const color = done ? 'success' : 'warning'
+      // Its words, the fullest first; a narrow pane takes the shorter (the gain left out), then drops the time.
+      const cut = (s: string): string => s.replace(/\s*·\s*$/, '')
+      const words: string[] =
+        last.step === 'plan'
+          ? last.verdict === 'split'
+            ? [op.planned(kbOf(last.coreBefore), kbOf(last.coreAfter), gain), cut(op.planned(kbOf(last.coreBefore), kbOf(last.coreAfter), ''))]
+            : [op.keep(gain)]
+          : last.step === 'write'
+            ? [op.split(kbOf(last.coreBefore), kbOf(last.coreAfter))]
+            : last.step === 'tidy'
+              ? [(last.applied ?? 0) > 0 ? op.edits(last.applied ?? 0) : op.clean]
+              : last.step === 'tidy-write'
+                ? [op.written(last.applied ?? 0)]
+                : [op.waits(kbOf(last.wait?.bytes), dollarRange(last.wait?.low ?? 0, last.wait?.high ?? 0))]
+      const lead = `  ${t.last} `
+      const when = ago(last.at)
+      const room = (said: string, timed: boolean): boolean => width(lead) + 2 + width(said) + (timed ? 1 + width(when.text) : 0) <= cols
+      const pick = words.find(x => room(x, true)) ?? words.find(x => room(x, false)) ?? words[words.length - 1]!
+      const parts: Part[] = [{ text: lead }, { text: sign, color }, { text: ' ' }, { text: pick, color, flex: true }]
+      add(text(fit(parts, room(pick, true) || !room(pick, false) ? [when] : [], cols)))
+    }
+  }
   const initBlock = (): void => {
     // The frame's state (plan 25): whole, `✓` green; parts missing, yellow (its word `missing:` the sign: a `▲` would
     // push the list past 56 columns); none yet, the pages' blue.
@@ -2493,7 +2622,7 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     say(running ? s.working : asked ? s.waiting : facts.case === 'kb' ? s.initFill : s.initNew)
     if (facts.case !== 'none' && facts.missing.length > 0) say(t.missing(facts.missing.map(m => t.missingItem[m]).join(', ')), 'warning')
     // The steps that wait on the init: dim, with why (in the cue's column), and what each will do.
-    for (const [n, label, said] of [[2, t.check, t.checkAbout], [3, t.learn, t.learnAbout]] as const) {
+    for (const [n, label, said] of [[2, t.check, t.checkAbout], [3, t.learn, t.learnAbout], [4, t.opt.label, t.opt.about]] as const) {
       add(text(fit([{ text: `${n}  `, dim: true }, { text: `${label}${' '.repeat(Math.max(1, pad - width(label)))}`, dim: true }, { text: s.afterInit, dim: true, flex: true }], [], cols)))
       if (mode !== 'narrow') add(text(fit([{ text: `${indent}${said}`, dim: true, flex: true }], [], cols)))
     }
@@ -2502,6 +2631,7 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
   else {
     checkBlock()
     learnBlock()
+    optimizeBlock()
     initBlock()
   }
 
@@ -2935,6 +3065,9 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
   if (ui.view === 'optimize') return optimizeRows(mode, cols, w, o, s, ui)
   if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt)
   let foot = 2 // a separator and the keys, or the message panel
+  // The keys in two rows where one does not hold their labels (treeKeysRows). The second takes a row only the log would
+  // fill: the header and the tree keep theirs, and where none is left the one row with keys alone stands.
+  const keys = treeKeysRows(mode, cols, w, kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS))
   // Bars shimmer whenever motion is on, idle too; the trunk's pulse only while things work (treeRows).
   const fullHead = header(s, mode, cols, o.now, o.animate ? o.frame : undefined, w, o.theme, o.limits)
   // The message panel takes the foot, the keys' place, under a separator; the tree and the log give it room.
@@ -2982,7 +3115,7 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
   if (ui.showLog && s.log.length > 0) {
     const wanted = o.logRows ?? LOG_ROWS
     const most = mode === 'narrow' ? Math.min(1, wanted) : wanted
-    const room = o.rows === undefined ? most : o.rows - out.length - foot - 1
+    const room = o.rows === undefined ? most : o.rows - out.length - (compose.length > 0 ? foot : 1 + keys.length) - 1
     const n = Math.min(most, s.log.length, room)
     if (n > 0) out.push(sep(cols, { label: 'log', info: 'clock' }), ...logRows(s, mode, cols, n, w))
   }
@@ -2995,6 +3128,7 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
       for (let gap = o.rows - out.length - compose.length; gap > 0; gap--) out.push(text([{ text: ' ' }]))
     }
     out.push(...compose)
-  } else if (o.rows === undefined || out.length + foot <= o.rows) out.push(sep(cols, { close: true }), keysRow(mode, cols, 'tree', w, kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS)))
+  } else if (o.rows === undefined || out.length + 1 + keys.length <= o.rows) out.push(sep(cols, { close: true }), ...keys)
+  else if (keys.length > 1 && out.length + foot <= o.rows) out.push(sep(cols, { close: true }), keysRow(mode, cols, 'tree', w, kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS)))
   return out
 }

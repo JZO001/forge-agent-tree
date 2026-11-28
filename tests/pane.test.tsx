@@ -1299,11 +1299,12 @@ test('o opens the options page; a press sets the option as /config would; a lock
   await ui.unmount()
 })
 
-test('a narrow pane draws its keys row with the keys alone, and they still press', async ($, on) => {
+test('a narrow pane breaks its keys row in two, every label kept, and they still press', async ($, on) => {
   await session($, on)
   const ui = await $.ui.mount({ ...pane(36), surface: 'terminal' })
   const drawn = JSON.stringify(await ui.drawn())
-  expect(drawn).toMatch(/"key":"key-options","label":"","hotkey":"o"|"hotkey":"o"[^}]*"label":""|"label":""[^}]*"hotkey":"o"/)
+  // two rows of buttons, each in a row box of its own (plan 32 §15): f, l, t, then o and h
+  expect(drawn).toMatch(/"key":"key-optimize","label":"optimize"[^\]]*\]\},\{"type":"Box","props":\{"flexDirection":"row","columnGap":2\},"children":\[\{"type":"Button","props":\{"key":"key-options","label":"options"/)
   await ui.press({ key: 'key-options' })
   expect(await ui.find({ text: /^Options$/ })).toBeDefined()
   await ui.unmount()
@@ -2335,7 +2336,8 @@ test('with the check counted by the model (kbCheck model), its buttons pass `mod
 })
 
 test('► Init and ► propose end with their turn and leave ► write, which runs the skill with `write` and goes (plan 22 §2.4)', async ($, on) => {
-  const { clock, commands } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const world: World = { id: 's1', model: 'claude-opus-5-5', files: kbProject() }
+  const { clock, commands } = await session($, on, [], world)
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await openKnowledge(ui, clock)
   await ui.press({ key: 'kb:init' })
@@ -2353,11 +2355,19 @@ test('► Init and ► propose end with their turn and leave ► write, which ru
   await clock.advance(300)
   expect(commands).toContainEqual({ command: 'forge-agent-tree:forge-kb-init', args: 'write' })
   expect(await ui.find({ key: 'kb:init:write' })).toBeUndefined()
-  // the write's own turn leaves no new ► write
+  // a write whose turn wrote nothing (pressed after the questions, it proposed instead): its ► write comes back
+  // (the live check of plan 32, 2026-11-28)
   await mainTurnEnds($, 't2')
   await clock.advance(300)
-  expect(await ui.find({ key: 'kb:init:write' })).toBeUndefined()
+  expect(await ui.find({ key: 'kb:init:write' })).toBeDefined()
   expect(await ui.find({ key: 'kb:learn:write' })).toBeDefined()
+  // one that wrote (the init records the state): no new ► write
+  await ui.press({ key: 'kb:init:write' })
+  await clock.advance(300)
+  world.files!['AI/.kb/state.json'] = JSON.stringify({ stamp: 'now', files: {} })
+  await mainTurnEnds($, 't3')
+  await clock.advance(300)
+  expect(await ui.find({ key: 'kb:init:write' })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -2367,7 +2377,8 @@ test('a skill Claude Code does not run: dropped, with a toast', async ($, on) =>
   await openKnowledge(ui, clock)
   await ui.press({ key: 'kb:learn:now' })
   await clock.advance(300)
-  expect(toasts.at(-1)).toBe('Agent Tree // Forge: /forge-agent-tree:forge-kb-learn did not run')
+  // Claude Code's own reason after it, in brackets (the live check of plan 32)
+  expect(toasts.at(-1)).toMatch(/^Agent Tree \/\/ Forge: \/forge-agent-tree:forge-kb-learn did not run \(.+\)$/)
   expect(await ui.find({ text: /queued|started/ })).toBeUndefined()
   await ui.unmount()
 })
@@ -2550,6 +2561,11 @@ test('the page’s options are set as /config would: a way of the check, a switc
   await openKnowledge(ui, clock)
   await ui.press({ key: 'option:kbCheck:model' })
   await ui.press({ key: 'option:kbAuto' })
+  // The optimizer's row (plan 32) made the page taller: its last option is a page further down.
+  if ((await ui.find({ key: 'option:kbAutoLearn' })) === undefined) {
+    await ui.press({ key: 'key-page-down' })
+    await clock.advance(300)
+  }
   await ui.press({ key: 'option:kbAutoLearn' })
   await clock.advance(300)
   expect(configSets).toEqual([

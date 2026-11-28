@@ -2,13 +2,18 @@
 // writes, and compared after. The init never removes or replaces a line (a CLAUDE.md's text moved word for word into
 // AGENTS.md aside), leaves no placeholder, maps every topic file and leaves the frame whole; the learning may correct
 // a line, and the guard lists each one, singling out a person's decision, which it must never take out on its own.
+// The optimizer's split (plan 32) is held as the init is (a line moves word for word, never goes), without the frame's
+// checks; its tidy as the learning is (a logged correction, never a person's decision).
 import type { Host, Snapshot } from './files'
 import { POLICY } from './files'
 import { limitsOf } from './limits'
 import { deadRefs, ignores } from './refs'
 import { bytesOf } from './text'
 
-export type Writer = 'init' | 'learn'
+export type Writer = 'init' | 'learn' | 'split' | 'tidy'
+
+/** A write that may only move lines, never change them: the init and the optimizer's split. */
+const strict = (by: Writer) => by === 'init' || by === 'split'
 
 export { POLICY }
 export const LEARN_LOG = 'AI/.kb/learn-log.md'
@@ -112,18 +117,20 @@ export function guard(before: Map<string, string>, after: Snapshot, texts: Map<s
         continue
       }
       if (!texts.has(p)) continue // a file gone is said once, below
-      if (by === 'init') add('removed', true, p, `a line that was there is gone: "${cut(l)}"`)
+      if (strict(by)) add('removed', true, p, `a line that was there is gone: "${cut(l)}"`)
       else if (DECIDED.test(l) || DECISION_HEADING.test(headingAbove(old, l))) add('person', true, p, `a person's decision was changed or removed: "${cut(l)}"; restore it and list it for the user instead`)
       else add('correction', false, p, `"${cut(l)}": a correction, so the log must keep this old text`)
     }
   }
-  for (const c of changes) if (c.status === 'gone') add('gone', by === 'init', c.path, 'the file is gone')
-  for (const [p, ls] of added) for (const l of ls) if (/\{\{[^}]*\}\}/.test(l)) add('placeholder', by === 'init', p, `a placeholder is left: "${cut(l)}"`)
+  for (const c of changes) if (c.status === 'gone') add('gone', strict(by), c.path, 'the file is gone')
+  // A line moved word for word from another file is not new: one that talks about placeholders keeps its `{{…}}`.
+  const gone = new Set([...removed.values()].flat().map(l => l.trim()))
+  for (const [p, ls] of added) for (const l of ls) if (/\{\{[^}]*\}\}/.test(l) && !gone.has(l.trim())) add('placeholder', strict(by), p, `a placeholder is left: "${cut(l)}"`)
   // Every topic file under AI/ is named in the core; a new one unnamed is the guard's to say.
   const core = after.loaded.map(f => all.get(f) ?? '').join('\n')
   for (const f of [...texts.keys()].filter(f => /^AI\/[^/]+\.md$/.test(f) && f !== POLICY && !core.includes(f))) {
     const isNew = !before.has(f)
-    if (isNew || by === 'init') add('unmapped', isNew, f, isNew ? 'a new topic file the core\'s map does not name' : 'a topic file the core\'s map does not name (it was so before)')
+    if (isNew || strict(by)) add('unmapped', isNew, f, isNew ? 'a new topic file the core\'s map does not name' : 'a topic file the core\'s map does not name (it was so before)')
   }
   if (by === 'init') {
     if (!texts.has(POLICY)) add('frame', true, POLICY, 'there is no policy')
@@ -164,7 +171,7 @@ export function guardText(g: Guard, by: Writer): string {
   const errors = g.findings.filter(f => f.error)
   const notes = g.findings.filter(f => !f.error)
   if (errors.length) {
-    L.push('', `**${errors.length} error(s): fix them${by === 'init' ? ' (a line that was there comes back from the backup)' : ''}, then run the guard again, once.**`)
+    L.push('', `**${errors.length} error(s): fix them${strict(by) ? ' (a line that was there comes back from the backup)' : ''}, then run the guard again, once.**`)
     for (const f of errors) L.push(`- ${SIGN[f.kind]} \`${f.file}\`: ${f.text}`)
   }
   if (notes.length) {

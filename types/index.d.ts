@@ -256,8 +256,8 @@ export type TreeChoices = {
  */
 export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'optimize' | 'knowledge'
 
-/** The knowledge-base skills a button on the knowledge base page starts (plan 22 §2.4). */
-export type KbSkill = 'check' | 'learn' | 'init'
+/** The knowledge-base skills a button on the knowledge base page starts (plan 22 §2.4; the optimizer, plan 32). */
+export type KbSkill = 'check' | 'learn' | 'init' | 'optimize'
 
 /** What the frame of a project's knowledge base lacks, as the init's survey finds it (plan 22 §2.3): the page names each in its language. */
 export type KbMissing = 'core' | 'import' | 'map' | 'policy' | 'policyNamed' | 'learningRule' | 'limits' | 'unmapped' | 'ignored'
@@ -305,8 +305,25 @@ export type KbFacts = {
   missing: KbMissing[]
   /** The knowledge base's state as one hash (its files' hashes): one state, one automatic check. */
   hash: string
+  /**
+   * The optimizer's last step (`AI/.kb/optimize-latest.json`, plan 32): a plan and its verdict, a split written, a list
+   * of edits, edits written, or the full pass waiting for its word; with the core's bytes before and after, the plan's
+   * net share, the edits proposed and applied, and the full pass's size and estimate in dollars.
+   */
+  optimize?: {
+    at: number
+    step: 'plan' | 'write' | 'tidy' | 'tidy-write' | 'full-wait'
+    verdict?: 'split' | 'keep'
+    coreBefore?: number
+    coreAfter?: number
+    ratio?: number
+    edits?: number
+    applied?: number
+    full?: boolean
+    wait?: { bytes: number; low: number; high: number }
+  }
   /** What the skills write, each as a short hash: a change says a run finished. */
-  marks: { check?: string; learn?: string; state?: string }
+  marks: { check?: string; learn?: string; state?: string; optimize?: string }
 }
 
 /** A skill's run the page started (plan 22 §2.4). */

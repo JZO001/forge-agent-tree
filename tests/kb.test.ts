@@ -20,7 +20,7 @@ import type { Answer, VerdictInput } from '../hooks/kb/check'
 import { STATE, blocks, gather, imports } from '../hooks/kb/files'
 import type { Host } from '../hooks/kb/files'
 import { BUDGET, TOPIC_BUDGET, change, oversized, size, stateOf } from '../hooks/kb/measure'
-import { deadRefs, ignorer, looksLikePath } from '../hooks/kb/refs'
+import { deadRefs, ignorer, looksLikePath, sectionRefs } from '../hooks/kb/refs'
 import { carrier, cases, estimate, estimateRow, iterCost, price, projectFolder, saving, transcriptFiles, transcriptReader, workload } from '../hooks/kb/savings'
 import type { Agent, Usage } from '../hooks/kb/savings'
 import { bytesOf, locateAll, norm, sha256 } from '../hooks/kb/text'
@@ -171,6 +171,22 @@ describe('dead references (M4)', () => {
     expect(looksLikePath('https://x.y/z.md')).toBe(false)
     expect(looksLikePath('a b.md')).toBe(false)
     expect(looksLikePath('hooks/kb/text.ts:12-20')).toBe(true)
+  })
+
+  test('a section named by its title alone that stands in another file is dead, with that file; in its own file, or with its file named, it is not (plan 32 §15)', async () => {
+    const core = [
+      '# P', '',
+      '- The interface is English (see "Language").',
+      '- Sounds play once (see "Sounds" in `AI/look.md`).',
+      '- Keep it short (see "Keeping it").',
+      '- See “The Forge HUD” for the look; see "Nowhere" too.', '',
+      '## Keeping it', '',
+      '```', 'see "Language"', '```', '',
+    ].join('\n')
+    const look = '# Look\n\n## Language\n\n- 24 languages.\n\n## Sounds\n\n## The `Forge` HUD\n\n- Neon (see "Language").\n'
+    const s = await gather(host({ 'AGENTS.md': core + '\n| `AI/look.md` | the look |\n', 'AI/look.md': look }))
+    const found = sectionRefs(s, ['AGENTS.md', 'AI/look.md']).map(d => `${d.file}:${d.line} ${d.ref} → ${d.home}`)
+    expect(found).toEqual(['AGENTS.md:3 Language → AI/look.md', 'AGENTS.md:6 The Forge HUD → AI/look.md'])
   })
 
   test('the .gitignore matcher: anchored, folder-only, any depth, negated', () => {
@@ -332,6 +348,18 @@ describe('the report', () => {
       verdict: 'tidy', byHand: true, further: false, contradictions: 1, dead: 1, oversized: 1, topicFiles: 3, checked: null, drift: 0,
       blocks: 4, unlabeled: 0, saving: null, report: 'AI/.kb/check-20261124-130512.md',
     })
+  })
+
+  test('a section named by its title in another file: a dead reference in each place, with the file that holds it (plan 32 §15)', async () => {
+    const core = '# Rules\n\nSee `AI/look.md`.\n\n- English (see "Language").\n- Short (see "Language").\n'
+    const m = machine(await gather(host({ 'AGENTS.md': core, 'AI/look.md': '# Look\n\n## Language\n\n- 24.\n' })))
+    const c = check(m, answer({ labels: [{ from: 1, to: m.blocks.length, topic: 'core' }] }))
+    const r = report(m, c, { title: 'demo', at: AT, mode: 'quick' })
+    expect(r.md).toContain('| Dead references | 2, 2 of them a section named by its title that stands in another file |')
+    expect(r.md).toContain('- AGENTS.md:5 see "Language": the section is in `AI/look.md`')
+    expect(r.md).toContain('- AGENTS.md:6 see "Language": the section is in `AI/look.md`')
+    expect(r.summary.dead).toBe(2)
+    expect(r.findings.dead.map(d => d.home)).toEqual(['AI/look.md', 'AI/look.md'])
   })
 
   test('the files: a dated report and its JSON, and the latest summary for the pane', () => {

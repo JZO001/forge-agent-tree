@@ -3,9 +3,11 @@ import { describe, expect, test } from 'claude-code/testing'
 import { STATE, gather } from '../hooks/kb/files'
 import type { Host } from '../hooks/kb/files'
 import { BUDGET, TOPIC_BUDGET, stateOf, size } from '../hooks/kb/measure'
-import { CHECK_LATEST, LEARN_STATE, READ_MAX, countedOtherwise, fsHost, glimpse, isKbFile, kbPage, lastHarvest, newestLog, summaryOf, troubles, withLearnMode } from '../hooks/kb/page'
+import { CHECK_LATEST, LEARN_STATE, READ_MAX, actedOn, countedOtherwise, fsHost, glimpse, isKbFile, kbPage, lastHarvest, newestLog, summaryOf, troubles, withLearnMode } from '../hooks/kb/page'
 import type { FsLike } from '../hooks/kb/page'
+import type { KbFacts } from '../types'
 import { survey } from '../hooks/kb/survey'
+import { frameReady } from '../hooks/layout'
 
 /** A project in memory, listed folder by folder as a file system lists them; `listed` records which folders were listed. */
 function host(files: Record<string, string>, listed: string[] = []): Host {
@@ -111,6 +113,37 @@ describe('the knowledge base page’s facts (plan 22 §3)', () => {
     const apart = await kbPage(host({ 'CLAUDE.md': 'Notes.', 'AGENTS.md': '# Rules', 'AI/README.md': '# P' }))
     // a policy without the size limits' line lacks it too (plan 28)
     expect(apart.missing).toEqual(['import', 'map', 'policyNamed', 'learningRule', 'limits', 'ignored'])
+  })
+
+  test('a verdict the optimizer carried out since is no trouble: the split for "split it", the edits for "tidy it" (plan 32 §15)', () => {
+    const base = { case: 'kb', core: { files: ['AGENTS.md'], bytes: 9000 }, topics: { count: 3 }, missing: [], learn: { policy: true }, marks: {} } as unknown as KbFacts
+    const check = (verdict: 'split' | 'tidy', at: number) => ({ at, verdict, byHand: false, further: false, mode: 'quick' as const, report: '' })
+    const tidied = { ...base, check: check('tidy', 1000), optimize: { at: 2000, step: 'tidy-write' as const, edits: 3, applied: 3 } }
+    expect(actedOn(tidied)).toBe(true)
+    expect(troubles(tidied)).toEqual([])
+    expect(actedOn({ ...tidied, optimize: { ...tidied.optimize, step: 'tidy' } })).toBe(false)
+    expect(actedOn({ ...tidied, check: check('tidy', 3000) })).toBe(false)
+    expect(actedOn({ ...tidied, check: check('split', 1000) })).toBe(false)
+    expect(actedOn({ ...base, check: check('split', 1000), optimize: { at: 2000, step: 'write', verdict: 'split' } })).toBe(true)
+    expect(troubles({ ...base, check: check('split', 1000), optimize: { at: 2000, step: 'plan', verdict: 'keep' } })).toEqual(['verdict'])
+  })
+
+  test('an existing core after its init: the policy and the learning rule beside it, no topic file yet; it lacks no map (plan 32 §15)', async () => {
+    const big = {
+      'CLAUDE.md': '@AGENTS.md\n',
+      'AGENTS.md': '# Rules\n\n| File | Read it before |\n|---|---|\n| `AI/README.md` | adding to the knowledge base |\n\n- Learning: log it in `AI/.kb/learn-log.md`.\n',
+      'AI/README.md': POLICY_TEXT,
+      '.gitignore': 'AI/.kb/\n',
+    }
+    const f = await kbPage(host(big))
+    expect(f.case).toBe('core-without-map')
+    expect(f.missing).toEqual([])
+    expect(frameReady(f)).toBe(true)
+    expect(survey(await gather(host(big))).missing).toEqual([])
+    // without the learning rule it still lacks both
+    const bare = await kbPage(host({ ...big, 'AGENTS.md': '# Rules\n\n`AI/README.md`\n' }))
+    expect(bare.missing).toEqual(['map', 'learningRule'])
+    expect(frameReady(bare)).toBe(false)
   })
 
   test('the last check: its verdict, when, how, and the estimated saving; a summary of another form is none', async () => {

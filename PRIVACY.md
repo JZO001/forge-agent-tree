@@ -33,16 +33,19 @@ With the **Notifications** option on (on by default), the mod raises a notificat
 
 ## The knowledge base skills
 
-The three skills (`forge-kb-init`, `forge-kb-check`, `forge-kb-learn`; see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)) run only when you start them: a `►` on the knowledge base page, or typed. Two options, both off by default, let the mod start one by itself: the quick check on new trouble, and the learning after a compaction.
+The four skills (`forge-kb-init`, `forge-kb-check`, `forge-kb-learn`, `forge-kb-optimize`; see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)) run only when you start them: a `►` on the knowledge base page, or typed. Two options, both off by default, let the mod start one by itself: the quick check on new trouble, and the learning after a compaction.
 
 - **What they read:**
   - The project's instruction files: `CLAUDE.md`, `AGENTS.md` and `AI/`.
   - The init also reads the project's manifests, README, CI files and folder list.
   - The learning reads Claude Code's local transcript of the session it harvests (`~/.claude/projects/<project>/`), as a digest: the words of both sides and one line for each tool call, without the tool results.
   - The check's estimated saving reads the token counts of the project's local transcripts. A script counts them, and only the result reaches the model.
+  - The check's "Topic file reads" counts, in the same transcripts, which topic files each session read. Only the counts go into the report.
+  - The optimizer's plan takes the text of the project's newest requests from the same transcripts (at most 30, each cut to 400 characters) as its sample of tasks, and gives them to your session's model. Its report holds only counts and shares, never a request's text.
 - **What reaches the model:** what a skill reads goes into your session's context, as any file Claude reads for you does, and so to the model, through Claude Code.
 - **What they write**, in the project only:
   - the init and the learning: `CLAUDE.md`, `AGENTS.md` and `AI/`, and the init also a line in `.gitignore`;
+  - the optimizer: `CLAUDE.md`, `AGENTS.md` and `AI/`, only in a `write` step you asked for;
   - the check: only its report;
   - all of them: their backups, reports, state and the learning log, under `AI/.kb/`.
   - They commit nothing and push nothing.

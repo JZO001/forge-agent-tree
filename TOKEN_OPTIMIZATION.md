@@ -10,7 +10,7 @@ The methods are written for any project. The figures come from the projects we m
 
 | Technique | Status |
 |---|---|
-| [Knowledge base optimization](#knowledge-base-optimization) | **Partly in the mod since 0.2.0.** Three skills and a page in the pane set up a project's knowledge base, check it and keep it up to date (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). The optimizer, which would split and condense a knowledge base, is not built yet; until then, the method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
+| [Knowledge base optimization](#knowledge-base-optimization) | **In the mod since 0.2.0.** Four skills and a page in the pane set up a project's knowledge base, check it, keep it up to date and optimize it (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). A behaviour test on real coding tasks found the split safe for quality, while its saving depended on the project ([Example 4](#example-4-behaviour-tests-on-real-coding-tasks-november-2026)), so the optimizer estimates the balance before it splits ([The optimizer's balance](#the-optimizers-balance)). The method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
 | [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
 
 ## Knowledge base optimization
@@ -171,6 +171,9 @@ This is a projection, not a measurement. It takes two days of work on the reposi
     3. then tidy, by hand or guided.
 16. **A map row is paid for in every session.** Give it the file and its trigger only. In one of our splits, a description in each row cost 6 KB for seven rows.
 17. **Replay the change log.** A line check misses a change that runs across lines. Applying every logged change to the old text must give the new text exactly.
+18. **The split did not hurt quality on real coding tasks.** In 22 real tasks and 44 short questions on two projects, the split version broke at most 0.25 more rules a run, and never missed a rule consistently. Two of its triggers did not fire for a task they should have covered; we tightened them, and a rerun read both files.
+19. **Whether the split saves money depends on what a task reads back.** The saving is what leaves the core; the cost is what a task reads back, plus a turn for each file it reads. Where 136 KB left the core, real tasks cost 20% less. Where 35 KB left the core, and two small files of it were read in every run, they cost 15% more.
+20. **Keep in the core what most tasks need, and put small files that are read together into one.** A small file that every task reads saves nothing: it ends up in the context anyway, and costs a turn on top.
 
 ### Example 1: the first split (this repository, November 2026)
 
@@ -234,16 +237,94 @@ We tried the same steps on a copy of a second, larger project. It is a private o
 
 Lessons 14 to 17 above come from these two projects.
 
+### Example 4: behaviour tests on real coding tasks (November 2026)
+
+The exam in Example 1 asked short questions. This test gave both layouts of the same knowledge base real coding tasks: the same commit, the same prompt, Claude Opus 5.5 at high effort, each task twice per layout, each run in a fresh headless session in its own git worktree.
+
+- **The two layouts:**
+  - **one file:** the core with every topic file appended verbatim; a line check proved every line was there;
+  - **split:** the core with its map, and the topic files beside it.
+- **What we measured:**
+  - **Does it work:** the project's own checks (here type check, validation and 711+ tests; in the second project its build and tests).
+  - **Did it follow the rules:** a list of 8 to 12 rules per task, written before the runs, graded by a blind model call that saw the diffs under random letters.
+  - **What it cost,** and the largest context of the run.
+  - **Which topic files it read.**
+- **The verdict rule was fixed in advance.** The split "pays" if it breaks at most 0.5 more rules a run, never misses a rule consistently (broken in both of its runs while the one-file version broke it in neither), works no worse, and costs no more.
+
+| | This repository | The second project |
+|---|---|---|
+| Core, one file / split | 151 KB / 15 KB | 50.8 KB / 15.5 KB |
+| Left the core | 136 KB | 35 KB |
+| Short questions (cost) | −44% (the exam, Example 1) | −18%; each layout gave 1 weaker answer of 22 |
+| Real tasks | 3 tasks × 2 layouts × 2 runs | 2 tasks × 2 layouts × 2 runs |
+| Real tasks, cost | **−20%** | **+15%** |
+| Real tasks, largest context | −29% | +9% |
+| Rules broken a run, split minus one file | +0.17 | +0.25 |
+| Consistent misses | none | none |
+| Works | all 12 runs passed every check | every run graded "good" |
+| **Verdict** | **pays** | **does not pay, on cost alone** |
+
+**Why the cost turned around:**
+- In this repository a task read 4 or 5 topic files, 27–46 KB, far less than the 136 KB the split had taken out of the core.
+- In the second project only 35 KB had left the core. A backend task read 6 or 7 files back, one at a time, and needed 12 to 22 more turns. Every turn reads the cached context again: 1.35 million cached tokens instead of 1.0 million.
+- Two small rule files, about 3 KB each, were read in all four split runs, backend and frontend alike. In practice every task needs them; in the core they would have cost less.
+- On short questions the split was cheaper in both projects, because there are few turns and every call carries the smaller core.
+
+**Two triggers missed, then fixed.** In this repository, two topic files were not read in either run of the task they belonged to: one task changed an existing hook without adding one, the other changed a row that the second look of the pane also draws. Neither caused more broken rules than the one-file version. We widened both triggers to name these cases, and a rerun of both tasks read both files ($4.10).
+
+**Mistakes in the measurement:**
+- **The grader cut long diffs.** One task's diffs were about 140 KB, because a language's words sit on one long line, and our grader cut its input at 60 KB. At first every run of that task was graded with 5 broken rules, because the diff "did not show" the work. The runner now pairs a long changed line with its old version by key, and shows only the entries that changed (about 31 KB, nothing cut). That task was graded again.
+- **A machine check was too strict.** It expected a changed language file. One run reused an existing word instead, which the blind grader rightly accepted.
+- **A dry run's result sat in the real results folder,** so the real round would have skipped that question. Dry runs now write to their own folder.
+- **A process slip, not a knowledge gap:** in the rerun, one run did not run the type check after its last edit, and left a type error in its own new test. The rule it broke is in the core, in both layouts.
+
+**The cost:** about $65 at API prices: the real tasks and their grading $26.0 here and $19.6 in the second project, the short questions $13.7, the trigger rerun $4.10, and the preparation about $1.6.
+
+**What it means for a tool:** splitting is safe for quality, but its saving has to be estimated before the split. The estimate weighs what leaves the core against what the project's tasks would read back. A part that most tasks need stays in the core, and small parts that are read together go into one file.
+
+### The optimizer's balance
+
+The `forge-kb-optimize` skill (0.2.0) builds the lesson of Example 4 in. Before it proposes a split, it estimates the balance for one session of the project:
+- **The sample:** the project's newest 30 requests, from its local transcripts. The model says which of the planned files each task would read; a task whose text says nothing about its subject is left out. Without recorded work, the model writes 15 typical tasks itself.
+- **The gain:** each moved file saves its tokens on every request of a session that does not read it.
+- **The cost:** a session that reads it pays **4 extra turns**, each re-reading the session's context; and each new file's map row is loaded into every session.
+- **The rules:** a file that half the tasks would read stays in the core; small files read together become one.
+- **The verdict:** a split is proposed from a net saving of 10% of what the core costs a session.
+
+**The calibration, free, on Example 4's runs.** Each run counted as one task of the sample, with the files it really read:
+
+| Extra turns a read | This repository | The second project |
+|---|---|---|
+| 1 | +66% | +27% |
+| 2 | +63% | +17% |
+| 3 | +60% | +6% |
+| **4** | **+57%: split** | **−4.7%: keep** |
+| 6 | +52% | −26% |
+
+- 4 is the smallest whole number that gives both projects their measured sign. The runs themselves took 1.8 and 2.9 extra turns a read.
+- With the rules applied, the second project kept its two always-read rule files in the core and proposed no split. This repository's three coding tasks all changed the pane, so three topic files were read in every run, and the rules would have kept them in the core.
+- **A sample of real work matters.** In this repository's own recorded sessions (24 of them), no topic file was read by more than 21% of the sessions. Three tasks that all touch the same area are a poor sample.
+
+**The validation** (headless runs, $3.23):
+
+| Case | Result |
+|---|---|
+| This repository's old one-file core (91 KB) | "split it", +49.6%: the core 89.5 → 10.3 KB, 8 new files; the write moved 509 of 509 lines word for word |
+| The second project's original core (50.8 KB) | "keep it as it is", +6.2%: the rules every task needs stayed in the core; the advice is to raise the size limit |
+| A small, tidy knowledge base (2.9 KB) | nothing to split; the full pass found nothing to fix |
+| This repository's split knowledge base | the tidy fixed the check's 4 stale references with 2 edits; the log replayed exactly |
+
+Four small faults the runs showed were fixed: a script started through the wrong shell tool, a subagent that tried a shell command instead of reading, an unclear message for an empty list of edits, and a list that showed the first 80 characters of a long line, so a change in its middle did not show.
+
 ### Limits of this experiment
 
-- **One model**, and question-and-answer tasks rather than real working sessions.
-- **The exam ran on the first repository only.** The second project was checked by machine and by an independent model pass.
+- **One model.** The exam asked short questions; the behaviour test (Example 4) gave real coding tasks, but only 2 or 3 tasks per project, each run twice per layout.
+- **The exam ran on the first repository only.** The second project was checked by machine and by an independent model pass, and took part in the behaviour test.
 - **Phase 2 has run** carefully, on the first repository's split knowledge base and on one topic file of the second project.
 - **The saving estimate is a projection of past work,** not a measurement of work done with the new layout.
 - **The grader is itself a model.**
-- **Next:**
-  - real working sessions with the new layout;
-  - behaviour tests on real coding tasks.
+- **The optimizer's balance is calibrated on two projects** and a handful of runs. After a split, the check's "Topic file reads" section measures the real reads.
+- **Next:** real working sessions with the new layout, measured from the local transcripts.
 
 ### Where the data goes
 

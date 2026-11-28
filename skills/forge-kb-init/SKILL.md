@@ -63,8 +63,9 @@ Show the tree of files; for each file, its purpose and its trigger (when a task 
 - **A `CLAUDE.md` that imports `AGENTS.md`** stays exactly as it is, notes and all.
 - **A `CLAUDE.md` with content** (or a `.claude/CLAUDE.md`): move its text word for word into `AGENTS.md`, and make it the import.
 - **An `AGENTS.md` that is there stays.** Propose only the parts of the frame the survey says it lacks: the rules for keeping and learning, beside what is there; the policy; the `.gitignore` line. No project map and no way of working: if the build or test commands are missing, say so in your report only.
+  - **Without topic files yet,** the map is a table with the policy's row alone; the optimizer adds the topic files' rows under it when it splits the core. Write the rules as they will hold after the split: nothing about "until the split" or the core's own sections standing in for topic files, which turns false the moment it is made.
 - **An `AI/README.md` that is there** is the project's own policy, and stays. Compare it with the template, name what it lacks (for example the learning rule), and propose only that, as a short addition in its voice. Never append the template.
-- **Then hand over to the forge-kb-check skill:** it says whether the knowledge base needs splitting or tidying. That work is not the init's: name no other skill for it (the optimizer comes in a later version).
+- **Then hand over to the forge-kb-check skill:** it says whether the knowledge base needs splitting or tidying, and its report names the next step. That work is not the init's.
 - **Other tools' instruction files** (Copilot, Cursor, Gemini): propose what is a project rule for `AGENTS.md`, naming its source. Do not delete them.
 
 ## 6. What the init does not do

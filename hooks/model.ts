@@ -1107,7 +1107,7 @@ function forgotten(c: TreeChoices, drop: ReadonlySet<string>): TreeChoices {
 // ── the knowledge base page (plan 22) ───────────────────────────────────
 
 /** Which mark of the page's facts says that a skill's run finished: what the skill writes (plan 22 §2.4). */
-const KB_MARK: Readonly<Record<KbSkill, keyof KbFacts['marks']>> = { check: 'check', learn: 'learn', init: 'state' }
+const KB_MARK: Readonly<Record<KbSkill, keyof KbFacts['marks']>> = { check: 'check', learn: 'learn', init: 'state', optimize: 'optimize' }
 
 /** A run that stops for approval: the init (but its `write`) and a proposing learning. Its `► write` shows once it ends. */
 function asksApproval(skill: KbSkill, args: string): boolean {
@@ -1115,12 +1115,17 @@ function asksApproval(skill: KbSkill, args: string): boolean {
   return !words.includes('write') && (skill === 'init' || (skill === 'learn' && words.includes('propose')))
 }
 
-/** A run over: dropped; one that stops for approval leaves its `► write`; a learning clears the compaction's hint; a check the mod started itself gets its cost. */
-function kbRunOver(kb: TreeKb, skill: KbSkill, cost: number | undefined): TreeKb {
+/**
+ * A run over: dropped; one that stops for approval leaves its `► write`; so does a `write` that wrote nothing (`unwritten`:
+ * pressed after the init's questions, it proposed instead; the live check of plan 32, 2026-11-28); a learning clears the
+ * compaction's hint; a check the mod started itself gets its cost.
+ */
+function kbRunOver(kb: TreeKb, skill: KbSkill, cost: number | undefined, unwritten = false): TreeKb {
   const run = kb.runs?.[skill]
   if (!run) return kb
   const { [skill]: _done, ...runs } = kb.runs ?? {}
-  const approve = asksApproval(skill, run.args) ? [...new Set([...(kb.approve ?? []), skill])] : kb.approve
+  const again = unwritten && skill !== 'optimize' && run.args.split(/\s+/).includes('write')
+  const approve = asksApproval(skill, run.args) || again ? [...new Set([...(kb.approve ?? []), skill])] : kb.approve
   const next: TreeKb = { ...kb, runs, ...(approve ? { approve } : {}) }
   if (skill === 'learn') delete next.compacted
   if (skill === 'check' && run.auto && kb.auto && kb.auto.before !== undefined && cost !== undefined) next.auto = { ...kb.auto, cost: Math.max(0, cost - kb.auto.before) }
@@ -1144,6 +1149,15 @@ export function kbStarted(kb: TreeKb, skill: KbSkill, now: number): TreeKb {
   return run ? { ...kb, runs: { ...kb.runs, [skill]: { ...run, started: now } } } : kb
 }
 
+/**
+ * Claude Code refuses a plugin's command after an interrupt until the person types ("refused: the session was stopped
+ * and nobody has sent input since"; live check, plan 32 §15): the toast then says what to do, in the pane's language.
+ */
+export function afterStop(err: unknown): boolean {
+  const said = err instanceof Error ? err.message : String(err ?? '')
+  return /session was stopped|nobody has sent input/i.test(said)
+}
+
 /** A run that could not start: dropped, no approval. */
 export function kbDropped(kb: TreeKb, skill: KbSkill): TreeKb {
   if (!kb.runs?.[skill]) return kb
@@ -1161,9 +1175,16 @@ export function kbRead(kb: TreeKb, facts: KbFacts, now: number, cost?: number): 
   return next
 }
 
-/** The main conversation's turn ended: a run that started is over, whatever it wrote (the init asks first, and writes later). */
+/**
+ * The main conversation's turn ended: a run that started is over, whatever it wrote (the init asks first, and writes
+ * later). Read the facts first: a `write` whose file is unchanged wrote nothing, and its `► write` comes back.
+ */
 export function kbTurnDone(kb: TreeKb, cost?: number): TreeKb {
   let next = kb
-  for (const skill of Object.keys(kb.runs ?? {}) as KbSkill[]) if (kb.runs?.[skill]?.started !== undefined) next = kbRunOver(next, skill, cost)
+  for (const skill of Object.keys(kb.runs ?? {}) as KbSkill[]) {
+    const run = kb.runs?.[skill]
+    if (run?.started === undefined) continue
+    next = kbRunOver(next, skill, cost, kb.facts?.marks[KB_MARK[skill]] === run.mark)
+  }
   return next
 }

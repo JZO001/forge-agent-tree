@@ -43,9 +43,9 @@ export const WRITE_USAGE = [
 ].join('\n')
 
 type Session = { file: string; id: string; whole: boolean; after: string | null; last: string | null; bounds: number; parts: number; bytes: number }
-type Manifest = { by: Writer; stamp: string; at: string; files: string[]; log?: number; session?: Session }
+export type Manifest = { by: Writer; stamp: string; at: string; files: string[]; log?: number; session?: Session }
 
-function flag(flags: string[], name: string): string | undefined {
+export function flag(flags: string[], name: string): string | undefined {
   const i = flags.indexOf(name)
   return i >= 0 ? flags[i + 1] : undefined
 }
@@ -63,9 +63,9 @@ function history(root: string): { commits: number; first: string } | null {
   return { commits: Number(count), first: firsts.split('\n').sort()[0] ?? '?' }
 }
 
-const kbDir = (root: string, ...rest: string[]) => join(root, 'AI', '.kb', ...rest)
+export const kbDir = (root: string, ...rest: string[]) => join(root, 'AI', '.kb', ...rest)
 
-function write(path: string, text: string) {
+export function write(path: string, text: string) {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, text)
 }
@@ -73,7 +73,7 @@ function write(path: string, text: string) {
 const logBytes = (root: string) => (existsSync(join(root, LEARN_LOG)) ? statSync(join(root, LEARN_LOG)).size : 0)
 
 /** Backs up the knowledge base's files under AI/.kb/backup-<stamp>/, with what the end will need. */
-async function backup(root: string, by: Writer, extra: Partial<Manifest>): Promise<Manifest> {
+export async function backup(root: string, by: Writer, extra: Partial<Manifest>): Promise<Manifest> {
   const host = nodeHost(root)
   const snap = await gather(host)
   const texts = await readTexts(host, kbPaths(snap, by))
@@ -86,7 +86,7 @@ async function backup(root: string, by: Writer, extra: Partial<Manifest>): Promi
   return manifest
 }
 
-function readBackup(root: string, st: string | undefined, by: Writer): { manifest: Manifest; before: Map<string, string> } | string {
+export function readBackup(root: string, st: string | undefined, by: Writer): { manifest: Manifest; before: Map<string, string> } | string {
   if (!st) return `Give the stamp the ${by} begin printed: --since <stamp>.`
   const dir = kbDir(root, 'backup-' + st)
   let manifest: Manifest
@@ -101,7 +101,7 @@ function readBackup(root: string, st: string | undefined, by: Writer): { manifes
 }
 
 /** The guard over the backup and the project now. */
-async function check(root: string, before: Map<string, string>, by: Writer): Promise<{ g: Guard; snap: Snapshot; texts: Map<string, string> }> {
+export async function check(root: string, before: Map<string, string>, by: Writer): Promise<{ g: Guard; snap: Snapshot; texts: Map<string, string> }> {
   const host = nodeHost(root)
   const snap = await gather(host)
   const texts = await readTexts(host, [...new Set([...kbPaths(snap, by), ...before.keys()])])

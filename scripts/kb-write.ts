@@ -8,24 +8,27 @@
 //   learn digest <project> --since <stamp> [--part <n>]
 //                                              that part of the session, cut to what a lesson can come from
 //   learn end <project> --since <stamp>        the guard; then the harvest's mark (AI/.kb/learn-state.json)
+//   learn detect <project> --answer <file>     the learning's detectors (plan 33 §7), checked on the project's
+//                                              sessions and kept in AI/.kb/detectors.json; the file is removed once used
 // Thin on purpose: it reads files and transcripts, and writes only under the project's AI/.kb/; every decision is in
 // hooks/kb/. The only processes it starts are two read-only git commands (the history's size and age, no names).
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { stamp as stampOf } from '../hooks/kb/check.ts'
 import { STATE, gather } from '../hooks/kb/files.ts'
 import type { Snapshot } from '../hooks/kb/files.ts'
 import { LEARN_LOG, POLICY, guard, guardText, kbPaths, readTexts } from '../hooks/kb/guard.ts'
 import type { Guard, Writer } from '../hooks/kb/guard.ts'
-import { digestParts, learnMode, markOf, window, withMark } from '../hooks/kb/learn.ts'
+import { digestParts, forgottenOf, learnMode, markOf, window, withForgotten, withMark } from '../hooks/kb/learn.ts'
+import { DETECTORS, admit, detectorsOf, forgotten } from '../hooks/kb/detectors.ts'
 import type { DigestEntry } from '../hooks/kb/learn.ts'
 import { oversized, size, stateOf } from '../hooks/kb/measure.ts'
 import { limitsOf } from '../hooks/kb/limits.ts'
 import { surveyOf, surveyText } from '../hooks/kb/survey.ts'
 import { sha256 } from '../hooks/kb/text.ts'
 import { nodeHost } from './node-host.ts'
-import { readDigest, sessionFile } from './transcripts.ts'
+import { readDigest, readShellSessions, sessionFile } from './transcripts.ts'
 
 const TEMPLATES = join(import.meta.dirname, '..', 'skills', 'forge-kb-init', 'templates')
 const TEMPLATE_FILES: Array<[string, string]> = [
@@ -40,6 +43,7 @@ export const WRITE_USAGE = [
   'usage: node kb.mjs init survey|begin <project> | init end <project> --since <stamp> | init templates',
   '       node kb.mjs learn begin <project> [--session <id|file>] [--whole] [--propose]',
   '       node kb.mjs learn digest <project> --since <stamp> [--part <n>] | learn end <project> --since <stamp>',
+  '       node kb.mjs learn detect <project> --answer <file>',
 ].join('\n')
 
 type Session = { file: string; id: string; whole: boolean; after: string | null; last: string | null; bounds: number; parts: number; bytes: number }
@@ -151,8 +155,61 @@ function kb(n: number): string {
   return `${(n / 1024).toFixed(1)} KB`
 }
 
+/** The optimizer's logs under AI/.kb/ (its plans, splits and tidies), as one text: a line found there moved or was rewritten. */
+function optimizerLogs(root: string): string {
+  const dir = join(root, 'AI', '.kb')
+  if (!existsSync(dir)) return ''
+  return readdirSync(dir)
+    .filter(n => /^(optimize|tidy|split)/i.test(n) && /\.(json|md)$/i.test(n))
+    .map(n => {
+      try {
+        return readFileSync(join(dir, n), 'utf8')
+      } catch {
+        return ''
+      }
+    })
+    .join('\n')
+}
+
+/**
+ * The learning's detectors (plan 33 §7): the answer file's `{ "detectors": [...] }`, each checked against the knowledge
+ * base and the project's sessions (`admit`), kept in AI/.kb/detectors.json. A form error exits 2 and changes nothing.
+ */
+async function detect(root: string, flags: string[]): Promise<number> {
+  const host = nodeHost(root)
+  const file = flag(flags, '--answer')
+  if (!file) {
+    console.log(WRITE_USAGE)
+    return 1
+  }
+  let raw: unknown
+  try {
+    raw = JSON.parse(readFileSync(resolve(file), 'utf8'))
+  } catch (e) {
+    console.log(`The answer file ${file} cannot be read as JSON: ${String((e as Error).message)}. Write it again with Write.`)
+    return 2
+  }
+  const snap = await gather(host)
+  const files = new Map([...snap.loaded, ...snap.topics].flatMap(p => (snap.texts.has(p) ? [[p, snap.texts.get(p)!] as [string, string]] : [])))
+  const r = admit(raw, await readShellSessions(root), detectorsOf(await host.read(DETECTORS)), files, new Date().toISOString())
+  if (r.errors.length) {
+    console.log(['The detectors were not used, because of their form:', ...r.errors.map(e => '- ' + e), 'Fix these and write the whole answer again.'].join('\n'))
+    return 2
+  }
+  write(join(root, DETECTORS), JSON.stringify({ kind: 'forge-kb-detectors', version: 1, detectors: r.detectors }, null, 1) + '\n')
+  rmSync(resolve(file), { force: true })
+  const out = ['# Detectors', '']
+  for (const id of r.accepted) out.push(`- ✓ \`${id}\`: taken`)
+  for (const x of r.rejected) out.push(`- ✗ \`${x.id}\`: ${x.why}`)
+  if (!r.accepted.length && !r.rejected.length) out.push('- none given')
+  out.push('', `${r.detectors.length} detector(s) in \`${DETECTORS}\`. A rejected one is left out; the rule stays as written.`)
+  console.log(out.join('\n'))
+  return 0
+}
+
 async function learn(cmd: string, root: string, flags: string[]): Promise<number> {
   const host = nodeHost(root)
+  if (cmd === 'detect') return detect(root, flags)
   if (cmd === 'begin') {
     const snap = await gather(host)
     if (!snap.loaded.length) {
@@ -169,6 +226,15 @@ async function learn(cmd: string, root: string, flags: string[]): Promise<number
     const core = size(snap, snap.loaded, limits.core)
     const over = oversized(snap, limits.topic)
     L.push(`- **Core:** ${core.bytes} B of its ${limits.core} B size limit${limits.set ? ` (${POLICY})` : ''}${core.bytes > limits.core ? ' (over)' : ''}; topic files over their ${limits.topic} B size limit: ${over.length ? over.map(f => `\`${f.path}\` ${f.bytes} B`).join(', ') : 'none'}.`)
+    // What the person removed since the learning added it (plan 33 §7): never added again.
+    const logPath = join(root, LEARN_LOG)
+    if (existsSync(logPath)) {
+      const stateRaw = await host.read(LEARN_STATE)
+      const before = forgottenOf(stateRaw)
+      const gone = forgotten(readFileSync(logPath, 'utf8'), [...snap.texts.values()], optimizerLogs(root), before)
+      if (gone.length > before.length) write(join(root, LEARN_STATE), withForgotten(stateRaw, gone))
+      if (gone.length) L.push(`- **Forgotten:** the user removed these entries since they were added; never add them again: ${gone.map(t => `"${t.length > 100 ? t.slice(0, 99) + '…' : t}"`).join('; ')}.`)
+    }
     const whole = flags.includes('--whole')
     const file = sessionFile(root, flag(flags, '--session'))
     let session: Session | undefined

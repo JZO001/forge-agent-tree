@@ -5,7 +5,7 @@
 // stand; the events add what the list does not carry (the last tool, the tool
 // count, advisor calls, why a run ended). A node is never dropped because it
 // left the list: a hook bypassed by another plugin loses detail, not agents.
-import type { AgentState, EndReason, KbFacts, KbRun, KbSkill, LogEntry, LogKind, LogSay, RunEnd, TreeAgent, TreeChoices, TreeKb, TreeLimit, TreeRun, TreeState } from '../types'
+import type { AgentState, EndReason, KbFacts, KbRun, KbSkill, LogEntry, LogKind, LogSay, RunEnd, TreeAgent, TreeChoices, TreeKb, TreeLimit, TreeLoop, TreeRun, TreeState } from '../types'
 import { activity, duration, modelName, oneLine, seconds } from './format'
 
 export const MAX_AGENTS = 60
@@ -441,6 +441,22 @@ function trimRuns(s: TreeState): TreeState {
   const removable = runs.filter(r => runEnded(r) && !used.has(r.id)).sort((x, y) => (x.endedAt ?? 0) - (y.endedAt ?? 0))
   const drop = new Set(removable.slice(0, runs.length - MAX_RUNS).map(r => r.id))
   return { ...s, runs: runs.filter(r => !drop.has(r.id)) }
+}
+
+/**
+ * The loop sign (plan 33 §4): an agent's (none: main's) reading of its last calls, `↻n` from a repeat; none clears it.
+ * The same reading leaves the tree as it is.
+ */
+export function looped(s: TreeState, agentId: string | undefined, loop: TreeLoop | undefined): TreeState {
+  const same = (a: TreeLoop | undefined): boolean => a?.repeat === loop?.repeat && a?.stuck === loop?.stuck
+  const set = <T extends { loop?: TreeLoop }>(x: T): T => {
+    const { loop: _old, ...rest } = x
+    return (loop ? { ...rest, loop } : rest) as T
+  }
+  if (agentId === undefined) return same(s.main.loop) ? s : { ...s, main: set(s.main) }
+  const i = s.agents.findIndex(a => a.id === agentId)
+  if (i < 0 || same(s.agents[i]!.loop)) return s
+  return { ...s, agents: s.agents.map((a, k) => (k === i ? set(a) : a)) }
 }
 
 export function toolCalled(

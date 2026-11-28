@@ -2,7 +2,7 @@
   "name": "forge-agent-tree",
   "displayName": "Agent Tree // Forge",
   "version": "0.1.1",
-  "description": "Side pane that shows the session's agents as a live tree: models, status, activity, context, advisor calls and a short event log. Switch the session's model, effort and advisor from the pane, choose what new subagents get, and switch a running one; and skills that set up, check, grow and optimize a project's knowledge base; in 24 languages.",
+  "description": "Side pane that shows the session's agents as a live tree: models, status, activity, context, advisor calls and a short event log. Switch the session's model, effort and advisor from the pane, choose what new subagents get, and switch a running one; skills that set up, check, grow and optimize a project's knowledge base; and a Token Diet page that measures what every request carries unused and leaves out unused tools on a press; in 24 languages.",
   "author": {
     "name": "Zoltan Juhasz"
   },
@@ -197,6 +197,24 @@
       "title": "Knowledge base: learn after a compaction",
       "description": "After the conversation is compacted, the mod starts the learning itself at the end of the turn, once a compaction; costs tokens. Off: a ▲ at Learn and beside t says it may be worth running",
       "default": false
+    },
+    "tokenDiet": {
+      "type": "boolean",
+      "title": "Token Diet",
+      "description": "Measures what every request carries that this project never uses (unused tools, MCP servers, skills), from the project's local transcripts; spends no tokens, and changes nothing unless you press a button on its page",
+      "default": true
+    },
+    "dietLoops": {
+      "type": "boolean",
+      "title": "Token Diet: loop sign",
+      "description": "↻n beside an agent (main too) when the same failure came back n times in its last 40 calls; it only watches. Waits on Token Diet",
+      "default": true
+    },
+    "dietTools": {
+      "type": "boolean",
+      "title": "Token Diet: leave out tools",
+      "description": "Proposes the tools and MCP servers this project never used (10 sessions over 14 days at least); ► leave out on its page takes one out of this project's sessions from the next session or compaction, ↺ give back brings it back. Writes no file. Off: nothing proposed or left out. Waits on Token Diet",
+      "default": true
     }
   }
 }

@@ -27,7 +27,7 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, NotifyOptions, Register, TextProps, Timer } from 'claude-code'
 
-import type { KbFacts, KbSkill, Lang, TreeKb, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
+import type { DietOut, KbFacts, KbSkill, Lang, TreeDiet, TreeKb, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
 import { EFFORT_LEVELS, LIMIT_THRESHOLDS, TITLE_TEXT, effortLevel, modelEffort } from './format'
 import type { LimitThresholds } from './format'
 import { ADVISOR_OFFER, BAND_GAP, DEFAULT_SETTINGS, KB_WAYS, OPTION_FIELDS, agentOffer, aliasOf, bandLine, fieldKey, hasLiveCell, isButton, layout, runOpen, themeKind } from './layout'
@@ -63,6 +63,7 @@ import {
   measured,
   orphaned,
   personInTurn,
+  looped,
   prompted,
   runLaunched,
   runNoticed,
@@ -98,6 +99,12 @@ import type { Host } from './kb/files'
 import { POLICY } from './kb/guard'
 import { countedOtherwise, fsHost, isKbFile, kbPage, troubles, withLearnMode } from './kb/page'
 import { limitsOf, withLimits } from './kb/limits'
+import { projectFolder } from './kb/savings'
+import { leftOutNames, measure, serverOf, withGivenBack } from './diet/tools'
+import { markOf, pushMark, readLoop } from './diet/loops'
+import type { Mark } from './diet/loops'
+import { scanProject, usesOf } from './diet/scan'
+import type { DietHost, DietRecord } from './diet/scan'
 
 const PANE = 'forge-tree'
 /** The plugin's name: its options are `/config` rows keyed `<plugin>.<field>`. */
@@ -153,6 +160,7 @@ const lookRef = { plugin: 'forge-agent-tree', key: 'look' } as const
 const startRef = { plugin: 'forge-agent-tree', key: 'start' } as const
 const noticeRef = { plugin: 'forge-agent-tree', key: 'notice' } as const
 const kbRef = { plugin: 'forge-agent-tree', key: 'kb' } as const
+const dietRef = { plugin: 'forge-agent-tree', key: 'diet' } as const
 
 const tree = atom(treeRef, emptyTree(0), { shape: TREE_SHAPE })
 const uiState = atom(uiRef, { showFinished: false, showLog: true, view: 'tree' } as TreeUi, { shape: 'ui-3' })
@@ -167,6 +175,8 @@ const startAtom = atom(startRef, {} as TreeStart, { shape: 'start-1' })
 const noticeAtom = atom(noticeRef, {} as TreeNotice, { shape: 'notice-1' })
 /** The knowledge base page's state (plan 22): its facts, the runs it started, its approvals and hints. */
 const kbAtom = atom(kbRef, {} as TreeKb, { shape: 'kb-1' })
+/** The Token Diet's state (plan 33): its last measurement, and whether one runs. */
+const dietAtom = atom(dietRef, {} as TreeDiet, { shape: 'diet-1' })
 
 /** The pane opened or closed: the line above the prompt looks again. */
 async function paneMoved($: EngineInterface): Promise<void> {
@@ -378,6 +388,11 @@ async function tick($: EngineInterface): Promise<void> {
     const timer = kbAutoOn(current) ? kbMinutesOf(current) * 60_000 : 0
     if (kbWaiting && now - lastKbRead >= KB_POLL_MS) void readKb($).catch(() => undefined)
     else if (timer > 0 && now - lastKbRead >= timer) void readKb($, true).catch(() => undefined)
+    // The Token Diet's measurement of the day, a little after the start (plan 33 §2).
+    if (dietDueAt !== undefined && now >= dietDueAt) {
+      dietDueAt = undefined
+      void measureDiet($).catch(() => undefined)
+    }
     const c = mem?.choices
     if (due && (c?.pendingModel !== undefined || c?.pendingEffort !== undefined || c?.pendingAdvisor !== undefined)) await settle($)
     if (due && now - lastSettings >= SETTINGS_EVERY_MS) {
@@ -995,6 +1010,9 @@ function settingsOf(options: Options, locked: readonly string[] = lockedOptions)
       kbAutoMinutes: kbMinutesOf(options),
       kbAutoModel: flag('kbAutoModel'),
       kbAutoLearn: flag('kbAutoLearn'),
+      tokenDiet: flag('tokenDiet'),
+      dietLoops: flag('dietLoops'),
+      dietTools: flag('dietTools'),
     },
     locked: OPTION_FIELDS.filter(f => locked.includes(f)),
   }
@@ -1123,6 +1141,20 @@ async function boot($: EngineInterface, isInteractive: boolean, options: Options
   if (isInteractive && kbAutoOn(options)) void readKb($, true).catch(() => undefined)
   // A change of `kbCheck` reloads the plugin with the page open: facts counted the other way are read again.
   else if (countedOtherwise(kept?.facts, kbWayOf(options) !== 'off')) void readKb($).catch(() => undefined)
+
+  // The Token Diet (plan 33): its last measurement shows at once; at an interactive start, one a day, a little after.
+  dietEpoch += 1
+  givenBack.clear()
+  dietRunning = undefined
+  const dietKept = await loadDiet($).catch(() => undefined)
+  dietDueAt = isInteractive && flagOf(options, 'tokenDiet') && (!dietKept || now - dietKept.at >= DIET_DAY_MS) ? now + DIET_DELAY_MS : undefined
+  // With tools left out, a start or a reload (a switch changed on the page) asks Claude Code for the session's tools
+  // again, so what the switches say holds at once: a reload alone left the last answer standing until a later turn
+  // (the live check of 2026-11-28). The mod's own read sets the asking off; the same answer moves nothing.
+  if ((await read($, dietAtom)).out?.length) {
+    $.ui.invalidate('tool.list')
+    void $.tool.list().catch(() => undefined)
+  }
 
   ticker?.cancel()
   ticker = $.clock.every(TICK_MS, () => {
@@ -1253,7 +1285,7 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
     case 'optimize': {
       // The optimizations page (plan 22): from the tree, and back; from the knowledge base page, back to it. Its facts read first.
       const was = (await read($, uiState)).view
-      const to = was === 'knowledge' ? 'optimize' : was === 'optimize' ? 'tree' : 'optimize'
+      const to = was === 'knowledge' || was === 'diet' ? 'optimize' : was === 'optimize' ? 'tree' : 'optimize'
       if (to === 'optimize') await readKb($)
       await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: to, picker: undefined, pickerFor: undefined, pageAt: undefined }))
       return
@@ -1263,6 +1295,21 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
       await readOptionLocks($).catch(() => undefined)
       await readKb($)
       await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'knowledge' ? 'optimize' : 'knowledge', picker: undefined, pickerFor: undefined, pageAt: undefined }))
+      return
+    }
+    case 'diet': {
+      // The Token Diet page (plan 33): from the optimizations page, and back; it measures again as it opens.
+      await readOptionLocks($).catch(() => undefined)
+      const opening = (await read($, uiState)).view !== 'diet'
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: opening ? 'diet' : 'optimize', picker: undefined, pickerFor: undefined, pageAt: undefined }))
+      if (opening) {
+        await dietSeen($).catch(() => undefined)
+        void measureDiet($).catch(() => undefined)
+      }
+      return
+    }
+    case 'dietTool': {
+      await dietToolPressed($, press.act, press.name)
       return
     }
     case 'kbRun': {
@@ -1753,6 +1800,160 @@ async function readKb($: EngineInterface, auto = false): Promise<KbFacts | undef
   }
 }
 
+// ── the Token Diet (plan 33) ─────────────────────────────────────────────
+
+/** A measurement a day at an interactive start, this long after it (the start's own work first). */
+const DIET_DAY_MS = 24 * 3600 * 1000
+const DIET_DELAY_MS = 30_000
+/** A measurement that has run this long is taken as lost, and another may start. */
+const DIET_RUN_MS = 10 * 60_000
+let dietEpoch = 0
+/** The loop sign's windows (plan 33 §4): each agent's last calls, main's under `main`. Lost on a reload, as it may be. */
+const loopWindows = new Map<string, Mark[]>()
+/** The loop sign watches with the Token Diet and its own switch on. */
+const loopsOn = (): boolean => flagOf(current, 'tokenDiet') && flagOf(current, 'dietLoops')
+/** Tools are proposed and left out with the Token Diet and its tools part on (plan 33 §5). */
+const toolsOn = (): boolean => flagOf(current, 'tokenDiet') && flagOf(current, 'dietTools')
+let dietRunning: { epoch: number; since: number } | undefined
+let dietDueAt: number | undefined
+/**
+ * What the person gave back in this process (plan 33 §5): the running session may go without it until Claude Code asks
+ * for its tools again (once a turn), so the page shows it from here meanwhile. A reload or a new process asks again.
+ */
+const givenBack = new Map<string, DietOut>()
+
+/** The store's key of the project's record. */
+const dietKey = (): string => `diet:${cwd}`
+
+/** What the person chose for the project's tools (plan 33 §5): left out, kept, and the proposals seen on the page. */
+type DietTools = { out: DietOut[]; kept: string[]; seen: string[] }
+
+/** The store's key of the project's tools record (its folder as the session names it). */
+const dietToolsKey = (dir: string): string => `diet-tools:${dir}`
+
+/** The project's tools record from the store; an empty one where there is none. */
+async function dietToolsOf($: EngineInterface, dir = cwd): Promise<DietTools> {
+  const r = (dir ? await $.store.get(dietToolsKey(dir)).catch(() => undefined) : undefined) as Partial<DietTools> | undefined
+  return { out: Array.isArray(r?.out) ? r.out : [], kept: Array.isArray(r?.kept) ? r.kept : [], seen: Array.isArray(r?.seen) ? r.seen : [] }
+}
+
+/** The last measurement and the tools record, from the store, into the pane's state (at a start). */
+async function loadDiet($: EngineInterface): Promise<DietRecord['measure']> {
+  const rec = (await $.store.get(dietKey()).catch(() => undefined)) as DietRecord | undefined
+  const m = rec?.measure
+  const t = await dietToolsOf($)
+  await update($, dietAtom, (): TreeDiet => ({ ...(m ? { measure: m } : {}), out: t.out, kept: t.kept, seen: t.seen }))
+  return m
+}
+
+/** The proposals on the page now count as seen (plan 33 §2): they no longer put `▲` beside `t`. */
+async function dietSeen($: EngineInterface): Promise<void> {
+  const d = await read($, dietAtom)
+  const names = (d.measure?.items ?? []).filter(i => i.proposed).map(i => i.name)
+  const t = await dietToolsOf($)
+  if (names.every(n => t.seen.includes(n))) return
+  const seen = [...new Set([...t.seen, ...names])]
+  await $.store.set(dietToolsKey(cwd), { ...t, seen }).catch(() => undefined)
+  await update($, dietAtom, (x: TreeDiet): TreeDiet => ({ ...x, seen }))
+}
+
+/**
+ * A press on the Token Diet page's tools (plan 33 §5): `► leave out` one proposal or one kept (none named: every
+ * proposal, not the kept ones), `✕ keep` one (never proposed again), `↺ give back` one left out (kept from then on,
+ * so not proposed again; its `► leave out` stays: the live check of 2026-11-28). Kept in the store for
+ * the project; the session's tool list is asked again, which a running conversation takes from its next compaction
+ * (it keeps what it declared, so its cache holds), a new session at once. The page is measured again.
+ */
+async function dietToolPressed($: EngineInterface, act: 'out' | 'keep' | 'back', name: string | undefined): Promise<void> {
+  if (!toolsOn() || !cwd) return
+  const items = (await read($, dietAtom)).measure?.items ?? []
+  const t = await dietToolsOf($)
+  let next: DietTools
+  if (act === 'out') {
+    const kept = (i: { name: string; kept?: true }): boolean => i.kept === true || t.kept.includes(i.name)
+    const chosen = items.filter(
+      i => !t.out.some(o => o.name === i.name) && (name === undefined ? i.proposed === true && !kept(i) : i.name === name && (i.proposed === true || kept(i))),
+    )
+    if (chosen.length === 0) return
+    const names = new Set(chosen.map(i => i.name))
+    next = {
+      ...t,
+      out: [...t.out, ...chosen.map((i): DietOut => ({ name: i.name, group: i.group, tokens: i.tokens, ...(i.tools !== undefined ? { tools: i.tools } : {}) }))],
+      kept: t.kept.filter(k => !names.has(k)),
+    }
+  } else if (name !== undefined) {
+    const kept = [...new Set([...t.kept, name])]
+    next = act === 'keep' ? { ...t, kept } : { ...t, out: t.out.filter(o => o.name !== name), kept }
+    const was = t.out.find(o => o.name === name)
+    if (act === 'back' && was) givenBack.set(name, was)
+  } else return
+  for (const o of next.out) givenBack.delete(o.name)
+  await $.store.set(dietToolsKey(cwd), next).catch(() => undefined)
+  await update($, dietAtom, (x: TreeDiet): TreeDiet => ({ ...x, out: next.out, kept: next.kept }))
+  if (act !== 'keep') $.ui.invalidate('tool.list')
+  void measureDiet($).catch(() => undefined)
+}
+
+/** Claude Code's folder of this project's transcripts: `CLAUDE_CONFIG_DIR`, else `.claude` in the home folder. */
+async function transcriptsDir($: EngineInterface): Promise<string | undefined> {
+  const config = await $.env.get('CLAUDE_CONFIG_DIR').catch(() => undefined)
+  const home = (await $.env.get('USERPROFILE').catch(() => undefined)) || (await $.env.get('HOME').catch(() => undefined))
+  const base = config || (home ? `${home.replace(/[\\/]+$/, '')}/.claude` : undefined)
+  return base && cwd ? `${base.replace(/\\/g, '/')}/projects/${projectFolder(cwd)}` : undefined
+}
+
+/** `$.fs` as the scan's host: a listing with sizes and times, a range read. */
+function dietHost($: EngineInterface): DietHost {
+  return {
+    list: async dir => (await $.fs.list(dir)).map(e => ({ name: e.name, kind: e.kind, size: e.size, mtimeMs: e.mtimeMs })),
+    readRange: (path, offset, length) => $.fs.read(path, { offset, length }),
+  }
+}
+
+/**
+ * The Token Diet's measurement (plan 33 §3): the project's transcripts read on from where the last one stopped, the
+ * context's breakdown and the session's tool list (both free and local), measured; kept in the store and in the
+ * pane's state. Only with its option on; one at a time.
+ */
+async function measureDiet($: EngineInterface): Promise<void> {
+  if (!flagOf(current, 'tokenDiet')) return
+  const epoch = dietEpoch
+  const begun = await $.clock.now()
+  if (dietRunning && dietRunning.epoch === epoch && begun - dietRunning.since < DIET_RUN_MS) return
+  dietRunning = { epoch, since: begun }
+  await update($, dietAtom, (d: TreeDiet): TreeDiet => ({ ...d, measuring: true }))
+  try {
+    const dir = await transcriptsDir($)
+    const prev = (await $.store.get(dietKey()).catch(() => undefined)) as DietRecord | undefined
+    const rec = dir ? await scanProject(dietHost($), dir, prev) : { sessions: {} }
+    const usage = await $.session.usage({ breakdown: 'summary' }).catch(() => undefined)
+    // The session's tools. The mod's own call skips its own `tool.list` hook (re-entry, the live check of 2026-11-28),
+    // so the ones left out are among them: the measurement leaves them out by the record (plan 33 §5).
+    const tools = await $.tool.list().catch(() => [])
+    const chose = await dietToolsOf($)
+    const now = await $.clock.now()
+    if (epoch !== dietEpoch) return
+    const measured = measure({
+      breakdown: usage?.context.breakdown,
+      tools: tools.map(t => ({ name: t.name, mcp: t.mcp })),
+      ...usesOf(rec),
+      now,
+      out: new Set(chose.out.map(o => o.name)),
+      kept: new Set(chose.kept),
+    })
+    // Given back this process, and the session still without it: shown kept, where it belongs (the live check).
+    const present = new Set(tools.flatMap(t => (t.mcp ? [t.name, serverOf(t.name)] : [t.name])))
+    const m = withGivenBack(measured, [...givenBack.values()].filter(b => chose.kept.includes(b.name)), present)
+    await $.store.set(dietKey(), { ...rec, measure: m }).catch(() => undefined)
+    await update($, dietAtom, (d: TreeDiet): TreeDiet => ({ ...d, measure: m, out: chose.out, kept: chose.kept, seen: chose.seen }))
+    // Measured with its page open: what it proposes is seen.
+    if ((await read($, uiState)).view === 'diet') await dietSeen($)
+  } finally {
+    if (dietRunning?.epoch === epoch) dietRunning = undefined
+    await update($, dietAtom, (d: TreeDiet): TreeDiet => ({ ...d, measuring: false })).catch(() => undefined)
+  }
+}
+
 /**
  * The check on its own (`kbAutoModel`, plan 22 §5): where the automation shows trouble in a state of the knowledge
  * base no check of the mod's has seen (once a state: its hash, kept in the store for the project, so a new session
@@ -1995,6 +2196,24 @@ export const register: Register = (on, options: Options) => {
         () => undefined,
       )
     }
+    // The loop sign (plan 33 §4): the call's result folded into its agent's window (main's under `main`), after `next`,
+    // unawaited. Only with the Token Diet and its loop sign on; it only watches.
+    if (loopsOn()) {
+      const who = e.agentId ?? 'main'
+      const agentId = e.agentId
+      const tool = String(e.tool)
+      void Promise.resolve(ran).then(
+        r => {
+          const res = r as { isError?: boolean; text?: string }
+          const w = pushMark(loopWindows.get(who) ?? [], markOf(tool, input, res.isError === true, typeof res.text === 'string' ? res.text : ''))
+          loopWindows.set(who, w)
+          const read = readLoop(w)
+          const loop = read.level === 'none' ? undefined : { repeat: read.repeat, ...(read.level === 'stuck' ? { stuck: true as const } : {}) }
+          note($, st => looped(st, agentId, loop))
+        },
+        () => undefined,
+      )
+    }
     // A subagent's call settled (ran, or the person refused it: an error result):
     // whatever waited on the person's answer to it is over (plan 19 §7).
     const callId = typeof input.tool_use_id === 'string' && input.tool_use_id ? input.tool_use_id : undefined
@@ -2003,6 +2222,18 @@ export const register: Register = (on, options: Options) => {
       void Promise.resolve(ran).then(over, over)
     }
     return ran
+  }).catch(($, e, next) => next(e))
+
+  // The Token Diet's tools left out (plan 33 §5): only what the person chose with `► leave out`, read from the store
+  // (the raise may come before the session's start); with nothing chosen, or its part off, the very list it got.
+  on('tool.list', async ($, e, next) => {
+    const listed = await next(e)
+    if (listed.value === undefined || !toolsOn()) return listed
+    const dir = cwd || (await $.session.cwd().catch(() => ''))
+    const out = (await dietToolsOf($, dir)).out
+    if (out.length === 0) return listed
+    const drop = leftOutNames(listed.value, new Set(out.map(o => o.name)))
+    return drop.size === 0 ? listed : { ...listed, value: listed.value.filter(t => !drop.has(t.name)) }
   }).catch(($, e, next) => next(e))
 
   // A subagent's call put to the person (plan 19 §7): the verdict `ask` where a
@@ -2077,6 +2308,9 @@ export const register: Register = (on, options: Options) => {
     if (own && e.command === undefined && e.isMeta !== true) {
       const text = e.text
       note($, st => prompted(st, text))
+      // The person's new prompt: main's loop sign starts over (plan 33 §4).
+      loopWindows.delete('main')
+      note($, st => looped(st, undefined, undefined))
     }
     if (e.origin?.kind === 'task-notification') {
       const notices = taskNotices(e.text)
@@ -2226,9 +2460,11 @@ export const register: Register = (on, options: Options) => {
     const look = await read($, lookAtom)
     const notice = await read($, noticeAtom)
     const kb = await read($, kbAtom)
+    const diet = await read($, dietAtom)
     const now = await $.clock.now()
     const rows: Row[] = layout(s, ui, {
       kb,
+      diet,
       cols: e.props.bodyColumns,
       rows: e.props.scroll.bodyRows,
       placement: e.props.placement,

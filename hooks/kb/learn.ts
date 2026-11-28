@@ -222,6 +222,27 @@ export function markOf(raw: string | undefined, session: string): string | null 
   }
 }
 
+/** The entries the person removed since the learning added them (learn-state.json's `forgotten`, plan 33 §7). */
+export function forgottenOf(raw: string | undefined): string[] {
+  try {
+    const v = (JSON.parse(raw ?? '{}') as { forgotten?: unknown }).forgotten
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** The harvest state with its list of forgotten entries. */
+export function withForgotten(raw: string | undefined, forgotten: readonly string[]): string {
+  let state: Record<string, unknown> = {}
+  try {
+    state = JSON.parse(raw ?? '{}') as Record<string, unknown>
+  } catch {
+    state = {}
+  }
+  return JSON.stringify({ ...state, forgotten: [...forgotten] }, null, 1) + '\n'
+}
+
 /** The harvest state with this session read up to `upto`. */
 export function withMark(raw: string | undefined, session: string, upto: string, at: string): string {
   let state: { sessions?: Record<string, { upto: string; at: string }> } = {}

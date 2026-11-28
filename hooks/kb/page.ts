@@ -275,6 +275,9 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
         : saving && saving.kind === 'no-work' && saving.delta > 0
           ? { saving: { tokens: saving.delta } }
           : {}),
+      ...(summary.rules && typeof summary.rules.watched === 'number' && summary.rules.watched > 0
+        ? { rules: { watched: summary.rules.watched, contradicted: typeof summary.rules.contradicted === 'number' ? summary.rules.contradicted : 0 } }
+        : {}),
       report: summary.report,
     }
   }

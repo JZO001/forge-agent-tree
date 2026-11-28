@@ -10,6 +10,8 @@ import type { Limits } from './limits'
 import { DEFAULT_LIMITS, proposedLimit } from './limits'
 import type { TopicReads } from './reads'
 import { readsSection } from './reads'
+import { rulesSection, rulesSummary } from './detectors'
+import type { RuleEvidence } from './detectors'
 import type { DeadRef } from './refs'
 import { deadRefs, sectionRefs } from './refs'
 import type { Estimate, Workload } from './savings'
@@ -452,6 +454,8 @@ export type Summary = {
    * case's net in dollars, its share of the work's cost, and the work's first and last day. Null where not estimated.
    */
   saving: { kind: Estimate['kind']; delta: number; net: number | null; share: number | null; from: string | null; to: string | null } | null
+  /** The rule evidence (plan 33 §7): how many rules have a detector, and how many the sessions lately contradicted; absent without detectors. */
+  rules?: { watched: number; contradicted: number }
   /** The dated report this summary heads, relative to the project's root. */
   report: string
 }
@@ -500,7 +504,7 @@ export function stamp(at: Date): string {
  * The report. `work` is the project's recorded work for the estimated saving (M5): null where none is recorded, left
  * out where the transcripts were not read. `reads`: the topic files' reads in the recorded sessions (plan 32 §5).
  */
-export function report(m: Machine, c: Checked, o: { title: string; at: Date; mode: Mode; work?: Workload | null; reads?: TopicReads }): Report {
+export function report(m: Machine, c: Checked, o: { title: string; at: Date; mode: Mode; work?: Workload | null; reads?: TopicReads; rules?: RuleEvidence }): Report {
   const sh = shape(m.blocks, c.labels)
   // M5: the splittable part moved out, over the topics the model named for it.
   const est = o.work === undefined ? undefined : estimate(Math.round(sh.splittable * m.size.tokens), new Set([...c.labels.values()].filter(t => t !== 'core')).size, o.work)
@@ -572,6 +576,8 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   L.push(...estimateSection(est))
   // The topic files' real reads (plan 32 §5): listed, not in the verdict.
   L.push(...readsSection(o.reads))
+  // The rule evidence (plan 33 §7): listed, not in the verdict.
+  L.push(...rulesSection(o.rules))
   const replay = est?.kind === 'replay' ? { c: typical(est.saving), total: est.work.actual + est.work.actualAdvisor, w: est.work } : null
   const summary: Summary = {
     kind: 'forge-kb-check',
@@ -614,6 +620,7 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
           from: replay ? replay.w.from : null,
           to: replay ? replay.w.to : null,
         },
+    ...(o.rules && o.rules.rows.length ? { rules: rulesSummary(o.rules) } : {}),
     report: reportPaths(o.at).md,
   }
   return { md: L.join('\n'), summary, findings: { contradictions: c.contradictions, repeats: [...m.verbatim, ...c.repeats], stale: c.stale, dead, notCounted, drift: c.drift, oversized: m.oversized }, verdict: v }

@@ -3,7 +3,7 @@
 // langs-nordic.ts, langs-south.ts, langs-slavic.ts). Model names, effort levels (low … max), `main`, `advisor`
 // and the signs (ctx, ≈$, ◆) are Claude Code's own terms and stay as they are
 // in every language.
-import type { KbMissing, Lang } from '../types'
+import type { DietGroup, KbMissing, Lang } from '../types'
 import type { WeatherKey } from './format'
 import { asianWords } from './langs-asia'
 import { europeanWords } from './langs-eu'
@@ -66,6 +66,8 @@ export type Words = {
    * on the optimizations page and the line about it, its word while it runs, the toast when it did not run.
    */
   compact: { title: string; now: string; note: (tokens: string) => string; row: string; about: string; running: string; failed: (reason: string) => string }
+  /** The Token Diet (plan 33): its row on the optimizations page, its page and its option. */
+  diet: DietWords
   session: string
   /** The seven-day window's label: it counts every model's use (the user's word: `összes`). */
   allModels: string
@@ -258,12 +260,16 @@ export type OptionField =
   | 'noticeGap'
   | 'autoUpdate'
   | KbOption
+  | DietOption
 
 /** The knowledge base page's options (plan 22 §4): at the page's foot, and in /config. */
 export type KbOption = 'kbCheck' | 'kbAuto' | 'kbAutoMinutes' | 'kbAutoModel' | 'kbAutoLearn'
 
+/** The Token Diet's options (plan 33): the switch for the whole of it; the Token Diet page shows them. */
+export type DietOption = 'tokenDiet' | 'dietLoops' | 'dietTools'
+
 /** The options the options page and the sounds and notifications pages list. */
-export type PageOption = Exclude<OptionField, KbOption>
+export type PageOption = Exclude<OptionField, KbOption | DietOption>
 
 /** How the knowledge base check counts (`kbCheck`): the skill's Node script, the model, or no live numbers at all. */
 export type KbCheckWay = 'script' | 'model' | 'off'
@@ -307,6 +313,10 @@ export type KbWords = {
   /** The estimated saving: its share of the recorded work (`~12%`, `≈$4.10`), or the tokens a request where none is recorded. */
   savingShare: (share: string, net: string) => string
   savingTokens: (tokens: string) => string
+  /** The rule evidence under the last check (plan 33 §7): its label, the rules watched, those lately contradicted. */
+  rules: string
+  rulesWatched: (n: number) => string
+  rulesContradicted: (n: number) => string
   /** The skills' rows: their names, their buttons, a line about each. */
   check: string
   quick: string
@@ -399,6 +409,58 @@ export type KbWords = {
  * Each page's own help (plan 23): what its rows, signs and buttons mean. The page draws each entry's label itself
  * (its own word or sign, in its colors), so only the explanations are here; the pane wraps them to its width.
  */
+/** The Token Diet (plan 33): its row, its page's tools part and its option, in the pane's language. */
+export type DietWords = {
+  /** Its name: the optimizations page's row and the page's heading. */
+  row: string
+  /** The optimizations page's line about it. */
+  about: string
+  /** The row's state: the unused part, a measurement under way, none yet. */
+  unusedShort: (tokens: string) => string
+  measuring: string
+  notMeasured: string
+  /** The tools part: its heading, the unused part and its week's cost, the groups, the window it rests on. */
+  tools: string
+  unused: string
+  perRequest: (tokens: string) => string
+  weekly: (usd: string) => string
+  groups: Record<DietGroup, string>
+  measureOnly: string
+  window: string
+  sessions: (n: number, days: number) => string
+  tooFew: (n: number, min: number) => string
+  nothing: string
+  estimate: string
+  /** The page's note, and its option's label and the line about it. */
+  note: string
+  option: string
+  optionAbout: string
+  /**
+   * The loop sign (plan 33 §4): an agent's second line (`same failure 4×`, `looks stuck`), the tree help's legend line,
+   * and its option on the page with the line about it.
+   */
+  loop: (n: number) => string
+  stuck: string
+  legend: string
+  loopsOption: string
+  loopsAbout: string
+  /**
+   * Leaving tools out (plan 33 §5): the buttons (`► leave out`, `► leave out all`, `✕ keep`, `↺ give back`), a kept
+   * tool's word, the part of what is left out and when it takes effect, the optimizations row's `▲ 2 new`, and the
+   * option with the line about it.
+   */
+  leaveOut: string
+  leaveAll: string
+  keep: string
+  kept: string
+  giveBack: string
+  leftOut: string
+  nextSession: string
+  fresh: (n: number) => string
+  toolsOption: string
+  toolsAbout: string
+}
+
 export type HelpWords = {
   /** The help's heading: `Help · Knowledge base`. */
   title: (page: string) => string
@@ -408,13 +470,38 @@ export type HelpWords = {
   /** Every help's line on paging (plan 27): `j k`, and the `▲ ▼` above the keys. */
   paging: string
   /** `context`: the compaction's row (plan 26); `notSetUp`: the knowledge base's row before its frame (plan 30). */
-  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; notSetUp: string; context: string; note: string }
+  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; notSetUp: string; context: string; diet: string; note: string }
+  /** The Token Diet page's help (plan 33): what each of its rows and signs means. */
+  diet: {
+    intro: string
+    unused: string
+    weekly: string
+    builtin: string
+    mcp: string
+    instructions: string
+    skill: string
+    agent: string
+    item: string
+    window: string
+    estimate: string
+    option: string
+    loops: string
+    leaveOut: string
+    leaveAll: string
+    keep: string
+    leftOut: string
+    giveBack: string
+    fresh: string
+    tools: string
+    note: string
+  }
   /** `loaded`, `topics`: with the project's own size limits in KB (plan 28). */
   knowledge: {
     loaded: (kb: number) => string
     topics: (kb: number) => string
     lastCheck: string
     saving: string
+    rules: string
     changed: string
     /** The radio signs of a choice (plan 25): `●` the value in use, `○` another. */
     pick: string
@@ -475,6 +562,42 @@ const EN: Words = {
     about: 'compacts the conversation: a summary call',
     running: 'compacting',
     failed: reason => `${NAME}: /compact did not run: ${reason}`,
+  },
+  diet: {
+    row: 'Token Diet',
+    about: 'what every request carries that this project never uses',
+    unusedShort: tokens => `~${tokens} a request unused`,
+    measuring: 'measuring',
+    notMeasured: 'not measured yet',
+    tools: 'Tools',
+    unused: 'Unused here',
+    perRequest: tokens => `~${tokens} tokens a request`,
+    weekly: usd => `≥ ${usd} a week · estimate`,
+    groups: { builtin: 'Built-in tools', mcp: 'MCP servers', instructions: 'MCP instructions', skill: 'Skills', agent: 'Agent types' },
+    measureOnly: 'measured only',
+    window: 'Measured on',
+    sessions: (n, days) => `${plural(n, 'session', 'sessions')} · ${plural(days, 'day', 'days')}`,
+    tooFew: (n, min) => `too few sessions yet: ${n} of ${min}`,
+    nothing: 'nothing unused: every loaded tool ran here',
+    estimate: '~ some sizes are estimates',
+    note: 'Measured from this project’s sessions on this machine; nothing leaves it, and it costs no tokens.',
+    option: 'Token Diet',
+    optionAbout: 'measures what requests carry unused; reads local transcripts, spends no tokens',
+    loop: n => `same failure ${n}×`,
+    stuck: 'looks stuck',
+    legend: 'the same failure came back n times',
+    loopsOption: 'Loop sign',
+    loopsAbout: '↻ beside an agent that keeps running into the same failure; it only watches',
+    leaveOut: 'leave out',
+    leaveAll: 'leave out all',
+    keep: 'keep',
+    kept: 'kept',
+    giveBack: 'give back',
+    leftOut: 'Left out',
+    nextSession: 'from the next session or compaction: the conversation now keeps its tools, so its cache holds',
+    fresh: n => `${n} new`,
+    toolsOption: 'Leave out tools',
+    toolsAbout: 'proposes the tools and MCP servers this project never uses; leaves one out only on a press',
   },
   session: 'session',
   allModels: 'all',
@@ -601,6 +724,9 @@ const EN: Words = {
     verdict: { leaveOver: 'leave it, over the limit', leave: 'leave it', tidy: 'tidy it', byHand: 'tidy it by hand', split: 'split it', further: 'split it further', done: 'done' },
     savingShare: (share, net) => `${share} of the recorded work, ${net}`,
     savingTokens: tokens => `${tokens} tokens a request`,
+    rules: 'rules',
+    rulesWatched: n => `${n} watched`,
+    rulesContradicted: n => `${n} contradicted`,
     check: 'Check',
     quick: 'quick',
     thorough: 'thorough',
@@ -672,7 +798,7 @@ const EN: Words = {
   pageHelp: {
     title: page => `Help · ${page}`,
     optimizeKey: 'the optimizations page: ways to spend fewer tokens',
-    optimizeFlag: 'beside t: the knowledge base needs a look',
+    optimizeFlag: 'beside t: one of its pages needs a look',
     paging: 'page through a help or a page taller than the pane; the ▲ ▼ above the keys do the same',
     optimize: {
       intro: 'Ways to spend fewer tokens. A row opens its page.',
@@ -683,13 +809,38 @@ const EN: Words = {
       over: kb => `over its ${kb} KB size limit`,
       notSetUp: 'no knowledge base yet: the row opens its page, which starts there',
       context: 'the conversation’s context; ▾ compacts it after a confirmation; ▲ from 75%',
+      diet: 'what every request carries that this project never uses: unused tools, MCP servers, skills',
       note: 'Nothing that costs tokens runs on its own unless an option of its page says so.',
+    },
+    diet: {
+      intro: 'What every request carries that this project’s sessions never used: every request pays for it, from the cache.',
+      unused: 'all of it, in tokens a request; the groups below add up to it',
+      weekly: 'what that costs in a week at the cache’s read price; a lower bound, as only the main conversation counts',
+      builtin: 'Claude Code’s own tools never called here; a deferred one costs only its line in the listing',
+      mcp: 'MCP servers none of whose tools was called here: their tools’ lines in the listing',
+      instructions: 'those servers’ instructions, sent with every request; measured only',
+      skill: 'skills never started here: their lines in the skill listing; measured only',
+      agent: 'agent types never started here: their descriptions; measured only',
+      item: 'a tool or a server, and its tokens a request',
+      window: 'the interactive sessions it rests on, and the days they span',
+      estimate: 'a size Claude Code does not itemize, estimated from the name',
+      option: 'off: nothing is read or measured',
+      loops: '↻n beside an agent, main too, when the same failure came back n times in its last 40 calls; a refusal, an Esc or a search that found nothing is no failure',
+      leaveOut: 'leaves the tool, or every tool of the MCP server, out of this project’s sessions; proposed only where at least 10 sessions over 14 days never used it (NotebookEdit three times that); no file is written',
+      leaveAll: 'leaves every proposal out at once',
+      keep: 'keeps it, and never proposes it again; its ► leave out stays, should you change your mind',
+      leftOut: 'what the pane leaves out of this project’s sessions, and what that saves a request; from the next session or compaction, as a running conversation keeps the tools it has',
+      giveBack: 'brings it back, from the next session or compaction; it is not proposed again, but its ► leave out stays',
+      fresh: 'proposals you have not seen yet: ▲ beside the row and beside t, until this page is opened',
+      tools: 'off: nothing is proposed or left out; what was left out comes back from the next session',
+      note: 'It reads files only on this machine and calls no model; it leaves a tool out only when you press ► leave out.',
     },
     knowledge: {
       loaded: kb => `CLAUDE.md and its @ imports: every session reads them; keep them under ${kb} KB`,
       topics: kb => `read only when a task needs them; each under ${kb} KB`,
       lastCheck: 'the check’s verdict: leave it (over the limit too), tidy it (by hand), split it (further); ✓ · done: the optimizer has done it since',
       saving: 'what moving the splittable part into topic files would have saved of the recorded work',
+      rules: 'the rules about commands or the environment the learning watches with a detector; ▲ those the sessions lately contradicted, which may be out of date (from 10 sessions on); from the last check',
       changed: 'edited, or new (+), since the knowledge base was recorded',
       pick: '● the value in use; ○ another: a press chooses it',
       check: 'checks the knowledge base and gives a verdict',
@@ -780,6 +931,42 @@ const HU: Words = {
     about: 'tömöríti a beszélgetést: egy összefoglaló hívás',
     running: 'tömörít',
     failed: reason => `${NAME}: a /compact nem futott le: ${reason}`,
+  },
+  diet: {
+    row: 'Tokendiéta',
+    about: 'amit minden kérés visz, de a projekt sosem használ',
+    unusedShort: tokens => `~${tokens} kérésenként fölösleges`,
+    measuring: 'mérés',
+    notMeasured: 'még nincs mérve',
+    tools: 'Eszközök',
+    unused: 'Itt nem használt',
+    perRequest: tokens => `~${tokens} token kérésenként`,
+    weekly: usd => `≥ ${usd} hetente · becslés`,
+    groups: { builtin: 'Beépített eszközök', mcp: 'MCP-szerverek', instructions: 'MCP-utasítások', skill: 'Skillek', agent: 'Ügynöktípusok' },
+    measureOnly: 'csak mérve',
+    window: 'Mérve',
+    sessions: (n, days) => `${n} munkamenet · ${days} nap`,
+    tooFew: (n, min) => `még kevés munkamenet: ${n}, ${min} kell`,
+    nothing: 'nincs fölösleg: minden betöltött eszköz futott itt',
+    estimate: '~ egyes méretek becsültek',
+    note: 'A projekt e gépen rögzített munkamenetein mérve; semmi nem hagyja el a gépet, és tokenbe sem kerül.',
+    option: 'Tokendiéta',
+    optionAbout: 'méri, mit visznek a kérések fölöslegesen; helyi naplókat olvas, tokent nem költ',
+    loop: n => `ugyanaz a hiba ${n}×`,
+    stuck: 'beragadtnak tűnik',
+    legend: 'ugyanaz a hiba n-szer jött vissza',
+    loopsOption: 'Hurokjel',
+    loopsAbout: '↻ annál az ügynöknél, amely újra és újra ugyanabba a hibába fut; csak figyel',
+    leaveOut: 'kihagy',
+    leaveAll: 'mindet kihagy',
+    keep: 'megtart',
+    kept: 'megtartva',
+    giveBack: 'visszaad',
+    leftOut: 'Kihagyva',
+    nextSession: 'a következő munkamenettől vagy tömörítéstől: a mostani beszélgetés megtartja az eszközeit, így a cache-e megmarad',
+    fresh: n => `${n} új`,
+    toolsOption: 'Eszközök kihagyása',
+    toolsAbout: 'javasolja a projektben sosem használt eszközöket és MCP-szervereket; csak gombnyomásra hagy ki',
   },
   session: 'munkamenet',
   allModels: 'összes',
@@ -906,6 +1093,9 @@ const HU: Words = {
     verdict: { leaveOver: 'hagyd így, a korlát fölött', leave: 'hagyd így', tidy: 'tegyél rendet', byHand: 'kézzel rendet tenni', split: 'bontsd szét', further: 'bontsd tovább', done: 'kész' },
     savingShare: (share, net) => `${share} a rögzített munkából, ${net}`,
     savingTokens: tokens => `${tokens} token kérésenként`,
+    rules: 'szabályok',
+    rulesWatched: n => `${n} figyelve`,
+    rulesContradicted: n => `${n} ellentmondva`,
     check: 'Felmérés',
     quick: 'gyors',
     thorough: 'alapos',
@@ -977,7 +1167,7 @@ const HU: Words = {
   pageHelp: {
     title: page => `Súgó · ${page}`,
     optimizeKey: 'az optimalizálások oldala: így kell kevesebb token',
-    optimizeFlag: 'a t mellett: a tudásbázist érdemes megnézni',
+    optimizeFlag: 'a t mellett: valamelyik lapját érdemes megnézni',
     paging: 'lapoz a panelnél magasabb súgóban vagy oldalon; a gombsor fölötti ▲ ▼ ugyanezt teszi',
     optimize: {
       intro: 'Módok, hogy kevesebb token fogyjon. Egy sor a saját oldalát nyitja.',
@@ -988,13 +1178,38 @@ const HU: Words = {
       over: kb => `a ${kb} KB-os méretkorlát fölött`,
       notSetUp: 'még nincs tudásbázis: a sor megnyitja az oldalát, ott kezdődik',
       context: 'a beszélgetés kontextusa; a ▾ megerősítés után tömöríti; 75%-tól ▲',
+      diet: 'amit minden kérés visz, de a projekt sosem használ: nem használt eszközök, MCP-szerverek, skillek',
       note: 'Ami tokenbe kerül, magától nem fut, hacsak az oldala egy opciója nem kéri.',
+    },
+    diet: {
+      intro: 'Amit minden kérés visz, de a projekt munkamenetei sosem használtak: minden kérés fizet érte, a cache-ből.',
+      unused: 'az egész, kérésenként tokenben; az alábbi csoportok összege',
+      weekly: 'ennyibe kerül egy hét alatt a cache olvasási árán; alsó becslés, mert csak a fő beszélgetés számít',
+      builtin: 'a Claude Code itt sosem hívott saját eszközei; egy halasztott csak a listasorába kerül',
+      mcp: 'MCP-szerverek, amelyeknek egyik eszközét sem hívták itt: az eszközeik listasorai',
+      instructions: 'ezeknek a szervereknek az utasításai, minden kéréssel; csak mérve',
+      skill: 'itt sosem indított skillek: a soraik a skill-listában; csak mérve',
+      agent: 'itt sosem indított ügynöktípusok: a leírásaik; csak mérve',
+      item: 'egy eszköz vagy egy szerver, és a kérésenkénti tokenje',
+      window: 'az interaktív munkamenetek, amelyekre épül, és hány napot fognak át',
+      estimate: 'egy méret, amelyet a Claude Code nem tételez: a nevéből becsülve',
+      option: 'kikapcsolva: semmit nem olvas és nem mér',
+      loops: '↻n egy ügynöknél, a main-nél is, ha ugyanaz a hiba n-szer jött vissza az utolsó 40 hívásában; egy elutasítás, egy Esc vagy egy találat nélküli keresés nem hiba',
+      leaveOut: 'kihagyja az eszközt, vagy az MCP-szerver minden eszközét, a projekt munkameneteiből; csak akkor javasolja, ha legalább 10 munkamenet 14 nap alatt sosem használta (a NotebookEdit-et ennek háromszorosa után); fájlt nem ír',
+      leaveAll: 'egyszerre kihagyja az összes javaslatot',
+      keep: 'megtartja, és többé nem javasolja; a ► kihagy gombja megmarad, ha meggondolnád magad',
+      leftOut: 'amit a pane kihagy a projekt munkameneteiből, és mennyit spórol ez kérésenként; a következő munkamenettől vagy tömörítéstől, mert egy futó beszélgetés megtartja a meglévő eszközeit',
+      giveBack: 'visszahozza, a következő munkamenettől vagy tömörítéstől; többé nem javasolja, de a ► kihagy gombja megmarad',
+      fresh: 'még nem látott javaslatok: ▲ a sor mellett és a t mellett, amíg ezt a lapot meg nem nyitod',
+      tools: 'kikapcsolva: semmit nem javasol és nem hagy ki; ami ki volt hagyva, a következő munkamenettől visszajön',
+      note: 'Csak ezen a gépen olvas fájlokat, és modellt nem hív; eszközt csak akkor hagy ki, ha megnyomod a ► kihagy gombot.',
     },
     knowledge: {
       loaded: kb => `a CLAUDE.md és az @ importjai: minden session beolvassa; maradjon ${kb} KB alatt`,
       topics: kb => `csak a feladat kérésére olvasódnak be; egyenként ${kb} KB alatt`,
       lastCheck: 'a felmérés ítélete: hagyd így (a korlát fölött is), tegyél rendet (kézzel), bontsd szét (tovább); ✓ · kész: az optimalizálás azóta elvégezte',
       saving: 'mennyit spórolt volna a rögzített munkán, ha a szétbontható rész témafájlokba kerül',
+      rules: 'a parancsokról vagy a környezetről szóló szabályok, amelyeket a tanulás detektorral figyel; ▲ amelyeknek a munkamenetek mostanában ellentmondtak, így elavultak lehetnek (10 munkamenettől); a legutóbbi felmérésből',
       changed: 'módosult vagy új (+), mióta a tudásbázist rögzítették',
       pick: '● a használt érték; ○ egy másik: egy nyomás azt választja',
       check: 'felméri a tudásbázist, és ítéletet mond',

@@ -49,6 +49,8 @@ export type TreeAgent = {
   listed?: boolean
   /** How many times this agent asked the advisor. */
   advisorCalls?: number
+  /** The loop sign (plan 33 §4): the same failure came back `repeat` times in its last calls; `stuck` by the stricter rule. */
+  loop?: TreeLoop
   /** The call (`tool_use_id`) put to the person, which the agent waits on (a permission dialog; plan 19 §7). */
   asking?: string
 }
@@ -90,7 +92,12 @@ export type TreeLimit = {
   resetsAt?: string
 }
 
+/** The loop sign's reading (plan 33 §4): how many times one failure came back in the last calls, and whether it looks stuck. */
+export type TreeLoop = { repeat: number; stuck?: true }
+
 export type TreeMain = {
+  /** The loop sign of the main conversation's last calls since the person's last prompt (plan 33 §4). */
+  loop?: TreeLoop
   model?: string
   effort?: string
   /** First line of the prompt the current or last turn runs on. */
@@ -252,9 +259,48 @@ export type TreeChoices = {
 
 /**
  * What the pane shows: the tree, the help, the options page, or the sounds page (plan 09) or the notifications page
- * (plan 12) under it; the optimizations page and the knowledge base page under it (plan 22).
+ * (plan 12) under it; the optimizations page and the knowledge base page under it (plan 22), and the Token Diet page
+ * (plan 33).
  */
-export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'optimize' | 'knowledge'
+export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'optimize' | 'knowledge' | 'diet'
+
+/** One group of what every request carries (plan 33 §3): built-in tools, MCP servers, their instructions, skills, agent types. */
+export type DietGroup = 'builtin' | 'mcp' | 'instructions' | 'skill' | 'agent'
+
+/**
+ * The Token Diet's measurement (plan 33 §3): what every request of this project carries that its sessions never used,
+ * in tokens a request, by group, and the tools and servers one by one. Read from the context's breakdown, the session's
+ * tool list and the project's local transcripts; kept in the store, so the optimizations page shows the last one.
+ */
+export type DietMeasure = {
+  /** When it was measured, milliseconds since the epoch. */
+  at: number
+  /** The interactive sessions it rests on, and the days they span. */
+  sessions: number
+  days: number
+  /** Unused, by group: how many, and their tokens a request. */
+  groups: Partial<Record<DietGroup, { n: number; tokens: number }>>
+  /** All of it, in tokens a request. */
+  tokens: number
+  /**
+   * The tools (by name) and the MCP servers (by server name) never used, the heaviest first. `proposed`: the evidence is
+   * enough to offer leaving it out (plan 33 §5); `kept`: the person said keep it, so it is never offered.
+   */
+  items: Array<{ name: string; group: 'builtin' | 'mcp'; tokens: number; tools?: number; proposed?: true; kept?: true }>
+  /** A week's cost of it at the cache's read price, a lower bound (the main thread only); none without recorded requests. */
+  weekly?: number
+  /** Some tokens are estimates (no itemized breakdown, no recorded request shape): the page marks them `~`. */
+  estimated: boolean
+}
+
+/** A tool or an MCP server the person left out (plan 33 §5): its name (a server's key), its tokens a request then, its tools. */
+export type DietOut = { name: string; group: 'builtin' | 'mcp'; tokens: number; tools?: number }
+
+/**
+ * The Token Diet page's state (plan 33): the last measurement, and whether one runs now; what the person left out and
+ * kept (plan 33 §5), and the proposals they have seen on the page (the rest put `▲ n new` on the optimizations page).
+ */
+export type TreeDiet = { measure?: DietMeasure; measuring?: boolean; out?: DietOut[]; kept?: string[]; seen?: string[] }
 
 /** The knowledge-base skills a button on the knowledge base page starts (plan 22 §2.4; the optimizer, plan 32). */
 export type KbSkill = 'check' | 'learn' | 'init' | 'optimize'
@@ -287,6 +333,8 @@ export type KbFacts = {
     mode: 'quick' | 'thorough'
     /** The estimated saving: its share of the recorded work, or the tokens a request where none is recorded. */
     saving?: { share?: number; net?: number; tokens?: number }
+    /** The rule evidence (plan 33 §7): the rules with a detector, and those the sessions lately contradicted; absent without detectors. */
+    rules?: { watched: number; contradicted: number }
     report: string
   }
   /**
@@ -451,6 +499,8 @@ declare module 'claude-code' {
       start: Shaped<TreeStart>
       notice: Shaped<TreeNotice>
       kb: Shaped<TreeKb>
+      /** The Token Diet's last measurement, and whether one runs (plan 33). */
+      diet: Shaped<TreeDiet>
     }
   }
 }

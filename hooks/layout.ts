@@ -1,6 +1,6 @@
 // The pane as data: rows of styled segments sized to the pane's columns and
 // chosen to fit its rows. No engine access, so every width is tested alone.
-import type { HelpPage, KbFacts, KbSkill, Lang, LogEntry, PickerId, TreeAgent, TreeChoices, TreeKb, TreeNotice, TreeRun, TreeState, TreeUi, TreeView } from '../types'
+import type { DietGroup, HelpPage, KbFacts, KbSkill, Lang, LogEntry, PickerId, TreeAgent, TreeChoices, TreeDiet, TreeKb, TreeNotice, TreeRun, TreeState, TreeUi, TreeView } from '../types'
 import {
   FAMILY_COLOR,
   NAME_COLORS,
@@ -53,6 +53,7 @@ import { RADAR, skin } from './hud'
 import { LIMIT_BOUNDS, LIMIT_STEP } from './kb/limits'
 import { actedOn, limitsOfFacts, troubles } from './kb/page'
 import { fullEstimate } from './kb/optimize'
+import { MIN_MEASURE } from './diet/tools'
 
 export type Seg = {
   text: string
@@ -165,6 +166,13 @@ export type Press =
   | { kind: 'optimize' }
   /** Opens the knowledge base page from the optimizations page. */
   | { kind: 'knowledge' }
+  /** Opens the Token Diet page from the optimizations page (plan 33), or goes back to it. */
+  | { kind: 'diet' }
+  /**
+   * The Token Diet's tools (plan 33 §5): `out` leaves a proposal out (none named: every proposal), `keep` keeps one
+   * (never proposed again), `back` gives one left out back.
+   */
+  | { kind: 'dietTool'; act: 'out' | 'keep' | 'back'; name?: string }
   /** Starts a knowledge-base skill (plan 22 §2.4), with its arguments: `thorough`, `propose`, `write`. */
   | { kind: 'kbRun'; skill: KbSkill; args: string }
   /** Switches the project's learning mode in its policy (plan 22 §2.5). */
@@ -223,6 +231,8 @@ export type LayoutOptions = {
   lastNotice?: TreeNotice
   /** The knowledge base page's state (plan 22): its facts, the runs it started, its approvals and hints. */
   kb?: TreeKb
+  /** The Token Diet's state (plan 33): its last measurement, and whether one runs. */
+  diet?: TreeDiet
 }
 
 export type Look = 'hud' | 'classic'
@@ -278,6 +288,11 @@ export const DEFAULT_SETTINGS: Settings['values'] = {
   kbAutoMinutes: 10,
   kbAutoModel: false,
   kbAutoLearn: false,
+  // The Token Diet (plan 33): it only measures, from local files, so it is on; its loop sign only watches; its tools
+  // part only proposes, and leaves a tool out on a press alone.
+  tokenDiet: true,
+  dietLoops: true,
+  dietTools: true,
 }
 
 /** The knowledge base page's options, in its order (plan 22 §4). */
@@ -291,7 +306,7 @@ export const KB_MINUTES: readonly number[] = [0, 5, 10, 30]
 export const OPTION_ORDER: readonly PageOption[] = ['openOnStart', 'animate', 'hud', 'columns', 'logRows', 'limitWarnAt', 'limitAlertAt', 'bandLine', 'sound', 'notify', 'autoUpdate']
 
 /** Every option of the mod: the options page's, the sounds page's and the notifications page's (its events, then the gap). */
-export const OPTION_FIELDS: readonly OptionField[] = [...OPTION_ORDER, ...SOUND_EVENTS.map(e => SOUND_OPTION[e]), ...NOTICE_EVENTS.map(e => NOTICE_OPTION[e]), 'noticeGap', ...KB_OPTIONS]
+export const OPTION_FIELDS: readonly OptionField[] = [...OPTION_ORDER, ...SOUND_EVENTS.map(e => SOUND_OPTION[e]), ...NOTICE_EVENTS.map(e => NOTICE_OPTION[e]), 'noticeGap', ...KB_OPTIONS, 'tokenDiet', 'dietLoops', 'dietTools']
 
 export const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const
 /** The mod's repository, shown in the help view. */
@@ -1096,8 +1111,10 @@ function statusLine(a: TreeAgent, mode: Mode, detail: Detail, w: Words, motion?:
       if (detail >= 2) return undefined
       const right = usageParts(a, mode, true, motion, theme)
       const starting: Part[] = a.state === 'starting' ? [{ text: tag ? w.starting : w.starting.replace(/^ · /, ''), dim: true }] : []
-      if (!tag && starting.length === 0 && right.length === 0) return undefined
-      return { left: [...(tag ? [{ text: tag, dim: true, flex: true }] : []), ...starting], right }
+      // The loop sign's words (plan 33 §4): how many times the same failure came back, and whether it looks stuck.
+      const loop: Part[] = a.loop ? [{ text: `${tag || starting.length > 0 ? ' · ' : ''}${a.loop.stuck ? `${w.diet.stuck} · ` : ''}${w.diet.loop(a.loop.repeat)}`, color: 'warning' }] : []
+      if (!tag && starting.length === 0 && right.length === 0 && loop.length === 0) return undefined
+      return { left: [...(tag ? [{ text: tag, dim: true, flex: true }] : []), ...starting, ...loop], right }
     }
     case 'waiting':
       if (detail >= 3) return undefined
@@ -1187,6 +1204,8 @@ function agentRows(a: TreeAgent, item: Item, mode: Mode, cols: number, o: Layout
     { text: ' ' },
     { text: a.description || a.type || a.id, flex: true, part: 'name', ...(nameColor ? { color: nameColor } : {}) },
     ...(a.advisorCalls ? [{ text: ` ◆${a.advisorCalls}`, color: FAMILY_COLOR.fable }] : []),
+    // The loop sign (plan 33 §4): yellow, its number beside it, so the color is never the only sign.
+    ...(a.loop ? [{ text: ` ↻${a.loop.repeat}`, color: 'warning' }] : []),
   ]
   const clock: Part = { text: '', color: TIME_COLOR }
   const label = agentLabel(a, mode, c, w, member)
@@ -1217,6 +1236,8 @@ function mainRows(s: TreeState, mode: Mode, cols: number, o: LayoutOptions, belo
     ? [{ text: spin(o), ...(color ? { color } : {}) }, { text: ` ${duration(o.now - (s.main.turnStartedAt ?? o.now), w.lang)}`, color: TIME_COLOR }]
     : idleParts(w.idle, color)
   const left: Part[] = [{ text: 'main', bold: true, color: TRUNK_COLOR }]
+  // The loop sign of the main conversation (plan 33 §4).
+  if (s.main.loop) left.push({ text: ` ↻${s.main.loop.repeat}`, color: 'warning' })
   if (s.main.prompt) left.push({ text: mode === 'narrow' ? ' “' : '  “' }, { text: s.main.prompt, flex: true, part: 'prompt' }, { text: '”' })
   const rows: Row[] = [{ kind: 'press', key: 'main', press: { kind: 'main' }, segs: fit(left, right, cols, true), role: 'main' }]
   if (mode !== 'narrow' && detail === 0 && busy && s.main.activity) {
@@ -1597,13 +1618,13 @@ function logRows(s: TreeState, mode: Mode, cols: number, n: number, w: Words): R
 function keysRow(mode: Mode, cols: number, view: TreeView, w: Words, flag = false, from?: HelpPage): Row {
   const k = w.keys
   const options: KeyButton = { key: 'key-options', hotkey: 'o', label: view === 'options' || view === 'sounds' || view === 'notices' ? k.back : k.options, press: { kind: 'options' } }
-  const optimize: KeyButton = { key: 'key-optimize', hotkey: 't', label: view === 'optimize' || view === 'knowledge' ? k.back : w.kb.key, press: { kind: 'optimize' } }
+  const optimize: KeyButton = { key: 'key-optimize', hotkey: 't', label: view === 'optimize' || view === 'knowledge' || view === 'diet' ? k.back : w.kb.key, press: { kind: 'optimize' } }
   const help: KeyButton = { key: 'key-help', hotkey: 'h', label: view === 'help' ? k.back : k.help, press: { kind: 'help' } }
   const mark: KeyItem[] = flag && view === 'tree' ? [{ text: '▲', color: 'warning' }] : []
   const row = (t: KeyButton): KeyItem[] =>
     view === 'tree'
       ? [{ key: 'key-finished', hotkey: 'f', label: k.finished, press: { kind: 'finished' } }, { key: 'key-log', hotkey: 'l', label: k.log, press: { kind: 'log' } }, t, ...mark, options, help]
-      : view === 'optimize' || view === 'knowledge'
+      : view === 'optimize' || view === 'knowledge' || view === 'diet'
         ? [t, help]
         : view === 'help' && from !== undefined && from !== 'tree'
           ? [help]
@@ -1686,6 +1707,8 @@ function helpRows(mode: Mode, cols: number, w: Words, look?: Look, version?: str
     [{ text: `${w.agents} `, dim: true }, { text: l.agents, flex: true }],
     [{ text: '✎    ', color: TITLE_COLOR }, { text: w.messageLegend, flex: true }],
     [{ text: '▣', color: TRUNK_COLOR }, { text: '    ' }, { text: l.workflow, flex: true }],
+    // The loop sign (plan 33 §4).
+    [{ text: '↻n', color: 'warning' }, { text: '   ' }, { text: w.diet.legend, flex: true }],
     // The optimizations key and its sign (plan 23).
     [{ text: 't', color: TITLE_COLOR }, { text: '    ' }, { text: w.pageHelp.optimizeKey, flex: true }],
     [{ text: '▲', color: 'warning' }, { text: '    ' }, { text: w.pageHelp.optimizeFlag, flex: true }],
@@ -1838,7 +1861,12 @@ function label(word: string): Part[] {
 
 /** A `►` button's look, as a label: the sign and its word in cyan (plan 25). */
 function playLabel(word: string): Part[] {
-  return [{ text: '►', color: TITLE_COLOR }, { text: ` ${word}`, color: TITLE_COLOR }]
+  return signLabel('►', word)
+}
+
+/** A button's look with its sign (`✕ keep`, `↺ give back`), as a label: the sign and its word in cyan (plan 25). */
+function signLabel(sign: string, word: string): Part[] {
+  return [{ text: sign, color: TITLE_COLOR }, { text: ` ${word}`, color: TITLE_COLOR }]
 }
 
 /**
@@ -1876,6 +1904,49 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
         ],
         // The compaction's row (plan 26).
         [{ label: label(w.compact.row), said: k.context }],
+        // The Token Diet's row (plan 33), and its new proposals.
+        [
+          { label: label(w.diet.row), said: k.diet },
+          { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: w.diet.fresh(2), color: 'warning' }], said: h.diet.fresh },
+        ],
+      ]
+      note = k.note
+      break
+    }
+    case 'diet': {
+      // The Token Diet page (plan 33): what each of its rows means, as the page draws them.
+      const k = h.diet
+      const d = w.diet
+      name = d.row
+      intro = k.intro
+      parts = [
+        // The switches first, as the page draws them (the user's request of 2026-11-28).
+        [
+          { label: label(d.option), said: k.option },
+          { label: label(d.loopsOption), said: k.loops },
+          { label: label(d.toolsOption), said: k.tools },
+        ],
+        [
+          { label: label(d.unused), said: k.unused },
+          { label: [{ text: d.weekly('$1.20'), color: INFO_COLOR }], said: k.weekly },
+          { label: label(d.groups.builtin), said: k.builtin },
+          { label: label(d.groups.mcp), said: k.mcp },
+          { label: label(d.groups.instructions), said: k.instructions },
+          { label: label(d.groups.skill), said: k.skill },
+          { label: label(d.groups.agent), said: k.agent },
+          { label: [{ text: '  ' }, { text: '~1.4k', color: INFO_COLOR }], said: k.item },
+          { label: label(d.window), said: k.window },
+          { label: [{ text: '~', color: INFO_COLOR }], said: k.estimate },
+        ],
+        // Leaving tools out (plan 33 §5): the buttons as the page draws them.
+        [
+          { label: playLabel(d.leaveOut), said: k.leaveOut },
+          { label: playLabel(d.leaveAll), said: k.leaveAll },
+          { label: signLabel('✕', d.keep), said: k.keep },
+          { label: label(d.leftOut), said: k.leftOut },
+          { label: signLabel('↺', d.giveBack), said: k.giveBack },
+          { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: d.fresh(2), color: 'warning' }], said: k.fresh },
+        ],
       ]
       note = k.note
       break
@@ -1889,6 +1960,7 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           { label: label(t.topics), said: k.topics(limits.topic / 1024) },
           { label: label(t.lastCheck), said: k.lastCheck },
           { label: label(t.saving), said: k.saving },
+          { label: label(t.rules), said: k.rules },
           { label: label(t.changed), said: k.changed },
         ],
         [
@@ -1985,24 +2057,29 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
     ...parts.flatMap((entries, i) => [...(i > 0 ? [sep(cols)] : []), ...entries.flatMap(e => entryRows(e, column, mode, cols))]),
     sep(cols, { close: true }),
     ...(note ? wrapRows(note, cols, true) : []),
-    ...aboutRows(cols, w, o.version),
+    // The page's guide beside the repository: its file's name, a language's own word.
+    ...aboutRows(cols, w, o.version, GUIDES[page] ? { label: GUIDES[page]!, url: `${REPO_URL}/blob/main/docs/${GUIDES[page]}` } : undefined),
   ]
   // Taller than the pane, it pages (plan 27): nothing left out.
   return pagedRows(head, body, keysRow(mode, cols, 'help', w, false, page), o.rows, at, cols)
 }
 
 /**
+ * The guide a page's help links under the repository's, in `docs/`: the Token Diet's (plan 33,
+ * question 27) and the knowledge base's (the user's request of 2026-11-29).
+ */
+const GUIDES: Partial<Record<HelpPage, string>> = { diet: 'TOKEN_DIET.md', knowledge: 'KNOWLEDGE_BASE.md' }
+
+/**
  * The help's last lines, about the mod: its version, where it could be read
  * (the user's request of 2026-11-20), and its repository, a link a click opens.
  * The labels in one column.
  */
-function aboutRows(cols: number, w: Words, version: string | undefined): Row[] {
-  const pad = Math.max(width(w.version), width('GitHub')) + 2
+function aboutRows(cols: number, w: Words, version: string | undefined, guide?: { label: string; url: string }): Row[] {
+  const pad = Math.max(width(w.version), width('GitHub'), guide ? width(guide.label) : 0) + 2
   const label = (t: string): Part => ({ text: `${t}${' '.repeat(pad - width(t))}`, dim: true })
-  return [
-    ...(version ? [text(fit([label(w.version), { text: version, flex: true }], [], cols))] : []),
-    text(fit([label('GitHub'), { text: REPO_URL, href: REPO_URL, color: TITLE_COLOR, flex: true }], [], cols)),
-  ]
+  const link = (t: string, url: string): Row => text(fit([label(t), { text: url, href: url, color: TITLE_COLOR, flex: true }], [], cols))
+  return [...(version ? [text(fit([label(w.version), { text: version, flex: true }], [], cols))] : []), link('GitHub', REPO_URL), ...(guide ? [link(guide.label, guide.url)] : [])]
 }
 
 // ── options page ────────────────────────────────────────────────────────
@@ -2245,10 +2322,33 @@ function dollarRange(low: number, high: number): string {
 
 /** A `►` button: the sign and its word in cyan, one button (plan 25: what can be pressed is cyan). */
 function playButton(word: string, press: Press, key: string): Part[] {
+  return signButton('►', word, press, key)
+}
+
+/** A button with its sign (`✕ keep`, `↺ give back`): the sign and its word cyan, both pressing it (plan 25). */
+function signButton(sign: string, word: string, press: Press, key: string): Part[] {
   return [
-    { text: '►', color: TITLE_COLOR, press, key },
+    { text: sign, color: TITLE_COLOR, press, key },
     { text: ` ${word}`, color: TITLE_COLOR, press, key },
   ]
+}
+
+/** Buttons side by side, three spaces apart, under what they act on; one a row where they do not fit: never cut. */
+function buttonRows(buttons: Part[][], cols: number, indent = '    '): Row[] {
+  const all = buttons.flatMap((b, i): Part[] => (i > 0 ? [{ text: '   ' }, ...b] : b))
+  if (width(indent) + sum(all) <= cols) return [text(fit([{ text: indent }, ...all], [], cols))]
+  return buttons.map(b => text(fit([{ text: width(indent) + sum(b) <= cols ? indent : '  ' }, ...b], [], cols)))
+}
+
+/**
+ * The Token Diet's new proposals (plan 33 §2): tools or servers it would leave out that the person has not yet seen
+ * on its page. They put `▲ n new` on the optimizations page's row and a `▲` beside `t`; none with the Token Diet or
+ * its tools part off.
+ */
+export function dietFresh(diet: TreeDiet | undefined, v: Settings['values']): number {
+  if (v.tokenDiet === false || v.dietTools === false || !diet?.measure) return 0
+  const skip = new Set([...(diet.out ?? []).map(x => x.name), ...(diet.kept ?? []), ...(diet.seen ?? [])])
+  return diet.measure.items.filter(i => i.proposed && !skip.has(i.name)).length
 }
 
 /**
@@ -2345,9 +2445,12 @@ function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: T
   const context = compactRow(s, cols, w, o)
   const panel = context && ui.picker === 'compact' ? panelRows('compact', s, ui, cols, w) : []
   const head: Row[] = [titleRow(cols), ...panel, text(fit([{ text: t.optimize.title, bold: true, part: 'heading' }], [], cols)), sep(cols)]
-  const aboutOf = (said: string): Row[] => (mode === 'narrow' ? [] : [text(fit([{ text: `  ${said}`, dim: true, flex: true }], [], cols))])
+  // A line about a row, wrapped, never cut (plan 27): the Token Diet's is longer than the others.
+  const aboutOf = (said: string): Row[] => (mode === 'narrow' ? [] : wrapText(said, Math.max(10, cols - 2)).map(l => text(fit([{ text: `  ${l}`, dim: true, flex: true }], [], cols))))
   const note: Row[] = [sep(cols, { close: true }), text(fit([{ text: t.optimize.note, dim: true, flex: true }], [], cols))]
-  const body: Row[] = [row, ...aboutOf(t.optimize.about), ...(context ? [context, ...aboutOf(w.compact.about)] : []), ...note]
+  // One thing pulses at a time (plan 33 §2): the knowledge base's start before the Token Diet's news.
+  const diet = dietRow(cols, w, o, fresh)
+  const body: Row[] = [row, ...aboutOf(t.optimize.about), ...(context ? [context, ...aboutOf(w.compact.about)] : []), diet, ...aboutOf(w.diet.about), ...note]
   // Taller than the pane, it pages (plan 27): nothing left out.
   return pagedRows(head, body, keysRow(mode, cols, 'optimize', w), o.rows, ui.pageAt, cols)
 }
@@ -2378,6 +2481,151 @@ function compactRow(s: TreeState, cols: number, w: Words, o: LayoutOptions): Row
   const right = pending ? firstFit([name], [state, []], cols) : firstFit([name], [[...share, ...amount, ...sign], [...share, ...sign], sign], cols)
   const segs = fit([name], right, cols, true)
   return open ? { kind: 'press', key: 'picker:compact', press: { kind: 'picker', id: 'compact' }, segs } : text(segs)
+}
+
+/**
+ * The optimizations page's row for the Token Diet (plan 33 §2): its name in cyan, the last measurement's unused part
+ * a request in the pages' blue, `▸`; while one runs, the spinner; before the first, `not measured yet`; with the option
+ * off, `off`. New proposals add a yellow `▲ 2 new`, and the `▸` pulses unless `quiet` (another row pulses). The whole
+ * row opens its page.
+ */
+function dietRow(cols: number, w: Words, o: LayoutOptions, quiet = false): Row {
+  const d = w.diet
+  const v = o.settings?.values ?? DEFAULT_SETTINGS
+  const m = o.diet?.measure
+  const name: Part = { text: d.row, color: TITLE_COLOR, flex: true }
+  const fresh = dietFresh(o.diet, v)
+  const news: Part[] = fresh > 0 ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: d.fresh(fresh), color: 'warning' }] : []
+  const sign: Part = { text: '▸', color: TITLE_COLOR }
+  const arrow: Part[] = [{ text: ' ' }, ...(fresh > 0 && !quiet ? pulsed([sign], o) : [sign])]
+  const state: Part[] =
+    v.tokenDiet === false
+      ? [{ text: w.off.replace(/^\s*·\s*/, ''), dim: true }]
+      : o.diet?.measuring
+        ? [{ text: o.animate ? spin(o) : '◌', color: TITLE_COLOR, ...(o.animate ? { live: true as const } : {}) }, { text: ` ${d.measuring}`, color: INFO_COLOR }]
+        : !m
+          ? [{ text: d.notMeasured, color: INFO_COLOR }]
+          : m.sessions < MIN_MEASURE
+            ? [{ text: d.tooFew(m.sessions, MIN_MEASURE), color: INFO_COLOR }]
+            : [{ text: d.unusedShort(tokensFine(m.tokens)), color: INFO_COLOR }]
+  const short: Part[] = m && m.sessions >= MIN_MEASURE && v.tokenDiet !== false && !o.diet?.measuring ? [{ text: `~${tokensFine(m.tokens)}`, color: INFO_COLOR }] : []
+  const join = (a: Part[], b: Part[]): Part[] => (a.length > 0 && b.length > 0 ? [...a, { text: ' · ' }, ...b] : [...a, ...b])
+  const right = firstFit([name], [[...join(state, news), ...arrow], [...join(short, news), ...arrow], [...news, ...arrow], [...short, ...arrow], [arrow[1]!]], cols)
+  return { kind: 'press', key: 'diet', press: { kind: 'diet' }, segs: fit([name], right, cols, true) }
+}
+
+/** A week's dollars as the Token Diet says them: `$0.84`, `$12`. */
+function dollars(usd: number): string {
+  return `$${usd < 100 ? usd.toFixed(2) : Math.round(usd)}`
+}
+
+/**
+ * The Token Diet page (plan 33 §2, §3): its options first (the user's request of 2026-11-28, the live check: what can
+ * be switched stands at the top), then what every request carries that this project's sessions never used, in tokens
+ * a request and as a week's cost; by group (built-in tools and MCP servers one by one under theirs, a proposal with
+ * its buttons; their instructions, skills and agent types measured only); what is left out; what it rests on; a note.
+ * Taller than the pane, it pages (plan 27).
+ */
+function dietRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: string | undefined, at?: number): Row[] {
+  const d = w.diet
+  const v = o.settings?.values ?? DEFAULT_SETTINGS
+  const locked = new Set(o.settings?.locked ?? [])
+  const m = o.diet?.measure
+  const on = v.tokenDiet !== false
+  const lines: Row[] = []
+  const add = (...rows: Row[]): void => {
+    for (const row of rows) lines.push(row)
+  }
+  // A line about something, wrapped, never cut (plan 27: nothing is left out).
+  const wrapped = (said: string, indent = ''): Row[] => wrapText(said, Math.max(10, cols - width(indent))).map(l => text(fit([{ text: `${indent}${l}`, dim: true, flex: true }], [], cols)))
+  const about = (said: string): void => {
+    if (mode !== 'narrow') add(...wrapped(said, '  '))
+  }
+  const info = (said: string): Part => ({ text: said, color: INFO_COLOR })
+  // The options at the top (the user's request of 2026-11-28), each with the line about it.
+  add(...valueRows(d.option, optionValue('tokenDiet', v.tokenDiet, v, locked.has('tokenDiet'), w), cols))
+  about(d.optionAbout)
+  // The loop sign waits on the Token Diet: off with it, dim (plan 25).
+  add(...valueRows(d.loopsOption, optionValue('dietLoops', on ? v.dietLoops : false, v, locked.has('dietLoops') || !on, w, !on), cols))
+  about(d.loopsAbout)
+  // Leaving tools out waits on the Token Diet too (plan 33 §5).
+  add(...valueRows(d.toolsOption, optionValue('dietTools', on ? v.dietTools : false, v, locked.has('dietTools') || !on, w, !on), cols))
+  about(d.toolsAbout)
+  add(sep(cols))
+  add(text(fit([{ text: d.tools, bold: true, flex: true }], [], cols)))
+  // The unused part: its tokens a request, and what a week of it costs; else why there is none yet.
+  const head: Part[] = !on
+    ? [{ text: w.off.replace(/^\s*·\s*/, ''), dim: true }]
+    : o.diet?.measuring && !m
+      ? [{ text: o.animate ? spin(o) : '◌', color: modelColor(model), ...(o.animate ? { live: true as const } : {}) }, info(` ${d.measuring}`)]
+      : !m
+        ? [info(d.notMeasured)]
+        : m.sessions < MIN_MEASURE
+          ? [info(d.tooFew(m.sessions, MIN_MEASURE))]
+          : m.tokens === 0
+            ? [{ text: '✓', color: 'success' }, { text: ' ' }, { text: d.nothing, color: 'success' }]
+            : [info(d.perRequest(tokensFine(m.tokens)))]
+  add(...valueRows(d.unused, head, cols))
+  // What the person chose (plan 33 §5): a tool left out shows under `Left out`, not among the unused; a kept one says so.
+  const tools = on && v.dietTools !== false
+  const outs = tools ? (o.diet?.out ?? []) : []
+  const gone = new Set(outs.map(x => x.name))
+  const kept = new Set(o.diet?.kept ?? [])
+  const proposals = tools && m ? m.items.filter(i => i.proposed && !gone.has(i.name) && !kept.has(i.name)) : []
+  if (on && m && m.sessions >= MIN_MEASURE && m.tokens > 0) {
+    if (m.weekly !== undefined) add(text(fit([{ text: '', flex: true }], [info(d.weekly(dollars(m.weekly)))], cols, true)))
+    const groups: DietGroup[] = ['builtin', 'mcp', 'instructions', 'skill', 'agent']
+    // `► leave out all` closes the last group that holds a proposal: under a measured-only group (skills) it read as
+    // leaving those out (the live check of 2026-11-28).
+    const lastWith = (['mcp', 'builtin'] as const).find(g => proposals.some(p => p.group === g))
+    for (const g of groups) {
+      const x = m.groups[g]
+      if (!x || x.n === 0) continue
+      const value: Part[] = [info(`${x.n} · ~${tokensFine(x.tokens)}`), ...(g === 'builtin' || g === 'mcp' ? [] : [{ text: ` · ${d.measureOnly}`, dim: true }])]
+      add(...valueRows(d.groups[g], value, cols))
+      // The tools and the servers one by one, the heaviest first: what a later step can leave out.
+      for (const item of g === 'builtin' || g === 'mcp' ? m.items.filter(i => i.group === g && !gone.has(i.name)) : []) {
+        const isKept = tools && (kept.has(item.name) || item.kept === true)
+        const right: Part[] = [...(isKept ? [info(`${d.kept} · `)] : []), info(`${item.tools !== undefined ? `${w.tools(item.tools)} · ` : ''}~${tokensFine(item.tokens)}`)]
+        add(text(fit([{ text: '  ' }, { text: item.name, flex: true }], right, cols, true)))
+        // A kept one keeps `► leave out`, should the person change their mind (the live check of 2026-11-28); it is
+        // never proposed again, so no `✕ keep`, no `▲ new`, and `► leave out all` leaves it be.
+        if (isKept) add(...buttonRows([playButton(d.leaveOut, { kind: 'dietTool', act: 'out', name: item.name }, `diet:out:${item.name}`)], cols))
+        // A proposal (plan 33 §5): its buttons under it, never cut.
+        if (proposals.includes(item)) {
+          add(
+            ...buttonRows(
+              [
+                playButton(d.leaveOut, { kind: 'dietTool', act: 'out', name: item.name }, `diet:out:${item.name}`),
+                signButton('✕', d.keep, { kind: 'dietTool', act: 'keep', name: item.name }, `diet:keep:${item.name}`),
+              ],
+              cols,
+            ),
+          )
+        }
+      }
+      if (g === lastWith && proposals.length > 1) add(...buttonRows([playButton(d.leaveAll, { kind: 'dietTool', act: 'out' }, 'diet:out-all')], cols, '  '))
+    }
+  }
+  // What the person left out (plan 33 §5): its tokens a request, when that takes effect, and `↺ give back` for each.
+  if (outs.length > 0) {
+    const saved = outs.reduce((n, x) => n + x.tokens, 0)
+    add(...valueRows(d.leftOut, [info(`${outs.length} · ${d.perRequest(tokensFine(saved))}`)], cols))
+    add(...wrapped(d.nextSession, '  '))
+    for (const x of outs) {
+      add(text(fit([{ text: '  ' }, { text: x.name, flex: true }], [info(`${x.tools !== undefined ? `${w.tools(x.tools)} · ` : ''}~${tokensFine(x.tokens)}`)], cols, true)))
+      add(...buttonRows([signButton('↺', d.giveBack, { kind: 'dietTool', act: 'back', name: x.name }, `diet:back:${x.name}`)], cols))
+    }
+  }
+  if (on && m) {
+    const when: Part[] = [{ text: age(o.now - m.at, w.lang), color: TIME_COLOR }]
+    add(...valueRows(d.window, [info(d.sessions(m.sessions, m.days)), { text: ' · ' }, ...when], cols))
+    if (m.estimated) add(...wrapped(d.estimate))
+  }
+  add(sep(cols, { close: true }), ...wrapped(d.note))
+  const top: Row[] = [titleRow(cols), text(fit([{ text: d.row, bold: true, part: 'heading' }], [], cols)), sep(cols)]
+  // Taller than the pane, it pages (plan 27): nothing left out.
+  return pagedRows(top, lines, keysRow(mode, cols, 'diet', w), o.rows, at, cols)
 }
 
 /**
@@ -2431,6 +2679,15 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
       const sv = c.saving
       const said = sv.share !== undefined ? t.savingShare(`~${Math.round(sv.share * 100)}%`, cost(sv.net ?? 0)) : t.savingTokens(`~${tokensFine(sv.tokens ?? 0)}`)
       add(text(fit([column(`  ${t.saving}`, pad), info(said)], [], cols)))
+    }
+    // The rule evidence (plan 33 §7): the rules watched, and `▲` those the sessions lately contradicted.
+    if (c?.rules) {
+      const r = c.rules
+      const head: Part[] = [column(`  ${t.rules}`, pad), info(t.rulesWatched(r.watched))]
+      const sign: Part[] = r.contradicted > 0 ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: t.rulesContradicted(r.contradicted), color: 'warning' }] : []
+      // Where the two do not fit on one row, the contradicted ones go on a row of their own: nothing is cut.
+      if (!sign.length || sum(head) + 3 + sum(sign) <= cols) add(text(fit([...head, ...(sign.length ? [{ text: ' · ' }, ...sign] : [])], [], cols)))
+      else add(text(fit(head, [], cols)), text(fit([{ text: '    ' }, ...sign], [], cols)))
     }
     if (f.changed) {
       // A file new since the recorded state with a `+` before it (plan 24).
@@ -3064,10 +3321,13 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
   if (ui.view === 'notices') return noticesRows(mode, cols, w, o, ui.pageAt)
   if (ui.view === 'optimize') return optimizeRows(mode, cols, w, o, s, ui)
   if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt)
+  if (ui.view === 'diet') return dietRows(mode, cols, w, o, s.main.model, ui.pageAt)
   let foot = 2 // a separator and the keys, or the message panel
   // The keys in two rows where one does not hold their labels (treeKeysRows). The second takes a row only the log would
   // fill: the header and the tree keep theirs, and where none is left the one row with keys alone stands.
-  const keys = treeKeysRows(mode, cols, w, kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS))
+  // `t`'s `▲`: the knowledge base's trouble, or the Token Diet's new proposals (plan 33 §2).
+  const flag = kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS) || dietFresh(o.diet, o.settings?.values ?? DEFAULT_SETTINGS) > 0
+  const keys = treeKeysRows(mode, cols, w, flag)
   // Bars shimmer whenever motion is on, idle too; the trunk's pulse only while things work (treeRows).
   const fullHead = header(s, mode, cols, o.now, o.animate ? o.frame : undefined, w, o.theme, o.limits)
   // The message panel takes the foot, the keys' place, under a separator; the tree and the log give it room.
@@ -3129,6 +3389,6 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
     }
     out.push(...compose)
   } else if (o.rows === undefined || out.length + 1 + keys.length <= o.rows) out.push(sep(cols, { close: true }), ...keys)
-  else if (keys.length > 1 && out.length + foot <= o.rows) out.push(sep(cols, { close: true }), keysRow(mode, cols, 'tree', w, kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS)))
+  else if (keys.length > 1 && out.length + foot <= o.rows) out.push(sep(cols, { close: true }), keysRow(mode, cols, 'tree', w, flag))
   return out
 }

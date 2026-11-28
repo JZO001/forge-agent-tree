@@ -1,8 +1,9 @@
 import { expect, mock, test as kitTest } from 'claude-code/testing'
-import type { Engine, TestBody, TestOptions } from 'claude-code/testing'
+import type { Engine, Plugin, TestBody, TestOptions } from 'claude-code/testing'
 import type { AgentInfo, On, SessionUsage, SessionUsageArgs } from 'claude-code'
 
 import { OFFER } from './fixture'
+import { projectFolder } from '../hooks/kb/savings'
 
 /**
  * The pane's tests read the classic look (the Forge HUD is the default, plan 08):
@@ -87,6 +88,10 @@ type World = {
   configRefuse?: string
   /** How the Workflow tool answers: launched here in the background, unless the world says otherwise (`remote_launched`). */
   workflowStatus?: string
+  /** A Bash call beneath answers an error with this text (the loop sign, plan 33). */
+  toolError?: string
+  /** The session's tools as the engine built them (`tool.list` beneath; none when not given). */
+  toolList?: Array<{ name: string; mcp: boolean }>
   /** No rate limits (an API key, a fresh install): no countdown in the pane. */
   noLimits?: boolean
   /** `claude` starts only through cmd.exe (an npm install's `claude.cmd` on Windows): run by itself it cannot start. */
@@ -244,7 +249,8 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
       const i = rest.indexOf('/')
       names.set(i < 0 ? rest : rest.slice(0, i), i < 0 ? 'file' : 'dir')
     }
-    return { value: [...names].map(([name, kind]) => ({ name, kind, size: 0, mtimeMs: 0, isLink: false })) }
+    // A file's size is its text's length (the tests' files are ASCII): what the Token Diet's reads go by (plan 33).
+    return { value: [...names].map(([name, kind]) => ({ name, kind, size: kind === 'file' ? (files[prefix + name]?.length ?? 0) : 0, mtimeMs: 0, isLink: false })) }
   })
   on('fs.stat', (_, e) => {
     const text = files[rel(e.path)]
@@ -322,7 +328,15 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
   })
   const steps: Array<{ agentId?: string; effort?: unknown }> = []
   // The Workflow tool answers at once with the run it launched; any other tool with nothing.
-  on('tool.call', (_, e) => (String(e.tool) === 'Workflow' && world.workflow ? { result: { status: world.workflowStatus ?? 'async_launched', ...world.workflow } as never } : { result: {} }))
+  on('tool.call', (_, e) =>
+    String(e.tool) === 'Bash' && world.toolError !== undefined
+      ? { isError: true, result: world.toolError, text: world.toolError }
+      : String(e.tool) === 'Workflow' && world.workflow
+        ? { result: { status: world.workflowStatus ?? 'async_launched', ...world.workflow } as never }
+        : { result: {} },
+  )
+  // The session's tools as the engine built them: what a `tool.list` answer starts from (plan 33 §5).
+  on('tool.list', () => ({ value: (world.toolList ?? []).map(t => ({ name: t.name, description: '', mcp: t.mcp })) }))
   // The main conversation takes in a prompt or a notification as it came.
   on('prompt.submit', (_, e) => ({ text: e.text }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
@@ -451,6 +465,8 @@ test('a manifest that cannot be read: the help has no version row, the rest as b
   await session($, on, [], { id: 's1', model: 'claude-opus-5-5', manifest: null })
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-help' })
+  // on its last page (plan 27)
+  for (let n = 0; n < 5 && (await ui.find({ key: 'key-page-down' })) !== undefined; n++) await ui.press({ key: 'key-page-down' })
   expect(await ui.find({ text: /^Version/ })).toBeUndefined()
   expect(await ui.find({ text: /^GitHub/ })).toBeDefined()
   await ui.unmount()
@@ -2613,5 +2629,173 @@ test('h opens the help of the page it is pressed on, and h goes back to that pag
   await ui.press({ key: 'knowledge' })
   await clock.advance(300)
   await roundTrip(/^Help · Knowledge base$/, /^Always loaded/)
+  await ui.unmount()
+})
+
+// ── the Token Diet (plan 33) ────────────────────────────────────────────
+
+test('the optimizations page’s Token Diet row opens its page, which measures as it opens; t goes back to the optimizations page (plan 33)', async ($, on) => {
+  const { clock } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files: kbProject() })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Token Diet +.+ ▸$/ })).toBeDefined()
+  await ui.press({ key: 'diet' })
+  await clock.advance(300)
+  const shown = (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' | ')
+  expect(await ui.find({ text: /^Token Diet$/ }), shown).toBeDefined()
+  expect(await ui.find({ text: /^Tools$/ })).toBeDefined()
+  // no transcripts here (no home folder in the test's environment): too few sessions to say what is unused
+  expect(await ui.find({ text: /^Unused here +too few sessions yet: 0 of 3$/ }), shown).toBeDefined()
+  expect(await ui.find({ text: /^Token Diet +● on$/ }), shown).toBeDefined()
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Optimizations$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Token Diet +too few sessions yet: 0 of 3 ▸$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the loop sign: the same failure three times puts ↻3 beside the agent and its words under it; main’s starts over at the person’s next prompt (plan 33)', async ($, on) => {
+  const { clock } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', toolError: 'Exit code 1' + String.fromCharCode(10) + 'AssertionError: boom' })
+  for (let i = 0; i < 3; i++) await $.tool.call({ tool: 'Bash', command: 'npm test', agentId: 'a1' })
+  for (let i = 0; i < 3; i++) await $.tool.call({ tool: 'Bash', command: 'npm test' })
+  await clock.advance(1000)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  const shown = (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' | ')
+  expect(await ui.find({ text: /^[├└]─ .+Find auth handlers ↻3 / }), shown).toBeDefined()
+  expect(await ui.find({ text: /same failure 3×/ })).toBeDefined()
+  expect(await ui.find({ text: /^main ↻3 / })).toBeDefined()
+  await $.prompt.submit({ text: 'try another way', wait: false, origin: { kind: 'composer' }, turnId: 't2' })
+  await clock.advance(1000)
+  expect(await ui.find({ text: /^main ↻/ })).toBeUndefined()
+  expect(await ui.find({ text: /Find auth handlers.* ↻3 / })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the loop sign off: nothing is counted', { options: { dietLoops: false } }, async ($, on) => {
+  const { clock } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', toolError: 'Exit code 1' + String.fromCharCode(10) + 'AssertionError: boom' })
+  for (let i = 0; i < 3; i++) await $.tool.call({ tool: 'Bash', command: 'npm test', agentId: 'a1' })
+  await clock.advance(1000)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: /↻/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+// ── the Token Diet's tools (plan 33 §5) ─────────────────────────────────
+
+/**
+ * A plugin beside the mod that reads the session's tools as a mod does (`$.tool.list()`, which asks every plugin's
+ * `tool.list` hook), when a prompt says `#tools`: the test's own `$` has no `tool.list` to call. It runs apart from
+ * this file, so it tells what it read in a toast, which the toasts beneath record.
+ */
+const toolProbe: Plugin = {
+  name: 'tool-probe',
+  register: on => {
+    on('prompt.submit', async ($, e, next) => {
+      if (e.text === '#tools') await Promise.resolve($.ui.toast(`tools: ${(await $.tool.list()).map(t => t.name).join(',')}`))
+      return next(e)
+    })
+  },
+}
+async function toolNames($: Engine, toasts: string[]): Promise<string[]> {
+  const before = toasts.length
+  await $.prompt.submit({ text: '#tools', wait: false, origin: { kind: 'composer' }, turnId: 'probe' })
+  const said = toasts.slice(before).reverse().find(t => t.startsWith('tools: '))
+  return said === undefined ? ['(no answer)'] : said.slice('tools: '.length).split(',').filter(Boolean)
+}
+
+test('the Token Diet’s tools: ► leave out takes a proposal out of the session’s tools, a server whole; ✕ keep ends a proposal; ↺ give back brings one back, kept; a kept one goes again with its ► leave out (plan 33 §5)', { plugins: [toolProbe] }, async ($, on) => {
+  const files: Record<string, string> = {}
+  const tools = [{ name: 'Bash', mcp: false }, { name: 'CronCreate', mcp: false }, { name: 'mcp__azure__acr', mcp: true }, { name: 'mcp__azure__aks', mcp: true }]
+  const { clock, stored, toasts } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files, env: { USERPROFILE: 'C:/u' }, toolList: tools })
+  const tall = { ...pane(56), props: { ...pane(56).props, scroll: { offset: 0, bodyRows: 80 } } }
+  const ui = await $.ui.mount({ ...tall, surface: 'terminal' })
+  const names = (): Promise<string[]> => toolNames($, toasts)
+  // nothing chosen: the very list the engine built
+  expect(await names()).toEqual(tools.map(t => t.name))
+  // A first opening of the page names the project's folder (its record's key); its transcripts go there: 12 sessions
+  // over 22 days, each with a prompt and a Bash call.
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'diet' })
+  await clock.advance(1000)
+  const cwd = [...stored.keys()].find(k => k.startsWith('diet:'))!.slice('diet:'.length)
+  const dir = `C:/u/.claude/projects/${projectFolder(cwd)}`
+  for (let i = 0; i < 12; i++) {
+    const ts = new Date(Date.UTC(2026, 10, 1 + i * 2, 10)).toISOString()
+    files[`${dir}/s${i}.jsonl`] =
+      JSON.stringify({ type: 'user', timestamp: ts, entrypoint: 'cli', message: { role: 'user', content: 'go on' } }) +
+      String.fromCharCode(10) +
+      JSON.stringify({ type: 'assistant', timestamp: ts, message: { id: `m${i}`, model: 'claude-opus-5-5', usage: { input_tokens: 1 }, content: [{ type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command: 'ls' } }] } }) +
+      String.fromCharCode(10)
+  }
+  // measured again as the page opens again: CronCreate and the azure server never ran, on enough evidence
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'diet' })
+  await clock.advance(1000)
+  const shown = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' | ')
+  expect(await ui.find({ key: 'diet:out:CronCreate' }), await shown()).toBeDefined()
+  expect(await ui.find({ key: 'diet:keep:azure' })).toBeDefined()
+  expect(await ui.find({ key: 'diet:out-all' })).toBeDefined()
+  // ► leave out: kept for the project, gone from the session's tools; shown under Left out
+  await ui.press({ key: 'diet:out:CronCreate' })
+  await clock.advance(1000)
+  expect(stored.get(`diet-tools:${cwd}`)).toMatchObject({ out: [{ name: 'CronCreate', group: 'builtin' }] })
+  expect(await names()).toEqual(['Bash', 'mcp__azure__acr', 'mcp__azure__aks'])
+  expect(await ui.find({ text: /^Left out +1 · / }), await shown()).toBeDefined()
+  expect(await ui.find({ key: 'diet:back:CronCreate' })).toBeDefined()
+  expect(await ui.find({ key: 'diet:out:CronCreate' })).toBeUndefined()
+  // ✕ keep: no longer proposed, still in the session; its `► leave out` stays
+  await ui.press({ key: 'diet:keep:azure' })
+  await clock.advance(1000)
+  expect(await ui.find({ key: 'diet:keep:azure' })).toBeUndefined()
+  expect(await ui.find({ key: 'diet:out:azure' })).toBeDefined()
+  expect(await ui.find({ key: 'diet:out-all' })).toBeUndefined()
+  expect(await ui.find({ text: /^  azure +kept · 2 tools · ~\d+$/ }), await shown()).toBeDefined()
+  expect(await names()).toEqual(['Bash', 'mcp__azure__acr', 'mcp__azure__aks'])
+  // ↺ give back: back in the session's tools, and kept from then on
+  await ui.press({ key: 'diet:back:CronCreate' })
+  await clock.advance(1000)
+  expect(await names()).toEqual(tools.map(t => t.name))
+  expect(stored.get(`diet-tools:${cwd}`)).toMatchObject({ out: [], kept: ['azure', 'CronCreate'] })
+  expect(await ui.find({ text: /^  CronCreate +kept · ~\d+$/ }), await shown()).toBeDefined()
+  expect(await ui.find({ text: /^Left out/ })).toBeUndefined()
+  // changed one's mind: a kept one is left out again with its `► leave out`, and is no longer kept
+  await ui.press({ key: 'diet:out:CronCreate' })
+  await clock.advance(1000)
+  expect(await names()).toEqual(['Bash', 'mcp__azure__acr', 'mcp__azure__aks'])
+  expect(stored.get(`diet-tools:${cwd}`)).toMatchObject({ out: [{ name: 'CronCreate' }], kept: ['azure'] })
+  expect(await ui.find({ key: 'diet:back:CronCreate' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the Token Diet’s tools: a server left out goes whole; with the tools part off nothing is left out (plan 33 §5)', { plugins: [toolProbe] }, async ($, on) => {
+  const tools = [{ name: 'Bash', mcp: false }, { name: 'CronCreate', mcp: false }, { name: 'mcp__azure__acr', mcp: true }, { name: 'mcp__azure__aks', mcp: true }]
+  const { clock, stored, toasts } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', toolList: tools })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'diet' })
+  await clock.advance(1000)
+  const cwd = [...stored.keys()].find(k => k.startsWith('diet:'))?.slice('diet:'.length)
+  expect(cwd).toBeDefined()
+  stored.set(`diet-tools:${cwd}`, { out: [{ name: 'azure', group: 'mcp', tokens: 20, tools: 2 }, { name: 'Bash', group: 'builtin', tokens: 900 }], kept: [], seen: [] })
+  // a protected tool is never left out, whatever the record says
+  expect(await toolNames($, toasts)).toEqual(['Bash', 'CronCreate'])
+  await ui.unmount()
+})
+
+test('the Token Diet’s tools off: the session keeps every tool (plan 33 §5)', { plugins: [toolProbe], options: { dietTools: false } }, async ($, on) => {
+  const tools = [{ name: 'Bash', mcp: false }, { name: 'CronCreate', mcp: false }]
+  const { clock, stored, toasts } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', toolList: tools })
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'diet' })
+  await clock.advance(1000)
+  const cwd = [...stored.keys()].find(k => k.startsWith('diet:'))?.slice('diet:'.length)
+  stored.set(`diet-tools:${cwd}`, { out: [{ name: 'CronCreate', group: 'builtin', tokens: 9 }], kept: [], seen: [] })
+  expect(await toolNames($, toasts)).toEqual(['Bash', 'CronCreate'])
   await ui.unmount()
 })

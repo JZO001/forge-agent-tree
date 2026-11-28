@@ -17,6 +17,9 @@
 [![Workflows](https://img.shields.io/badge/Workflows-Live_visualization-555555?style=flat)](#see-it-in-action)
 [![Languages](https://img.shields.io/badge/Languages-24-555555?style=flat)](#use)
 [![Knowledge base](https://img.shields.io/badge/Knowledge_base-Init%2C_check%2C_learn-555555?style=flat)](#knowledge-base)
+[![Token Diet](https://img.shields.io/badge/Token_Diet-Unused_tools-555555?style=flat)](#token-diet)
+
+[English](README.md), [Magyar](docs/README.hu.md), [Čeština](docs/README.cs.md), [Dansk](docs/README.da.md), [Deutsch](docs/README.de.md), [Español](docs/README.es.md), [Français](docs/README.fr.md), [Hrvatski](docs/README.hr.md), [Italiano](docs/README.it.md), [Nederlands](docs/README.nl.md), [Norsk](docs/README.no.md), [Polski](docs/README.pl.md), [Português](docs/README.pt.md), [Română](docs/README.ro.md), [Slovenčina](docs/README.sk.md), [Slovenščina](docs/README.sl.md), [Srpski](docs/README.sr.md), [Suomi](docs/README.fi.md), [Svenska](docs/README.sv.md), [Türkçe](docs/README.tr.md), [Ελληνικά](docs/README.el.md), [日本語](docs/README.ja.md), [한국어](docs/README.ko.md), [中文](docs/README.zh.md)
 
 *Your mission control for Claude Code.*
 
@@ -29,18 +32,20 @@ Real-time observability · Interactive agent management · Native terminal integ
 - **Keeping an eye on the budget:** the context window, the 5-hour and 7-day usage limits with their reset times, the estimated cost, and how often the advisor was called.
 - **Steering from the pane:** switch the session's model, effort or advisor, choose what new subagents get, move a running agent to another model, send an agent a message, or compact the conversation.
 - **Keeping the project's instructions small and current:** skills that set up, check and grow the knowledge base Claude Code loads into every session, with a page of their own in the pane (see [Knowledge base](#knowledge-base)).
+- **Carrying less on every request:** a page that measures what the session loads and the project never uses, and leaves out the unused tools on a press (see [Token Diet](#token-diet)).
 
 **Where and with what**
 - Claude Code 2.1.328 or newer, in its terminal interface, on Windows, macOS or Linux. It runs on Claude Code's mods API, which is early access and may change between releases.
 - The pane docks beside the chat in fullscreen mode when the terminal is wide enough (about 110 columns); otherwise `/tree` opens it (see [The pane does not show up?](#the-pane-does-not-show-up-type-tree)).
 - Its interface speaks 24 languages. It comes in a sci-fi look, the Forge HUD, or a classic one, with optional sounds and notifications.
 
-It watches, and changes nothing unless you pick something in the pane. It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, or, with one of two options that are off by default, when the mod starts a skill. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
+It watches, and changes nothing unless you pick something in the pane (a tool the Token Diet leaves out, too, only on your press). It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, or, with one of two options that are off by default, when the mod starts a skill. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
 
 ---
 
 ## Table of contents
 
+- [What's New?](#whats-new)
 - [See it in action](#see-it-in-action)
 - [Install](#install)
   - [The pane does not show up? Type `/tree`](#the-pane-does-not-show-up-type-tree)
@@ -52,6 +57,7 @@ It watches, and changes nothing unless you pick something in the pane. It makes 
   - [Global or this session only](#global-or-this-session-only)
 - [Updates](#updates)
 - [Knowledge base](#knowledge-base)
+- [Token Diet](#token-diet)
 - [Token optimization](#token-optimization)
 - [Develop](#develop)
 - [Keywords](#keywords)
@@ -60,11 +66,15 @@ It watches, and changes nothing unless you pick something in the pane. It makes 
 
 ---
 
+## What's New?
+
+What changed in each version, the newest first, is in [RELEASE_NOTES.md](docs/RELEASE_NOTES.md). The guides to the knowledge base skills and the Token Diet are in [`docs/`](docs/) too: [KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md), [TOKEN_DIET.md](docs/TOKEN_DIET.md), and how we measure what they save, [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).
+
 ## See it in action
 
 <p align="center"><img src="docs/hud-working.gif" width="588" alt="The Forge HUD while Claude works: the header with the model, context, limits and advisor; the agent tree with a comet running down its lines; the log typing in its newest row"></p>
 
-**While Claude works.** The header sums up the session: the model and effort, the context's fill, the usage limits and the advisor. Under it every agent is a row with its model, its current tool and its context use, and a comet runs down the tree's lines. The log at the foot types in what just happened.
+**While Claude works.** The header sums up the session: the model and effort, the context's fill, the usage limits and the advisor. Under it every agent is a row with its model, its current tool and its context use, and a comet runs down the tree's lines. An agent that keeps running into the same failure gets a yellow `↻` and the count (here the explorer, `↻4 · same failure 4×`). The log at the foot types in what just happened.
 
 <table>
   <tr>
@@ -77,7 +87,11 @@ It watches, and changes nothing unless you pick something in the pane. It makes 
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/hud-knowledge.gif" width="100%" alt="The knowledge base page: what every session loads, the last check's verdict, the skills' buttons and the options; a quick check waits for the turn, runs, and turns the verdict to leave it"><br><b>The knowledge base page.</b> <code>t</code>, then <code>Knowledge base</code>: what every session loads, the last check's verdict and what changed, with a button for each skill. Here <code>► quick</code> waits for Claude's turn to end, runs, and its verdict turns from “tidy it by hand” to “leave it”.</td>
+    <td width="50%" valign="top"><img src="docs/hud-diet.gif" width="100%" alt="The Token Diet: four new proposals on the optimizations page, then its page; a server and a tool are left out, and the tool is given back"><br><b>The Token Diet.</b> <code>t</code>, then <code>Token Diet</code>: what every request carries that the project never uses. Here the optimizations page shows <code>▲ 4 new</code>; on the page an MCP server and a built-in tool are left out with <code>► leave out</code>, and the tool is given back with <code>↺ give back</code>.</td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><img src="docs/hud-boot.gif" width="100%" alt="The boot sequence: the title types in, the systems report OK, then the pane draws itself in"><br><b>The boot.</b> The first time the pane opens, the Forge HUD boots: the title types in, the systems report, then the pane draws itself in. The Motion option, or Claude Code's reduced-motion setting, stills this and every other effect.</td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -195,7 +209,8 @@ The notifications page shows what came of the last one under its heading (`last:
 | `▲  ▼  9–16 / 34` | a help or a page taller than the pane; `j` and `k` turn the page too |
 | `►` | on a page: runs something now (a skill, a sound, a test notification, a compaction) |
 | `●` / `○` | on a page: the value in use / another one, which a press chooses |
-| `▲` beside `t` | the knowledge base needs a look: a size limit passed, a verdict that asks for work, a compaction to learn from |
+| `▲` beside `t` | one of the optimizations pages needs a look: the knowledge base (a size limit passed, a verdict that asks for work, a compaction to learn from) or the Token Diet (new proposals) |
+| `↻3` beside an agent | the same failure came back 3 times in its last calls (the Token Diet's loop sign; it only watches) |
 | `· high` | effort, beside the session's and each agent's model: low, med, high, xhigh, max (narrow pane: lo, md, hi, xh, mx) |
 
 ## Options
@@ -220,6 +235,9 @@ These are set on the pane's options page (`o`) or from `/config`; both save them
 | Knowledge base: timer | 10 | With the automation on, it also counts every this many minutes (0, 5, 10 or 30), so that an edit made in another editor shows too |
 | Knowledge base: check on its own | off | With the automation on, on new trouble the mod starts the quick check by itself, once for each state of the knowledge base, when Claude is idle. It costs tokens |
 | Knowledge base: learn after a compaction | off | After the conversation is compacted, the mod starts the learning by itself at the end of the turn, once a compaction. It costs tokens |
+| Token Diet | on | Measures what every request carries that this project never uses, from the project's local transcripts; no tokens (see [Token Diet](#token-diet)) |
+| Token Diet: loop sign | on | `↻n` beside an agent when the same failure came back n times in its last 40 calls; it only watches |
+| Token Diet: leave out tools | on | Proposes the tools and MCP servers the project never used; `► leave out` takes one out of this project's sessions, `↺ give back` brings it back. Off: nothing proposed or left out |
 
 ### Global or this session only
 
@@ -234,6 +252,7 @@ What the pane sets, and how long it lasts:
 | | when the last update check ran (once a day, see [Updates](#updates)) | the mod's own store |
 | **This project** | the knowledge base's learning mode and size limits | the project's policy, `AI/README.md`, which the knowledge base page changes (with a backup under `AI/.kb/`); everyone who works on the project shares it once it is committed |
 | | which state of the knowledge base the mod has checked on its own (Knowledge base: check on its own) | the mod's own store, by project folder |
+| | the Token Diet's measurement, the tools you left out or kept | the mod's own store, by project folder |
 | **This session only** | the model and effort new subagents get (`agents  model: ▾auto   effort: ▾auto`) | the mod's own store, by session: a `/resume` brings them back, a new session starts on `auto` |
 | | a running subagent switched to another model | that agent, while it runs |
 | | the effort sent with a message to a subagent | that agent's next requests |
@@ -265,16 +284,27 @@ Claude Code loads a project's instruction file (`CLAUDE.md`, and what it imports
 
 Press `t`, then `Knowledge base`. The page shows what every session loads, the last check's verdict and what changed since, with a button for each skill, and the policy's learning mode and size limits. Until the knowledge base is set up, a `Getting started` block in its place numbers the steps and marks the one to take. A run is an ordinary turn of your session and costs tokens. Nothing runs by itself unless you switch on one of two options.
 
-Everything about it, from the first setup to the verdicts, is in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md).
+Everything about it, from the first setup to the verdicts, is in [KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md).
+
+## Token Diet
+
+Every request carries the session's tools, the list of the tools it can load on demand, the MCP servers' instructions and the skills' list, whether the work uses them or not. The Token Diet measures, from the project's own sessions on your machine, what each request carries that the project never uses, in tokens a request and as a week's cost.
+
+- **Tools and MCP servers** that no session used in at least 10 sessions over two weeks are proposed: `► leave out` takes one out of this project's sessions, `✕ keep` stops the proposal, `↺ give back` brings one back. A running conversation keeps its tools until its next compaction, so its cache holds.
+- **The loop sign:** `↻3` beside an agent when the same failure came back three times in its last calls. It only watches.
+- **No model call, no tokens, no file written.** The work surface, your own tools and the web are never proposed.
+
+Press `t`, then `Token Diet`. Everything about it is in [TOKEN_DIET.md](docs/TOKEN_DIET.md).
 
 ## Token optimization
 
 We are working on ways to spend fewer tokens without getting worse answers.
 
 - **Knowledge base optimization** keeps what every session loads small: a core, and topic files read only when a task needs them. The setup, the check, the learning and the optimizer ship with the mod (see [Knowledge base](#knowledge-base)); the method works by hand too.
+- **Token Diet** measures what every request carries that a project never uses, and leaves out the unused tools on a press (see [Token Diet](#token-diet)).
 - **Delegation hints** are still at the research stage. When a task can be split, the model would hand parts of it to subagents, each on a model and an effort level that fit the part.
 
-We document it openly: the method, the measurements, the costs and the mistakes are in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.md).
+We document it openly: the method, the measurements, the costs and the mistakes are in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).
 
 ## Develop
 

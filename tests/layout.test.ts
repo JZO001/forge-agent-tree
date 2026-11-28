@@ -6,7 +6,7 @@ import { LANGS, wordsFor } from '../hooks/words'
 import type { LayoutOptions, Row, Settings } from '../hooks/layout'
 import { EFFECT_MS, RADAR, effectsEnd, squadCells } from '../hooks/hud'
 import { emptyTree, runLaunched, runNoticed, spawned, turnCompleted } from '../hooks/model'
-import type { KbFacts, PickerId, TreeAgent, TreeKb, TreeNotice, TreeState, TreeUi } from '../types'
+import type { DietMeasure, KbFacts, PickerId, TreeAgent, TreeDiet, TreeKb, TreeNotice, TreeState, TreeUi } from '../types'
 import { NOW, busyTree, workflowTree } from './fixture'
 
 const UI: TreeUi = { showFinished: false, showLog: true, view: 'tree' }
@@ -2796,8 +2796,10 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
   }
   // A check's verdict the optimizer carried out since: its longest word, `tidy it by hand`, with `· done` (plan 32 §15).
   const OPT_DONE: TreeKb = { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy', byHand: true, at: NOW - 5 * 60_000 }, optimize: { at: NOW - 60_000, step: 'tidy-write', edits: 11, applied: 11 } } }
-  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write; the optimizer's four. */
-  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED, OPT_PLAN, OPT_TIDY, OPT_WAIT, OPT_DONE]
+  // The rule evidence under the last check (plan 33 §7): rules watched, one lately contradicted.
+  const RULES: TreeKb = { facts: { ...FACTS, check: { ...FACTS.check!, rules: { watched: 12, contradicted: 1 } } } }
+  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write; the optimizer's four; the rule evidence. */
+  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED, OPT_PLAN, OPT_TIDY, OPT_WAIT, OPT_DONE, RULES]
   const OPT: TreeUi = { ...UI, view: 'optimize' }
   const KNOW: TreeUi = { ...UI, view: 'knowledge' }
   const page = (ui: TreeUi, kb: TreeKb = { facts: FACTS }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
@@ -2911,6 +2913,25 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
         }
       }
     }
+  })
+
+  test('the rule evidence under the last check: the rules watched, ▲ those lately contradicted (plan 33 §7)', () => {
+    const lines = page(KNOW, RULES).map(lineOf)
+    const at = lines.findIndex(l => /^  saving /.test(l))
+    expect(lines[at + 1]).toMatch(/^  rules +12 watched · ▲ 1 contradicted$/)
+    expect(lines[at + 2]).toMatch(/^Changed since/)
+    const segs = page(KNOW, RULES).flatMap(r => (r.kind === 'keys' ? [] : r.segs))
+    expect(segs.find(x => x.text === '1 contradicted')?.color).toBe('warning')
+    expect(segs.find(x => x.text === '12 watched')?.color).toBe(INFO_COLOR)
+    // none contradicted: the count alone; no detectors: no row
+    const calm = page(KNOW, { facts: { ...FACTS, check: { ...FACTS.check!, rules: { watched: 3, contradicted: 0 } } } }).map(lineOf)
+    expect(calm).toContainEqual(expect.stringMatching(/^  rules +3 watched$/))
+    expect(page(KNOW).map(lineOf).some(l => /^  rules /.test(l))).toBe(false)
+    // in Hungarian
+    expect(page({ ...KNOW, lang: 'hu' }, RULES).map(lineOf)).toContainEqual(expect.stringMatching(/^  szabályok +12 figyelve · ▲ 1 ellentmondva$/))
+    // the page's help explains it
+    const help = layout(busyTree(), { ...KNOW, view: 'help', helpFrom: 'knowledge' }, { cols: 78, now: NOW, frame: 0, animate: false, kb: RULES }).map(lineOf)
+    expect(help).toContainEqual(expect.stringMatching(/^rules +the rules about commands or the environment/))
   })
 
   test('the knowledge base page: the state, the three skills, the learning’s mode and the options, the note', () => {
@@ -3441,7 +3462,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
 // ── each page's own help (plan 23) ──────────────────────────────────────
 
 describe('each page’s own help (plan 23)', () => {
-  const FROM = ['tree', 'options', 'sounds', 'notices', 'optimize', 'knowledge'] as const
+  const FROM = ['tree', 'options', 'sounds', 'notices', 'optimize', 'knowledge', 'diet'] as const
   const help = (from: (typeof FROM)[number], ui: TreeUi = UI, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
     layout(busyTree(), { ...ui, view: 'help', helpFrom: from }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.1.0', ...extra })
   const keysOf = (row: Row | undefined) => (row?.kind === 'keys' ? row.items.filter(isButton).map(i => i.press.kind) : [])
@@ -3468,7 +3489,8 @@ describe('each page’s own help (plan 23)', () => {
                 // the way back always shows, after the paging keys while it pages; a page's help has nothing else
                 expect(keysOf(drawn.at(-1)).filter(k => k !== 'pageAt'), which).toEqual(from === 'tree' ? ['options', 'help'] : ['help'])
                 // a page's help is wrapped, never cut (but the link, which a click opens whole)
-                if (from !== 'tree') for (const row of drawn) if (!lineOf(row).startsWith('GitHub')) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
+                // A link's text may be cut (its link stays whole): the repository's, and a page's guide (plan 33; the knowledge base's, 2026-11-29).
+                if (from !== 'tree') for (const row of drawn) if (!/^(GitHub|TOKEN_DIET\.md|KNOWLEDGE_BASE\.md) /.test(lineOf(row))) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
               }
               // nothing left out: the last page ends with the repository's link
               expect(pages.at(-1)!.some(r => lineOf(r).startsWith('GitHub')), which).toBe(true)
@@ -3605,7 +3627,7 @@ describe('each page’s own help (plan 23)', () => {
     const lines = tree.map(lineOf)
     expect(lines[1]).toBe('Legend')
     expect(lines).toContain('t    the optimizations page: ways to spend fewer tokens')
-    expect(lines).toContain('▲    beside t: the knowledge base needs a look')
+    expect(lines).toContain('▲    beside t: one of its pages needs a look')
     expect(lines).toContain('j k  page through a help or a page taller than the pane…')
     expect(lines.at(-1)).toBe('o: options  h: back')
     // a short pane pages (plan 27): its keys stay, `j` first while there is more below
@@ -3615,5 +3637,428 @@ describe('each page’s own help (plan 23)', () => {
     expect(short[1]).toBe('Legend')
     // with no page named, the tree's help, as before
     expect(layout(busyTree(), { ...UI, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf)[1]).toBe('Legend')
+  })
+})
+
+describe('the Token Diet page (plan 33)', () => {
+  const MEASURE: DietMeasure = {
+    at: NOW - 2 * 3_600_000,
+    sessions: 30,
+    days: 10,
+    groups: { builtin: { n: 4, tokens: 3_601 }, mcp: { n: 15, tokens: 1_210 }, instructions: { n: 5, tokens: 2_199 }, skill: { n: 42, tokens: 5_400 }, agent: { n: 7, tokens: 1_149 } },
+    tokens: 13_559,
+    items: [
+      { name: 'SendFeedback', group: 'builtin', tokens: 1_404 },
+      { name: 'ScheduleWakeup', group: 'builtin', tokens: 1_194 },
+      { name: 'ReportFindings', group: 'builtin', tokens: 641 },
+      { name: 'ShareOnboardingGuide', group: 'builtin', tokens: 361 },
+      { name: 'claude_ai_Atlassian_Rovo_2', group: 'mcp', tokens: 446, tools: 41 },
+      { name: 'claude_ai_Atlassian_MCP', group: 'mcp', tokens: 304, tools: 28 },
+      { name: 'plugin_engineering_datadog', group: 'mcp', tokens: 22, tools: 2 },
+    ],
+    weekly: 11.37,
+    estimated: true,
+  }
+  const FEW: DietMeasure = { ...MEASURE, sessions: 1, days: 0, groups: {}, tokens: 0, items: [] }
+  const NONE: DietMeasure = { at: NOW - 60_000, sessions: 12, days: 9, groups: {}, tokens: 0, items: [], estimated: false }
+  /** None yet; one running with none before; too few sessions; nothing unused; a whole one; a whole one measured again. */
+  const STATES: TreeDiet[] = [{}, { measuring: true }, { measure: FEW }, { measure: NONE }, { measure: MEASURE }, { measure: MEASURE, measuring: true }]
+  const OFF: Settings = { values: { ...DEFAULT_SETTINGS, tokenDiet: false } }
+  const DIET: TreeUi = { ...UI, view: 'diet' }
+  const OPT: TreeUi = { ...UI, view: 'optimize' }
+  const page = (ui: TreeUi, diet: TreeDiet = { measure: MEASURE }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
+    layout(busyTree(), ui, { cols, rows, now: NOW, frame: 0, animate: false, diet, ...extra })
+  const segsOf = (row: Row | undefined) => (row && row.kind !== 'keys' ? row.segs : [])
+  const pressOf = (rows: Row[], key: string) => rows.flatMap(segsOf).find(x => x.key === key)?.press
+
+  for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
+    for (const rows of [undefined, 40, 24, 16, 12, 10]) {
+      test(`${cols} columns, ${rows ?? 'all'} rows: the page and its row fit in every language, classic and HUD, in every state`, () => {
+        for (const ui of ALL_LANGS) {
+          for (const diet of STATES) {
+            for (const look of ['classic', 'hud'] as const) {
+              for (const settings of [undefined, OFF]) {
+                const which = `${ui.lang} ${look} ${cols}×${rows ?? 'all'} ${diet.measure ? `${diet.measure.sessions}s/${diet.measure.tokens}t` : 'none'}${diet.measuring ? ' measuring' : ''}${settings ? ' off' : ''}`
+                const extra: Partial<LayoutOptions> = { look, theme: 'dark', ...(settings ? { settings } : {}) }
+                // Every page of it (plan 27): `▼` leads to the next until there is none.
+                const pages: Row[][] = []
+                for (let at: number | undefined = undefined; pages.length < 60; ) {
+                  const drawn = page({ ...ui, view: 'diet', pageAt: at }, diet, cols, rows, extra)
+                  pages.push(drawn)
+                  const next = pressOf(drawn, 'page:down')
+                  if (next?.kind !== 'pageAt') break
+                  at = next.at
+                }
+                for (const drawn of pages) {
+                  for (const row of drawn) {
+                    expect(rowWidth(row) <= cols, `${which}: ${rowWidth(row)} > ${cols}: ${lineOf(row)}`).toBe(true)
+                    if (row.kind === 'press') expect(rowWidth(row), `${which}: a pressable row fills the width`).toBe(cols)
+                  }
+                  if (rows !== undefined) expect(drawn.length <= rows, `${which}: ${drawn.length} rows > ${rows}`).toBe(true)
+                  expect(drawn.at(-1)?.kind, which).toBe('keys')
+                }
+                // nothing is left out: the option's switch is a page away, however short the pane
+                expect(pressOf(pages.flat(), 'option:tokenDiet'), which).toEqual({ kind: 'option', field: 'tokenDiet', value: settings === undefined ? false : true })
+                // the optimizations page's row fills its width and opens the page
+                for (const drawn of [page({ ...OPT, lang: ui.lang }, diet, cols, undefined, extra)]) {
+                  const row = drawn.find(r => r.kind === 'press' && r.key === 'diet')
+                  expect(row !== undefined && rowWidth(row) === cols, `${which}: the row`).toBe(true)
+                  expect(row?.kind === 'press' && row.press, which).toEqual({ kind: 'diet' })
+                }
+              }
+            }
+          }
+        }
+      })
+    }
+  }
+
+  test('a light theme too', () => {
+    for (const cols of [36, 56, 78]) for (const ui of ALL_LANGS) for (const diet of STATES) for (const row of page({ ...ui, view: 'diet' }, diet, cols, undefined, { look: 'hud', theme: 'light' })) expect(rowWidth(row) <= cols, lineOf(row)).toBe(true)
+  })
+
+  test('the page: its options first, then the unused part a request and its week, the groups, the tools and the servers one by one, what it rests on; t goes back', () => {
+    const rows = page(DIET)
+    const lines = rows.map(lineOf)
+    expect(lines.slice(0, 3)).toEqual(['Agent Tree // Forge', 'Token Diet', '─'.repeat(56)])
+    // the switches at the top, each with its line (the user's request of 2026-11-28)
+    expect(lines[3]).toMatch(/^Token Diet +● on$/)
+    expect(lines[4]).toBe('  measures what requests carry unused; reads local')
+    const at = lines.indexOf('Tools')
+    expect(lines.findIndex(l => /^Leave out tools +● on$/.test(l)) < at).toBe(true)
+    expect(lines[at - 1]).toBe('─'.repeat(56))
+    expect(lines[at + 1]).toMatch(/^Unused here +~13\.6k tokens a request$/)
+    expect(lines[at + 2]).toMatch(/^ +≥ \$11\.37 a week · estimate$/)
+    expect(lines[at + 3]).toMatch(/^Built-in tools +4 · ~3\.6k$/)
+    expect(lines[at + 4]).toMatch(/^  SendFeedback +~1\.4k$/)
+    expect(lines).toContainEqual(expect.stringMatching(/^MCP servers +15 · ~1\.2k$/))
+    expect(lines).toContainEqual(expect.stringMatching(/^  claude_ai_Atlassian_Rovo_2 +41 tools · ~446$/))
+    expect(lines).toContainEqual(expect.stringMatching(/^MCP instructions +5 · ~2\.2k · measured only$/))
+    expect(lines).toContainEqual(expect.stringMatching(/^Skills +42 · ~5\.4k · measured only$/))
+    expect(lines).toContainEqual(expect.stringMatching(/^Measured on +30 sessions · 10 days · 2h ago$/))
+    expect(lines).toContainEqual('~ some sizes are estimates')
+    expect(lines).toContainEqual(expect.stringMatching(/^Token Diet +● on$/))
+    // the lines about the option and the note wrap, never cut
+    expect(lines.some(l => l.includes('…'))).toBe(false)
+    expect(lines).toContainEqual('  measures what requests carry unused; reads local')
+    expect(lines.at(-1)).toBe('t: back  h: help')
+    // the values in the pages' blue, the time in the times' color, the measured-only words dim
+    const all = rows.flatMap(segsOf)
+    expect(all.find(x => x.text === '~13.6k tokens a request')?.color).toBe(INFO_COLOR)
+    expect(all.find(x => x.text === '2h ago')?.color).toBe(TIME_COLOR)
+    expect(all.find(x => x.text === ' · measured only')?.dim).toBe(true)
+    const keys = rows.at(-1)
+    expect(keys?.kind === 'keys' && keys.items.filter(isButton).find(i => i.hotkey === 't')?.press).toEqual({ kind: 'optimize' })
+  })
+
+  test('its states: none yet, measuring, too few sessions, nothing unused, off', () => {
+    const unusedOf = (rows: Row[]) => lineOf(rows.find(r => /^Unused here/.test(lineOf(r)))!)
+    const second = (diet: TreeDiet, settings?: Settings) => unusedOf(page(DIET, diet, 56, undefined, settings ? { settings } : {}))
+    expect(second({})).toMatch(/^Unused here +not measured yet$/)
+    expect(second({ measuring: true })).toMatch(/^Unused here +◌ measuring$/)
+    expect(second({ measure: FEW })).toMatch(/^Unused here +too few sessions yet: 1 of 3$/)
+    expect(second({ measure: NONE })).toMatch(/^Unused here +✓ nothing unused: every loaded tool ran here$/)
+    expect(second({ measure: MEASURE }, OFF)).toMatch(/^Unused here +off$/)
+    // a measurement under way keeps the last one's figures on the page
+    expect(unusedOf(page(DIET, { measure: MEASURE, measuring: true }))).toMatch(/~13\.6k tokens a request$/)
+  })
+
+  test('the optimizations page’s row: the unused part, or why there is none; ▸; a line about it', () => {
+    const line = (diet: TreeDiet, cols = 56, settings?: Settings) => {
+      const rows = page(OPT, diet, cols, undefined, settings ? { settings } : {})
+      return lineOf(rows.find(r => r.kind === 'press' && r.key === 'diet')!)
+    }
+    expect(line({ measure: MEASURE })).toMatch(/^Token Diet +~13\.6k a request unused ▸$/)
+    // where the whole state does not fit, its figure alone
+    const huRow = (cols: number) => lineOf(page({ ...OPT, lang: 'hu' }, { measure: MEASURE }, cols).find(r => r.kind === 'press' && r.key === 'diet')!)
+    expect(huRow(36)).toMatch(/^Tokendiéta +~13\.6k ▸$/)
+    expect(huRow(56)).toMatch(/^Tokendiéta +~13\.6k kérésenként fölösleges ▸$/)
+    expect(line({})).toMatch(/^Token Diet +not measured yet ▸$/)
+    expect(line({ measure: FEW })).toMatch(/^Token Diet +too few sessions yet: 1 of 3 ▸$/)
+    expect(line({ measure: MEASURE }, 56, OFF)).toMatch(/^Token Diet +off ▸$/)
+    const lines = page(OPT, { measure: MEASURE }).map(lineOf)
+    expect(lines).toContainEqual('  what every request carries that this project never')
+    expect(lines).toContainEqual('  uses')
+    // in Hungarian
+    const hu = page({ ...DIET, lang: 'hu' }).map(lineOf)
+    expect(hu[1]).toBe('Tokendiéta')
+    expect(hu[3]).toMatch(/^Tokendiéta +● be$/)
+    expect(hu[hu.indexOf('Eszközök') + 1]).toMatch(/^Itt nem használt +~13,6k token kérésenként$|^Itt nem használt +~13\.6k token kérésenként$/)
+  })
+
+  // ── leaving tools out (plan 33 §5) ──
+  const PROPOSING: DietMeasure = {
+    ...MEASURE,
+    days: 21,
+    items: [
+      { name: 'SendFeedback', group: 'builtin', tokens: 1_404, proposed: true },
+      { name: 'ScheduleWakeup', group: 'builtin', tokens: 1_194, proposed: true },
+      { name: 'ReportFindings', group: 'builtin', tokens: 641, kept: true },
+      { name: 'ShareOnboardingGuide', group: 'builtin', tokens: 361 },
+      { name: 'claude_ai_Atlassian_Rovo_2', group: 'mcp', tokens: 446, tools: 41, proposed: true },
+      { name: 'claude_ai_Atlassian_MCP', group: 'mcp', tokens: 304, tools: 28, proposed: true },
+      { name: 'plugin_engineering_datadog', group: 'mcp', tokens: 22, tools: 2 },
+    ],
+  }
+  /** Two left out (one not in this measurement), one kept on the page, one proposal seen. */
+  const CHOSEN: TreeDiet = {
+    measure: PROPOSING,
+    out: [
+      { name: 'claude_ai_Atlassian_MCP', group: 'mcp', tokens: 304, tools: 28 },
+      { name: 'NotebookEdit', group: 'builtin', tokens: 600 },
+    ],
+    kept: ['ScheduleWakeup'],
+    seen: ['SendFeedback'],
+  }
+  /** Too few sessions to measure, and one left out from before. */
+  const FEW_OUT: TreeDiet = { measure: FEW, out: [{ name: 'NotebookEdit', group: 'builtin', tokens: 600 }] }
+  const TOOLS_OFF: Settings = { values: { ...DEFAULT_SETTINGS, dietTools: false } }
+
+  for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
+    for (const rows of [undefined, 24, 12]) {
+      test(`${cols} columns, ${rows ?? 'all'} rows: the proposals, their buttons and what is left out fit in every language, classic and HUD`, () => {
+        for (const ui of ALL_LANGS) {
+          const d = wordsFor(ui.lang).diet
+          for (const diet of [{ measure: PROPOSING }, CHOSEN, FEW_OUT]) {
+            for (const look of ['classic', 'hud'] as const) {
+              const which = `${ui.lang} ${look} ${cols}×${rows ?? 'all'} ${diet.out ? `out ${diet.out.length}` : 'proposing'}`
+              const extra: Partial<LayoutOptions> = { look, theme: 'dark' }
+              const pages: Row[][] = []
+              for (let at: number | undefined = undefined; pages.length < 60; ) {
+                const drawn = page({ ...ui, view: 'diet', pageAt: at }, diet, cols, rows, extra)
+                pages.push(drawn)
+                const next = pressOf(drawn, 'page:down')
+                if (next?.kind !== 'pageAt') break
+                at = next.at
+              }
+              for (const drawn of pages) {
+                for (const row of drawn) expect(rowWidth(row) <= cols, `${which}: ${rowWidth(row)} > ${cols}: ${lineOf(row)}`).toBe(true)
+                if (rows !== undefined) expect(drawn.length <= rows, `${which}: ${drawn.length} rows > ${rows}`).toBe(true)
+              }
+              const all = pages.flat()
+              const lines = all.map(lineOf)
+              // every button whole, a page away at most: never cut
+              if (diet !== FEW_OUT) {
+                expect(pressOf(all, 'diet:out:claude_ai_Atlassian_Rovo_2'), which).toEqual({ kind: 'dietTool', act: 'out', name: 'claude_ai_Atlassian_Rovo_2' })
+                expect(lines.some(l => l.includes(`► ${d.leaveOut}`)), `${which}: ► ${d.leaveOut}`).toBe(true)
+                expect(lines.some(l => l.includes(`✕ ${d.keep}`)), `${which}: ✕ ${d.keep}`).toBe(true)
+              }
+              if (diet.out) {
+                expect(pressOf(all, 'diet:back:NotebookEdit'), which).toEqual({ kind: 'dietTool', act: 'back', name: 'NotebookEdit' })
+                expect(lines.some(l => l.includes(`↺ ${d.giveBack}`)), `${which}: ↺ ${d.giveBack}`).toBe(true)
+              }
+              expect(pressOf(all, 'option:dietTools'), which).toEqual({ kind: 'option', field: 'dietTools', value: false })
+              // the optimizations page's row with its news fills its width
+              const row = page({ ...OPT, lang: ui.lang }, diet, cols, undefined, extra).find(r => r.kind === 'press' && r.key === 'diet')
+              expect(row !== undefined && rowWidth(row) === cols, `${which}: the row`).toBe(true)
+            }
+          }
+        }
+      })
+    }
+  }
+
+  test('a proposal: its row and its buttons under it; a kept one says so; one left out shows under Left out with ↺ give back', () => {
+    const rows = page(DIET, CHOSEN)
+    const lines = rows.map(lineOf)
+    const at = (re: RegExp) => lines.findIndex(l => re.test(l))
+    const send = at(/^  SendFeedback +~1\.4k$/)
+    expect(send > 0).toBe(true)
+    expect(lines[send + 1]).toMatch(/^    ► leave out   ✕ keep$/)
+    // kept on the page, or kept by the measurement: `► leave out` alone, should the person change their mind
+    const wake = at(/^  ScheduleWakeup +kept · ~1\.2k$/)
+    expect(wake > 0).toBe(true)
+    expect(lines[wake + 1]).toBe('    ► leave out')
+    expect(lines[wake + 2]).toMatch(/^  ReportFindings +kept · ~641$/)
+    expect(lines[wake + 3]).toBe('    ► leave out')
+    expect(lines[wake + 4]).toMatch(/^  ShareOnboardingGuide +~361$/)
+    // not a proposal: no buttons
+    expect(lines[wake + 5]).toMatch(/^MCP servers/)
+    expect(lines).toContainEqual(expect.stringMatching(/^  claude_ai_Atlassian_Rovo_2 +41 tools · ~446$/))
+    // two proposals left: `► leave out all`, closing the last group with a proposal (the MCP servers), before the
+    // measured-only groups (the live check of 2026-11-28: under Skills it read as leaving those out)
+    const all = at(/^  ► leave out all$/)
+    expect(all > at(/^  plugin_engineering_datadog /)).toBe(true)
+    expect(lines[all + 1]).toMatch(/^MCP instructions/)
+    // proposals in the built-in tools alone: it closes that group
+    const builtinOnly = page(DIET, { ...CHOSEN, kept: ['ScheduleWakeup', 'claude_ai_Atlassian_Rovo_2'], measure: { ...PROPOSING, items: PROPOSING.items.map(i => (i.group === 'mcp' ? { ...i, proposed: undefined } : i.name === 'ShareOnboardingGuide' ? { ...i, proposed: true as const } : i)) } }).map(lineOf)
+    const allAt = builtinOnly.findIndex(l => /^  ► leave out all$/.test(l))
+    expect(builtinOnly[allAt + 1]).toMatch(/^MCP servers/)
+    // the one left out is gone from the unused, and shows under Left out
+    expect(lines.filter(l => l.includes('claude_ai_Atlassian_MCP')).length).toBe(1)
+    const left = at(/^Left out +2 · ~904 tokens a request$/)
+    expect(left > 0).toBe(true)
+    expect(lines[left + 1]).toMatch(/^  from the next session or compaction: /)
+    expect(lines).toContainEqual(expect.stringMatching(/^  claude_ai_Atlassian_MCP +28 tools · ~304$/))
+    const nb = at(/^  NotebookEdit +~600$/)
+    expect(lines[nb + 1]).toMatch(/^    ↺ give back$/)
+    expect(lines).toContainEqual(expect.stringMatching(/^Leave out tools +● on$/))
+    expect(lines.some(l => l.includes('…'))).toBe(false)
+    // the presses
+    expect(pressOf(rows, 'diet:out:SendFeedback')).toEqual({ kind: 'dietTool', act: 'out', name: 'SendFeedback' })
+    expect(pressOf(rows, 'diet:keep:SendFeedback')).toEqual({ kind: 'dietTool', act: 'keep', name: 'SendFeedback' })
+    expect(pressOf(rows, 'diet:out-all')).toEqual({ kind: 'dietTool', act: 'out' })
+    expect(pressOf(rows, 'diet:back:NotebookEdit')).toEqual({ kind: 'dietTool', act: 'back', name: 'NotebookEdit' })
+    expect(pressOf(rows, 'diet:out:ScheduleWakeup')).toEqual({ kind: 'dietTool', act: 'out', name: 'ScheduleWakeup' })
+    expect(pressOf(rows, 'diet:keep:ScheduleWakeup')).toBeUndefined()
+    expect(pressOf(rows, 'diet:out:ShareOnboardingGuide')).toBeUndefined()
+    // what can be pressed is cyan with its sign; the kept word in the pages' blue
+    const segs = rows.flatMap(segsOf)
+    expect(segs.find(x => x.text === '✕')?.color).toBe(TITLE_COLOR)
+    expect(segs.find(x => x.text === '↺')?.color).toBe(TITLE_COLOR)
+    expect(segs.find(x => x.text === 'kept · ')?.color).toBe(INFO_COLOR)
+    // one proposal: no `► leave out all`
+    const one = page(DIET, { ...CHOSEN, kept: ['ScheduleWakeup', 'claude_ai_Atlassian_Rovo_2'] }).map(lineOf)
+    expect(one.some(l => /leave out all/.test(l))).toBe(false)
+    // in Hungarian
+    const hu = page({ ...DIET, lang: 'hu' }, CHOSEN).map(lineOf)
+    expect(hu).toContainEqual(expect.stringMatching(/^    ► kihagy   ✕ megtart$/))
+    expect(hu).toContainEqual(expect.stringMatching(/^Kihagyva +2 · ~904 token kérésenként$/))
+  })
+
+  test('with the tools part off, or the Token Diet: no buttons and no Left out; its switch dim with the Token Diet off', () => {
+    const off = page(DIET, CHOSEN, 56, undefined, { settings: TOOLS_OFF })
+    const lines = off.map(lineOf)
+    expect(lines.some(l => /► leave out|↺ give back|^Left out|kept ·/.test(l))).toBe(false)
+    expect(lines).toContainEqual(expect.stringMatching(/^Leave out tools +○ off$/))
+    expect(pressOf(off, 'option:dietTools')).toEqual({ kind: 'option', field: 'dietTools', value: true })
+    const dim = page(DIET, CHOSEN, 56, undefined, { settings: OFF })
+    expect(dim.map(lineOf)).toContainEqual(expect.stringMatching(/^Leave out tools +○ off$/))
+    expect(pressOf(dim, 'option:dietTools')).toBeUndefined()
+    expect(dim.map(lineOf).some(l => /► leave out|^Left out/.test(l))).toBe(false)
+    // too few sessions to propose, yet one left out from before still shows, to give back
+    const few = page(DIET, FEW_OUT).map(lineOf)
+    expect(few).toContainEqual(expect.stringMatching(/^Left out +1 · ~600 tokens a request$/))
+  })
+
+  test('new proposals: ▲ n new on the optimizations page’s row, its ▸ pulsing, and ▲ beside t; none once seen', () => {
+    const row = (diet: TreeDiet, extra: Partial<LayoutOptions> = {}) => page(OPT, diet, 56, undefined, extra).find(r => r.kind === 'press' && r.key === 'diet')!
+    expect(lineOf(row({ measure: PROPOSING }))).toMatch(/^Token Diet +~13\.6k a request unused · ▲ 4 new ▸$/)
+    // left out, kept and seen ones are not new
+    expect(lineOf(row(CHOSEN))).toMatch(/· ▲ 1 new ▸$/)
+    expect(lineOf(row({ ...CHOSEN, seen: ['SendFeedback', 'claude_ai_Atlassian_Rovo_2'] }))).toMatch(/^Token Diet +~13\.6k a request unused ▸$/)
+    // where it does not fit whole, the news stays before the figure
+    expect(lineOf(page({ ...OPT, lang: 'hu' }, { measure: PROPOSING }, 36).find(r => r.kind === 'press' && r.key === 'diet')!)).toMatch(/▲ 4 új ▸$/)
+    const news = segsOf(row({ measure: PROPOSING })).find(x => x.text === '4 new')
+    expect(news?.color).toBe('warning')
+    // the ▸ pulses with motion (one thing at a time), bold without
+    const lit = segsOf(row({ measure: PROPOSING }, { animate: true })).find(x => x.text === '▸')
+    expect(lit?.live).toBe(true)
+    expect(segsOf(row({ measure: PROPOSING })).find(x => x.text === '▸')?.bold).toBe(true)
+    expect(segsOf(row({ measure: MEASURE }, { animate: true })).find(x => x.text === '▸')?.live).toBeUndefined()
+    // the tree's keys row: `▲` beside t while new proposals wait
+    const keys = (diet: TreeDiet, settings?: Settings) => {
+      const k = layout(busyTree(), UI, { cols: 78, now: NOW, frame: 0, animate: false, diet, ...(settings ? { settings } : {}) }).at(-1)!
+      return k.kind === 'keys' ? k.items.some(i => !isButton(i) && i.text === '▲') : false
+    }
+    expect(keys({ measure: PROPOSING })).toBe(true)
+    expect(keys({ measure: PROPOSING, seen: PROPOSING.items.map(i => i.name) })).toBe(false)
+    expect(keys({ measure: PROPOSING }, TOOLS_OFF)).toBe(false)
+    expect(keys({ measure: PROPOSING }, OFF)).toBe(false)
+  })
+
+  test('the page’s help explains the buttons, Left out, ▲ n new and the switch; the tree’s help the ▲ beside t', () => {
+    const help = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'diet' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
+    for (const re of [/^► leave out +leaves the tool/, /^► leave out all +leaves every proposal/, /^✕ keep +keeps it/, /^Left out +what the pane leaves out/, /^↺ give back +brings it back/, /^▲ 2 new +proposals you have not seen/, /^Leave out tools +off: nothing is proposed/]) {
+      expect(help, String(re)).toContainEqual(expect.stringMatching(re))
+    }
+    const opt = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'optimize' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
+    expect(opt).toContainEqual(expect.stringMatching(/^▲ 2 new +proposals you have not seen/))
+    const tree = layout(busyTree(), { ...UI, view: 'help' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
+    expect(tree).toContain('▲    beside t: one of its pages needs a look')
+  })
+
+  test('the page’s help ends with a link to its guide, TOKEN_DIET.md, under the repository’s (plan 33, question 27)', () => {
+    const rows = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'diet' }, { cols: 120, now: NOW, frame: 0, animate: false, version: '0.2.0' })
+    const lines = rows.map(lineOf)
+    const url = 'https://github.com/JZO001/forge-agent-tree/blob/main/docs/TOKEN_DIET.md'
+    const at = lines.findIndex(l => l.startsWith('TOKEN_DIET.md'))
+    expect(lines[at]).toBe(`TOKEN_DIET.md  ${url}`)
+    expect(lines[at - 1]).toMatch(/^GitHub +https:\/\/github\.com\/JZO001\/forge-agent-tree$/)
+    expect(rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.text === url)?.href).toBe(url)
+    // only the Token Diet's help has it
+    const other = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'knowledge' }, { cols: 120, now: NOW, frame: 0, animate: false }).map(lineOf)
+    expect(other.some(l => l.startsWith('TOKEN_DIET.md'))).toBe(false)
+  })
+
+  test('the knowledge base page’s help ends with a link to its guide, KNOWLEDGE_BASE.md, under the repository’s (the user’s request of 2026-11-29)', () => {
+    const rows = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'knowledge' }, { cols: 120, now: NOW, frame: 0, animate: false, version: '0.2.0' })
+    const lines = rows.map(lineOf)
+    const url = 'https://github.com/JZO001/forge-agent-tree/blob/main/docs/KNOWLEDGE_BASE.md'
+    const at = lines.findIndex(l => l.startsWith('KNOWLEDGE_BASE.md'))
+    expect(lines[at]).toBe(`KNOWLEDGE_BASE.md  ${url}`)
+    expect(lines[at - 1]).toMatch(/^GitHub +https:\/\/github\.com\/JZO001\/forge-agent-tree$/)
+    expect(rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.text === url)?.href).toBe(url)
+    // the other pages' helps have no such link
+    for (const from of ['diet', 'optimize', 'options'] as const) {
+      const other = layout(busyTree(), { ...UI, view: 'help', helpFrom: from }, { cols: 120, now: NOW, frame: 0, animate: false }).map(lineOf)
+      expect(other.some(l => l.startsWith('KNOWLEDGE_BASE.md')), from).toBe(false)
+    }
+  })
+
+  test('the new signs are one cell: no emoji form', () => {
+    for (const sign of ['✕', '↺']) {
+      expect(/\p{Extended_Pictographic}/u.test(sign), sign).toBe(false)
+      expect(/\p{Emoji_Presentation}/u.test(sign), sign).toBe(false)
+      expect(/\p{Emoji}/u.test(sign), sign).toBe(false)
+    }
+  })
+})
+
+describe('the loop sign (plan 33)', () => {
+  /** The busy tree with the loop sign on the explorer at work (stuck), on a finished agent, and on main. */
+  const looping = (): TreeState => {
+    const s = busyTree()
+    return {
+      ...s,
+      main: { ...s.main, loop: { repeat: 3 } },
+      agents: s.agents.map(a => (a.id === 'a1' ? { ...a, loop: { repeat: 12, stuck: true as const } } : a.id === 'old1' ? { ...a, loop: { repeat: 4 } } : a)),
+    }
+  }
+
+  for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
+    for (const rows of [undefined, 24, 12, 10]) {
+      test(`${cols} columns, ${rows ?? 'all'} rows: the tree with the loop sign fits in every language, classic and HUD`, () => {
+        for (const ui of ALL_LANGS) {
+          for (const look of ['classic', 'hud'] as const) {
+            const drawn = layout(looping(), { ...ui, showFinished: true }, { cols, rows, now: NOW, frame: 0, animate: false, look, theme: 'dark' })
+            for (const row of drawn) expect(rowWidth(row) <= cols, `${ui.lang} ${look} ${cols}×${rows ?? 'all'}: ${rowWidth(row)} > ${cols}: ${lineOf(row)}`).toBe(true)
+            // the sign itself never gives way: the explorer at work keeps its ↻12
+            if (rows === undefined) expect(drawn.some(r => lineOf(r).includes('↻12')), `${ui.lang} ${look} ${cols}`).toBe(true)
+          }
+        }
+      })
+    }
+  }
+
+  test('the agent’s first line carries ↻n in yellow, its second the words; main too', () => {
+    const lines = layout(looping(), { ...UI, showFinished: true }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
+    const first = lines.find(l => l.includes('Find auth handlers'))!
+    expect(first).toMatch(/Find auth handlers ◆1 ↻12 /)
+    expect(lines).toContainEqual(expect.stringMatching(/looks stuck · same failure 12×/))
+    expect(lines).toContainEqual(expect.stringMatching(/Map the repo ↻4 /))
+    expect(lines).toContainEqual(expect.stringMatching(/^main ↻3 /))
+    const segs = layout(looping(), UI, { cols: 78, now: NOW, frame: 0, animate: false }).flatMap(r => (r.kind === 'keys' ? [] : r.segs))
+    expect(segs.find(x => x.text === ' ↻12')?.color).toBe('warning')
+    expect(segs.find(x => x.text.includes('same failure 12×'))?.color).toBe('warning')
+    // in Hungarian
+    const hu = layout(looping(), { ...UI, lang: 'hu' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
+    expect(hu).toContainEqual(expect.stringMatching(/beragadtnak tűnik · ugyanaz a hiba 12×/))
+  })
+
+  test('the tree help names the sign', () => {
+    const help = layout(busyTree(), { ...UI, view: 'help' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
+    expect(help).toContainEqual(expect.stringMatching(/^↻n +the same failure came back n times/))
+  })
+
+  test('the Token Diet page’s switch for it, dim while the Token Diet is off', () => {
+    const page = (settings?: Settings) => layout(busyTree(), { ...UI, view: 'diet' }, { cols: 56, now: NOW, frame: 0, animate: false, diet: {}, ...(settings ? { settings } : {}) })
+    const on = page()
+    expect(on.map(lineOf)).toContainEqual(expect.stringMatching(/^Loop sign +● on$/))
+    const press = on.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'option:dietLoops')?.press
+    expect(press).toEqual({ kind: 'option', field: 'dietLoops', value: false })
+    const off = page({ values: { ...DEFAULT_SETTINGS, tokenDiet: false } })
+    expect(off.map(lineOf)).toContainEqual(expect.stringMatching(/^Loop sign +○ off$/))
+    expect(off.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'option:dietLoops')).toBeUndefined()
   })
 })

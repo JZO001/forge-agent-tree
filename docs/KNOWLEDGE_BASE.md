@@ -22,6 +22,7 @@ The method behind it, the measurements and what they cost are on [TOKEN_OPTIMIZA
   - [forge-kb-check: is it in shape?](#forge-kb-check-is-it-in-shape)
   - [forge-kb-learn: keep it growing](#forge-kb-learn-keep-it-growing)
   - [forge-kb-optimize: split it where it pays, tidy it](#forge-kb-optimize-split-it-where-it-pays-tidy-it)
+- [Rule evidence](#rule-evidence)
 - [The policy's two settings](#the-policys-two-settings)
 - [The pane's page](#the-panes-page)
 - [Safety](#safety)
@@ -63,7 +64,7 @@ AI/
 
 ## Getting started
 
-1. **Install the mod** (see the [README](README.md#install)). The skills come with it.
+1. **Install the mod** (see the [README](../README.md#install)). The skills come with it.
 2. **Open the page.** In the project's folder, open the pane and press `t` (the optimizations page). Until the knowledge base is set up, its row says `not set up · ← start here ▸`. Press it.
    - Or type `/forge-agent-tree:forge-kb-init`: Claude Code lists the skills under the plugin's name.
 3. **Follow the `Getting started` block.** It numbers the steps and marks the one to take: the step pulses, and a cue beside it says so (`← start here`). Check, Learn and Optimize open once Init has written the frame.
@@ -192,6 +193,10 @@ It checks the core and the topic files, and gives a verdict.
 - **Proposes first:** it lists the candidates, numbered, with their evidence, and stops. `► write`, or the skill with `write 1 3`, writes the ones you keep.
 - **`propose`** always lists first, whatever the mode.
 
+**It watches what it wrote** (new in 0.2.0):
+- **A detector for a rule about a command or the environment** (a program that is missing, a form or flag a command needs, a path, a version), never for a design decision. See [Rule evidence](#rule-evidence).
+- **It never adds back what you removed.** When an entry the log says it added has gone from the knowledge base, and the optimizer did not move or rewrite it, the learning takes it as removed by you, and does not add it again.
+
 **What it never does:**
 - **It never removes or reverses a person's decision**, such as a rule you set or a "won't do". It lists the decision for you instead.
 - **It never commits.**
@@ -238,6 +243,20 @@ The report (`AI/.kb/optimize-<time>.md`) gives the core before and after, the ne
 
 **What it does not do:** it does not split a topic file (only the core), does not commit, and does not run on its own: no option starts it.
 
+## Rule evidence
+
+A rule about a command or the environment can be checked against what your sessions do. The learning gives such a rule a **detector**, and the check counts, in your sessions, how often the rule came up, held, or was contradicted.
+
+- **A detector** names its rule (the file, and the rule's first words as they stand there) and three patterns:
+  - `scope`, on the commands: when the rule matters (`pytest`);
+  - `confirm`, on such a command and its output: the rule held (`python -m pytest` and its tests passed);
+  - `contradict`, optional: the rule did not hold, for example the way it warns against worked. The failure that taught the rule confirms it, so it is never the contradict.
+- **It is taken only on evidence.** The learning's script keeps a detector only where its `confirm` held in at least two of the project's newest sessions, and names those sessions itself. A pattern must compile, stay under 200 characters, and hold no repeated group with a repeat inside (which could run for ever). A detector that fails these is left out, and the rule stays as written.
+- **Taken, it is fixed.** Later only its `contradict` may change: a fix can only take a rule out of the evidence, never make it up. A new detector needs a new id.
+- **The check counts it**, with the script, over the newest 30 interactive sessions: a **Rule evidence** section in its report, a table of the rules with how many sessions each came up in, held in and was contradicted in, and the rules that never came up. A rule contradicted more recently than it last held is a finding, from 10 sessions on: it may be out of date. The verdict does not depend on it.
+- **The pane** shows it under `Last check`: `rules  12 watched · ▲ 1 contradicted`.
+- **The detectors are local,** in `AI/.kb/detectors.json`, beside the other tools' state. The check's model mode (without Node) counts none.
+
 ## The policy's two settings
 
 The policy (`AI/README.md`) belongs to the project. It says:
@@ -268,13 +287,13 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 
 `t` opens the optimizations page, a row for each way to spend fewer tokens. Its `Knowledge base` row opens this page. `h` shows the page's own help.
 
-<p align="center"><img src="docs/hud-knowledge.gif" width="440" alt="The knowledge base page in the Forge HUD: a quick check waits for the turn, runs, and turns the verdict from tidy it by hand to leave it"></p>
+<p align="center"><img src="hud-knowledge.gif" width="440" alt="The knowledge base page in the Forge HUD: a quick check waits for the turn, runs, and turns the verdict from tidy it by hand to leave it"></p>
 
 | Row | What it shows |
 |---|---|
 | `Always loaded` | The core's files, their size and an estimate of their tokens. Under it, `▲ over the 15 KB size limit` when the core is over its limit. |
 | `Topic files` | How many there are, where, and their size. `▲ 1 over 25 KB` when a file is over its limit. |
-| `Last check` | The verdict with its sign, and when it ran. Under it, the estimated saving, and `on its own · ≈$0.31` when the mod started the check itself. |
+| `Last check` | The verdict with its sign, and when it ran. Under it, the estimated saving, `on its own · ≈$0.31` when the mod started the check itself, and the [rule evidence](#rule-evidence) (`rules  12 watched · ▲ 1 contradicted`) where the learning wrote detectors. |
 | `Changed since` | The files edited since the knowledge base was recorded, and the new ones (`+AI/x.md`). `▲ a new section at the end: …` when the core has grown at its end, which is not where new knowledge should go. |
 | `Check  ► quick  ► thorough` | Runs the check. |
 | `Learn  ► now  ► propose` | Runs the learning. `► now` writes or lists, as the project's mode says. Under it is the learning log's last entry (`last: ✓ 3 entries`, or `last: nothing kept`). |
@@ -360,7 +379,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - the project's files;
   - for the learning and the estimated saving, Claude Code's local transcripts of this project (`~/.claude/projects/<project>/`);
   - for the optimizer's plan, the text of the newest requests in those transcripts (at most 30, each cut to 400 characters), as its sample. It goes to your session's model like any file Claude reads; its report holds only counts.
-- **What leaves your machine:** nothing beyond your Claude Code session's own model calls. See [PRIVACY.md](PRIVACY.md).
+- **What leaves your machine:** nothing beyond your Claude Code session's own model calls. See [PRIVACY.md](../PRIVACY.md).
 
 ## What it is not yet
 

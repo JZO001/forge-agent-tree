@@ -15,11 +15,12 @@ import type { Machine } from '../hooks/kb/check.ts'
 import { POLICY, gather } from '../hooks/kb/files.ts'
 import { limitsOf } from '../hooks/kb/limits.ts'
 import { topicReads } from '../hooks/kb/reads.ts'
+import { DETECTORS, detectorsOf, ruleEvidence } from '../hooks/kb/detectors.ts'
 import { ignores } from '../hooks/kb/refs.ts'
 import { OPTIMIZE_USAGE, optimizeMain } from './kb-optimize.ts'
 import { WRITE_USAGE, writeMain } from './kb-write.ts'
 import { nodeHost } from './node-host.ts'
-import { readSessions, readWork } from './transcripts.ts'
+import { readSessions, readShellSessions, readWork } from './transcripts.ts'
 
 const USAGE = 'usage: node kb.mjs check machine|prompt|report <project> [--thorough] [--answer <file>]'
 
@@ -89,7 +90,10 @@ export async function main(argv: string[]): Promise<number> {
   const work = await readWork(root)
   // The topic files' real reads in this project's recorded sessions (plan 32 §5).
   const reads = m.topics.length ? topicReads(await readSessions(root), m.topics) : undefined
-  const r = report(m, check(m, parsed.answer), { title: basename(root), at, mode: thorough ? 'thorough' : 'quick', work, ...(reads ? { reads } : {}) })
+  // The rule evidence (plan 33 §7): only where the learning wrote detectors.
+  const detectors = detectorsOf(await host.read(DETECTORS))
+  const rules = detectors.length ? ruleEvidence(detectors, await readShellSessions(root)) : undefined
+  const r = report(m, check(m, parsed.answer), { title: basename(root), at, mode: thorough ? 'thorough' : 'quick', work, ...(reads ? { reads } : {}), ...(rules ? { rules } : {}) })
   const warnings = labelWarnings(m.blocks, parsed.answer)
   const paths = reportPaths(at)
   const write = (path: string, text: string) => {

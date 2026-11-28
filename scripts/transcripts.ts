@@ -12,6 +12,8 @@ import type { DigestEntry } from '../hooks/kb/learn.ts'
 import { digestReader } from '../hooks/kb/learn.ts'
 import type { Session } from '../hooks/kb/reads.ts'
 import { sessionReader } from '../hooks/kb/reads.ts'
+import type { ShellSession } from '../hooks/kb/detectors.ts'
+import { shellReader } from '../hooks/kb/detectors.ts'
 
 /** Where Claude Code keeps this project's transcripts. */
 export function transcriptsDir(root: string): string {
@@ -89,6 +91,23 @@ export async function readSessions(root: string): Promise<Session[]> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (!e.isFile() || !e.name.endsWith('.jsonl')) continue
     const r = sessionReader()
+    for await (const line of createInterface({ input: createReadStream(join(dir, e.name), 'utf8'), crlfDelay: Infinity })) r.line(line)
+    out.push({ id: e.name.slice(0, -'.jsonl'.length), ...r.done() })
+  }
+  return out
+}
+
+/**
+ * The project's sessions for the rule evidence (hooks/kb/detectors.ts, plan 33 §7): each session's own transcript, its
+ * main thread's shell commands and their output. Empty where nothing is recorded.
+ */
+export async function readShellSessions(root: string): Promise<ShellSession[]> {
+  const dir = transcriptsDir(root)
+  if (!existsSync(dir)) return []
+  const out: ShellSession[] = []
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isFile() || !e.name.endsWith('.jsonl')) continue
+    const r = shellReader()
     for await (const line of createInterface({ input: createReadStream(join(dir, e.name), 'utf8'), crlfDelay: Infinity })) r.line(line)
     out.push({ id: e.name.slice(0, -'.jsonl'.length), ...r.done() })
   }

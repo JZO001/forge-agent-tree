@@ -45,10 +45,10 @@ import {
   runFailed,
   withChoices,
 } from '../hooks/model'
-import { advisorFromUsage, advisorSet, carriedOver } from '../hooks/model'
+import { advisorFromUsage, advisorSet, carriedOver, looped } from '../hooks/model'
 import type { ListedAgent } from '../hooks/model'
 import type { TreeAgent, TreeState } from '../types'
-import { NOW, workflowTree } from './fixture'
+import { NOW, busyTree, workflowTree } from './fixture'
 
 const T = 1_000_000
 
@@ -1007,5 +1007,22 @@ describe('the log in time order, the prompt the person sent last', () => {
     expect(next.main.isBusy).toBe(true)
     expect(prompted(next, '<task-notification>\n<task-id>x</task-id>\n</task-notification>')).toBe(next)
     expect(prompted(next, 'review the hooks and the tests folder')).toBe(next)
+  })
+})
+
+describe('the loop sign (plan 33)', () => {
+  test('an agent’s reading set, changed and cleared; main’s apart; the same reading leaves the tree as it is', () => {
+    const s = busyTree()
+    const a = looped(s, 'a1', { repeat: 3 })
+    expect(a.agents.find(x => x.id === 'a1')!.loop).toEqual({ repeat: 3 })
+    expect(looped(a, 'a1', { repeat: 3 })).toBe(a)
+    const b = looped(a, 'a1', { repeat: 6, stuck: true })
+    expect(b.agents.find(x => x.id === 'a1')!.loop).toEqual({ repeat: 6, stuck: true })
+    const c = looped(b, 'a1', undefined)
+    expect('loop' in c.agents.find(x => x.id === 'a1')!).toBe(false)
+    expect(looped(c, 'nobody', { repeat: 3 })).toBe(c)
+    const m = looped(s, undefined, { repeat: 4 })
+    expect(m.main.loop).toEqual({ repeat: 4 })
+    expect('loop' in looped(m, undefined, undefined).main).toBe(false)
   })
 })

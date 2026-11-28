@@ -11,6 +11,7 @@ The methods are written for any project. The figures come from the projects we m
 | Technique | Status |
 |---|---|
 | [Knowledge base optimization](#knowledge-base-optimization) | **In the mod since 0.2.0.** Four skills and a page in the pane set up a project's knowledge base, check it, keep it up to date and optimize it (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). A behaviour test on real coding tasks found the split safe for quality, while its saving depended on the project ([Example 4](#example-4-behaviour-tests-on-real-coding-tasks-november-2026)), so the optimizer estimates the balance before it splits ([The optimizer's balance](#the-optimizers-balance)). The method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
+| [Token Diet](#token-diet) | **In the mod since 0.2.0.** A page in the pane measures what every request carries that a project's sessions never use, offers to leave out the unused tools and MCP servers on a press, and marks an agent that keeps running into the same failure (see [TOKEN_DIET.md](TOKEN_DIET.md)). It calls no model and costs no tokens. |
 | [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
 
 ## Knowledge base optimization
@@ -332,7 +333,67 @@ Four small faults the runs showed were fixed: a script started through the wrong
 - **The saving estimate** only reads Claude Code's local transcripts of the project, and makes no model call.
 - **The backups, inventories, reports, estimates and exam results** stay in the project (`AI/.kb/`).
 - **Nothing is committed or pushed** by the procedure.
-- **The same holds for the mod's skills** (see [PRIVACY.md](PRIVACY.md)).
+- **The same holds for the mod's skills** (see [PRIVACY.md](../PRIVACY.md)).
+
+## Token Diet
+
+### The problem
+
+Every request carries the session's tools, not only the conversation: the built-in tools' descriptions, a line for each tool that can be loaded on demand (most MCP servers' tools), the MCP servers' instructions, the skills' list, the custom agents. The prompt cache makes this cheap after the first request, not free: it is read from the cache on every request, written again whenever a session or an agent starts or the cache expires, and every subagent carries its own copy. In a given project, much of it is never used.
+
+### What we measured first
+
+Claude Code's local transcripts record, beside the conversation, the shape of each request: its system blocks, its full tool list, and the lists it attaches. So what a project carries and what it uses can be measured for free, without a request to the API.
+
+In the repository we measured (30 interactive sessions over ten days, about 12,900 requests), the newest request carried:
+
+| What every request carries | Size | Never used in those sessions |
+|---|---|---|
+| The tools' schemas (21) | ~24.2k tokens | 4 built-in tools, ~3.6k tokens |
+| The list of tools loaded on demand (366 names) | ~3.9k tokens | 15 whole MCP servers, about 110 tools, ~1.2k tokens |
+| The MCP servers' instructions (5) | ~2.2k tokens | all of them |
+| The skills' list (47) | ~6.1k tokens | 42 of them |
+| The custom agents' list (7) | ~1.1k tokens | most of them |
+
+About 4.8k tokens a request could be left out safely (the unused built-in tools and the unused servers' lines), about 7k with the servers' instructions. At about 9,000 requests a week and the cache's read price of the model used, that is roughly $9–13 a week, plus a cache write a session. It is a lower bound: subagents carry the same tools.
+
+The same transcripts show how often an agent got stuck: across 142 interactive sessions in 24 projects on the same machine, a replay of our loop rule raised **0.28 "looks stuck" windows a 10 sessions**. Of the four, three were real (the same MCP timeout four or five times), one a borderline case. And it found almost no environment fact worth learning (a program that is missing, and the form that works): not one was confirmed in three sessions. The sample is one careful person's work, mostly on a large model; others may see more of both.
+
+So, before building, we fixed decision numbers: the loop sign would get a sound and a notification only above one stuck window a 10 sessions, and environment facts would be built only if they formed in a third of the projects with five sessions or more. Neither did: only the loop sign's counter was built, and the facts wait.
+
+### What leaving a tool out does to the cache
+
+We checked with headless runs on a small model, about $0.04 in all:
+
+- **A mod can take a tool out of the session** (its `tool.list` hook): the next request carries 3 schemas fewer, or for an MCP server, its tools' lines in the on-demand list (92 names instead of 111). The servers' instructions stay: they can only be measured.
+- **A running conversation keeps the tools it has already declared** until its next compaction, and its cache holds. Tools that were only listed leave the list at the next turn, with a short note appended to the conversation, not a rewrite.
+- **A resumed conversation does not rewrite its cache** either.
+- **One line of the on-demand list costs 10–11 tokens** (40–45 characters).
+
+So the tools are left out only on a press, and the page says the change applies from the next session or compaction.
+
+### When a tool is proposed
+
+A tool is proposed only when, since its last use, at least 10 interactive sessions over at least 14 days went without it; a rare tool that is dear to miss asks for three times that. The work surface, the person's own tools and the web are never proposed.
+
+**A lesson from building it:** the measurement keeps the newest 30 sessions, and a busy project fills 30 sessions in about a week (ten days in our repository, eight in another). So "14 days" could never be met, and nothing would ever have been proposed. The full history is too large to read again and again (several hundred megabytes to a few gigabytes of transcripts a project). The fix keeps a small ledger instead: each session read, by its day, and each tool's last day of use, for 60 days. It is filled by the same incremental read, and lets the evidence span more days than the window. On a fresh install, the first proposal comes when two weeks of history have gathered.
+
+**What we saw live:**
+
+- The measurement read 362 MB of transcripts in about two seconds; the next read, with nothing new, was instant.
+- A tool left out disappeared from a new session's tool list: the engine's log said `6 removed`, and the context breakdown's MCP tool count fell by the left-out server's five tools.
+- A switch acts at once: with tools left out, a mod's start or reload asks the engine for the session's tools again; the count went back and forth between the two numbers as the switch was turned.
+- Two engine behaviours shaped the code: the engine asks for the tool list at most once a turn, so a tool given back right after being left out returns only at the next turn; and a mod's own read of the tool list skips the mod's own hook, so the measurement leaves out what was left out from its own record.
+
+### Rule evidence for the knowledge base
+
+The knowledge base's learning can now give a rule about a command or the environment a detector: patterns on the shell commands and their output for when the rule matters, when it held, and when it did not. The learning's script takes a detector only where it held in at least two of the project's sessions, and the check counts each in the newest 30 interactive sessions (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md#rule-evidence)).
+
+A paid validation on a small project with a trap ($0.76 in all, November 2026): two sessions on a small model ran the tests with a command that fails there, and found the form that works; the learning, on a large model, wrote the entry with its evidence and a detector, and the script took it on four sessions. The first wording of the skill made the detector's "contradicted" pattern the very failure that taught the rule, which confirms it; the wording was fixed, and a rerun gave a correct detector. When the sessions met no trap, the learning wrote nothing, as its bar says.
+
+### What it does not do
+
+It calls no model, changes nothing without a press, never touches a running conversation's tools, writes no file for them, and never stops an agent. What it reads and keeps is in [PRIVACY.md](../PRIVACY.md#the-token-diet).
 
 ## Delegation hints: model and effort for subtasks
 

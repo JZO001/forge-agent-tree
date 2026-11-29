@@ -1,6 +1,6 @@
 # Release notes
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 The knowledge base skills, the optimizations page, the Token Diet, and compaction from the pane.
 

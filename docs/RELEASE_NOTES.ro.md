@@ -1,6 +1,6 @@
 # Note de versiune
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Skill-urile bazei de cunoștințe, pagina de optimizări, Dieta de tokeni și compactarea din panou.
 

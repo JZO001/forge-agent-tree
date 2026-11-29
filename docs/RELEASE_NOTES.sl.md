@@ -1,6 +1,6 @@
 # Opombe ob izdajah
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Skilli baze znanja, stran optimizacij, Žetonska dieta in stiskanje s plošče.
 

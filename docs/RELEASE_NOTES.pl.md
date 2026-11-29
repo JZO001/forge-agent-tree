@@ -1,6 +1,6 @@
 # Informacje o wydaniach
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Skille bazy wiedzy, strona optymalizacji, Dieta tokenowa i kompaktowanie z panelu.
 

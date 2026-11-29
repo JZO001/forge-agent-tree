@@ -1,6 +1,6 @@
 # Notes de version
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Les skills de la base de connaissances, la page des optimisations, le régime de tokens et le compactage depuis le panneau.
 

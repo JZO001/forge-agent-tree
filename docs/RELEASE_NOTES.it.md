@@ -1,6 +1,6 @@
 # Note di rilascio
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Le skill della base di conoscenza, la pagina delle ottimizzazioni, la dieta dei token e la compattazione dal pannello.
 

@@ -1,6 +1,6 @@
 # Bilješke o izdanjima
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Skillovi baze znanja, stranica optimizacija, tokenska dijeta i sažimanje iz panela.
 

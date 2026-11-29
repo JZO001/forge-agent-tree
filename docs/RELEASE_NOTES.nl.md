@@ -1,6 +1,6 @@
 # Release-opmerkingen
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 De kennisbankskills, de optimalisatiepagina, het Tokendieet en comprimeren vanuit het paneel.
 

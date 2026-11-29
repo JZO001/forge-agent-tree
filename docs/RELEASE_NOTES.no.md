@@ -1,6 +1,6 @@
 # Utgivelsesnotater
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Kunnskapsbase-skillene, optimeringssiden, Tokendiett og komprimering fra panelet.
 

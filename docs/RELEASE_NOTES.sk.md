@@ -1,6 +1,6 @@
 # Poznámky k vydaniam
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Skilly bázy znalostí, stránka optimalizácií, Tokenová diéta a zhustenie z panela.
 

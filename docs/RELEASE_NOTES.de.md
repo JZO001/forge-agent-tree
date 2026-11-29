@@ -1,6 +1,6 @@
 # Versionshinweise
 
-## 0.2.0 (2026-11-29)
+## 0.2.0 (2026-11-30)
 
 Die Wissensbasis-Skills, die Optimierungsseite, die Token-Diät und das Komprimieren aus dem Panel.
 

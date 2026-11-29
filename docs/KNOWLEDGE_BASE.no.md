@@ -237,7 +237,7 @@ Rapporten (`AI/.kb/optimize-<time>.md`) gir kjernen før og etter, de nye filene
 - Du får en nummerert liste. `tidy write`, med numrene som skal beholdes (ingen: alle), eller `► skriv`, bruker dem: en sikkerhetskopi, hver endring bare der den gamle teksten står nøyaktig én gang, avspillingen av loggen (endringene brukt på den gamle teksten må gi den nye teksten nøyaktig), vakten, og en endringslogg (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** er den nøye gjennomgangen av hver linje i hver fil, bare på forespørsel: en subagent per fil, med de samme reglene, og én sjekk til, at hver gamle linje enten er beholdt eller forklart av en endring.
-- **Når det lønner seg:** bare etter en stor ombygging, som mange dokumenter slått sammen, et gammelt prosjekts første opprydding, eller en stor oppdeling. På en kunnskapsbase som holdes ved like for hånd, gir den lite: i målingen vår gjorde den én 0,6 % mindre, og verdien var noen rettelser, hvorav én en ekte feil sjekken ikke hadde sett.
+- **Når det lønner seg:** bare etter en stor ombygging, som mange dokumenter slått sammen, et gammelt prosjekts første opprydding, eller en stor oppdeling. På en kunnskapsbase som holdes ved like for hånd, gir den lite: i målingen vår gjorde den én 0.6 % mindre, og verdien var noen rettelser, hvorav én en ekte feil sjekken ikke hadde sett.
 - **Hva det koster:** omtrent $3–6 for en kunnskapsbase på 115 KB, mer for en større. Over 200 KB stopper den først med overslaget sitt, og `tidy full go` (eller `► kjør` på siden) kjører den.
 - **Hva du bør passe på:** les den nummererte listen før du godkjenner den. Den skriver om tekst, og motsigelsene er opp til deg å avgjøre.
 

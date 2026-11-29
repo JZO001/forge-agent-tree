@@ -19,7 +19,7 @@ De methoden zijn voor elk project geschreven. De cijfers komen van de projecten 
 
 ### Het probleem
 
-Claude Code laadt het instructiebestand van een project in **elke** sessie: `CLAUDE.md`, en via dat bestand `AGENTS.md`. Elke algemene subagent en elke workflow-agent laadt het opnieuw. Zo'n bestand groeit met het project, tot het grootste deel maar voor enkele taken relevant is. In de eerste repository die we maten, was het 91 KB geworden, ongeveer 30.000 tokens, geladen in elke sessie en elke agent.
+Claude Code laadt het instructiebestand van een project in **elke** sessie: `CLAUDE.md`, en via dat bestand `AGENTS.md`. Elke algemene subagent en elke workflow-agent laadt het opnieuw. Zo'n bestand groeit met het project, tot het grootste deel maar voor enkele taken relevant is. In de eerste repository die we maten, was het 91 KB geworden, ongeveer 30 000 tokens, geladen in elke sessie en elke agent.
 
 ### De aanpak
 
@@ -118,7 +118,7 @@ Dit is een projectie, geen meting. Ze neemt twee dagen werk aan de repository v�
   - 18% minder naar de cache geschreven;
   - 6.5% minder eruit gelezen;
   - 6.8% minder ongecachete advisorinvoer.
-- **Lange hoofdsessies winnen weinig.** Hun context loopt op tot honderdduizenden tokens, dus 30.000 minder is een klein aandeel, en leesacties uit de cache zijn goedkoop.
+- **Lange hoofdsessies winnen weinig.** Hun context loopt op tot honderdduizenden tokens, dus 30 000 minder is een klein aandeel, en leesacties uit de cache zijn goedkoop.
 - **Koude starts winnen het meest:** nieuwe agents, headless runs, een verlopen cache. In de korte headless runs van het examen kostte de nieuwe indeling 44% minder per vraag.
 - **Elk themabestand lezen verliest.** De splitsing loont alleen als de triggers precies zijn.
 - **Het netto hangt af van twee dingen die nog niet aan echt werk zijn gemeten:**
@@ -190,15 +190,15 @@ Alle cijfers komen van één repository, Claude Opus 5.5 op de instellingen van 
 | Examenscore, na de reparaties uit de lessen hierboven | 0.96 | **1.00** |
 | Examenkosten per vraag (gemiddeld) | $0.214 | **$0.12** (44% minder), met 5.5 beurten in plaats van 3.1 |
 
-- **Het cijfer voor prompttokens is een bruto plafond.** Het komt van één run aan elke kant. De nettobesparing per lading is ongeveer 29.900 tokens min wat de taak uit de themabestanden leest.
+- **Het cijfer voor prompttokens is een bruto plafond.** Het komt van één run aan elke kant. De nettobesparing per lading is ongeveer 29 900 tokens min wat de taak uit de themabestanden leest.
 - **Claude Code schrijft zijn promptcache met de levensduur van één uur.** Op Opus 5.5 kost dat $8 per miljoen tokens, tweemaal de invoerprijs. De kosten van een run kwamen hiermee tot op de cent overeen. Een koude start kost daardoor ongeveer $0.24 minder met de kleinere kern.
 - **Het model las het themabestand waartoe een vraag behoorde in 74–76% van de runs.** Waar het dat niet deed, antwoordde het meestal toch correct uit de kern of de code.
 - **De 60 vragen van het examen zijn korte vraag-en-antwoordtaken.** Een lange werksessie kan een andere verhouding tonen.
 
 **Wat het kostte om het uit te zoeken:**
-- **De inventaris:** zes parallelle agents, in totaal ongeveer 796.000 tokens, meer dan onze eerdere schatting voor een hele run.
-- **De sterkte in één ronde opnieuw beoordelen:** ongeveer 164.000 tokens.
-- **Het examen schrijven:** ongeveer 203.000 tokens.
+- **De inventaris:** zes parallelle agents, in totaal ongeveer 796 000 tokens, meer dan onze eerdere schatting voor een hele run.
+- **De sterkte in één ronde opnieuw beoordelen:** ongeveer 164 000 tokens.
+- **Het examen schrijven:** ongeveer 203 000 tokens.
 - **De twee meetruns:** $0.62.
 - **Het examen:** ongeveer $45, met de runs, het beoordelen, een rooktest en een foutieve herhalingspoging die we weggooiden.
 

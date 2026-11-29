@@ -237,7 +237,7 @@ Zpráva (`AI/.kb/optimize-<time>.md`) uvádí jádro před a po, nové soubory s
 - Dostanete očíslovaný seznam. `tidy write`, s čísly k ponechání (žádné: všechna), nebo `► zapsat`, je použije: záloha, každá úprava jen tam, kde její starý text stojí právě jednou, přehrání logu (úpravy použité na starý text musejí dát přesně nový text), hlídač a záznam změn (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** je pečlivý průchod každým řádkem každého souboru, jen na požádání: jeden subagent na soubor, se stejnými pravidly a ještě jednou kontrolou, že každý starý řádek je buď zachován, nebo vysvětlen úpravou.
-- **Kdy se vyplatí:** jen po velké přestavbě, například sloučení mnoha dokumentů, prvním úklidu starého projektu nebo velkém dělení. U ručně udržované znalostní báze přinese málo: v našem měření jednu zmenšil o 0,6 % a jeho hodnotou bylo pár oprav, z nichž jedna byla skutečná chyba, kterou kontrola neviděla.
+- **Kdy se vyplatí:** jen po velké přestavbě, například sloučení mnoha dokumentů, prvním úklidu starého projektu nebo velkém dělení. U ručně udržované znalostní báze přinese málo: v našem měření jednu zmenšil o 0.6 % a jeho hodnotou bylo pár oprav, z nichž jedna byla skutečná chyba, kterou kontrola neviděla.
 - **Co stojí:** asi $3–6 za 115 KB znalostní báze, za větší víc. Nad 200 KB se nejdřív zastaví s odhadem a `tidy full go` (nebo `► spustit` na stránce) ho spustí.
 - **Na co si dát pozor:** přečtěte si očíslovaný seznam, než ho schválíte. Přepisuje text a o rozporech rozhodujete vy.
 

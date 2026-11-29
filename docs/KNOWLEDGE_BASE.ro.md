@@ -237,7 +237,7 @@ Raportul (`AI/.kb/optimize-<time>.md`) dă nucleul înainte și după, fișierel
 - Primești o listă numerotată. `tidy write`, cu numerele de păstrat (niciunul: toate), sau `► scrie`, le aplică: o copie de siguranță, fiecare modificare doar unde textul ei vechi apare exact o dată, reluarea jurnalului (modificările aplicate textului vechi trebuie să dea exact textul nou), garda și un jurnal al modificărilor (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** este trecerea atentă peste fiecare linie a fiecărui fișier, doar la cerere: un subagent pe fișier, cu aceleași reguli și o verificare în plus, că fiecare linie veche este fie păstrată, fie justificată de o modificare.
-- **Când merită:** doar după o refacere mare, cum ar fi multe documente unite, prima ordonare a unui proiect vechi sau o împărțire mare. Pe o bază de cunoștințe ținută la zi de mână câștigă puțin: în măsurătoarea noastră a făcut una cu 0,6% mai mică, iar valoarea ei au fost câteva corecturi, una dintre ele o eroare reală pe care analiza nu o văzuse.
+- **Când merită:** doar după o refacere mare, cum ar fi multe documente unite, prima ordonare a unui proiect vechi sau o împărțire mare. Pe o bază de cunoștințe ținută la zi de mână câștigă puțin: în măsurătoarea noastră a făcut una cu 0.6% mai mică, iar valoarea ei au fost câteva corecturi, una dintre ele o eroare reală pe care analiza nu o văzuse.
 - **Ce costă:** cam $3–6 pentru o bază de cunoștințe de 115 KB, mai mult pentru una mai mare. Peste 200 KB se oprește întâi cu estimarea, iar `tidy full go` (sau `► pornește` pe pagină) o rulează.
 - **La ce să fii atent:** citește lista numerotată înainte s-o aprobi. Rescrie text, iar contradicțiile le decizi tu.
 

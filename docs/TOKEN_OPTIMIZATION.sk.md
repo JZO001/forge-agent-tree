@@ -72,7 +72,7 @@ Ako skilly modu toto zriaďujú a udržiavajú v poriadku, je v [KNOWLEDGE_BASE.
 
   Log relácie ukazuje, ktoré tematické súbory model prečítal.
 - **Slepé hodnotenie.** Samostatná relácia v neutrálnom priečinku hodnotí štyri odpovede na každú otázku oproti kľúču. Vidí ich pod pomiešanými označeniami a nikdy sa nedozvie, ktorá báza znalostí napísala ktorú.
-- **Regresia:** stará báza znalostí dosiahne v priemere aspoň o pol bodu viac, pričom splnené sa počíta ako 1, čiastočné ako 0,5 a nesplnené ako 0.
+- **Regresia:** stará báza znalostí dosiahne v priemere aspoň o pol bodu viac, pričom splnené sa počíta ako 1, čiastočné ako 0.5 a nesplnené ako 0.
 
 ### Odhad úspory
 

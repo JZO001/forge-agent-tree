@@ -72,7 +72,7 @@ Jak skilly modu toto zakládají a udržují v pořádku, je v [KNOWLEDGE_BASE.m
 
   Log relace ukazuje, které soubory témat model četl.
 - **Slepé hodnocení.** Samostatná relace v neutrální složce hodnotí čtyři odpovědi na každou otázku proti klíči. Vidí je pod zamíchanými štítky a nikdy nezjistí, která znalostní báze kterou napsala.
-- **Regrese:** stará znalostní báze dosahuje v průměru alespoň o půl bodu lépe, když se prošlo počítá jako 1, částečně jako 0,5 a neprošlo jako 0.
+- **Regrese:** stará znalostní báze dosahuje v průměru alespoň o půl bodu lépe, když se prošlo počítá jako 1, částečně jako 0.5 a neprošlo jako 0.
 
 ### Odhad úspory
 
@@ -109,15 +109,15 @@ Je to projekce, ne měření. Vezme dva dny práce na repozitáři před dělen�
 
 | Souborů témat čtených na kontext | Čistá úspora | Zůstává kladná, dokud čtení nepřidají méně než |
 |---|---|---|
-| žádný (horní mez) | 6,0 % | 12,8 % více kol |
-| 2 | 5,0 % | 10,7 % více kol |
-| 4 | 4,0 % | 8,6 % více kol |
-| všech 13 | −0,2 % | nikdy: prohrává i bez dalších kol |
+| žádný (horní mez) | 6.0 % | 12.8 % více kol |
+| 2 | 5.0 % | 10.7 % více kol |
+| 4 | 4.0 % | 8.6 % více kol |
+| všech 13 | −0.2 % | nikdy: prohrává i bez dalších kol |
 
 - **Horní mez v tokenech:**
   - o 18 % méně zapsáno do cache;
-  - o 6,5 % méně čteno z ní;
-  - o 6,8 % méně vstupu advisora mimo cache.
+  - o 6.5 % méně čteno z ní;
+  - o 6.8 % méně vstupu advisora mimo cache.
 - **Dlouhé hlavní relace získají málo.** Jejich kontext sahá do stovek tisíc tokenů, takže o 30 000 méně je malý podíl a čtení z cache je levné.
 - **Nejvíc získají studené starty:** noví agenti, běhy bez rozhraní, vypršelá cache. V krátkých během zkoušky bez rozhraní stálo nové uspořádání na otázku o 44 % méně.
 - **Čtení každého souboru tématu prohrává.** Dělení se vyplatí, jen když jsou spouštěče přesné.
@@ -165,7 +165,7 @@ Je to projekce, ne měření. Vezme dva dny práce na repozitáři před dělen�
     - U předplatného nemůžeme říct, o kolik pomaleji se limity čerpají.
 14. **Velký zisk je dělení. Zhuštění je oprava.**
     - V obou projektech, které jsme měřili, dělení snížilo vždy načtený text o 86 % a 69 %.
-    - Pečlivé zhuštění získalo 0,6 % a 2,2 %.
+    - Pečlivé zhuštění získalo 0.6 % a 2.2 %.
     - Jeho hodnotou je správnost: zastaralý text, rozpory a chybné odkazy zmizí.
 15. **Pracujte tedy v tomto pořadí:**
     1. kontrola;
@@ -173,7 +173,7 @@ Je to projekce, ne měření. Vezme dva dny práce na repozitáři před dělen�
     3. pak úklid, ručně nebo řízeně.
 16. **Řádek mapy se platí v každé relaci.** Dejte mu jen soubor a jeho spouštěč. V jednom z našich dělení stál popis v každém řádku 6 KB na sedm řádků.
 17. **Přehrajte záznam změn.** Kontrola řádků propásne změnu, která probíhá přes více řádků. Použití každé zaznamenané změny na starý text musí dát přesně nový text.
-18. **Dělení neublížilo kvalitě na skutečných úlohách programování.** Ve 22 skutečných úlohách a 44 krátkých otázkách na dvou projektech porušila rozdělená verze nejvýše o 0,25 pravidla na běh víc a nikdy trvale nevynechala pravidlo. Dva její spouštěče nezabraly u úlohy, kterou měly pokrýt; zpřísnili jsme je a opakovaný běh přečetl oba soubory.
+18. **Dělení neublížilo kvalitě na skutečných úlohách programování.** Ve 22 skutečných úlohách a 44 krátkých otázkách na dvou projektech porušila rozdělená verze nejvýše o 0.25 pravidla na běh víc a nikdy trvale nevynechala pravidlo. Dva její spouštěče nezabraly u úlohy, kterou měly pokrýt; zpřísnili jsme je a opakovaný běh přečetl oba soubory.
 19. **Zda dělení šetří peníze, závisí na tom, co úloha čte zpět.** Úspora je to, co opustí jádro; cena je to, co úloha čte zpět, plus kolo za každý přečtený soubor. Kde z jádra odešlo 136 KB, stály skutečné úlohy o 20 % méně. Kde z jádra odešlo 35 KB a dva malé soubory z toho se četly v každém běhu, stály o 15 % víc.
 20. **Ponechte v jádru, co potřebuje většina úloh, a malé soubory, které se čtou společně, dejte do jednoho.** Malý soubor, který čte každá úloha, nic neušetří: stejně skončí v kontextu a navíc stojí kolo.
 
@@ -187,8 +187,8 @@ Všechna čísla pocházejí z jednoho repozitáře, Claude Opus 5.5 podle nasta
 |---|---|---|
 | Vždy načtený instrukční soubor | 91 340 bajtů | 12 740 bajtů (jádro) a 13 souborů témat po 3–11 KB |
 | Tokeny promptu minimálního běhu bez rozhraní | 71 962 | 42 031 (**o 29 931 méně na načtení**) |
-| Skóre zkoušky, po opravách z poučení výše | 0,96 | **1,00** |
-| Cena zkoušky na otázku (průměr) | $0.214 | **$0.12** (o 44 % méně), s 5,5 kola místo 3,1 |
+| Skóre zkoušky, po opravách z poučení výše | 0.96 | **1.00** |
+| Cena zkoušky na otázku (průměr) | $0.214 | **$0.12** (o 44 % méně), s 5.5 kola místo 3.1 |
 
 - **Údaj o tokenech promptu je hrubý strop.** Pochází z jednoho běhu na každé straně. Čistá úspora na načtení je asi 29 900 tokenů minus to, co úloha přečte ze souborů témat.
 - **Claude Code zapisuje svou cache promptů s jednohodinovou životností.** Na Opus 5.5 to stojí $8 za milion tokenů, dvojnásobek ceny vstupu. Cena běhu s tím souhlasila na cent. Studený start tak stojí s menším jádrem asi o $0.24 méně.
@@ -211,7 +211,7 @@ Dva dny po dělení znalostní báze vyrostla na 115 KB. Spustili jsme na ní f�
 Co z toho vzešlo:
 - **44 změn:** 16 odkazů nyní jmenuje soubor, 14 opakování se stalo odkazem na soubor, který pravidlo drží, 9 zastaralých pasáží a 5 rozvláčných.
   - Jedna ze zastaralých pasáží byla skutečná chyba v jádru: stále počítala jazyky z doby před přidáním jednoho.
-- **Jen o 0,6 % menší** (654 bajtů ze 114 KB). Jádro se vůbec nezkrátilo. Zisk je v kvalitě, ne v tokenech.
+- **Jen o 0.6 % menší** (654 bajtů ze 114 KB). Jádro se vůbec nezkrátilo. Zisk je v kvalitě, ne v tokenech.
 - **Kontrola znalostní báze to předpověděla.** Ta kontrola je nyní skill `forge-kb-check` (viz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md)). Její verdikt o jádru byl „uklidit ručně“, ne „rozdělit“ ani „zhustit“.
 - **U 28 z 1 162 položek soupisu bylo dotčeno znění.** Nezávislý průchod našel 27 z nich v novém textu, přeformulovaných či sloučených. 28. byla věta o historii, odstraněná záměrně a zaznamenaná. Žádné pravidlo nebylo oslabeno.
 - **Plnou zkoušku jsme vynechali.** Podle našeho vlastního pravidla běží jen na souborech, které se zmenší nejméně o 10 %, a žádný se nezmenšil.
@@ -221,13 +221,13 @@ Co z toho vzešlo:
 
 ### Příklad 3: druhý, větší projekt (listopad 2026)
 
-Zkusili jsme stejné kroky na kopii druhého, většího projektu. Je soukromý, takže se zde uvádějí jen čísla; jeho soubory, soupisy a zprávy zůstávají v pískovišti. Jeho hlavní instrukční soubor vyrostl na 50,8 KB, 3,3násobek výchozího limitu velikosti 15 KB. Jeho soubory témat držely dalších 1,56 MB.
+Zkusili jsme stejné kroky na kopii druhého, většího projektu. Je soukromý, takže se zde uvádějí jen čísla; jeho soubory, soupisy a zprávy zůstávají v pískovišti. Jeho hlavní instrukční soubor vyrostl na 50.8 KB, 3.3násobek výchozího limitu velikosti 15 KB. Jeho soubory témat držely dalších 1.56 MB.
 - **Fáze 1 na jádru** (doslovný přesun do nových souborů témat):
   - Mapa dělení vzešla ze dvou běhů kontroly znalostní báze, sloučených a rozhodnutých jedním voláním modelu. Text pak přesunul skript.
-  - **Jádro kleslo z 50,8 KB na 15,5 KB (−69 %).** Sedm nových souborů témat převzalo zbytek a kontrola řádků našla všech 368 řádků.
+  - **Jádro kleslo z 50.8 KB na 15.5 KB (−69 %).** Sedm nových souborů témat převzalo zbytek a kontrola řádků našla všech 368 řádků.
   - Verdikt kontroly se změnil z „rozdělit dál“ na „uklidit“.
-- **Chyba na cestě.** V našem prvním pokusu vyšlo jádro na 19,3 KB, protože každý nový řádek mapy nesl dlouhý popis: 6 KB na sedm řádků. Řádek mapy se platí v každé relaci, takže nyní nese jen název a spouštěč.
-- **Fáze 2, pečlivá, na jednom 25KB souboru tématu: jen o 2,2 % menší.**
+- **Chyba na cestě.** V našem prvním pokusu vyšlo jádro na 19.3 KB, protože každý nový řádek mapy nesl dlouhý popis: 6 KB na sedm řádků. Řádek mapy se platí v každé relaci, takže nyní nese jen název a spouštěč.
+- **Fáze 2, pečlivá, na jednom 25KB souboru tématu: jen o 2.2 % menší.**
   - 7 změn: 3 opakování a 4 zastaralé pasáže. Jedna z nich byla skutečný rozpor: staré pravidlo proti pozdějšímu rozhodnutí, který kontrola také hlásila. Pozdější rozhodnutí zůstalo a změna byla zaznamenána.
   - Z 216 položek soupisu souboru mělo 9 dotčené znění: 7 tam je a 2 byly záměrně odstraněny.
 - **Lepší kontrola.** Naše kontrola řádků označila 3 řádky jako nezaznamenané. Změnil se jen konec každého a zaznamenaná změna probíhala přes několik řádků. Proto nyní také přehráváme záznam. Dal přesně nový text, tady i u všech 14 souborů prvního repozitáře.
@@ -235,7 +235,7 @@ Zkusili jsme stejné kroky na kopii druhého, většího projektu. Je soukromý,
 
 **Co ukazují oba projekty:**
 - dělení přineslo velký zisk: −69 % vždy načteného textu tady, −86 % v prvním repozitáři;
-- pečlivé zhuštění získalo v tokenech v obou případech málo (0,6 % a 2,2 %).
+- pečlivé zhuštění získalo v tokenech v obou případech málo (0.6 % a 2.2 %).
 
 Poučení 14 až 17 výše pocházejí z těchto dvou projektů.
 
@@ -251,24 +251,24 @@ Zkouška v Příkladu 1 kladla krátké otázky. Tento test dal obě uspořádá
   - **Dodržel pravidla:** seznam 8 až 12 pravidel na úlohu, napsaný před běhy, hodnocený slepým voláním modelu, které vidělo rozdíly pod náhodnými písmeny.
   - **Co to stálo** a největší kontext běhu.
   - **Které soubory témat četl.**
-- **Pravidlo verdiktu bylo stanoveno předem.** Dělení se „vyplatí“, pokud poruší nejvýše o 0,5 pravidla na běh víc, nikdy trvale nevynechá pravidlo (porušené v obou jeho bězích, zatímco verze s jedním souborem ho neporušila v žádném), funguje nehůř a nestojí víc.
+- **Pravidlo verdiktu bylo stanoveno předem.** Dělení se „vyplatí“, pokud poruší nejvýše o 0.5 pravidla na běh víc, nikdy trvale nevynechá pravidlo (porušené v obou jeho bězích, zatímco verze s jedním souborem ho neporušila v žádném), funguje nehůř a nestojí víc.
 
 | | Tento repozitář | Druhý projekt |
 |---|---|---|
-| Jádro, jeden soubor / rozdělené | 151 KB / 15 KB | 50,8 KB / 15,5 KB |
+| Jádro, jeden soubor / rozdělené | 151 KB / 15 KB | 50.8 KB / 15.5 KB |
 | Odešlo z jádra | 136 KB | 35 KB |
 | Krátké otázky (cena) | −44 % (zkouška, Příklad 1) | −18 %; každé uspořádání dalo 1 slabší odpověď z 22 |
 | Skutečné úlohy | 3 úlohy × 2 uspořádání × 2 běhy | 2 úlohy × 2 uspořádání × 2 běhy |
 | Skutečné úlohy, cena | **−20 %** | **+15 %** |
 | Skutečné úlohy, největší kontext | −29 % | +9 % |
-| Porušená pravidla na běh, rozdělené minus jeden soubor | +0,17 | +0,25 |
+| Porušená pravidla na běh, rozdělené minus jeden soubor | +0.17 | +0.25 |
 | Trvalá vynechání | žádná | žádná |
 | Funguje | všech 12 běhů prošlo každou kontrolou | každý běh ohodnocen „dobrý“ |
 | **Verdikt** | **vyplatí se** | **nevyplatí se, jen podle ceny** |
 
 **Proč se cena otočila:**
 - V tomto repozitáři úloha četla 4 nebo 5 souborů témat, 27–46 KB, mnohem méně než 136 KB, které dělení z jádra odebralo.
-- U druhého projektu odešlo z jádra jen 35 KB. Úloha backendu četla zpět 6 nebo 7 souborů, jeden po druhém, a potřebovala 12 až 22 dalších kol. Každé kolo znovu čte kontext z cache: 1,35 milionu tokenů z cache místo 1,0 milionu.
+- U druhého projektu odešlo z jádra jen 35 KB. Úloha backendu četla zpět 6 nebo 7 souborů, jeden po druhém, a potřebovala 12 až 22 dalších kol. Každé kolo znovu čte kontext z cache: 1.35 milionu tokenů z cache místo 1.0 milionu.
 - Dva malé soubory pravidel, asi 3 KB každý, se četly ve všech čtyřech rozdělených bězích, backendových i frontendových. V praxi je potřebuje každá úloha; v jádru by stály méně.
 - U krátkých otázek bylo dělení levnější v obou projektech, protože je málo kol a každé volání nese menší jádro.
 
@@ -320,10 +320,10 @@ Skill `forge-kb-optimize` (0.2.0) má poučení z Příkladu 4 zabudované. Než
 | 1 | +66 % | +27 % |
 | 2 | +63 % | +17 % |
 | 3 | +60 % | +6 % |
-| **4** | **+57 %: rozdělit** | **−4,7 %: ponechat** |
+| **4** | **+57 %: rozdělit** | **−4.7 %: ponechat** |
 | 6 | +52 % | −26 % |
 
-- 4 je nejmenší celé číslo, které dává oběma projektům jejich změřené znaménko. Samotné běhy měly 1,8 a 2,9 dalšího kola na čtení.
+- 4 je nejmenší celé číslo, které dává oběma projektům jejich změřené znaménko. Samotné běhy měly 1.8 a 2.9 dalšího kola na čtení.
 - Po použití pravidel si druhý projekt ponechal své dva vždy čtené soubory pravidel v jádru a nenavrhl žádné dělení. Všechny tři úlohy programování tohoto repozitáře měnily panel, takže se tři soubory témat četly v každém běhu a pravidla by je ponechala v jádru.
 - **Vzorek skutečné práce záleží.** V zaznamenaných relacích tohoto repozitáře (24 z nich) nečetlo žádný soubor tématu víc než 21 % relací. Tři úlohy, které se všechny dotýkají téže oblasti, jsou chabý vzorek.
 
@@ -331,9 +331,9 @@ Skill `forge-kb-optimize` (0.2.0) má poučení z Příkladu 4 zabudované. Než
 
 | Případ | Výsledek |
 |---|---|
-| Starý jednosouborový základ tohoto repozitáře (91 KB) | „rozdělit“, +49,6 %: jádro 89,5 → 10,3 KB, 8 nových souborů; zápis přesunul 509 z 509 řádků slovo od slova |
-| Původní jádro druhého projektu (50,8 KB) | „ponechat, jak je“, +6,2 %: pravidla, která potřebuje každá úloha, zůstala v jádru; rada je zvýšit limit velikosti |
-| Malá, uklizená znalostní báze (2,9 KB) | není co dělit; plný průchod nenašel nic k opravě |
+| Starý jednosouborový základ tohoto repozitáře (91 KB) | „rozdělit“, +49.6 %: jádro 89.5 → 10.3 KB, 8 nových souborů; zápis přesunul 509 z 509 řádků slovo od slova |
+| Původní jádro druhého projektu (50.8 KB) | „ponechat, jak je“, +6.2 %: pravidla, která potřebuje každá úloha, zůstala v jádru; rada je zvýšit limit velikosti |
+| Malá, uklizená znalostní báze (2.9 KB) | není co dělit; plný průchod nenašel nic k opravě |
 | Rozdělená znalostní báze tohoto repozitáře | úklid opravil 4 zastaralé odkazy z kontroly 2 úpravami; záznam se přehrál přesně |
 
 Opraveny byly čtyři drobné závady, které běhy ukázaly: skript spuštěný přes špatný nástroj shellu, subagent, který zkusil příkaz shellu místo čtení, nejasná zpráva u prázdného seznamu úprav a seznam, který ukazoval prvních 80 znaků dlouhého řádku, takže změna uprostřed nebyla vidět.
@@ -370,15 +370,15 @@ V repozitáři, který jsme měřili (30 interaktivních relací za deset dní, 
 
 | Co nese každý požadavek | Velikost | Nikdy nepoužito v těchto relacích |
 |---|---|---|
-| Schémata nástrojů (21) | ~24,2k tokenů | 4 vestavěné nástroje, ~3,6k tokenů |
-| Seznam nástrojů načítaných na požádání (366 názvů) | ~3,9k tokenů | 15 celých serverů MCP, asi 110 nástrojů, ~1,2k tokenů |
-| Instrukce serverů MCP (5) | ~2,2k tokenů | všechny |
-| Seznam skillů (47) | ~6,1k tokenů | 42 z nich |
-| Seznam vlastních agentů (7) | ~1,1k tokenů | většina z nich |
+| Schémata nástrojů (21) | ~24.2k tokenů | 4 vestavěné nástroje, ~3.6k tokenů |
+| Seznam nástrojů načítaných na požádání (366 názvů) | ~3.9k tokenů | 15 celých serverů MCP, asi 110 nástrojů, ~1.2k tokenů |
+| Instrukce serverů MCP (5) | ~2.2k tokenů | všechny |
+| Seznam skillů (47) | ~6.1k tokenů | 42 z nich |
+| Seznam vlastních agentů (7) | ~1.1k tokenů | většina z nich |
 
-Asi 4,8k tokenů na požadavek by šlo bezpečně vynechat (nepoužívané vestavěné nástroje a řádky nepoužívaných serverů), asi 7k s instrukcemi serverů. Při asi 9 000 požadavcích týdně a ceně čtení z cache použitého modelu je to zhruba $9–13 týdně, plus zápis do cache na relaci. Je to dolní mez: subagenti nesou stejné nástroje.
+Asi 4.8k tokenů na požadavek by šlo bezpečně vynechat (nepoužívané vestavěné nástroje a řádky nepoužívaných serverů), asi 7k s instrukcemi serverů. Při asi 9 000 požadavcích týdně a ceně čtení z cache použitého modelu je to zhruba $9–13 týdně, plus zápis do cache na relaci. Je to dolní mez: subagenti nesou stejné nástroje.
 
-Tytéž přepisy ukazují, jak často se agent zasekl: ve 142 interaktivních relacích ve 24 projektech na stejném počítači přehrání našeho pravidla smyčky vyvolalo **0,28 oken „zdá se zaseknutý“ na 10 relací**. Ze čtyř byla tři skutečná (tentýž časový limit MCP čtyřikrát či pětkrát), jedno hraniční. A skoro nenašlo žádný fakt o prostředí, který by stál za naučení (chybějící program a tvar, který funguje): ani jeden nebyl potvrzen ve třech relacích. Vzorek je práce jednoho pečlivého člověka, většinou na velkém modelu; jiní mohou vidět víc obojího.
+Tytéž přepisy ukazují, jak často se agent zasekl: ve 142 interaktivních relacích ve 24 projektech na stejném počítači přehrání našeho pravidla smyčky vyvolalo **0.28 oken „zdá se zaseknutý“ na 10 relací**. Ze čtyř byla tři skutečná (tentýž časový limit MCP čtyřikrát či pětkrát), jedno hraniční. A skoro nenašlo žádný fakt o prostředí, který by stál za naučení (chybějící program a tvar, který funguje): ani jeden nebyl potvrzen ve třech relacích. Vzorek je práce jednoho pečlivého člověka, většinou na velkém modelu; jiní mohou vidět víc obojího.
 
 Takže před stavbou jsme stanovili rozhodovací čísla: znak smyčky by dostal zvuk a oznámení, jen nad jedno zaseknuté okno na 10 relací, a fakta o prostředí by se stavěla, jen kdyby vznikla v třetině projektů s pěti či více relacemi. Nestalo se ani jedno: postaveno bylo jen počítadlo znaku smyčky a fakta čekají.
 
@@ -613,18 +613,18 @@ Nic se nevydá, pokud měření neukážou zisk bez ztráty kvality. Pokud se vy
 
 | Otázky na hledání | Skóre | Cena na běh | Čas |
 |---|---|---|---|
-| Malý model, nízký effort | 0,90 | $0.002 | 6 s |
-| **Malý model, střední effort** | **0,95** | **$0.002** | 6 s |
-| Střední model, nízký effort | 0,95 | $0.024 | 6 s |
-| Střední model, střední effort | 0,95 | $0.015 | 6 s |
-| Velký model, nízký effort | 1,00 | $0.051 | 8 s |
-| Velký model, střední effort | 1,00 | $0.043 | 10 s |
-| Velký model, extra vysoký effort (základ) | 1,00 | $0.053 | 12 s |
+| Malý model, nízký effort | 0.90 | $0.002 | 6 s |
+| **Malý model, střední effort** | **0.95** | **$0.002** | 6 s |
+| Střední model, nízký effort | 0.95 | $0.024 | 6 s |
+| Střední model, střední effort | 0.95 | $0.015 | 6 s |
+| Velký model, nízký effort | 1.00 | $0.051 | 8 s |
+| Velký model, střední effort | 1.00 | $0.043 | 10 s |
+| Velký model, extra vysoký effort (základ) | 1.00 | $0.053 | 12 s |
 
-U jednoduchých úloh hlavní konverzace dosáhl velký model 1,00 při nízkém, středním a vysokém effortu a 0,95 při extra vysokém, kde udělal jednu skutečnou chybu. Nejlevnější byl střední, o 27 % pod extra vysokým.
+U jednoduchých úloh hlavní konverzace dosáhl velký model 1.00 při nízkém, středním a vysokém effortu a 0.95 při extra vysokém, kde udělal jednu skutečnou chybu. Nejlevnější byl střední, o 27 % pod extra vysokým.
 
 **Co jsme zjistili.**
-- **Naše laťka je nejlevnější nastavení do 0,05 od základu.** Pro hledání je to malý model se středním effortem: o 97 % levnější a dvakrát rychlejší.
+- **Naše laťka je nejlevnější nastavení do 0.05 od základu.** Pro hledání je to malý model se středním effortem: o 97 % levnější a dvakrát rychlejší.
 - **Když se malý model mýlil, mýlil se sebejistě.** Na nepřímou otázku (kde panel spouští příkaz jako napsaný) dvakrát odpověděl, že to nikdy nedělá. Chyby středního modelu byly mezery, ne omyly: chybějící funkce, špatný počet. Kde sebejistá chyba stojí hodně, je bezpečnější střední model, stále o 55–73 % levnější.
 - **Effort u velkého modelu na hledání nic nezměnil.** Nízký a střední byly stejně přesné jako extra vysoký, s méně koly a méně času. Rozdíly v ceně mezi nimi (4–18 %) jsou v rámci šumu: které nastavení běží první, platí za zápis cache promptů.
 - **U jednoduchých úloh hlavní konverzace extra vysoký effort nepomohl.**
@@ -632,7 +632,7 @@ U jednoduchých úloh hlavní konverzace dosáhl velký model 1,00 při nízkém
 **Co to znamená.** Levnější model pro subagenty hledání a nižší effort zachovaly kvalitu na těchto otázkách. To je důvod pro další krok, test A/B na realistických úlohách. Pokud i ten obstojí, volba směrování modu by z těchto nastavení vycházela. Ve výchozím stavu by byla vypnutá, jako všechno zde. Test A/B nenašel žádnou úsporu: model téměř nikdy nedelegoval ([Co ukázal test A/B](#co-ukázal-test-ab)).
 
 **Chyby.**
-- **Dva klíče odpovědí byly příliš přísné.** Trestaly důkladnější odpovědi: jeden jmenoval druhou funkci, která se právem účastní rozhodnutí, druhý uváděl i výchozí hodnotu ponechanou v kódu. V prvním hodnocení to dalo základu 0,93, pod střední model. Oba klíče jsme znovu ověřili proti kódu, opravili je (staré jsou zachovány) a ty dvě otázky jsme znovu ohodnotili asi za $0.20. Klíč by neměl vylučovat jinou správnou odpověď; „špatně, když“ má jmenovat jen skutečnou chybu.
+- **Dva klíče odpovědí byly příliš přísné.** Trestaly důkladnější odpovědi: jeden jmenoval druhou funkci, která se právem účastní rozhodnutí, druhý uváděl i výchozí hodnotu ponechanou v kódu. V prvním hodnocení to dalo základu 0.93, pod střední model. Oba klíče jsme znovu ověřili proti kódu, opravili je (staré jsou zachovány) a ty dvě otázky jsme znovu ohodnotili asi za $0.20. Klíč by neměl vylučovat jinou správnou odpověď; „špatně, když“ má jmenovat jen skutečnou chybu.
 
 **Meze.** Jeden malý repozitář, krátké otázky, dva běhy na nastavení. Cena spuštění subagenta v těchto číslech není; změřil ji test nosiče.
 

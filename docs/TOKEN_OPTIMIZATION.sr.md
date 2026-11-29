@@ -19,7 +19,7 @@ Metode su pisane za bilo koji projekat. Brojke potiču iz projekata koje smo mer
 
 ### Problem
 
-Claude Code učitava datoteku sa uputstvima projekta u **svaku** sesiju: `CLAUDE.md`, a kroz njega `AGENTS.md`. Svaki podagent opšte namene i svaki agent workflow-a učitava je ponovo. Takva datoteka raste sa projektom, dok većina nje ne postane važna samo za nekoliko zadataka. U prvom repozitorijumu koji smo merili dostigla je 91 KB, oko 30.000 tokena, učitanih u svaku sesiju i svakog agenta.
+Claude Code učitava datoteku sa uputstvima projekta u **svaku** sesiju: `CLAUDE.md`, a kroz njega `AGENTS.md`. Svaki podagent opšte namene i svaki agent workflow-a učitava je ponovo. Takva datoteka raste sa projektom, dok većina nje ne postane važna samo za nekoliko zadataka. U prvom repozitorijumu koji smo merili dostigla je 91 KB, oko 30 000 tokena, učitanih u svaku sesiju i svakog agenta.
 
 ### Pristup
 
@@ -118,7 +118,7 @@ Ovo je projekcija, ne merenje. Uzima dva dana rada na repozitorijumu pre podele 
   - 18% manje upisano u keš;
   - 6.5% manje pročitano iz njega;
   - 6.8% manje nekeširanog ulaza advisora.
-- **Duge glavne sesije malo dobijaju.** Njihov kontekst ide do stotina hiljada tokena, pa je 30.000 manje mali udeo, a čitanja iz keša su jeftina.
+- **Duge glavne sesije malo dobijaju.** Njihov kontekst ide do stotina hiljada tokena, pa je 30 000 manje mali udeo, a čitanja iz keša su jeftina.
 - **Hladni startovi dobijaju najviše:** novi agenti, headless izvršavanja, istekao keš. U kratkim headless izvršavanjima ispita novi raspored koštao je 44% manje po pitanju.
 - **Čitanje svake datoteke teme gubi.** Podela se isplati samo kada su okidači precizni.
 - **Neto zavisi od dve stvari koje još nisu izmerene na pravom radu:**

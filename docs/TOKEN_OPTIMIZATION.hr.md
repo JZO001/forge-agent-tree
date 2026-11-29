@@ -72,7 +72,7 @@ Kako skillovi moda to postavljaju i drže u formi, nalazi se u [KNOWLEDGE_BASE.m
 
   Zapisnik sesije pokazuje koje je datoteke tema model pročitao.
 - **Slijepo ocjenjivanje.** Zasebna sesija u neutralnoj mapi ocjenjuje četiri odgovora na svako pitanje naspram ključa. Vidi ih pod promiješanim oznakama i nikad ne sazna koja ih je baza znanja napisala.
-- **Regresija:** stara baza znanja u prosjeku postiže najmanje pola boda više, pri čemu prolaz vrijedi 1, djelomično 0,5, a pad 0.
+- **Regresija:** stara baza znanja u prosjeku postiže najmanje pola boda više, pri čemu prolaz vrijedi 1, djelomično 0.5, a pad 0.
 
 ### Procjena uštede
 

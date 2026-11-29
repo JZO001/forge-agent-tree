@@ -72,7 +72,7 @@ Hvordan modens skills setter dette opp og holder det i form, står i [KNOWLEDGE_
 
   Øktens logg viser hvilke emnefiler modellen leste.
 - **Blind vurdering.** En egen økt i en nøytral mappe vurderer de fire svarene på hvert spørsmål mot fasiten. Den ser dem under blandede merkelapper og får aldri vite hvilken kunnskapsbase som skrev hvilket.
-- **Regresjon:** den gamle kunnskapsbasen skårer minst et halvt poeng bedre i gjennomsnitt, med bestått som 1, delvis som 0,5 og feil som 0.
+- **Regresjon:** den gamle kunnskapsbasen skårer minst et halvt poeng bedre i gjennomsnitt, med bestått som 1, delvis som 0.5 og feil som 0.
 
 ### Å anslå besparelsen
 
@@ -109,15 +109,15 @@ Dette er en projeksjon, ikke en måling. Den tar to dagers arbeid på repositori
 
 | Emnefiler lest per kontekst | Nettobesparelse | Forblir positiv så lenge lesingene legger til færre enn |
 |---|---|---|
-| ingen (øvre grense) | 6,0 % | 12,8 % flere runder |
-| 2 | 5,0 % | 10,7 % flere runder |
-| 4 | 4,0 % | 8,6 % flere runder |
-| alle 13 | −0,2 % | aldri: den taper selv uten ekstra runder |
+| ingen (øvre grense) | 6.0 % | 12.8 % flere runder |
+| 2 | 5.0 % | 10.7 % flere runder |
+| 4 | 4.0 % | 8.6 % flere runder |
+| alle 13 | −0.2 % | aldri: den taper selv uten ekstra runder |
 
 - **Den øvre grensen i tokens:**
   - 18 % færre skrevet til cachen;
-  - 6,5 % færre lest fra den;
-  - 6,8 % mindre ucachet advisor-inngang.
+  - 6.5 % færre lest fra den;
+  - 6.8 % mindre ucachet advisor-inngang.
 - **Lange hovedøkter vinner lite.** Konteksten deres går opp i hundretusenvis av tokens, så 30 000 færre er en liten andel, og cache-lesinger er billige.
 - **Kalde starter vinner mest:** nye agenter, headless-kjøringer, en cache som har utløpt. I eksamenens korte headless-kjøringer kostet den nye oppbyggingen 44 % mindre per spørsmål.
 - **Å lese hver emnefil taper.** Oppdelingen lønner seg bare når triggerne er presise.
@@ -165,7 +165,7 @@ Dette er en projeksjon, ikke en måling. Den tar to dagers arbeid på repositori
     - På et abonnement kan vi ikke si hvor mye saktere grensene brukes opp.
 14. **Den store gevinsten er oppdelingen. Komprimering er en korreksjon.**
     - I begge prosjektene vi målte, kuttet oppdelingen den alltid lastede teksten med 86 % og 69 %.
-    - Forsiktig komprimering ga 0,6 % og 2,2 %.
+    - Forsiktig komprimering ga 0.6 % og 2.2 %.
     - Verdien er korrekthet: utdatert tekst, motsigelser og feil henvisninger forsvinner.
 15. **Så arbeid i denne rekkefølgen:**
     1. sjekk;
@@ -173,7 +173,7 @@ Dette er en projeksjon, ikke en måling. Den tar to dagers arbeid på repositori
     3. så rydd, for hånd eller veiledet.
 16. **En kartrad betales for i hver økt.** Gi den bare filen og triggeren. I en av oppdelingene våre kostet en beskrivelse i hver rad 6 KB for sju rader.
 17. **Spill av endringsloggen.** En linjesjekk overser en endring som går over flere linjer. Å bruke hver loggførte endring på den gamle teksten må gi den nye teksten nøyaktig.
-18. **Oppdelingen skadet ikke kvaliteten på virkelige kodeoppgaver.** På 22 virkelige oppgaver og 44 korte spørsmål i to prosjekter brøt den oppdelte versjonen høyst 0,25 flere regler per kjøring, og mistet aldri en regel konsekvent. To av triggerne dens utløstes ikke for en oppgave de skulle dekket; vi strammet dem inn, og en omkjøring leste begge filene.
+18. **Oppdelingen skadet ikke kvaliteten på virkelige kodeoppgaver.** På 22 virkelige oppgaver og 44 korte spørsmål i to prosjekter brøt den oppdelte versjonen høyst 0.25 flere regler per kjøring, og mistet aldri en regel konsekvent. To av triggerne dens utløstes ikke for en oppgave de skulle dekket; vi strammet dem inn, og en omkjøring leste begge filene.
 19. **Om oppdelingen sparer penger, avhenger av hva en oppgave leser tilbake.** Besparelsen er det som forlater kjernen; kostnaden er det en oppgave leser tilbake, pluss en runde for hver fil den leser. Der 136 KB forlot kjernen, kostet virkelige oppgaver 20 % mindre. Der 35 KB forlot kjernen, og to små filer av den ble lest i hver kjøring, kostet de 15 % mer.
 20. **Behold i kjernen det de fleste oppgaver trenger, og legg små filer som leses sammen, i én fil.** En liten fil som hver oppgave leser, sparer ingenting: den havner i konteksten uansett, og koster en runde i tillegg.
 
@@ -187,8 +187,8 @@ Alle tall kommer fra ett repositorium, Claude Opus 5.5 med brukerens innstilling
 |---|---|---|
 | Instruksjonsfil alltid lastet | 91 340 byte | 12 740 byte (kjerne) og 13 emnefiler på 3–11 KB |
 | Prompt-tokens i en minimal headless-kjøring | 71 962 | 42 031 (**29 931 færre per lasting**) |
-| Eksamenspoeng, etter rettelsene i lærdommene ovenfor | 0,96 | **1,00** |
-| Eksamenskostnad per spørsmål (gjennomsnitt) | $0.214 | **$0.12** (44 % mindre), med 5,5 runder i stedet for 3,1 |
+| Eksamenspoeng, etter rettelsene i lærdommene ovenfor | 0.96 | **1.00** |
+| Eksamenskostnad per spørsmål (gjennomsnitt) | $0.214 | **$0.12** (44 % mindre), med 5.5 runder i stedet for 3.1 |
 
 - **Tallet for prompt-tokens er et brutto tak.** Det kommer fra én kjøring på hver side. Nettobesparelsen per lasting er omtrent 29 900 tokens minus det oppgaven leser fra emnefilene.
 - **Claude Code skriver prompt-cachen sin med levetiden på én time.** På Opus 5.5 koster det $8 per million tokens, dobbelt av inngangsprisen. Kostnaden for en kjøring stemte med dette til øret. En kald start koster derfor omtrent $0.24 mindre med den mindre kjernen.
@@ -211,7 +211,7 @@ To dager etter oppdelingen hadde kunnskapsbasen vokst til 115 KB. Vi kjørte fas
 Hva det ble av det:
 - **44 endringer:** 16 henvisninger navngir nå en fil, 14 gjentakelser ble en henvisning til filen som har regelen, 9 utdaterte avsnitt og 5 ordrike.
   - Ett av de utdaterte avsnittene var en ekte feil i kjernen: den telte fortsatt språkene fra før ett ble lagt til.
-- **Bare 0,6 % mindre** (654 byte av 114 KB). Kjernen ble ikke kortere i det hele tatt. Gevinsten er kvalitet, ikke tokens.
+- **Bare 0.6 % mindre** (654 byte av 114 KB). Kjernen ble ikke kortere i det hele tatt. Gevinsten er kvalitet, ikke tokens.
 - **Sjekken av kunnskapsbasen hadde forutsagt dette.** Den sjekken er nå skillen `forge-kb-check` (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.no.md)). Dommen dens om kjernen var «rydd opp for hånd», ikke «del opp» eller «komprimer».
 - **28 av de 1 162 enhetene i beholdningen fikk ordlyden berørt.** En uavhengig gjennomgang fant 27 av dem i den nye teksten, omformulert eller slått sammen. Den 28. var en setning historie, fjernet med vilje og loggført. Ingen regel ble svekket.
 - **Vi hoppet over hele eksamenen.** Etter vår egen regel kjører den bare på filer som krymper med minst 10 %, og ingen gjorde det.
@@ -221,13 +221,13 @@ Hva det ble av det:
 
 ### Eksempel 3: et andre, større prosjekt (november 2026)
 
-Vi prøvde de samme trinnene på en kopi av et andre, større prosjekt. Det er et privat, så her oppgis bare tall; filene, beholdningene og rapportene dets blir i sandkassen. Kjernens instruksjonsfil hadde vokst til 50,8 KB, 3,3 ganger standard størrelsesgrense på 15 KB. Emnefilene dets rommet 1,56 MB til.
+Vi prøvde de samme trinnene på en kopi av et andre, større prosjekt. Det er et privat, så her oppgis bare tall; filene, beholdningene og rapportene dets blir i sandkassen. Kjernens instruksjonsfil hadde vokst til 50.8 KB, 3.3 ganger standard størrelsesgrense på 15 KB. Emnefilene dets rommet 1.56 MB til.
 - **Fase 1 på kjernen** (en ordrett flytting til nye emnefiler):
   - Oppdelingskartet kom fra de to kjøringene av sjekken av kunnskapsbasen, slått sammen og avgjort av ett modellkall. Et skript flyttet så teksten.
-  - **Kjernen gikk fra 50,8 KB til 15,5 KB (−69 %).** Sju nye emnefiler tok resten, og en linjesjekk fant alle 368 linjene.
+  - **Kjernen gikk fra 50.8 KB til 15.5 KB (−69 %).** Sju nye emnefiler tok resten, og en linjesjekk fant alle 368 linjene.
   - Sjekkens dom endret seg fra «del den opp ytterligere» til «rydd opp i den».
-- **En feil på veien.** I vårt første forsøk ble kjernen 19,3 KB, fordi hver nye rad i kartet hadde en lang beskrivelse: 6 KB for sju rader. En kartrad betales for i hver økt, så den bærer nå bare tittelen og triggeren.
-- **Fase 2, forsiktig, på én emnefil på 25 KB: bare 2,2 % mindre.**
+- **En feil på veien.** I vårt første forsøk ble kjernen 19.3 KB, fordi hver nye rad i kartet hadde en lang beskrivelse: 6 KB for sju rader. En kartrad betales for i hver økt, så den bærer nå bare tittelen og triggeren.
+- **Fase 2, forsiktig, på én emnefil på 25 KB: bare 2.2 % mindre.**
   - 7 endringer: 3 gjentakelser og 4 utdaterte avsnitt. Ett av dem var en ekte motsigelse: en gammel regel mot en senere beslutning, som sjekken også hadde rapportert. Den senere beslutningen ble stående, og endringen ble loggført.
   - Av filens 216 enheter i beholdningen fikk 9 ordlyden berørt: 7 er der, og 2 ble fjernet med vilje.
 - **En bedre sjekk.** Linjesjekken vår flagget 3 linjer som uloggførte. Bare slutten på hver var endret, og den loggførte endringen gikk over flere linjer. Så nå spiller vi også av loggen. Den ga den nye teksten nøyaktig, her og for alle 14 filene i det første repositoriet.
@@ -235,7 +235,7 @@ Vi prøvde de samme trinnene på en kopi av et andre, større prosjekt. Det er e
 
 **Hva begge prosjektene viser:**
 - oppdelingen ga den store gevinsten: −69 % av den alltid lastede teksten her, −86 % i det første repositoriet;
-- forsiktig komprimering ga lite i tokens i begge (0,6 % og 2,2 %).
+- forsiktig komprimering ga lite i tokens i begge (0.6 % og 2.2 %).
 
 Lærdommene 14 til 17 ovenfor kommer fra disse to prosjektene.
 
@@ -251,24 +251,24 @@ Eksamenen i Eksempel 1 stilte korte spørsmål. Denne testen ga begge oppbygging
   - **Fulgte den reglene:** en liste med 8 til 12 regler per oppgave, skrevet før kjøringene, vurdert av et blindt modellkall som så diffene under tilfeldige bokstaver.
   - **Hva det kostet,** og den største konteksten i kjøringen.
   - **Hvilke emnefiler den leste.**
-- **Dommens regel ble fastsatt på forhånd.** Oppdelingen «lønner seg» hvis den bryter høyst 0,5 flere regler per kjøring, aldri mister en regel konsekvent (brutt i begge kjøringene sine mens enfilsversjonen brøt den i ingen), virker ikke dårligere, og koster ikke mer.
+- **Dommens regel ble fastsatt på forhånd.** Oppdelingen «lønner seg» hvis den bryter høyst 0.5 flere regler per kjøring, aldri mister en regel konsekvent (brutt i begge kjøringene sine mens enfilsversjonen brøt den i ingen), virker ikke dårligere, og koster ikke mer.
 
 | | Dette repositoriet | Det andre prosjektet |
 |---|---|---|
-| Kjerne, én fil / oppdelt | 151 KB / 15 KB | 50,8 KB / 15,5 KB |
+| Kjerne, én fil / oppdelt | 151 KB / 15 KB | 50.8 KB / 15.5 KB |
 | Forlot kjernen | 136 KB | 35 KB |
 | Korte spørsmål (kostnad) | −44 % (eksamenen, Eksempel 1) | −18 %; hver oppbygging ga 1 svakere svar av 22 |
 | Virkelige oppgaver | 3 oppgaver × 2 oppbygginger × 2 kjøringer | 2 oppgaver × 2 oppbygginger × 2 kjøringer |
 | Virkelige oppgaver, kostnad | **−20 %** | **+15 %** |
 | Virkelige oppgaver, største kontekst | −29 % | +9 % |
-| Regler brutt per kjøring, oppdelt minus én fil | +0,17 | +0,25 |
+| Regler brutt per kjøring, oppdelt minus én fil | +0.17 | +0.25 |
 | Konsekvente mangler | ingen | ingen |
 | Virker | alle 12 kjøringer besto hver sjekk | hver kjøring vurdert «god» |
 | **Dom** | **lønner seg** | **lønner seg ikke, på kostnad alene** |
 
 **Hvorfor kostnaden snudde:**
 - I dette repositoriet leste en oppgave 4 eller 5 emnefiler, 27–46 KB, langt mindre enn de 136 KB oppdelingen hadde tatt ut av kjernen.
-- I det andre prosjektet hadde bare 35 KB forlatt kjernen. En backend-oppgave leste 6 eller 7 filer tilbake, én om gangen, og trengte 12 til 22 runder til. Hver runde leser den cachede konteksten på nytt: 1,35 millioner cachede tokens i stedet for 1,0 million.
+- I det andre prosjektet hadde bare 35 KB forlatt kjernen. En backend-oppgave leste 6 eller 7 filer tilbake, én om gangen, og trengte 12 til 22 runder til. Hver runde leser den cachede konteksten på nytt: 1.35 millioner cachede tokens i stedet for 1.0 million.
 - To små regelfiler, omtrent 3 KB hver, ble lest i alle fire oppdelte kjøringer, backend og frontend likt. I praksis trenger hver oppgave dem; i kjernen ville de kostet mindre.
 - På korte spørsmål var oppdelingen billigere i begge prosjektene, fordi det er få runder og hvert kall bærer den mindre kjernen.
 
@@ -320,10 +320,10 @@ Skillen `forge-kb-optimize` (0.2.0) bygger inn lærdommen fra Eksempel 4. Før d
 | 1 | +66 % | +27 % |
 | 2 | +63 % | +17 % |
 | 3 | +60 % | +6 % |
-| **4** | **+57 %: del opp** | **−4,7 %: behold** |
+| **4** | **+57 %: del opp** | **−4.7 %: behold** |
 | 6 | +52 % | −26 % |
 
-- 4 er det minste hele tallet som gir begge prosjektene sitt målte fortegn. Kjøringene selv tok 1,8 og 2,9 ekstra runder per lesing.
+- 4 er det minste hele tallet som gir begge prosjektene sitt målte fortegn. Kjøringene selv tok 1.8 og 2.9 ekstra runder per lesing.
 - Med reglene brukt beholdt det andre prosjektet sine to alltid leste regelfiler i kjernen og foreslo ingen oppdeling. Dette repositoriets tre kodeoppgaver endret alle panelet, så tre emnefiler ble lest i hver kjøring, og reglene ville beholdt dem i kjernen.
 - **Et utvalg av virkelig arbeid betyr noe.** I dette repositoriets egne registrerte økter (24 av dem) ble ingen emnefil lest av mer enn 21 % av øktene. Tre oppgaver som alle berører det samme området, er et dårlig utvalg.
 
@@ -331,9 +331,9 @@ Skillen `forge-kb-optimize` (0.2.0) bygger inn lærdommen fra Eksempel 4. Før d
 
 | Tilfelle | Resultat |
 |---|---|
-| Dette repositoriets gamle enfilskjerne (91 KB) | «del den opp», +49,6 %: kjernen 89,5 → 10,3 KB, 8 nye filer; skrivingen flyttet 509 av 509 linjer ord for ord |
-| Det andre prosjektets opprinnelige kjerne (50,8 KB) | «la den være», +6,2 %: reglene hver oppgave trenger, ble i kjernen; rådet er å heve størrelsesgrensen |
-| En liten, ryddig kunnskapsbase (2,9 KB) | ingenting å dele opp; hele gjennomgangen fant ingenting å rette |
+| Dette repositoriets gamle enfilskjerne (91 KB) | «del den opp», +49.6 %: kjernen 89.5 → 10.3 KB, 8 nye filer; skrivingen flyttet 509 av 509 linjer ord for ord |
+| Det andre prosjektets opprinnelige kjerne (50.8 KB) | «la den være», +6.2 %: reglene hver oppgave trenger, ble i kjernen; rådet er å heve størrelsesgrensen |
+| En liten, ryddig kunnskapsbase (2.9 KB) | ingenting å dele opp; hele gjennomgangen fant ingenting å rette |
 | Dette repositoriets oppdelte kunnskapsbase | oppryddingen rettet sjekkens 4 utdaterte henvisninger med 2 endringer; loggen ble spilt av nøyaktig |
 
 Fire små feil kjøringene viste, ble rettet: et skript startet gjennom feil skallverktøy, en subagent som prøvde en skallkommando i stedet for å lese, en uklar melding for en tom liste med endringer, og en liste som viste de første 80 tegnene av en lang linje, så en endring midt i den ikke ble vist.
@@ -378,7 +378,7 @@ I repositoriet vi målte (30 interaktive økter over ti dager, omtrent 12 900 fo
 
 Omtrent 4.8k tokens per forespørsel kunne utelates trygt (de ubrukte innebygde verktøyene og de ubrukte serverenes linjer), omtrent 7k med serverenes instruksjoner. Med omtrent 9 000 forespørsler i uken og cachens lesepris for modellen som ble brukt, er det omtrent $9–13 i uken, pluss en cache-skriving per økt. Det er en nedre grense: subagenter bærer de samme verktøyene.
 
-De samme utskriftene viser hvor ofte en agent satt fast: over 142 interaktive økter i 24 prosjekter på samme maskin, ga en avspilling av løkkeregelen vår **0,28 «ser ut til å sitte fast»-vinduer per 10 økter**. Av de fire var tre ekte (den samme MCP-tidsavbruddet fire eller fem ganger), ett et grensetilfelle. Og den fant nesten ingen miljøfakta verdt å lære (et program som mangler, og formen som virker): ikke ett ble bekreftet i tre økter. Utvalget er én nøye persons arbeid, for det meste på en stor modell; andre kan se mer av begge deler.
+De samme utskriftene viser hvor ofte en agent satt fast: over 142 interaktive økter i 24 prosjekter på samme maskin, ga en avspilling av løkkeregelen vår **0.28 «ser ut til å sitte fast»-vinduer per 10 økter**. Av de fire var tre ekte (den samme MCP-tidsavbruddet fire eller fem ganger), ett et grensetilfelle. Og den fant nesten ingen miljøfakta verdt å lære (et program som mangler, og formen som virker): ikke ett ble bekreftet i tre økter. Utvalget er én nøye persons arbeid, for det meste på en stor modell; andre kan se mer av begge deler.
 
 Så før vi bygde, fastsatte vi beslutningstall: løkketegnet ville få en lyd og et varsel bare over ett fastlåst vindu per 10 økter, og miljøfakta ville bygges bare hvis de dannet seg i en tredjedel av prosjektene med fem økter eller mer. Ingen av delene skjedde: bare løkketegnets teller ble bygd, og faktaene venter.
 
@@ -613,18 +613,18 @@ Ingenting leveres med mindre målingene viser en gevinst uten tap av kvalitet. H
 
 | Søkespørsmål | Poeng | Kostnad per kjøring | Tid |
 |---|---|---|---|
-| Liten modell, lav effort | 0,90 | $0.002 | 6 s |
-| **Liten modell, middels effort** | **0,95** | **$0.002** | 6 s |
-| Middels modell, lav effort | 0,95 | $0.024 | 6 s |
-| Middels modell, middels effort | 0,95 | $0.015 | 6 s |
-| Stor modell, lav effort | 1,00 | $0.051 | 8 s |
-| Stor modell, middels effort | 1,00 | $0.043 | 10 s |
-| Stor modell, ekstra høy effort (grunnlinjen) | 1,00 | $0.053 | 12 s |
+| Liten modell, lav effort | 0.90 | $0.002 | 6 s |
+| **Liten modell, middels effort** | **0.95** | **$0.002** | 6 s |
+| Middels modell, lav effort | 0.95 | $0.024 | 6 s |
+| Middels modell, middels effort | 0.95 | $0.015 | 6 s |
+| Stor modell, lav effort | 1.00 | $0.051 | 8 s |
+| Stor modell, middels effort | 1.00 | $0.043 | 10 s |
+| Stor modell, ekstra høy effort (grunnlinjen) | 1.00 | $0.053 | 12 s |
 
-På de enkle oppgavene i hovedsamtalen skåret den store modellen 1,00 på lav, middels og høy effort, og 0,95 på ekstra høy, der den gjorde én ekte feil. Middels var billigst, 27 % under ekstra høy.
+På de enkle oppgavene i hovedsamtalen skåret den store modellen 1.00 på lav, middels og høy effort, og 0.95 på ekstra høy, der den gjorde én ekte feil. Middels var billigst, 27 % under ekstra høy.
 
 **Hva vi fant.**
-- **Baren vår er den billigste innstillingen innenfor 0,05 av grunnlinjen.** For søk er det den lille modellen på middels effort: 97 % billigere og dobbelt så rask.
+- **Baren vår er den billigste innstillingen innenfor 0.05 av grunnlinjen.** For søk er det den lille modellen på middels effort: 97 % billigere og dobbelt så rask.
 - **Når den lille modellen tok feil, tok den feil med selvtillit.** På et indirekte spørsmål (hvor panelet kjører en kommando som om den var skrevet), svarte den to ganger at det aldri gjør det. Mellommodellens bom var hull, ikke feil: en manglende funksjon, en gal telling. Der en selvsikker feil koster mye, er mellommodellen det tryggere valget, fortsatt 55–73 % billigere.
 - **Effort gjorde ingen forskjell for den store modellen på søk.** Lav og middels var like nøyaktige som ekstra høy, med færre runder og mindre tid. Kostnadsforskjellene mellom dem (4–18 %) ligger innenfor støyen: den innstillingen som kjører først, betaler for å skrive prompt-cachen.
 - **På enkle oppgaver i hovedsamtalen hjalp ikke ekstra høy effort.**
@@ -632,7 +632,7 @@ På de enkle oppgavene i hovedsamtalen skåret den store modellen 1,00 på lav, 
 **Hva det betyr.** En billigere modell for søkesubagenter, og en lavere effort, beholdt kvaliteten på disse spørsmålene. Det er argumentet for neste trinn, A/B-testen på realistiske oppgaver. Hvis det holder der også, ville modens rutingsinnstilling starte fra disse innstillingene. Den ville være av som standard, som alt her. A/B-testen fant ingen besparelse: modellen delegerte nesten aldri ([Hva A/B-testen viste](#hva-ab-testen-viste)).
 
 **Feil.**
-- **To fasiter var for strenge.** De straffet de grundigere svarene: den ene navnga en andre funksjon som med rette tar del i avgjørelsen, den andre listet også en standardverdi som er beholdt i koden. I den første vurderingen satte dette grunnlinjen på 0,93, under mellommodellen. Vi kontrollerte begge fasitene mot koden på nytt, rettet dem (de gamle er beholdt), og vurderte de to spørsmålene på nytt for omtrent $0.20. En fasit bør ikke utelukke et annet riktig svar; «feil hvis» bør bare navngi en ekte feil.
+- **To fasiter var for strenge.** De straffet de grundigere svarene: den ene navnga en andre funksjon som med rette tar del i avgjørelsen, den andre listet også en standardverdi som er beholdt i koden. I den første vurderingen satte dette grunnlinjen på 0.93, under mellommodellen. Vi kontrollerte begge fasitene mot koden på nytt, rettet dem (de gamle er beholdt), og vurderte de to spørsmålene på nytt for omtrent $0.20. En fasit bør ikke utelukke et annet riktig svar; «feil hvis» bør bare navngi en ekte feil.
 
 **Begrensninger.** Ett lite repositorium, korte spørsmål, to kjøringer per innstilling. Kostnaden ved å starte en subagent er ikke med i disse tallene; bæretesten målte den.
 

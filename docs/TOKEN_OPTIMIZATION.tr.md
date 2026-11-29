@@ -19,7 +19,7 @@ Yöntemler her proje için yazılmıştır. Rakamlar ölçtüğümüz projelerde
 
 ### Sorun
 
-Claude Code bir projenin talimat dosyasını **her** oturuma yükler: `CLAUDE.md` ve onun aracılığıyla `AGENTS.md`. Her genel amaçlı alt ajan ve her workflow ajanı onu yeniden yükler. Böyle bir dosya, büyük kısmı yalnızca birkaç görevle ilgili olana dek projeyle birlikte büyür. Ölçtüğümüz ilk depoda 91 KB'a, yaklaşık 30.000 token'a ulaşmıştı; her oturuma ve her ajana yükleniyordu.
+Claude Code bir projenin talimat dosyasını **her** oturuma yükler: `CLAUDE.md` ve onun aracılığıyla `AGENTS.md`. Her genel amaçlı alt ajan ve her workflow ajanı onu yeniden yükler. Böyle bir dosya, büyük kısmı yalnızca birkaç görevle ilgili olana dek projeyle birlikte büyür. Ölçtüğümüz ilk depoda 91 KB'a, yaklaşık 30 000 token'a ulaşmıştı; her oturuma ve her ajana yükleniyordu.
 
 ### Yaklaşım
 
@@ -118,7 +118,7 @@ Bu bir projeksiyondur, ölçüm değil. Bölmeden önce depo üzerinde iki günl
   - önbelleğe %18 daha az yazılan;
   - ondan %6.5 daha az okunan;
   - %6.8 daha az önbelleksiz advisor girdisi.
-- **Uzun ana oturumlar az kazanır.** Bağlamları yüzbinlerce token'a ulaşır, bu yüzden 30.000 daha az küçük bir paydır ve önbellek okumaları ucuzdur.
+- **Uzun ana oturumlar az kazanır.** Bağlamları yüzbinlerce token'a ulaşır, bu yüzden 30 000 daha az küçük bir paydır ve önbellek okumaları ucuzdur.
 - **Soğuk başlangıçlar en çok kazanır:** yeni ajanlar, başsız çalıştırmalar, süresi dolmuş bir önbellek. Sınavın kısa başsız çalıştırmalarında yeni yerleşim soru başına %44 daha az tuttu.
 - **Her konu dosyasını okumak kaybettirir.** Bölme yalnızca tetikleyiciler kesin olduğunda karşılığını verir.
 - **Net iki şeye bağlıdır ve bunlar henüz gerçek işte ölçülmedi:**
@@ -625,7 +625,7 @@ Basit ana konuşma görevlerinde büyük model düşük, orta ve yüksek effort'
 
 **Ne bulduk.**
 - **Ölçütümüz, temel çizginin 0.05 içindeki en ucuz ayardır.** Arama için bu, orta effort'ta küçük modeldir: %97 daha ucuz ve iki kat hızlı.
-- **Küçük model yanlış olduğunda, güvenle yanlıştı.** Dolaylı bir soru sorulduğunda (panelin bir komutu yazılmış gibi nerede çalıştırdığı), bunu asla yapmadığını iki kez yanıtladı. Orta modelin kaçırmaları hata değil, boşluklardı: eksik bir fonksiyon, yanlış bir sayı. Güvenli bir hatanın çok mal olduğu yerde orta model daha güvenli seçimdir, yine de %55–73 daha ucuz.
+- **Küçük model yanlış olduğunda, kendinden emin bir şekilde yanlıştı.** Dolaylı bir soru sorulduğunda (panelin bir komutu yazılmış gibi nerede çalıştırdığı), bunu asla yapmadığını iki kez yanıtladı. Orta modelin kaçırmaları hata değil, boşluklardı: eksik bir fonksiyon, yanlış bir sayı. Kendinden emin bir hatanın çok mal olduğu yerde orta model daha güvenli seçimdir, yine de %55–73 daha ucuz.
 - **Effort, aramada büyük model için fark yaratmadı.** Düşük ve orta, çok yüksek kadar doğruydu, daha az tur ve daha az zamanla. Aralarındaki maliyet farkları (%4–18) gürültünün içindedir: hangi ayar önce çalışırsa istem önbelleğini yazmanın bedelini öder.
 - **Basit ana konuşma görevlerinde çok yüksek effort yardımcı olmadı.**
 

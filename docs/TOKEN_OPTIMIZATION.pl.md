@@ -72,7 +72,7 @@ Jak skille moda to zakładają i utrzymują w formie, opisuje [KNOWLEDGE_BASE.md
 
   Log sesji pokazuje, które pliki tematów model przeczytał.
 - **Ocena w ciemno.** Osobna sesja w neutralnym folderze ocenia cztery odpowiedzi na każde pytanie wobec klucza. Widzi je pod pomieszanymi etykietami i nigdy nie dowiaduje się, która baza wiedzy napisała którą.
-- **Regresja:** stara baza wiedzy ma średnio co najmniej o pół punktu lepszy wynik, licząc zaliczenie jako 1, częściowe jako 0,5, a niezaliczone jako 0.
+- **Regresja:** stara baza wiedzy ma średnio co najmniej o pół punktu lepszy wynik, licząc zaliczenie jako 1, częściowe jako 0.5, a niezaliczone jako 0.
 
 ### Szacowanie oszczędności
 

@@ -237,7 +237,7 @@ Izvješće (`AI/.kb/optimize-<time>.md`) daje jezgru prije i poslije, nove datot
 - Dobivaš numeriran popis. `tidy write`, s brojevima koje zadržavaš (nijedan: svi), ili `► upiši` primjenjuje ih: sigurnosna kopija, svaka izmjena samo ondje gdje njezin stari tekst stoji točno jednom, ponovna reprodukcija zapisnika (izmjene primijenjene na stari tekst moraju dati točno novi tekst), zaštitna provjera i zapisnik izmjena (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** je pažljiv prolaz kroz svaki redak svake datoteke, samo na zahtjev: podagent po datoteci, s istim pravilima i još jednom provjerom, da je svaki stari redak ili zadržan ili obuhvaćen izmjenom.
-- **Kad se isplati:** samo nakon velike prerade, kao što je spajanje mnogo dokumenata, prvo sređivanje starog projekta ili velika podjela. Na ručno održavanoj bazi znanja malo donosi: u našem je mjerenju jednu učinio 0,6% manjom, a vrijednost su mu bili nekoliko ispravaka, od kojih jedan stvarna pogreška koju provjera nije vidjela.
+- **Kad se isplati:** samo nakon velike prerade, kao što je spajanje mnogo dokumenata, prvo sređivanje starog projekta ili velika podjela. Na ručno održavanoj bazi znanja malo donosi: u našem je mjerenju jednu učinio 0.6% manjom, a vrijednost su mu bili nekoliko ispravaka, od kojih jedan stvarna pogreška koju provjera nije vidjela.
 - **Što košta:** oko $3–6 za bazu znanja od 115 KB, više za veću. Iznad 200 KB najprije staje sa svojom procjenom, a `tidy full go` (ili `► pokreni` na stranici) ga pokreće.
 - **Na što paziti:** pročitaj numerirani popis prije nego što ga odobriš. Prepisuje tekst, a o proturječjima odlučuješ ti.
 

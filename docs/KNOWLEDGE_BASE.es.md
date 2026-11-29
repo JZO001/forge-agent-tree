@@ -237,7 +237,7 @@ El informe (`AI/.kb/optimize-<time>.md`) da el núcleo antes y después, los arc
 - Recibes una lista numerada. `tidy write`, con los números que conservas (ninguno: todos), o `► escribir`, las aplica: una copia de seguridad, cada edición solo donde su texto antiguo aparece exactamente una vez, la repetición del registro (las ediciones aplicadas al texto antiguo deben dar exactamente el texto nuevo), la guarda y un registro de cambios (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** es la pasada cuidadosa por cada línea de cada archivo, solo a petición: un subagente por archivo, con las mismas reglas y una comprobación más, que cada línea antigua se conserve o quede justificada por una edición.
-- **Cuándo compensa:** solo tras una gran reforma, como muchos documentos fusionados, el primer orden de un proyecto antiguo o una gran división. En una base de conocimiento mantenida a mano aporta poco: en nuestra medición redujo una un 0,6 %, y su valor fueron unas pocas correcciones, una de ellas un error real que la revisión no había visto.
+- **Cuándo compensa:** solo tras una gran reforma, como muchos documentos fusionados, el primer orden de un proyecto antiguo o una gran división. En una base de conocimiento mantenida a mano aporta poco: en nuestra medición redujo una un 0.6 %, y su valor fueron unas pocas correcciones, una de ellas un error real que la revisión no había visto.
 - **Lo que cuesta:** unos $3–6 para una base de conocimiento de 115 KB, más para una mayor. Por encima de 200 KB se detiene primero con su estimación, y `tidy full go` (o `► ir` en la página) la ejecuta.
 - **Qué vigilar:** lee la lista numerada antes de aprobarla. Reescribe texto, y las contradicciones te toca decidirlas a ti.
 

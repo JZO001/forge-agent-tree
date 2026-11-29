@@ -237,7 +237,7 @@ Rapor (`AI/.kb/optimize-<time>.md`) çekirdeğin öncesini ve sonrasını, yeni 
 - Numaralı bir liste alırsın. `tidy write`, tutulacak numaralarla (hiçbiri: hepsi) ya da `► yaz`, bunları uygular: bir yedek, her değişiklik yalnızca eski metni tam olarak bir kez durduğu yerde, günlüğün yeniden oynatımı (eski metne uygulanan değişiklikler yeni metni tam olarak vermelidir), koruma ve bir değişiklik günlüğü (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** her dosyanın her satırı üzerinde, yalnızca istenirse yapılan dikkatli geçiştir: dosya başına bir alt ajan, aynı kurallarla ve bir denetim daha: her eski satır ya tutulmuş ya da bir değişiklikle açıklanmış olmalıdır.
-- **Ne zaman değer:** yalnızca büyük bir yeniden yapılanmadan sonra, örneğin birçok belgenin birleşmesi, eski bir projenin ilk düzenlemesi ya da büyük bir bölme. Elle güncel tutulan bir bilgi tabanında az kazandırır: ölçümümüzde birini %0,6 küçülttü ve değeri birkaç düzeltmeydi, biri denetimin görmediği gerçek bir hataydı.
+- **Ne zaman değer:** yalnızca büyük bir yeniden yapılanmadan sonra, örneğin birçok belgenin birleşmesi, eski bir projenin ilk düzenlemesi ya da büyük bir bölme. Elle güncel tutulan bir bilgi tabanında az kazandırır: ölçümümüzde birini %0.6 küçülttü ve değeri birkaç düzeltmeydi, biri denetimin görmediği gerçek bir hataydı.
 - **Maliyeti:** 115 KB'lık bir bilgi tabanı için yaklaşık $3–6, daha büyüğü için daha fazla. 200 KB üstünde önce tahminiyle durur ve `tidy full go` (ya da sayfada `► başlat`) onu çalıştırır.
 - **Nelere dikkat etmeli:** onaylamadan önce numaralı listeyi oku. Metni yeniden yazar ve çelişkilere karar vermek sana düşer.
 

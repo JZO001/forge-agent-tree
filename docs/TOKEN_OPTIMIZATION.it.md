@@ -19,7 +19,7 @@ I metodi sono scritti per qualsiasi progetto. Le cifre vengono dai progetti che 
 
 ### Il problema
 
-Claude Code carica il file di istruzioni di un progetto in **ogni** sessione: `CLAUDE.md`, e tramite esso `AGENTS.md`. Ogni subagente generico e ogni agente di workflow lo carica di nuovo. Un file così cresce con il progetto, finché la maggior parte riguarda solo poche attività. Nel primo repository che abbiamo misurato aveva raggiunto 91 KB, circa 30.000 token, caricati in ogni sessione e in ogni agente.
+Claude Code carica il file di istruzioni di un progetto in **ogni** sessione: `CLAUDE.md`, e tramite esso `AGENTS.md`. Ogni subagente generico e ogni agente di workflow lo carica di nuovo. Un file così cresce con il progetto, finché la maggior parte riguarda solo poche attività. Nel primo repository che abbiamo misurato aveva raggiunto 91 KB, circa 30 000 token, caricati in ogni sessione e in ogni agente.
 
 ### L'approccio
 
@@ -118,7 +118,7 @@ Questa è una proiezione, non una misurazione. Prende due giorni di lavoro sul r
   - 18% in meno scritti nella cache;
   - 6.5% in meno letti da essa;
   - 6.8% in meno di input advisor non in cache.
-- **Le sessioni principali lunghe guadagnano poco.** Il loro contesto arriva a centinaia di migliaia di token, perciò 30.000 in meno sono una piccola quota, e le letture dalla cache costano poco.
+- **Le sessioni principali lunghe guadagnano poco.** Il loro contesto arriva a centinaia di migliaia di token, perciò 30 000 in meno sono una piccola quota, e le letture dalla cache costano poco.
 - **Gli avvii a freddo guadagnano di più:** nuovi agenti, esecuzioni headless, una cache scaduta. Nelle brevi esecuzioni headless dell'esame, la nuova struttura è costata il 44% in meno a domanda.
 - **Leggere ogni file tematico fa perdere.** La divisione conviene solo quando i trigger sono precisi.
 - **Il netto dipende da due cose non ancora misurate su lavoro reale:**

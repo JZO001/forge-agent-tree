@@ -237,7 +237,7 @@ Raport (`AI/.kb/optimize-<time>.md`) podaje rdzeń przed i po, nowe pliki z ich 
 - Dostajesz ponumerowaną listę. `tidy write`, z numerami do zachowania (żadnych: wszystkie), albo `► zapisz` je stosuje: kopia zapasowa, każda zmiana tylko tam, gdzie jej stary tekst stoi dokładnie raz, odtworzenie logu (zmiany zastosowane do starego tekstu muszą dać dokładnie nowy tekst), strażnik i dziennik zmian (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** to staranny przebieg przez każdy wiersz każdego pliku, tylko na żądanie: subagent na plik, z tymi samymi regułami i jeszcze jedną kontrolą, że każdy stary wiersz jest albo zachowany, albo wyjaśniony zmianą.
-- **Kiedy warto:** tylko po dużej przebudowie, takiej jak scalenie wielu dokumentów, pierwsze porządki starego projektu albo duży podział. Przy bazie wiedzy utrzymywanej ręcznie zyskuje niewiele: w naszym pomiarze zmniejszył jedną o 0,6%, a jego wartością było kilka poprawek, jedna z nich to prawdziwy błąd, którego przegląd nie zobaczył.
+- **Kiedy warto:** tylko po dużej przebudowie, takiej jak scalenie wielu dokumentów, pierwsze porządki starego projektu albo duży podział. Przy bazie wiedzy utrzymywanej ręcznie zyskuje niewiele: w naszym pomiarze zmniejszył jedną o 0.6%, a jego wartością było kilka poprawek, jedna z nich to prawdziwy błąd, którego przegląd nie zobaczył.
 - **Ile kosztuje:** około $3–6 za bazę wiedzy 115 KB, więcej za większą. Powyżej 200 KB najpierw zatrzymuje się z oszacowaniem, a `tidy full go` (albo `► start` na stronie) go uruchamia.
 - **Na co uważać:** przeczytaj ponumerowaną listę przed zatwierdzeniem. Przepisuje tekst, a o sprzecznościach decydujesz ty.
 

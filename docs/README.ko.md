@@ -70,7 +70,7 @@
 
 ## 새로운 점
 
-버전별 변경 사항은 최신순으로 [RELEASE_NOTES.md](RELEASE_NOTES.ko.md)에 있습니다. 지식 베이스 스킬과 토큰 다이어트의 안내서도 [`docs/`](./)에 있습니다: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ko.md), [TOKEN_DIET.md](TOKEN_DIET.ko.md), 그리고 그것들이 절약하는 양을 어떻게 측정하는지는 [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ko.md)에 있습니다.
+버전별 변경 사항은 최신순으로 [RELEASE_NOTES.md](RELEASE_NOTES.ko.md)에 있습니다. 지식 베이스 스킬, 토큰 다이어트, 컨텍스트 페이지의 안내서도 [`docs/`](./)에 있습니다: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ko.md), [TOKEN_DIET.md](TOKEN_DIET.ko.md), [CONTEXT.md](CONTEXT.ko.md), 그리고 그것들이 절약하는 양을 어떻게 측정하는지는 [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ko.md)에 있습니다.
 
 ## 실제 동작 보기
 
@@ -312,7 +312,7 @@ Claude Code는 프로젝트의 지침 파일(`CLAUDE.md`와 그것이 임포트�
 - **이득인 곳에서만:** 컨텍스트가 마지막 하한(마지막 압축 직후에 요청이 싣던 것)보다 200k 토큰 늘기 전에는 절대 하지 않고, 90%를 넘으면 절대 하지 않으며(Claude Code 자체의 압축이 먼저 옵니다), 서브에이전트나 workflow 실행이 작업하는 동안에도, 마지막 압축 뒤 10분 안에도 하지 않습니다. 200k 창에서는 이 조건이 거의 맞지 않으며, 거기서는 Claude Code 자체의 압축으로 충분합니다.
 - **전역 또는 이 세션:** 설정은 전역 설정(`/config`)을 따르거나 이 세션 자체의 것을 따릅니다. 세션은 둘을 같은 상태로 시작하고 `/resume`을 거쳐도 유지합니다. 다른 세션에서 한 변경은 새 세션에만 닿습니다.
 
-압축에는 요약 호출 한 번의 비용이 들고, 세부 내용은 사라집니다. Claude가 파일을 다시 읽을 수도 있습니다. `t`, 그다음 `컨텍스트`를 누르세요. 실제 기록으로 그 값을 어떻게 따졌는지는 [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ko.md#임계값에서의-압축)에 있습니다.
+압축에는 요약 호출 한 번의 비용이 들고, 세부 내용은 사라집니다. Claude가 파일을 다시 읽을 수도 있습니다. `t`, 그다음 `컨텍스트`를 누르세요. 모든 내용은 [CONTEXT.md](CONTEXT.ko.md)에 있고, 실제 기록으로 그 값을 어떻게 따졌는지는 [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ko.md#임계값에서의-압축)에 있습니다.
 
 ## 토큰 최적화
 

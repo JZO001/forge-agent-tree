@@ -70,7 +70,7 @@ Figyel, és semmit nem változtat, hacsak nem választasz valamit a panelen (a T
 
 ## Újdonságok
 
-Hogy melyik verzióban mi változott, a legújabbal kezdve, a [RELEASE_NOTES.md](RELEASE_NOTES.hu.md) írja le. A tudásbázis skilljeinek és a Tokendiétának az útmutatói is a [`docs/`](./) mappában vannak: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md), [TOKEN_DIET.md](TOKEN_DIET.hu.md), és hogy hogyan mérjük, mennyit spórolnak: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hu.md).
+Hogy melyik verzióban mi változott, a legújabbal kezdve, a [RELEASE_NOTES.md](RELEASE_NOTES.hu.md) írja le. A tudásbázis skilljeinek, a Tokendiétának és a kontextus oldalának az útmutatói is a [`docs/`](./) mappában vannak: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md), [TOKEN_DIET.md](TOKEN_DIET.hu.md), [CONTEXT.md](CONTEXT.hu.md), és hogy hogyan mérjük, mennyit spórolnak: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hu.md).
 
 ## Működés közben
 
@@ -312,7 +312,7 @@ Minden kérés a prompt-cache-ből olvassa az egész beszélgetést. Egy 1M-es a
 - **Csak ahol megéri:** sosem, mielőtt a kontextus 200k tokennel az utolsó padló fölé nőtt volna (a padló az, amit egy kérés közvetlenül az utolsó tömörítés után vitt), sosem 90% fölött (ott a Claude Code saját tömörítése jön előbb), nem, amíg egy subagent vagy workflow-futás dolgozik, és nem az utolsó tömörítés utáni 10 percen belül. Egy 200k-s ablakon ez szinte sosem teljesül, és ott elég a Claude Code saját tömörítése.
 - **Globális vagy csak ez a munkamenet:** a beállítások vagy a globálisak (`/config`), vagy ennek a munkamenetnek a sajátjai. Egy munkamenet a kettőt egyformán kezdi, és egy `/resume` után is megtartja őket; egy másik munkamenetben tett változtatás csak az új munkamenetekhez jut el.
 
-Egy tömörítés egy összefoglaló hívásba kerül, és részletek vesznek el: Claude újraolvashat fájlokat. Nyomd meg a `t`-t, aztán a `Kontextus` sort. Hogy valódi átiratokon hogyan áraztuk be, a [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hu.md#tömörítés-küszöbnél) fájlban van.
+Egy tömörítés egy összefoglaló hívásba kerül, és részletek vesznek el: Claude újraolvashat fájlokat. Nyomd meg a `t`-t, aztán a `Kontextus` sort. Minden róla a [CONTEXT.md](CONTEXT.hu.md) fájlban van; hogy valódi átiratokon hogyan áraztuk be, a [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hu.md#tömörítés-küszöbnél) fájlban.
 
 ## Tokenoptimalizálás
 

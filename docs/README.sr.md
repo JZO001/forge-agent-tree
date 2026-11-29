@@ -70,7 +70,7 @@ Samo posmatra i ništa ne menja dok u panelu ne izaberete nešto (ni alat koji T
 
 ## Šta je novo?
 
-Šta se promenilo u svakoj verziji, od najnovije, nalazi se u [RELEASE_NOTES.md](RELEASE_NOTES.sr.md). Vodiči za skillove baze znanja i Tokensku dijetu takođe su u [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sr.md), [TOKEN_DIET.md](TOKEN_DIET.sr.md), a kako merimo ono što štede, u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sr.md).
+Šta se promenilo u svakoj verziji, od najnovije, nalazi se u [RELEASE_NOTES.md](RELEASE_NOTES.sr.md). Vodiči za skillove baze znanja, Tokensku dijetu i stranicu konteksta takođe su u [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sr.md), [TOKEN_DIET.md](TOKEN_DIET.sr.md), [CONTEXT.md](CONTEXT.sr.md), a kako merimo ono što štede, u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sr.md).
 
 ## Pogledajte na delu
 
@@ -312,7 +312,7 @@ Svaki zahtev čita ceo razgovor iz keša prompta. Na prozoru od 1M razgovor mož
 - **Samo gde se isplati:** nikad pre nego što kontekst poraste 200k tokena iznad poslednje osnove (onoga što je zahtev nosio odmah posle poslednjeg sažimanja), nikad iznad 90% (prvo dolazi sopstveno sažimanje Claude Code-a), ne dok radi podagent ili pokretanje workflow-a, i ne u roku od 10 minuta od poslednjeg sažimanja. Na prozoru od 200k ovo skoro nikad ne važi, a sopstveno sažimanje Claude Code-a tamo je dovoljno.
 - **Globalno ili ova sesija:** važe globalne opcije (`/config`) ili sopstvene opcije ove sesije. Na početku sesije oba su ista, a sesija ih zadržava kroz `/resume`; promena napravljena u drugoj sesiji stiže samo do novih.
 
-Sažimanje košta jedan poziv za sažetak, a detalji se gube: Claude će možda ponovo čitati datoteke. Pritisnite `t`, pa `Kontekst`. Kako smo ga procenili na pravim zapisima nalazi se u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sr.md#sažimanje-na-pragu).
+Sažimanje košta jedan poziv za sažetak, a detalji se gube: Claude će možda ponovo čitati datoteke. Pritisnite `t`, pa `Kontekst`. Sve o njemu nalazi se u [CONTEXT.md](CONTEXT.sr.md); kako smo ga procenili na pravim zapisima, u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sr.md#sažimanje-na-pragu).
 
 ## Optimizacija tokena
 

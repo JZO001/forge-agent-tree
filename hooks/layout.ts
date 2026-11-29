@@ -2120,9 +2120,9 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
 
 /**
  * The guide a page's help links under the repository's, in `docs/`: the Token Diet's (plan 33,
- * question 27) and the knowledge base's (the user's request of 2026-11-29).
+ * question 27), the knowledge base's and the context page's (the user's requests of 2026-11-29).
  */
-const GUIDES: Partial<Record<HelpPage, string>> = { diet: 'TOKEN_DIET', knowledge: 'KNOWLEDGE_BASE' }
+const GUIDES: Partial<Record<HelpPage, string>> = { diet: 'TOKEN_DIET', knowledge: 'KNOWLEDGE_BASE', compact: 'CONTEXT' }
 
 /**
  * A page's guide in the pane's language (the user's request of 2026-11-29): every guide has a

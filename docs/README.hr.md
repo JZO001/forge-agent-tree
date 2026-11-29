@@ -70,7 +70,7 @@ Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji
 
 ## Što je novo?
 
-Što se promijenilo u kojoj verziji, od najnovije prema starijima, nalazi se u [RELEASE_NOTES.md](RELEASE_NOTES.hr.md). Vodiči za skillove baze znanja i Tokensku dijetu također su u mapi [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md), [TOKEN_DIET.md](TOKEN_DIET.hr.md) te, o tome kako mjerimo što štede, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md).
+Što se promijenilo u kojoj verziji, od najnovije prema starijima, nalazi se u [RELEASE_NOTES.md](RELEASE_NOTES.hr.md). Vodiči za skillove baze znanja, Tokensku dijetu i stranicu konteksta također su u mapi [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md), [TOKEN_DIET.md](TOKEN_DIET.hr.md), [CONTEXT.md](CONTEXT.hr.md) te, o tome kako mjerimo što štede, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md).
 
 ## Pogledaj na djelu
 
@@ -312,7 +312,7 @@ Svaki zahtjev čita cijeli razgovor iz predmemorije prompta. Na prozoru od 1M ra
 - **Samo gdje se isplati:** nikad prije nego što kontekst naraste 200k tokena iznad zadnje osnove (onoga što je zahtjev nosio odmah nakon zadnjeg sažimanja), nikad iznad 90% (prvo dolazi vlastito sažimanje Claude Codea), ne dok radi podagent ili pokretanje workflowa i ne unutar 10 minuta od zadnjeg sažimanja. Na prozoru od 200k to gotovo nikad ne vrijedi, a ondje je dovoljno vlastito sažimanje Claude Codea.
 - **Globalno ili ova sesija:** vrijede globalne postavke (`/config`) ili vlastite postavke ove sesije. Na početku sesije jedne i druge su jednake, a sesija ih zadržava kroz `/resume`; promjena učinjena u drugoj sesiji stiže samo do novih.
 
-Sažimanje košta jedan poziv za sažetak, a pojedinosti se gube: Claude će možda ponovno čitati datoteke. Pritisni `t`, zatim `Kontekst`. Kako smo ga procijenili na stvarnim zapisima nalazi se u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md#sažimanje-na-pragu).
+Sažimanje košta jedan poziv za sažetak, a pojedinosti se gube: Claude će možda ponovno čitati datoteke. Pritisni `t`, zatim `Kontekst`. Sve o njemu nalazi se u [CONTEXT.md](CONTEXT.hr.md); kako smo ga procijenili na stvarnim zapisima, u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md#sažimanje-na-pragu).
 
 ## Optimizacija tokena
 

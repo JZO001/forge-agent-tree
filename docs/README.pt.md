@@ -70,7 +70,7 @@ Observa, e não altera nada a menos que escolha algo no painel (uma ferramenta q
 
 ## Novidades
 
-O que mudou em cada versão, a mais recente primeiro, está em [RELEASE_NOTES.md](RELEASE_NOTES.pt.md). Os guias das skills da base de conhecimento e da Dieta de tokens estão também em [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md), [TOKEN_DIET.md](TOKEN_DIET.pt.md), e como medimos o que poupam, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pt.md).
+O que mudou em cada versão, a mais recente primeiro, está em [RELEASE_NOTES.md](RELEASE_NOTES.pt.md). Os guias das skills da base de conhecimento, da Dieta de tokens e da página do contexto estão também em [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md), [TOKEN_DIET.md](TOKEN_DIET.pt.md), [CONTEXT.md](CONTEXT.pt.md), e como medimos o que poupam, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pt.md).
 
 ## Veja-o em ação
 
@@ -312,7 +312,7 @@ Cada pedido lê a conversa inteira da cache de prompts. Numa janela de 1M uma co
 - **Só onde compensa:** nunca antes de o contexto ter crescido 200k tokens acima da última base (o que um pedido levava logo após a última compactação), nunca acima de 90% (a do próprio Claude Code vem primeiro), não enquanto um subagente ou uma execução de workflow trabalha, e não nos 10 minutos seguintes à última compactação. Numa janela de 200k isto quase nunca se verifica, e aí a compactação do próprio Claude Code basta.
 - **Global ou esta sessão:** as definições são as opções globais (`/config`), ou as próprias desta sessão. Uma sessão começa com ambas iguais e mantém-nas através de um `/resume`; uma alteração feita noutra sessão só chega às novas.
 
-Uma compactação custa uma chamada de resumo, e perdem-se detalhes: o Claude pode voltar a ler ficheiros. Prima `t`, depois `Contexto`. Como fizemos as contas em transcrições reais está em [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pt.md#compactação-num-limiar).
+Uma compactação custa uma chamada de resumo, e perdem-se detalhes: o Claude pode voltar a ler ficheiros. Prima `t`, depois `Contexto`. Tudo sobre ela está em [CONTEXT.md](CONTEXT.pt.md); como fizemos as contas em transcrições reais, em [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pt.md#compactação-num-limiar).
 
 ## Otimização de tokens
 

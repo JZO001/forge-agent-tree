@@ -70,7 +70,7 @@ Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nic
 
 ## Noutăți
 
-Ce s-a schimbat în fiecare versiune, cea mai nouă prima, se găsește în [RELEASE_NOTES.md](RELEASE_NOTES.ro.md). Ghidurile skill-urilor bazei de cunoștințe și ale Dietei de tokeni sunt tot în [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md), [TOKEN_DIET.md](TOKEN_DIET.ro.md), iar cum măsurăm ce economisesc, în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md).
+Ce s-a schimbat în fiecare versiune, cea mai nouă prima, se găsește în [RELEASE_NOTES.md](RELEASE_NOTES.ro.md). Ghidurile skill-urilor bazei de cunoștințe, ale Dietei de tokeni și ale paginii contextului sunt tot în [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md), [TOKEN_DIET.md](TOKEN_DIET.ro.md), [CONTEXT.md](CONTEXT.ro.md), iar cum măsurăm ce economisesc, în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md).
 
 ## Vezi-l în acțiune
 
@@ -312,7 +312,7 @@ Fiecare cerere citește întreaga conversație din cache-ul promptului. Pe o fer
 - **Doar unde merită:** niciodată înainte ca contextul să fi crescut cu 200k de tokeni peste ultima bază (ce purta o cerere imediat după ultima compactare), niciodată peste 90% (cea a Claude Code vine întâi), nu cât lucrează un subagent sau o rulare de workflow și nu în 10 minute de la ultima compactare. Pe o fereastră de 200k, asta nu se întâmplă aproape niciodată, iar acolo compactarea proprie a Claude Code ajunge.
 - **Global sau această sesiune:** setările sunt opțiunile globale (`/config`) sau cele proprii acestei sesiuni. O sesiune pornește cu amândouă la fel și le păstrează peste un `/resume`; o schimbare făcută în altă sesiune ajunge doar la cele noi.
 
-O compactare costă un apel de rezumat, iar detaliile se pierd: Claude poate citi din nou fișiere. Apasă `t`, apoi `Context`. Cum am făcut calculul pe transcrieri reale se găsește în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md#compactare-la-un-prag).
+O compactare costă un apel de rezumat, iar detaliile se pierd: Claude poate citi din nou fișiere. Apasă `t`, apoi `Context`. Totul despre ea se găsește în [CONTEXT.md](CONTEXT.ro.md); cum am făcut calculul pe transcrieri reale, în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md#compactare-la-un-prag).
 
 ## Optimizarea tokenilor
 

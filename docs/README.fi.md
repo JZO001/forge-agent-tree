@@ -70,7 +70,7 @@ Se seuraa, eikä muuta mitään, ellet valitse jotakin paneelissa (Tokenidieetin
 
 ## Mitä uutta?
 
-Mitä kussakin versiossa muuttui, uusin ensin, on sivulla [RELEASE_NOTES.md](RELEASE_NOTES.fi.md). Oppaat tietämyskannan skilleihin ja Tokenidieettiin ovat myös hakemistossa [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md), [TOKEN_DIET.md](TOKEN_DIET.fi.md), sekä se, miten mittaamme niiden säästöt, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md).
+Mitä kussakin versiossa muuttui, uusin ensin, on sivulla [RELEASE_NOTES.md](RELEASE_NOTES.fi.md). Oppaat tietämyskannan skilleihin, Tokenidieettiin ja kontekstin sivuun ovat myös hakemistossa [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md), [TOKEN_DIET.md](TOKEN_DIET.fi.md), [CONTEXT.md](CONTEXT.fi.md), sekä se, miten mittaamme niiden säästöt, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md).
 
 ## Katso se toiminnassa
 
@@ -312,7 +312,7 @@ Jokainen pyyntö lukee koko keskustelun kehotteen välimuistista. 1M:n ikkunassa
 - **Vain kun se kannattaa:** ei koskaan ennen kuin konteksti on kasvanut 200k tokenia viimeisimmän pohjan yli (sen, mitä pyyntö kantoi heti viimeisimmän tiivistyksen jälkeen), ei koskaan yli 90%:n (Claude Coden oma tulee ensin), ei aliagentin tai workflow-ajon työskennellessä, eikä 10 minuutin sisällä viimeisimmästä tiivistyksestä. 200k:n ikkunassa tämä ei täyty juuri koskaan, ja siellä Claude Coden oma tiivistys riittää.
 - **Yleinen tai tämä istunto:** asetukset ovat yleiset asetukset (`/config`) tai tämän istunnon omat. Istunto alkaa molemmat samanlaisina ja pitää ne `/resume`:n yli; toisessa istunnossa tehty muutos ulottuu vain uusiin.
 
-Tiivistys maksaa tiivistelmäkutsun, ja yksityiskohtia katoaa: Claude saattaa lukea tiedostoja uudelleen. Paina `t`, sitten `Konteksti`. Miten hinnoittelimme sen oikeilla tallenteilla, on sivulla [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md#tiivistys-kynnyksellä).
+Tiivistys maksaa tiivistelmäkutsun, ja yksityiskohtia katoaa: Claude saattaa lukea tiedostoja uudelleen. Paina `t`, sitten `Konteksti`. Kaikki siitä on sivulla [CONTEXT.md](CONTEXT.fi.md); miten hinnoittelimme sen oikeilla tallenteilla, sivulla [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md#tiivistys-kynnyksellä).
 
 ## Tokenien optimointi
 

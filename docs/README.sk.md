@@ -70,7 +70,7 @@ Sleduje a nič nemení, kým v paneli niečo nezvolíte (aj nástroj, ktorý Tok
 
 ## Čo je nové?
 
-Čo sa zmenilo v ktorej verzii, od najnovšej, je v [RELEASE_NOTES.md](RELEASE_NOTES.sk.md). Sprievodcovia skillmi bázy znalostí a Tokenovou diétou sú tiež v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sk.md), [TOKEN_DIET.md](TOKEN_DIET.sk.md) a to, ako meriame, čo ušetria, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sk.md).
+Čo sa zmenilo v ktorej verzii, od najnovšej, je v [RELEASE_NOTES.md](RELEASE_NOTES.sk.md). Sprievodcovia skillmi bázy znalostí, Tokenovou diétou a stránkou kontextu sú tiež v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sk.md), [TOKEN_DIET.md](TOKEN_DIET.sk.md), [CONTEXT.md](CONTEXT.sk.md) a to, ako meriame, čo ušetria, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sk.md).
 
 ## Ukážka v akcii
 
@@ -312,7 +312,7 @@ Každá požiadavka číta celú konverzáciu z cache promptov. Pri okne 1M mô�
 - **Len kde sa to oplatí:** nikdy skôr, než kontext narastie o 200k tokenov nad posledný základ (to, čo požiadavka niesla hneď po poslednom zhustení), nikdy nad 90 % (prvé príde vlastné zhustenie Claude Code), nie kým pracuje subagent alebo beh workflow, a nie do 10 minút od posledného zhustenia. Pri okne 200k to takmer nikdy neplatí a vlastné zhustenie Claude Code tam stačí.
 - **Globálne alebo táto relácia:** platia globálne nastavenia (`/config`) alebo vlastné nastavenia tejto relácie. Relácia začne s oboma rovnakými a ponechá si ich cez `/resume`; zmena urobená v inej relácii sa dostane len k novým.
 
-Zhustenie stojí jedno volanie zhrnutia a podrobnosti sa stratia: Claude môže súbory čítať znova. Stlačte `t`, potom `Kontext`. Ako sme ho ocenili na skutočných prepisoch, je v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sk.md#zhustenie-pri-prahu).
+Zhustenie stojí jedno volanie zhrnutia a podrobnosti sa stratia: Claude môže súbory čítať znova. Stlačte `t`, potom `Kontext`. Všetko o ňom je v [CONTEXT.md](CONTEXT.sk.md); ako sme ho ocenili na skutočných prepisoch, v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sk.md#zhustenie-pri-prahu).
 
 ## Optimalizácia tokenov
 

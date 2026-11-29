@@ -70,7 +70,7 @@ Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ei
 
 ## Was ist neu?
 
-Was sich in jeder Version geändert hat, die neueste zuerst, steht in [RELEASE_NOTES.md](RELEASE_NOTES.de.md). Die Anleitungen zu den Skills der Wissensbasis und zur Token-Diät liegen ebenfalls in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md), [TOKEN_DIET.md](TOKEN_DIET.de.md), und wie wir messen, was sie sparen, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md).
+Was sich in jeder Version geändert hat, die neueste zuerst, steht in [RELEASE_NOTES.md](RELEASE_NOTES.de.md). Die Anleitungen zu den Skills der Wissensbasis, zur Token-Diät und zur Seite des Kontexts liegen ebenfalls in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md), [TOKEN_DIET.md](TOKEN_DIET.de.md), [CONTEXT.md](CONTEXT.de.md), und wie wir messen, was sie sparen, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md).
 
 ## Im Einsatz
 
@@ -312,7 +312,7 @@ Jede Anfrage liest die ganze Unterhaltung aus dem Prompt-Cache. Bei einem 1M-Fen
 - **Nur, wo es sich lohnt:** nie, bevor der Kontext seit der letzten Basis um 200k Tokens gewachsen ist (was eine Anfrage direkt nach der letzten Komprimierung mittrug), nie über 90% (die eigene von Claude Code kommt zuerst), nicht, solange ein Subagent oder ein Workflow-Lauf arbeitet, und nicht innerhalb von 10 Minuten nach der letzten Komprimierung. Bei einem 200k-Fenster trifft das fast nie zu, und dort genügt die eigene Komprimierung von Claude Code.
 - **Global oder diese Sitzung:** die Einstellungen sind die globalen Optionen (`/config`) oder die eigenen dieser Sitzung. Eine Sitzung startet mit beiden gleich und behält sie über ein `/resume`; eine Änderung in einer anderen Sitzung erreicht nur neue.
 
-Eine Komprimierung kostet einen Zusammenfassungsaufruf, und Details gehen verloren: Claude liest womöglich Dateien erneut. Drücke `t`, dann `Kontext`. Wie wir sie an echten Transcripts bewertet haben, steht in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md#komprimierung-ab-einer-schwelle).
+Eine Komprimierung kostet einen Zusammenfassungsaufruf, und Details gehen verloren: Claude liest womöglich Dateien erneut. Drücke `t`, dann `Kontext`. Alles dazu steht in [CONTEXT.md](CONTEXT.de.md); wie wir sie an echten Transcripts bewertet haben, in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md#komprimierung-ab-einer-schwelle).
 
 ## Token-Optimierung
 

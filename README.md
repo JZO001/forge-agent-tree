@@ -70,7 +70,7 @@ It watches, and changes nothing unless you pick something in the pane (a tool th
 
 ## What's New?
 
-What changed in each version, the newest first, is in [RELEASE_NOTES.md](docs/RELEASE_NOTES.md). The guides to the knowledge base skills and the Token Diet are in [`docs/`](docs/) too: [KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md), [TOKEN_DIET.md](docs/TOKEN_DIET.md), and how we measure what they save, [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).
+What changed in each version, the newest first, is in [RELEASE_NOTES.md](docs/RELEASE_NOTES.md). The guides to the knowledge base skills, the Token Diet and the context page are in [`docs/`](docs/) too: [KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md), [TOKEN_DIET.md](docs/TOKEN_DIET.md), [CONTEXT.md](docs/CONTEXT.md), and how we measure what they save, [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).
 
 ## See it in action
 
@@ -312,7 +312,7 @@ Every request reads the whole conversation from the prompt cache. On a 1M window
 - **Only where it pays:** never before the context has grown 200k tokens over the last floor (what a request carried right after the last compaction), never above 90% (Claude Code's own comes first), not while a subagent or a workflow run works, and not within 10 minutes of the last compaction. On a 200k window this almost never holds, and Claude Code's own compaction is enough there.
 - **Global or this session:** the settings are the global options (`/config`), or this session's own. A session starts with both alike and keeps them through a `/resume`; a change made in another session reaches only new ones.
 
-A compaction costs a summary call, and details are lost: Claude may read files again. Press `t`, then `Context`. How we priced it on real transcripts is in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md#compaction-at-a-threshold).
+A compaction costs a summary call, and details are lost: Claude may read files again. Press `t`, then `Context`. Everything about it is in [CONTEXT.md](docs/CONTEXT.md); how we priced it on real transcripts, in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md#compaction-at-a-threshold).
 
 ## Token optimization
 

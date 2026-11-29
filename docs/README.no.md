@@ -70,7 +70,7 @@ Den følger med, og endrer ingenting med mindre du velger noe i panelet (heller 
 
 ## Hva er nytt?
 
-Hva som endret seg i hver versjon, den nyeste først, står i [RELEASE_NOTES.md](RELEASE_NOTES.no.md). Veiledningene til skillene for kunnskapsbasen og til Tokendiett ligger også i [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.no.md), [TOKEN_DIET.md](TOKEN_DIET.no.md), og hvordan vi måler hva de sparer, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.no.md).
+Hva som endret seg i hver versjon, den nyeste først, står i [RELEASE_NOTES.md](RELEASE_NOTES.no.md). Veiledningene til skillene for kunnskapsbasen, til Tokendiett og til kontekstsiden ligger også i [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.no.md), [TOKEN_DIET.md](TOKEN_DIET.no.md), [CONTEXT.md](CONTEXT.no.md), og hvordan vi måler hva de sparer, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.no.md).
 
 ## Se den i bruk
 
@@ -312,7 +312,7 @@ Hver forespørsel leser hele samtalen fra prompt-cachen. På et vindu på 1M kan
 - **Bare der det lønner seg:** aldri før konteksten har vokst 200k tokens over den siste bunnen (det en forespørsel bar rett etter den siste komprimeringen), aldri over 90% (Claude Codes egen kommer først), ikke mens en subagent eller en workflow-kjøring jobber, og ikke innen 10 minutter etter den siste komprimeringen. På et vindu på 200k holder dette nesten aldri, og der er Claude Codes egen komprimering nok.
 - **Globalt eller denne økten:** innstillingene er de globale innstillingene (`/config`), eller denne øktens egne. En økt starter med begge like og beholder dem gjennom en `/resume`; en endring gjort i en annen økt når bare nye.
 
-En komprimering koster et sammendragskall, og detaljer går tapt: Claude kan lese filer på nytt. Trykk `t`, deretter `Kontekst`. Hvordan vi priset den på virkelige utskrifter, står i [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.no.md#komprimering-ved-en-terskel).
+En komprimering koster et sammendragskall, og detaljer går tapt: Claude kan lese filer på nytt. Trykk `t`, deretter `Kontekst`. Alt om den står i [CONTEXT.md](CONTEXT.no.md); hvordan vi priset den på virkelige utskrifter, i [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.no.md#komprimering-ved-en-terskel).
 
 ## Tokenoptimalisering
 

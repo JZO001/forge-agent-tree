@@ -70,7 +70,7 @@ mod は見守るだけで、パネルであなたが何かを選んだときに�
 
 ## 新着情報
 
-各バージョンの変更点は、新しいものから順に [RELEASE_NOTES.ja.md](RELEASE_NOTES.ja.md) にあります。ナレッジベースのスキルとトークンダイエットのガイドも [`docs/`](./) にあります。[KNOWLEDGE_BASE.ja.md](KNOWLEDGE_BASE.ja.md)、[TOKEN_DIET.ja.md](TOKEN_DIET.ja.md)、そしてそれらが何を節約するかの測定方法を述べた [TOKEN_OPTIMIZATION.ja.md](TOKEN_OPTIMIZATION.ja.md) です。
+各バージョンの変更点は、新しいものから順に [RELEASE_NOTES.ja.md](RELEASE_NOTES.ja.md) にあります。ナレッジベースのスキル、トークンダイエット、コンテキストのページのガイドも [`docs/`](./) にあります。[KNOWLEDGE_BASE.ja.md](KNOWLEDGE_BASE.ja.md)、[TOKEN_DIET.ja.md](TOKEN_DIET.ja.md)、[CONTEXT.ja.md](CONTEXT.ja.md)、そしてそれらが何を節約するかの測定方法を述べた [TOKEN_OPTIMIZATION.ja.md](TOKEN_OPTIMIZATION.ja.md) です。
 
 ## 動作の様子
 
@@ -312,7 +312,7 @@ Claude Code は、プロジェクトの指示ファイル (`CLAUDE.md` と、そ
 - **割に合う所でだけ:** 前回の下限 (直前の圧縮のすぐ後にリクエストが運んだもの) からコンテキストが 200k トークン増えるまでは決して行わず、90% を超えると決して行いません (Claude Code 自身の圧縮が先に来ます)。サブエージェントや workflow の実行が作業している間も、直前の圧縮から 10 分以内も行いません。200k のウィンドウではこれがほぼ成り立たず、そこでは Claude Code 自身の圧縮で十分です。
 - **全体か、このセッションか:** 設定は全体のオプション (`/config`) か、このセッション自身のものです。セッションは両方を同じ状態で始め、`/resume` を通しても保ちます。別のセッションで行った変更は、新しいセッションにだけ届きます。
 
-圧縮には要約の呼び出しが 1 回かかり、詳細は失われます。Claude がファイルを読み直すこともあります。`t` を押し、`コンテキスト` を選びます。実際の記録でどう見積もったかは [TOKEN_OPTIMIZATION.ja.md](TOKEN_OPTIMIZATION.ja.md#しきい値での圧縮) にあります。
+圧縮には要約の呼び出しが 1 回かかり、詳細は失われます。Claude がファイルを読み直すこともあります。`t` を押し、`コンテキスト` を選びます。詳しいことはすべて [CONTEXT.ja.md](CONTEXT.ja.md) に、実際の記録でどう見積もったかは [TOKEN_OPTIMIZATION.ja.md](TOKEN_OPTIMIZATION.ja.md#しきい値での圧縮) にあります。
 
 ## トークンの最適化
 

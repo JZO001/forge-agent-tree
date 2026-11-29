@@ -70,7 +70,7 @@ Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje
 
 ## Kaj je novega?
 
-Kaj se je spremenilo v posamezni različici, najnovejše prvo, je v [RELEASE_NOTES.md](RELEASE_NOTES.sl.md). Vodniki po skillih baze znanja in po Žetonski dieti so tudi v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md), [TOKEN_DIET.md](TOKEN_DIET.sl.md) ter kako merimo, kaj prihranijo, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md).
+Kaj se je spremenilo v posamezni različici, najnovejše prvo, je v [RELEASE_NOTES.md](RELEASE_NOTES.sl.md). Vodniki po skillih baze znanja, po Žetonski dieti in po strani konteksta so tudi v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md), [TOKEN_DIET.md](TOKEN_DIET.sl.md), [CONTEXT.md](CONTEXT.sl.md) ter kako merimo, kaj prihranijo, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md).
 
 ## Poglejte v akciji
 
@@ -312,7 +312,7 @@ Vsaka zahteva prebere ves pogovor iz predpomnilnika poizvedb. Na oknu 1M lahko p
 - **Le kjer se izplača:** nikoli, preden kontekst nad zadnjim dnom zraste za 200k žetonov (dno je to, kar je zahteva nosila takoj po zadnjem stiskanju), nikoli nad 90% (najprej pride lastno stiskanje Claude Code), ne medtem ko dela podagent ali zagon workflowa, in ne v 10 minutah po zadnjem stiskanju. Na oknu 200k to skoraj nikoli ne drži in tam zadošča lastno stiskanje Claude Code.
 - **Globalno ali ta seja:** veljajo globalne nastavitve (`/config`) ali lastne nastavitve te seje. Seja začne z obojimi enakimi in jih obdrži prek `/resume`; sprememba v drugi seji doseže le nove.
 
-Stiskanje stane en klic povzetka, podrobnosti pa se izgubijo: Claude bo morda znova bral datoteke. Pritisnite `t`, nato `Kontekst`. Kako smo ga ovrednotili na pravih prepisih, je v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md#stiskanje-pri-pragu).
+Stiskanje stane en klic povzetka, podrobnosti pa se izgubijo: Claude bo morda znova bral datoteke. Pritisnite `t`, nato `Kontekst`. Vse o njem je v [CONTEXT.md](CONTEXT.sl.md); kako smo ga ovrednotili na pravih prepisih, v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md#stiskanje-pri-pragu).
 
 ## Optimizacija žetonov
 

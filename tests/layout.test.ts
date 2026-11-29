@@ -3493,7 +3493,7 @@ describe('each page’s own help (plan 23)', () => {
                 expect(keysOf(drawn.at(-1)).filter(k => k !== 'pageAt'), which).toEqual(from === 'tree' ? ['options', 'help'] : ['help'])
                 // a page's help is wrapped, never cut (but the link, which a click opens whole)
                 // A link's text may be cut (its link stays whole): the repository's, and a page's guide (plan 33; the knowledge base's, 2026-11-29).
-                if (from !== 'tree') for (const row of drawn) if (!/^(GitHub|(TOKEN_DIET|KNOWLEDGE_BASE)(\.[a-z]{2})?\.md) /.test(lineOf(row))) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
+                if (from !== 'tree') for (const row of drawn) if (!/^(GitHub|(TOKEN_DIET|KNOWLEDGE_BASE|CONTEXT)(\.[a-z]{2})?\.md) /.test(lineOf(row))) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
               }
               // nothing left out: the last page ends with the repository's link
               expect(pages.at(-1)!.some(r => lineOf(r).startsWith('GitHub')), which).toBe(true)
@@ -3991,9 +3991,9 @@ describe('the Token Diet page (plan 33)', () => {
     expect(rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.text === url)?.href).toBe(url)
     // each language its own file in docs/, English the original
     for (const l of LANGS) {
-      for (const page of ['diet', 'knowledge'] as const) {
+      for (const page of ['diet', 'knowledge', 'compact'] as const) {
         const g = guideOf(page, l.code)!
-        const name = page === 'diet' ? 'TOKEN_DIET' : 'KNOWLEDGE_BASE'
+        const name = page === 'diet' ? 'TOKEN_DIET' : page === 'knowledge' ? 'KNOWLEDGE_BASE' : 'CONTEXT'
         expect(g.label, l.code).toBe(l.code === 'en' ? `${name}.md` : `${name}.${l.code}.md`)
         expect(g.url.endsWith(`/docs/${g.label}`), l.code).toBe(true)
       }

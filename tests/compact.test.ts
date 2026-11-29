@@ -356,4 +356,18 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
     const opt = help('optimize')
     expect(opt.split('\n').map(l => l.trim()).join(' ')).toContain('its page compacts it now')
   })
+
+  test('its help ends with a link to its guide, CONTEXT.md, in the pane’s language, under the repository’s (the user’s request of 2026-11-29)', () => {
+    const base = 'https://github.com/JZO001/forge-agent-tree/blob/main/docs/'
+    for (const [lang, file] of [['en', 'CONTEXT.md'], ['hu', 'CONTEXT.hu.md'], ['ja', 'CONTEXT.ja.md']] as const) {
+      const rows = layout(busyTree(), { ...UI, lang, view: 'help', helpFrom: 'compact' }, { cols: 120, now: NOW, frame: 0, animate: false, version: '0.2.0' })
+      const lines = rows.map(lineOf)
+      const at = lines.findIndex(l => l.startsWith(file))
+      expect(lines[at]).toBe(`${file}  ${base}${file}`)
+      expect(lines[at - 1]).toMatch(/^GitHub +https:\/\/github\.com\/JZO001\/forge-agent-tree$/)
+      expect(rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.text === `${base}${file}`)?.href).toBe(`${base}${file}`)
+    }
+    // the optimizations page's help has none
+    expect(layout(busyTree(), { ...UI, view: 'help', helpFrom: 'optimize' }, { cols: 120, now: NOW, frame: 0, animate: false }).map(lineOf).some(l => l.startsWith('CONTEXT'))).toBe(false)
+  })
 })

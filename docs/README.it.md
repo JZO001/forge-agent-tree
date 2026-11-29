@@ -70,7 +70,7 @@ Osserva, e non cambia nulla a meno che tu non scelga qualcosa nel pannello (anch
 
 ## Novità
 
-Cosa è cambiato in ogni versione, la più recente per prima, è in [RELEASE_NOTES.md](RELEASE_NOTES.it.md). Anche le guide alle skill della base di conoscenza e alla Dieta dei token sono in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md), [TOKEN_DIET.md](TOKEN_DIET.it.md), e come misuriamo ciò che fanno risparmiare, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md).
+Cosa è cambiato in ogni versione, la più recente per prima, è in [RELEASE_NOTES.md](RELEASE_NOTES.it.md). Anche le guide alle skill della base di conoscenza, alla Dieta dei token e alla pagina del contesto sono in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md), [TOKEN_DIET.md](TOKEN_DIET.it.md), [CONTEXT.md](CONTEXT.it.md), e come misuriamo ciò che fanno risparmiare, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md).
 
 ## Guardalo in azione
 
@@ -312,7 +312,7 @@ Ogni richiesta legge l'intera conversazione dalla cache dei prompt. Su una fines
 - **Solo dove conviene:** mai prima che il contesto sia cresciuto di 200k token sopra l'ultima base (ciò che una richiesta portava subito dopo l'ultima compattazione), mai sopra il 90% (prima viene quella di Claude Code), non mentre lavora un subagente o un'esecuzione di workflow, e non entro 10 minuti dall'ultima compattazione. Su una finestra da 200k questo non accade quasi mai, e lì basta la compattazione di Claude Code.
 - **Globale o questa sessione:** le impostazioni sono le opzioni globali (`/config`), o quelle proprie di questa sessione. Una sessione parte con entrambe uguali e le conserva attraverso un `/resume`; una modifica fatta in un'altra sessione raggiunge solo quelle nuove.
 
-Una compattazione costa una chiamata di riassunto, e i dettagli vanno persi: Claude potrebbe rileggere dei file. Premi `t`, poi `Contesto`. Come ne abbiamo fatto i conti su trascrizioni reali è in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md#compattazione-a-una-soglia).
+Una compattazione costa una chiamata di riassunto, e i dettagli vanno persi: Claude potrebbe rileggere dei file. Premi `t`, poi `Contesto`. Tutto ciò che la riguarda è in [CONTEXT.md](CONTEXT.it.md); come ne abbiamo fatto i conti su trascrizioni reali, in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md#compattazione-a-una-soglia).
 
 ## Ottimizzazione dei token
 

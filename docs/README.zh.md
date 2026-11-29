@@ -70,7 +70,7 @@
 
 ## 新增内容
 
-各版本的变更按时间倒序列在 [RELEASE_NOTES.md](RELEASE_NOTES.zh.md) 中。知识库技能和 Token 瘦身的指南也在 [`docs/`](./) 中：[KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.zh.md)、[TOKEN_DIET.md](TOKEN_DIET.zh.md)，以及我们如何测量它们节省的量：[TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.zh.md)。
+各版本的变更按时间倒序列在 [RELEASE_NOTES.md](RELEASE_NOTES.zh.md) 中。知识库技能、Token 瘦身和上下文页面的指南也在 [`docs/`](./) 中：[KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.zh.md)、[TOKEN_DIET.md](TOKEN_DIET.zh.md)、[CONTEXT.md](CONTEXT.zh.md)，以及我们如何测量它们节省的量：[TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.zh.md)。
 
 ## 实际效果
 
@@ -312,7 +312,7 @@ Claude Code 会把项目的指令文件（`CLAUDE.md` 及其导入的内容）�
 - **只在划算时：** 在上下文比上一次的下限（上一次压缩刚结束时一次请求携带的内容）增长 200k token 之前绝不压缩，超过 90% 时绝不压缩（Claude Code 自己的压缩会先发生），子代理或 workflow 运行工作期间不压缩，距上一次压缩不到 10 分钟也不压缩。在 200k 的窗口上这几乎从不成立，那里 Claude Code 自己的压缩就够了。
 - **全局或本会话：** 设置来自全局选项（`/config`），或来自本会话自己的设置。会话开始时两者相同，并在 `/resume` 后保持不变；在另一个会话中做的更改只会影响新会话。
 
-压缩要花一次摘要调用，并且细节会丢失：Claude 可能会再次读取文件。按 `t`，然后选 `上下文`。我们如何在真实记录上为它估价，见 [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.zh.md#按阈值压缩)。
+压缩要花一次摘要调用，并且细节会丢失：Claude 可能会再次读取文件。按 `t`，然后选 `上下文`。关于它的一切见 [CONTEXT.md](CONTEXT.zh.md)；我们如何在真实记录上为它估价，见 [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.zh.md#按阈值压缩)。
 
 ## Token 优化
 

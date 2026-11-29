@@ -70,7 +70,7 @@ Il observe, et ne change rien à moins que vous ne choisissiez quelque chose dan
 
 ## Nouveautés
 
-Ce qui a changé dans chaque version, la plus récente en premier, se trouve dans [RELEASE_NOTES.md](RELEASE_NOTES.fr.md). Les guides de la base de connaissances et du Régime de tokens sont aussi dans [`docs/`](./) : [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md), [TOKEN_DIET.md](TOKEN_DIET.fr.md), et, pour savoir comment nous mesurons ce qu’ils économisent, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fr.md).
+Ce qui a changé dans chaque version, la plus récente en premier, se trouve dans [RELEASE_NOTES.md](RELEASE_NOTES.fr.md). Les guides de la base de connaissances, du Régime de tokens et de la page du contexte sont aussi dans [`docs/`](./) : [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md), [TOKEN_DIET.md](TOKEN_DIET.fr.md), [CONTEXT.md](CONTEXT.fr.md), et, pour savoir comment nous mesurons ce qu’ils économisent, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fr.md).
 
 ## Voir en action
 
@@ -312,7 +312,7 @@ Chaque requête lit toute la conversation depuis le cache de prompt. Sur une fen
 - **Seulement là où cela paie :** jamais avant que le contexte ait grandi de 200k tokens au-dessus du dernier plancher (ce que portait une requête juste après le dernier compactage), jamais au-dessus de 90% (celui de Claude Code passe en premier), pas pendant qu’un sous-agent ou une exécution de workflow travaille, et pas dans les 10 minutes qui suivent le dernier compactage. Sur une fenêtre de 200k, cela n’arrive presque jamais, et le compactage propre de Claude Code y suffit.
 - **Global ou cette session :** les réglages sont les options globales (`/config`), ou ceux propres à cette session. Une session démarre avec les deux identiques et les garde à travers un `/resume` ; un changement fait dans une autre session n’atteint que les nouvelles.
 
-Un compactage coûte un appel de résumé, et des détails sont perdus : Claude peut relire des fichiers. Appuyez sur `t`, puis `Contexte`. Comment nous l’avons chiffré sur de vraies transcriptions se trouve dans [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fr.md#compactage-à-partir-dun-seuil).
+Un compactage coûte un appel de résumé, et des détails sont perdus : Claude peut relire des fichiers. Appuyez sur `t`, puis `Contexte`. Tout à son sujet se trouve dans [CONTEXT.md](CONTEXT.fr.md) ; comment nous l’avons chiffré sur de vraies transcriptions, dans [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fr.md#compactage-à-partir-dun-seuil).
 
 ## Optimisation des tokens
 

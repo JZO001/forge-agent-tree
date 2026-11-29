@@ -70,7 +70,7 @@ Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que
 
 ## Novedades
 
-Lo que cambió en cada versión, la más reciente primero, está en [RELEASE_NOTES.md](RELEASE_NOTES.es.md). Las guías de los skills de la base de conocimiento y de la Dieta de tokens también están en [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md), [TOKEN_DIET.md](TOKEN_DIET.es.md), y cómo medimos lo que ahorran, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md).
+Lo que cambió en cada versión, la más reciente primero, está en [RELEASE_NOTES.md](RELEASE_NOTES.es.md). Las guías de los skills de la base de conocimiento, de la Dieta de tokens y de la página del contexto también están en [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md), [TOKEN_DIET.md](TOKEN_DIET.es.md), [CONTEXT.md](CONTEXT.es.md), y cómo medimos lo que ahorran, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md).
 
 ## Míralo en acción
 
@@ -312,7 +312,7 @@ Cada petición lee toda la conversación desde la caché de prompts. En una vent
 - **Solo donde compensa:** nunca antes de que el contexto haya crecido 200k tokens sobre la última base (lo que llevaba una petición justo después de la última compactación), nunca por encima del 90 % (la propia de Claude Code va primero), no mientras trabaja un subagente o una ejecución de workflow, y no en los 10 minutos siguientes a la última compactación. En una ventana de 200k esto casi nunca se cumple, y allí basta la compactación propia de Claude Code.
 - **Global o esta sesión:** los ajustes son las opciones globales (`/config`), o los propios de esta sesión. Una sesión empieza con ambos iguales y los conserva a través de un `/resume`; un cambio hecho en otra sesión solo llega a las nuevas.
 
-Una compactación cuesta una llamada de resumen, y se pierden detalles: Claude puede volver a leer archivos. Pulsa `t`, luego `Contexto`. Cómo le pusimos precio con transcripciones reales está en [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md#compactación-a-partir-de-un-umbral).
+Una compactación cuesta una llamada de resumen, y se pierden detalles: Claude puede volver a leer archivos. Pulsa `t`, luego `Contexto`. Todo sobre ella está en [CONTEXT.md](CONTEXT.es.md); cómo le pusimos precio con transcripciones reales, en [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md#compactación-a-partir-de-un-umbral).
 
 ## Optimización de tokens
 

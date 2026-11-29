@@ -70,7 +70,7 @@ Het kijkt alleen en verandert niets, tenzij je in het paneel iets kiest (ook een
 
 ## Wat is er nieuw?
 
-Wat er per versie veranderde, de nieuwste eerst, staat in [RELEASE_NOTES.md](RELEASE_NOTES.nl.md). De gidsen voor de kennisbank-skills en het Tokendieet staan ook in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md), [TOKEN_DIET.md](TOKEN_DIET.nl.md), en hoe we meten wat ze besparen, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md).
+Wat er per versie veranderde, de nieuwste eerst, staat in [RELEASE_NOTES.md](RELEASE_NOTES.nl.md). De gidsen voor de kennisbank-skills, het Tokendieet en de contextpagina staan ook in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md), [TOKEN_DIET.md](TOKEN_DIET.nl.md), [CONTEXT.md](CONTEXT.nl.md), en hoe we meten wat ze besparen, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md).
 
 ## Zie het in actie
 
@@ -312,7 +312,7 @@ Elk verzoek leest het hele gesprek uit de promptcache. Bij een venster van 1M ka
 - **Alleen waar het loont:** nooit voordat de context 200k tokens boven de laatste basis is gegroeid (wat een verzoek direct na de laatste compressie meedroeg), nooit boven 90% (die van Claude Code komt eerst), niet terwijl een subagent of een workflow-run bezig is, en niet binnen 10 minuten na de laatste compressie. Bij een venster van 200k gebeurt dit bijna nooit, en daar volstaat de eigen compressie van Claude Code.
 - **Globaal of deze sessie:** de instellingen zijn de globale opties (`/config`), of de eigen instellingen van deze sessie. Een sessie start met beide gelijk en houdt ze over een `/resume` heen; een wijziging in een andere sessie bereikt alleen nieuwe.
 
-Een compressie kost een samenvattingsaanroep, en details gaan verloren: Claude leest misschien bestanden opnieuw. Druk op `t`, dan op `Context`. Hoe we het op echte transcripten hebben doorgerekend, staat in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md#compressie-vanaf-een-drempel).
+Een compressie kost een samenvattingsaanroep, en details gaan verloren: Claude leest misschien bestanden opnieuw. Druk op `t`, dan op `Context`. Alles erover staat in [CONTEXT.md](CONTEXT.nl.md); hoe we het op echte transcripten hebben doorgerekend, in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md#compressie-vanaf-een-drempel).
 
 ## Tokenoptimalisatie
 

@@ -70,7 +70,7 @@ Pozoruje a nic nemění, dokud v panelu nic nevyberete (ani nástroj, který Tok
 
 ## Co je nového?
 
-Co se změnilo v každé verzi, od nejnovější, je v [RELEASE_NOTES.md](RELEASE_NOTES.cs.md). Průvodci skilly znalostní báze a Tokenovou dietou jsou také v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md), [TOKEN_DIET.md](TOKEN_DIET.cs.md) a jak měříme, co ušetří, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md).
+Co se změnilo v každé verzi, od nejnovější, je v [RELEASE_NOTES.md](RELEASE_NOTES.cs.md). Průvodci skilly znalostní báze, Tokenovou dietou a stránkou kontextu jsou také v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md), [TOKEN_DIET.md](TOKEN_DIET.cs.md), [CONTEXT.md](CONTEXT.cs.md) a jak měříme, co ušetří, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md).
 
 ## Ukázka v akci
 
@@ -312,7 +312,7 @@ Každý požadavek čte celou konverzaci z cache promptů. V okně 1M může kon
 - **Jen kde se to vyplatí:** nikdy dřív, než kontext vzroste o 200k tokenů nad poslední základ (co požadavek nesl hned po posledním zhuštění), nikdy nad 90 % (přednost má vlastní zhuštění Claude Code), ne když pracuje subagent nebo běh workflow, a ne do 10 minut od posledního zhuštění. V okně 200k to skoro nikdy nenastane a vlastní zhuštění Claude Code tam stačí.
 - **Globálně, nebo pro tuto relaci:** nastavení jsou globální volby (`/config`), nebo vlastní nastavení této relace. Relace začíná s oběma stejnými a ponechá si je i po `/resume`; změna provedená v jiné relaci dorazí jen do nových.
 
-Zhuštění stojí volání shrnutí a podrobnosti se ztratí: Claude možná bude znovu číst soubory. Stiskněte `t`, pak `Kontext`. Jak jsme ho ocenili na skutečných přepisech, je v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md#zhuštění-u-prahu).
+Zhuštění stojí volání shrnutí a podrobnosti se ztratí: Claude možná bude znovu číst soubory. Stiskněte `t`, pak `Kontext`. Vše o něm je v [CONTEXT.md](CONTEXT.cs.md); jak jsme ho ocenili na skutečných přepisech, v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md#zhuštění-u-prahu).
 
 ## Optimalizace tokenů
 

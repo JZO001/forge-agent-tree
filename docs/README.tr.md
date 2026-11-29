@@ -70,7 +70,7 @@ Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (To
 
 ## Yenilikler
 
-Her sürümde neyin değiştiği, en yenisi önde, [RELEASE_NOTES.md](RELEASE_NOTES.tr.md) dosyasındadır. Bilgi tabanı skill'lerinin ve Token Diyetinin kılavuzları da [`docs/`](./) içindedir: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md), [TOKEN_DIET.md](TOKEN_DIET.tr.md) ve neyi tasarruf ettirdiklerini nasıl ölçtüğümüz, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md).
+Her sürümde neyin değiştiği, en yenisi önde, [RELEASE_NOTES.md](RELEASE_NOTES.tr.md) dosyasındadır. Bilgi tabanı skill'lerinin, Token Diyetinin ve bağlam sayfasının kılavuzları da [`docs/`](./) içindedir: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md), [TOKEN_DIET.md](TOKEN_DIET.tr.md), [CONTEXT.md](CONTEXT.tr.md) ve neyi tasarruf ettirdiklerini nasıl ölçtüğümüz, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md).
 
 ## İş başında gör
 
@@ -312,7 +312,7 @@ Her istek tüm konuşmayı istem önbelleğinden okur. 1M'lik bir pencerede bir 
 - **Yalnızca karlı olduğu yerde:** bağlam son tabanın (son sıkıştırmadan hemen sonra bir isteğin taşıdığı) üzerine 200k token büyümeden asla, %90'ın üstünde asla (önce Claude Code'un kendi sıkıştırması gelir), bir alt ajan ya da workflow çalışması iş başındayken değil ve son sıkıştırmadan sonraki 10 dakika içinde değil. 200k'lık bir pencerede bu neredeyse hiç gerçekleşmez ve orada Claude Code'un kendi sıkıştırması yeterlidir.
 - **Genel ya da bu oturum:** ayarlar genel seçeneklerdir (`/config`) ya da bu oturumun kendi ayarları. Bir oturum ikisi aynıyken başlar ve onları bir `/resume` boyunca korur; başka bir oturumda yapılan bir değişiklik yalnızca yenilere ulaşır.
 
-Bir sıkıştırma bir özet çağrısına mal olur ve ayrıntılar kaybolur: Claude dosyaları yeniden okuyabilir. `t`'ye, sonra `Bağlam`'a bas. Onu gerçek dökümler üzerinde nasıl fiyatlandırdığımız [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md#eşikte-sıkıştırma) dosyasındadır.
+Bir sıkıştırma bir özet çağrısına mal olur ve ayrıntılar kaybolur: Claude dosyaları yeniden okuyabilir. `t`'ye, sonra `Bağlam`'a bas. Onunla ilgili her şey [CONTEXT.md](CONTEXT.tr.md) dosyasında; onu gerçek dökümler üzerinde nasıl fiyatlandırdığımız [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md#eşikte-sıkıştırma) dosyasındadır.
 
 ## Token optimizasyonu
 

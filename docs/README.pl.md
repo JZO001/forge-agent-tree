@@ -70,7 +70,7 @@ Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzę
 
 ## Co nowego?
 
-Co zmieniło się w każdej wersji, od najnowszej, jest w [RELEASE_NOTES.md](RELEASE_NOTES.pl.md). Przewodniki po skillach bazy wiedzy i Diecie tokenowej są także w [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md), [TOKEN_DIET.md](TOKEN_DIET.pl.md) oraz o tym, jak mierzymy, ile oszczędzają, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md).
+Co zmieniło się w każdej wersji, od najnowszej, jest w [RELEASE_NOTES.md](RELEASE_NOTES.pl.md). Przewodniki po skillach bazy wiedzy, Diecie tokenowej i stronie kontekstu są także w [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md), [TOKEN_DIET.md](TOKEN_DIET.pl.md), [CONTEXT.md](CONTEXT.pl.md) oraz o tym, jak mierzymy, ile oszczędzają, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md).
 
 ## Zobacz w działaniu
 
@@ -312,7 +312,7 @@ Każde zapytanie czyta całą rozmowę z cache promptów. W oknie 1M rozmowa mo�
 - **Tylko tam, gdzie się opłaca:** nigdy, zanim kontekst urośnie o 200k tokenów ponad ostatnią podstawę (to, co zapytanie niosło zaraz po ostatnim kompaktowaniu), nigdy powyżej 90% (pierwsze jest własne kompaktowanie Claude Code), nie wtedy, gdy pracuje subagent lub przebieg workflow, i nie w ciągu 10 minut od ostatniego kompaktowania. W oknie 200k prawie nigdy się to nie zdarza i tam wystarcza własne kompaktowanie Claude Code.
 - **Globalnie albo ta sesja:** ustawienia to opcje globalne (`/config`) albo własne ustawienia tej sesji. Sesja startuje z obydwoma jednakowymi i zachowuje je po `/resume`; zmiana zrobiona w innej sesji dociera tylko do nowych.
 
-Kompaktowanie kosztuje wywołanie podsumowania, a szczegóły przepadają: Claude może ponownie czytać pliki. Naciśnij `t`, potem `Kontekst`. Jak wyceniliśmy je na prawdziwych transkryptach, jest w [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md#kompaktowanie-przy-progu).
+Kompaktowanie kosztuje wywołanie podsumowania, a szczegóły przepadają: Claude może ponownie czytać pliki. Naciśnij `t`, potem `Kontekst`. Wszystko o nim jest w [CONTEXT.md](CONTEXT.pl.md); jak wyceniliśmy je na prawdziwych transkryptach, w [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md#kompaktowanie-przy-progu).
 
 ## Optymalizacja tokenów
 

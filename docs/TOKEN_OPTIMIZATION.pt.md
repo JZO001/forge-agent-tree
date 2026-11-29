@@ -10,7 +10,7 @@ Os métodos são escritos para qualquer projeto. Os valores vêm dos projetos qu
 
 | Técnica | Estado |
 |---|---|
-| [Otimização da base de conhecimento](#otimização-da-base-de-conhecimento) | **No mod desde a 0.2.0.** Quatro skills e uma página no painel configuram a base de conhecimento de um projeto, analisam-na, mantêm-na atualizada e otimizam-na (veja [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md)). Um teste de comportamento em tarefas reais de programação considerou a divisão segura para a qualidade, enquanto a sua poupança dependia do projeto ([Exemplo 4](#exemplo-4-testes-de-comportamento-em-tarefas-reais-de-programação-novembro-de-2026)), por isso o otimizador estima o balanço antes de dividir ([O balanço do otimizador](#o-balanço-do-otimizador)). O método abaixo funciona também à mão. Nada que custe tokens corre a menos que o inicie, ou ligue uma de duas opções que vêm desligadas. |
+| [Otimização da base de conhecimento](#otimização-da-base-de-conhecimento) | **No mod desde a 0.2.0.** Quatro skills e uma página no painel configuram a base de conhecimento de um projeto, analisam-na, mantêm-na atualizada e otimizam-na (veja [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md)). Um teste de comportamento em tarefas reais de programação considerou a divisão segura para a qualidade, enquanto a sua poupança dependia do projeto ([Exemplo 4](#exemplo-4-testes-de-comportamento-em-tarefas-reais-de-programação-novembro-de-2026)), e uma semana de trabalho real após a divisão deste repositório poupou 20% do seu custo ([Exemplo 5](#exemplo-5-uma-semana-de-trabalho-real-após-a-divisão-novembro-de-2026)), por isso o otimizador estima o balanço antes de dividir ([O balanço do otimizador](#o-balanço-do-otimizador)). O método abaixo funciona também à mão. Nada que custe tokens corre a menos que o inicie, ou ligue uma de duas opções que vêm desligadas. |
 | [Dieta de tokens](#dieta-de-tokens) | **No mod desde a 0.2.0.** Uma página no painel mede o que cada pedido leva e as sessões de um projeto nunca usam, propõe omitir a um toque as ferramentas e servidores MCP sem uso, e assinala um agente que continua a esbarrar na mesma falha (veja [TOKEN_DIET.md](TOKEN_DIET.pt.md)). Não chama nenhum modelo e não custa tokens. |
 | [Compactação num limiar](#compactação-num-limiar) | **No mod desde a 0.2.0.** No fim de um turno, onde o contexto atingiu um limiar (50% por predefinição) e cresceu 200k tokens acima da última base, o painel diz que compactar compensa; com um interruptor que vem desligado, compacta por si (veja [CONTEXT.md](CONTEXT.pt.md)). Uma repetição de transcrições reais pôs a poupança em 15–18% do custo das conversas principais a 50%, antes do que uma compactação perde. |
 | [Sugestões de delegação: modelo e effort para subtarefas](#sugestões-de-delegação-modelo-e-effort-para-subtarefas) | **Investigação.** Dois passos estão medidos (novembro de 2026). O modelo segue a sugestão quando delega, mas raramente delega, e em tarefas de um só prompt delegar não poupou nada. Em perguntas de pesquisa, o modelo pequeno com effort médio ficou dentro da nossa fasquia face ao grande a 3% do custo. Nada está construído. |
@@ -125,7 +125,7 @@ Diz também que ainda não existem dados do projeto, e que vale a pena correr um
   - quantos ficheiros temáticos um contexto lê;
   - quantos turnos isso acrescenta.
 
-  Uma medição posterior em sessões reais com a estrutura nova substitui estes pressupostos. Como toda a estimativa aqui, só corre quando a pede.
+  Uma medição posterior em sessões reais com a estrutura nova substitui estes pressupostos. Como toda a estimativa aqui, só corre quando a pede. Uma semana após a divisão, essa medição chegou: [Exemplo 5](#exemplo-5-uma-semana-de-trabalho-real-após-a-divisão-novembro-de-2026).
 
 ### O que aprendemos (e o que uma ferramenta tem de fazer)
 
@@ -202,7 +202,7 @@ Todos os valores vêm de um repositório, Claude Opus 5.5 com as definições do
 - **As duas execuções de medição:** $0.62.
 - **O exame:** cerca de $45, contando as execuções, a classificação, um teste rápido, e uma tentativa de repetição defeituosa que descartámos.
 
-**O custo único do inventário e do exame é real.** Se a otimização se paga a si própria tem de ser medido em trabalho real, não assumido.
+**O custo único do inventário e do exame é real.** Se a otimização se paga a si própria tem de ser medido em trabalho real, não assumido; uma semana desse trabalho é medida no [Exemplo 5](#exemplo-5-uma-semana-de-trabalho-real-após-a-divisão-novembro-de-2026).
 
 ### Exemplo 2: condensar a mesma base de conhecimento (novembro de 2026)
 
@@ -283,6 +283,26 @@ O exame do Exemplo 1 fazia perguntas curtas. Este teste deu a ambas as estrutura
 **O custo:** cerca de $65 a preços de API: as tarefas reais e a sua classificação $26.0 aqui e $19.6 no segundo projeto, as perguntas curtas $13.7, a repetição dos gatilhos $4.10, e a preparação cerca de $1.6.
 
 **O que significa para uma ferramenta:** dividir é seguro para a qualidade, mas a sua poupança tem de ser estimada antes da divisão. A estimativa pesa o que sai do núcleo face ao que as tarefas do projeto voltariam a ler. Uma parte de que a maioria das tarefas precisa fica no núcleo, e as partes pequenas que se leem em conjunto vão para um só ficheiro.
+
+### Exemplo 5: uma semana de trabalho real após a divisão (novembro de 2026)
+
+A projeção em [Estimar a poupança](#estimar-a-poupança) teve de supor quantos ficheiros temáticos um contexto lê, e quantos turnos isso acrescenta. Uma semana após a divisão do [Exemplo 1](#exemplo-1-a-primeira-divisão-este-repositório-novembro-de-2026), repetimos o trabalho real dessa semana neste repositório a partir das suas transcrições locais, sem uma chamada a modelo. Cada iteração do modelo conta tal como correu, com o núcleo e os ficheiros temáticos lidos até então no seu contexto. Do outro lado está o núcleo num só ficheiro, que leva todos os ficheiros temáticos em cada iteração, ao preço que essa iteração pagou pelo seu prompt.
+
+| | Uma semana de trabalho real (2026-11-22 a 2026-11-29) |
+|---|---|
+| Contextos que levam a base de conhecimento | 125: 34 sessões principais entre compactações, 82 subagentes, 9 agentes de workflow |
+| Iterações do modelo | 5 339 |
+| O seu custo real, a preços de API | $603.74, e $22.78 para o advisor |
+| Iterações que escreveram o prompt na cache | 6.7% (3.4% nos dois dias que a projeção repetiu) |
+| Ficheiros temáticos lidos por uma sessão principal | 2.5 em média, 1 na mediana; nenhum em metade delas |
+| Ficheiros temáticos lidos por um subagente | no máximo 1; nenhum em 34 de 91 |
+| Turnos que só leram ficheiros temáticos | 29, 0.5% das iterações, $3.20 |
+| **Poupança líquida da divisão** | **$122.61, 20.3% do custo real** (32.6% como limite superior, com cada ficheiro temático no tamanho de hoje) |
+
+- **Três a cinco vezes a projeção,** que deu 4–6%. A diferença são os arranques a frio: os subagentes novos, e uma cache expirada durante uma pausa longa, escreveram o prompt inteiro na cache com o dobro da frequência dos dois dias que a projeção repetiu. Uma escrita custa 25–40 vezes uma leitura pelos mesmos tokens.
+- **As leituras continuaram poucas.** Metade das sessões principais não leu nenhum ficheiro temático, e os turnos que só liam um foram 0.5% do trabalho. Nenhum dos dois riscos que a projeção nomeou apareceu numa semana inteira.
+- **A parte varia com o trabalho.** Ao fim de seis dias era 23.8%. A longa conversa principal do último dia, com várias centenas de milhares de tokens de contexto, levava a base de conhecimento como uma pequena parte do seu prompt, e catorze agentes de tradução leram um ficheiro temático cada um.
+- **Os seus limites:** os ficheiros temáticos cresceram durante a semana, e o seu tamanho em cada momento é estimado numa linha reta entre três pontos medidos; a semana não foi típica (muitos subagentes, verificações em direto, traduções); e mede o custo, não a qualidade, que o Exemplo 4 mediu.
 
 ### O balanço do otimizador
 

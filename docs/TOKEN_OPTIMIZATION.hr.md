@@ -10,7 +10,7 @@ Metode su napisane za bilo koji projekt. Brojke dolaze iz projekata koje smo mje
 
 | Tehnika | Stanje |
 |---|---|
-| [Optimizacija baze znanja](#optimizacija-baze-znanja) | **U modu od 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju bazu znanja projekta, provjeravaju je, drže ažurnom i optimiziraju (vidi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md)). Test ponašanja na stvarnim zadacima kodiranja pokazao je da je podjela sigurna za kvalitetu, dok je njezina ušteda ovisila o projektu ([Primjer 4](#primjer-4-testovi-ponašanja-na-stvarnim-zadacima-kodiranja-studeni-2026)), pa optimizator procjenjuje bilancu prije nego što podijeli ([Bilanca optimizatora](#bilanca-optimizatora)). Metoda u nastavku radi i ručno. Ništa što troši tokene ne pokreće se dok ga ne pokreneš ili ne uključiš jednu od dviju postavki koje su prema zadanim vrijednostima isključene. |
+| [Optimizacija baze znanja](#optimizacija-baze-znanja) | **U modu od 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju bazu znanja projekta, provjeravaju je, drže ažurnom i optimiziraju (vidi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md)). Test ponašanja na stvarnim zadacima kodiranja pokazao je da je podjela sigurna za kvalitetu, dok je njezina ušteda ovisila o projektu ([Primjer 4](#primjer-4-testovi-ponašanja-na-stvarnim-zadacima-kodiranja-studeni-2026)), a tjedan stvarnog rada nakon podjele ovog repozitorija uštedio je 20% svojeg troška ([Primjer 5](#primjer-5-tjedan-stvarnog-rada-nakon-podjele-studeni-2026)), pa optimizator procjenjuje bilancu prije nego što podijeli ([Bilanca optimizatora](#bilanca-optimizatora)). Metoda u nastavku radi i ručno. Ništa što troši tokene ne pokreće se dok ga ne pokreneš ili ne uključiš jednu od dviju postavki koje su prema zadanim vrijednostima isključene. |
 | [Tokenska dijeta](#tokenska-dijeta) | **U modu od 0.2.0.** Stranica u panelu mjeri što svaki zahtjev nosi, a sesije projekta nikad ne koriste, nudi da se neiskorišteni alati i MCP poslužitelji izostave jednim pritiskom i označava agenta koji stalno upada u istu grešku (vidi [TOKEN_DIET.md](TOKEN_DIET.hr.md)). Ne poziva model i ne troši tokene. |
 | [Sažimanje na pragu](#sažimanje-na-pragu) | **U modu od 0.2.0.** Na kraju kruga, gdje je kontekst dosegnuo prag (prema zadanim vrijednostima 50%) i narastao 200k tokena iznad zadnje osnove, panel kaže da se sažimanje isplati; uz prekidač koji je prema zadanim vrijednostima isključen, sažima sam (vidi [CONTEXT.md](CONTEXT.hr.md)). Ponovno izvođenje stvarnih zapisa procijenilo je uštedu na 15–18% troška glavnih razgovora pri 50%, prije onoga što sažimanje izgubi. |
 | [Naputci za delegiranje: model i effort za podzadatke](#naputci-za-delegiranje-model-i-effort-za-podzadatke) | **Istraživanje.** Izmjerena su dva koraka (studeni 2026.). Model slijedi naputak kad delegira, ali rijetko delegira, a na zadacima od jednog prompta delegiranje nije ništa uštedjelo. Na pitanjima pretraživanja mali model na srednjem effortu stigao je unutar našeg praga velikog, uz 3% troška. Ništa nije izgrađeno. |
@@ -125,7 +125,7 @@ Ovo je projekcija, ne mjerenje. Uzima dva dana rada na repozitoriju prije podjel
   - koliko datoteka tema kontekst čita;
   - koliko to dodaje krugova.
 
-  Kasnije mjerenje na stvarnim sesijama s novim rasporedom zamjenjuje te pretpostavke. Kao i svaka procjena ovdje, pokreće se samo kad to zatražiš.
+  Kasnije mjerenje na stvarnim sesijama s novim rasporedom zamjenjuje te pretpostavke. Kao i svaka procjena ovdje, pokreće se samo kad to zatražiš. Tjedan dana nakon podjele to se i dogodilo: [Primjer 5](#primjer-5-tjedan-stvarnog-rada-nakon-podjele-studeni-2026).
 
 ### Što smo naučili (i što alat mora raditi)
 
@@ -202,7 +202,7 @@ Sve brojke dolaze iz jednog repozitorija, Claude Opus 5.5 uz korisnikove postavk
 - **Dva izvođenja mjerenja:** $0.62.
 - **Ispit:** oko $45, uračunavši izvođenja, ocjenjivanje, probni test i neispravan pokušaj ponovnog izvođenja koji smo odbacili.
 
-**Jednokratni trošak popisa i ispita je stvaran.** Isplati li se optimizacija sama, treba izmjeriti na stvarnom radu, a ne pretpostaviti.
+**Jednokratni trošak popisa i ispita je stvaran.** Isplati li se optimizacija sama, treba izmjeriti na stvarnom radu, a ne pretpostaviti; tjedan takvog rada mjeri [Primjer 5](#primjer-5-tjedan-stvarnog-rada-nakon-podjele-studeni-2026).
 
 ### Primjer 2: sažimanje iste baze znanja (studeni 2026.)
 
@@ -283,6 +283,26 @@ Ispit iz Primjera 1 postavljao je kratka pitanja. Ovaj test dao je oba rasporeda
 **Trošak:** oko $65 po cijenama API-ja: stvarni zadaci i njihovo ocjenjivanje $26.0 ovdje i $19.6 u drugom projektu, kratka pitanja $13.7, ponovno izvođenje okidača $4.10 i priprema oko $1.6.
 
 **Što to znači za alat:** podjela je sigurna za kvalitetu, ali njezinu uštedu treba procijeniti prije podjele. Procjena važe ono što napušta jezgru naspram onoga što bi zadaci projekta čitali natrag. Dio koji treba većini zadataka ostaje u jezgri, a male dijelove koji se čitaju zajedno treba staviti u jednu datoteku.
+
+### Primjer 5: tjedan stvarnog rada nakon podjele (studeni 2026.)
+
+Projekcija u odjeljku [Procjena uštede](#procjena-uštede) morala je pretpostaviti koliko datoteka tema kontekst čita i koliko to dodaje krugova. Tjedan dana nakon podjele iz [Primjera 1](#primjer-1-prva-podjela-ovaj-repozitorij-studeni-2026) ponovno smo izveli stvarni rad tog tjedna u ovom repozitoriju iz njegovih lokalnih zapisa, bez poziva modelu. Svaka iteracija modela računa se onako kako je prošla, s jezgrom i dosad pročitanim datotekama tema u svojem kontekstu. Nasuprot njoj stoji jezgra u jednoj datoteci, koja u svakoj iteraciji nosi svaku datoteku teme, po cijeni koju je ta iteracija platila za svoj prompt.
+
+| | Tjedan stvarnog rada (2026-11-22 do 2026-11-29) |
+|---|---|
+| Konteksti koji nose bazu znanja | 125: 34 glavne sesije između sažimanja, 82 podagenta, 9 agenata workflowa |
+| Iteracije modela | 5 339 |
+| Njihov stvarni trošak po cijenama API-ja | $603.74 i $22.78 za advisora |
+| Iteracije koje su upisale prompt u predmemoriju | 6.7% (3.4% u dva dana koja je projekcija ponovno izvela) |
+| Datoteke tema koje je pročitala glavna sesija | prosječno 2.5, medijan 1; u polovici sesija nijedna |
+| Datoteke tema koje je pročitao podagent | najviše 1; u 34 od 91 nijedna |
+| Krugovi koji su samo čitali datoteke tema | 29, 0.5% iteracija, $3.20 |
+| **Neto ušteda podjele** | **$122.61, 20.3% stvarnog troška** (32.6% kao gornja granica, sa svakom datotekom teme u današnjoj veličini) |
+
+- **Tri do pet puta više od projekcije,** koja je dala 4–6%. Razliku čine hladni startovi: novi podagenti i predmemorija istekla tijekom duge stanke upisivali su cijeli prompt u predmemoriju dvaput češće nego u dva dana koja je projekcija ponovno izvela. Upis za iste tokene košta 25–40 puta više od čitanja.
+- **Čitanja je ostalo malo.** Polovica glavnih sesija nije pročitala nijednu datoteku teme, a krugovi koji su samo čitali neku činili su 0.5% rada. Nijedan od dvaju rizika koje je projekcija navela nije se pojavio u cijelom tjednu.
+- **Udio se mijenja s radom.** Nakon šest dana iznosio je 23.8%. Dugi glavni razgovor posljednjeg dana, s kontekstom od nekoliko stotina tisuća tokena, nosio je bazu znanja kao mali dio svojeg prompta, a četrnaest prevoditeljskih agenata pročitalo je po jednu datoteku teme.
+- **Ograničenja mjerenja:** datoteke tema rasle su tijekom tjedna, a njihova je veličina u svakom trenutku procijenjena na pravcu između triju izmjerenih točaka; tjedan nije bio prosječan (mnogo podagenata, provjere uživo, prijevodi); i mjeri trošak, ne kvalitetu, koju je izmjerio Primjer 4.
 
 ### Bilanca optimizatora
 

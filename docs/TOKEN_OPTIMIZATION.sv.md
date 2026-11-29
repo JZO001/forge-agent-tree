@@ -10,7 +10,7 @@ Metoderna är skrivna för vilket projekt som helst. Siffrorna kommer från de p
 
 | Teknik | Status |
 |---|---|
-| [Optimering av kunskapsbasen](#optimering-av-kunskapsbasen) | **I modden sedan 0.2.0.** Fyra skills och en sida i panelen sätter upp ett projekts kunskapsbas, kontrollerar den, håller den aktuell och optimerar den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md)). Ett beteendetest på verkliga kodningsuppgifter fann uppdelningen säker för kvaliteten, medan dess besparing berodde på projektet ([Exempel 4](#exempel-4-beteendetester-på-verkliga-kodningsuppgifter-november-2026)), så optimeraren uppskattar balansen innan den delar upp ([Optimerarens balans](#optimerarens-balans)). Metoden nedan fungerar också för hand. Inget som kostar tokens körs om du inte startar det, eller slår på ett av två alternativ som är avstängda som standard. |
+| [Optimering av kunskapsbasen](#optimering-av-kunskapsbasen) | **I modden sedan 0.2.0.** Fyra skills och en sida i panelen sätter upp ett projekts kunskapsbas, kontrollerar den, håller den aktuell och optimerar den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md)). Ett beteendetest på verkliga kodningsuppgifter fann uppdelningen säker för kvaliteten, medan dess besparing berodde på projektet ([Exempel 4](#exempel-4-beteendetester-på-verkliga-kodningsuppgifter-november-2026)), och en vecka av verkligt arbete efter det här arkivets uppdelning sparade 20% av sin kostnad ([Exempel 5](#exempel-5-en-vecka-av-verkligt-arbete-efter-uppdelningen-november-2026)), så optimeraren uppskattar balansen innan den delar upp ([Optimerarens balans](#optimerarens-balans)). Metoden nedan fungerar också för hand. Inget som kostar tokens körs om du inte startar det, eller slår på ett av två alternativ som är avstängda som standard. |
 | [Tokendiet](#tokendiet) | **I modden sedan 0.2.0.** En sida i panelen mäter vad varje anrop bär som ett projekts sessioner aldrig använder, erbjuder sig att utelämna de oanvända verktygen och MCP-servrarna vid ett tryck och märker en agent som gång på gång kör in i samma fel (se [TOKEN_DIET.md](TOKEN_DIET.sv.md)). Den anropar ingen modell och kostar inga tokens. |
 | [Komprimering vid en tröskel](#komprimering-vid-en-tröskel) | **I modden sedan 0.2.0.** Vid ett varvs slut, där kontexten har nått en tröskel (50% som standard) och vuxit 200k tokens över den senaste botten, säger panelen att det lönar sig att komprimera; med en brytare som är avstängd som standard komprimerar den själv (se [CONTEXT.md](CONTEXT.sv.md)). En omspelning av verkliga utskrifter satte besparingen till 15–18% av huvudkonversationernas kostnad vid 50%, före det en komprimering förlorar. |
 | [Delegeringstips: modell och effort för deluppgifter](#delegeringstips-modell-och-effort-för-deluppgifter) | **Forskning.** Två steg är mätta (november 2026). Modellen följer tipset när den delegerar, men den delegerar sällan, och på uppgifter med en enda prompt sparade delegering ingenting. På sökfrågor kom den lilla modellen på medium effort inom vår ribba för den stora, till 3% av kostnaden. Inget är byggt. |
@@ -125,7 +125,7 @@ Detta är en prognos, inte en mätning. Den tar två dagars arbete i arkivet fö
   - hur många ämnesfiler en kontext läser;
   - hur många varv det lägger till.
 
-  En senare mätning på verkliga sessioner med den nya uppbyggnaden ersätter dessa antaganden. Som varje uppskattning här körs den bara när du ber om det.
+  En senare mätning på verkliga sessioner med den nya uppbyggnaden ersätter dessa antaganden. Som varje uppskattning här körs den bara när du ber om det. En vecka efter uppdelningen skedde det: [Exempel 5](#exempel-5-en-vecka-av-verkligt-arbete-efter-uppdelningen-november-2026).
 
 ### Vad vi lärde oss (och vad ett verktyg måste göra)
 
@@ -202,7 +202,7 @@ Alla siffror kommer från ett arkiv, Claude Opus 5.5 med användarens inställni
 - **De två mätkörningarna:** $0.62.
 - **Provet:** ungefär $45, med körningarna, rättningen, ett rökprov och ett felaktigt omkörningsförsök som vi förkastade.
 
-**Den engångskostnad inventeringen och provet innebär är verklig.** Om optimeringen betalar sig själv måste mätas på verkligt arbete, inte antas.
+**Den engångskostnad inventeringen och provet innebär är verklig.** Om optimeringen betalar sig själv måste mätas på verkligt arbete, inte antas; en vecka av det mäts i [Exempel 5](#exempel-5-en-vecka-av-verkligt-arbete-efter-uppdelningen-november-2026).
 
 ### Exempel 2: komprimering av samma kunskapsbas (november 2026)
 
@@ -283,6 +283,26 @@ Provet i Exempel 1 ställde korta frågor. Det här testet gav båda uppbyggnade
 **Kostnaden:** ungefär $65 till API-priser: de verkliga uppgifterna och deras rättning $26.0 här och $19.6 i det andra projektet, de korta frågorna $13.7, triggeromkörningen $4.10 och förberedelserna ungefär $1.6.
 
 **Vad det betyder för ett verktyg:** att dela upp är säkert för kvaliteten, men dess besparing måste uppskattas före uppdelningen. Uppskattningen väger det som lämnar kärnan mot det projektets uppgifter skulle läsa tillbaka. En del som de flesta uppgifter behöver stannar i kärnan, och små delar som läses tillsammans går in i en fil.
+
+### Exempel 5: en vecka av verkligt arbete efter uppdelningen (november 2026)
+
+Prognosen under [Att uppskatta besparingen](#att-uppskatta-besparingen) fick anta hur många ämnesfiler en kontext läser, och hur många varv det lägger till. En vecka efter uppdelningen i [Exempel 1](#exempel-1-den-första-uppdelningen-det-här-arkivet-november-2026) spelade vi upp veckans verkliga arbete i det här arkivet ur dess lokala utskrifter, utan modellanrop. Varje modelliteration räknas som den kördes, med kärnan och de ämnesfiler som lästs dittills i sin kontext. Mot detta ställs kärnan som en enda fil, som bär varje ämnesfil i varje iteration, till det pris den iterationen betalade för sin prompt.
+
+| | En vecka av verkligt arbete (2026-11-22 till 2026-11-29) |
+|---|---|
+| Kontexter som bär kunskapsbasen | 125: 34 huvudsessioner mellan komprimeringar, 82 subagenter, 9 workflow-agenter |
+| Modelliterationer | 5 339 |
+| Deras faktiska kostnad, till API-priser | $603.74, och $22.78 för advisorn |
+| Iterationer som skrev prompten till cachen | 6.7% (3.4% under de två dagar prognosen spelade upp) |
+| Ämnesfiler lästa av en huvudsession | 2.5 i genomsnitt, 1 i median; inga i hälften av dem |
+| Ämnesfiler lästa av en subagent | högst 1; inga i 34 av 91 |
+| Varv som bara läste ämnesfiler | 29, 0.5% av iterationerna, $3.20 |
+| **Uppdelningens nettobesparing** | **$122.61, 20.3% av den faktiska kostnaden** (32.6% som övre gräns, med varje ämnesfil i dagens storlek) |
+
+- **Tre till fem gånger prognosen,** som gav 4–6%. Skillnaden är kallstarterna: nya subagenter, och en cache som gått ut under en lång paus, skrev hela prompten till cachen dubbelt så ofta som under de två dagar prognosen spelade upp. En skrivning kostar 25–40 gånger så mycket som en läsning för samma tokens.
+- **Läsningarna förblev få.** Hälften av huvudsessionerna läste ingen ämnesfil, och de varv som bara läste en var 0.5% av arbetet. Ingen av de två risker prognosen nämnde inträffade under en hel vecka.
+- **Andelen rör sig med arbetet.** Efter sex dagar var den 23.8%. Den sista dagens långa huvudkonversation, med flera hundra tusen tokens kontext, bar kunskapsbasen som en liten del av sin prompt, och fjorton översättningsagenter läste en ämnesfil var.
+- **Begränsningarna:** ämnesfilerna växte under veckan, och deras storlek vid varje tidpunkt är uppskattad på en rät linje mellan tre uppmätta punkter; veckan var inte genomsnittlig (många subagenter, livekontroller, översättningar); och mätningen gäller kostnaden, inte kvaliteten, som Exempel 4 mätte.
 
 ### Optimerarens balans
 

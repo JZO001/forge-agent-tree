@@ -10,7 +10,7 @@ De methoden zijn voor elk project geschreven. De cijfers komen van de projecten 
 
 | Techniek | Status |
 |---|---|
-| [Kennisbankoptimalisatie](#kennisbankoptimalisatie) | **Sinds 0.2.0 in de mod.** Vier skills en een pagina in het paneel zetten de kennisbank van een project op, controleren haar, houden haar actueel en optimaliseren haar (zie [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md)). Een gedragstest op echte codeertaken vond de splitsing veilig voor de kwaliteit, terwijl de besparing van het project afhing ([Voorbeeld 4](#voorbeeld-4-gedragstests-op-echte-codeertaken-november-2026)), dus de optimalisator schat de balans voordat hij splitst ([De balans van de optimalisator](#de-balans-van-de-optimalisator)). De methode hieronder werkt ook met de hand. Niets wat tokens kost draait tenzij je het start, of een van twee opties aanzet die standaard uit staan. |
+| [Kennisbankoptimalisatie](#kennisbankoptimalisatie) | **Sinds 0.2.0 in de mod.** Vier skills en een pagina in het paneel zetten de kennisbank van een project op, controleren haar, houden haar actueel en optimaliseren haar (zie [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md)). Een gedragstest op echte codeertaken vond de splitsing veilig voor de kwaliteit, terwijl de besparing van het project afhing ([Voorbeeld 4](#voorbeeld-4-gedragstests-op-echte-codeertaken-november-2026)), en een week echt werk na de splitsing van deze repository bespaarde 20% van de kosten ervan ([Voorbeeld 5](#voorbeeld-5-een-week-echt-werk-na-de-splitsing-november-2026)), dus de optimalisator schat de balans voordat hij splitst ([De balans van de optimalisator](#de-balans-van-de-optimalisator)). De methode hieronder werkt ook met de hand. Niets wat tokens kost draait tenzij je het start, of een van twee opties aanzet die standaard uit staan. |
 | [Tokendieet](#tokendieet) | **Sinds 0.2.0 in de mod.** Een pagina in het paneel meet wat elk verzoek meedraagt dat de sessies van een project nooit gebruiken, biedt aan de ongebruikte tools en MCP-servers met een druk op de knop weg te laten, en markeert een agent die steeds tegen dezelfde fout aanloopt (zie [TOKEN_DIET.md](TOKEN_DIET.nl.md)). Het roept geen model aan en kost geen tokens. |
 | [Compressie vanaf een drempel](#compressie-vanaf-een-drempel) | **Sinds 0.2.0 in de mod.** Aan het eind van een beurt, waar de context een drempel heeft bereikt (standaard 50%) en 200k tokens boven de laatste basis is gegroeid, zegt het paneel dat comprimeren loont; met een schakelaar die standaard uit staat, comprimeert het zelf (zie [CONTEXT.md](CONTEXT.nl.md)). Een replay van echte transcripten schatte de besparing bij 50% op 15–18% van de kosten van de hoofdgesprekken, vóór wat een compressie verliest. |
 | [Delegatiehints: model en effort voor deeltaken](#delegatiehints-model-en-effort-voor-deeltaken) | **Onderzoek.** Twee stappen zijn gemeten (november 2026). Het model volgt de hint als het delegeert, maar het delegeert zelden, en bij taken van één prompt bespaarde delegeren niets. Bij zoekvragen kwam het kleine model op gemiddelde effort binnen onze lat van het grote, tegen 3% van de kosten. Er is niets gebouwd. |
@@ -125,7 +125,7 @@ Dit is een projectie, geen meting. Ze neemt twee dagen werk aan de repository v�
   - hoeveel themabestanden een context leest;
   - hoeveel beurten dat toevoegt.
 
-  Een latere meting aan echte sessies met de nieuwe indeling vervangt deze aannames. Zoals elke schatting hier draait ze alleen als je erom vraagt.
+  Een latere meting aan echte sessies met de nieuwe indeling vervangt deze aannames. Zoals elke schatting hier draait ze alleen als je erom vraagt. Een week na de splitsing gebeurde dat: [Voorbeeld 5](#voorbeeld-5-een-week-echt-werk-na-de-splitsing-november-2026).
 
 ### Wat we leerden (en wat een tool moet doen)
 
@@ -202,7 +202,7 @@ Alle cijfers komen van één repository, Claude Opus 5.5 op de instellingen van 
 - **De twee meetruns:** $0.62.
 - **Het examen:** ongeveer $45, met de runs, het beoordelen, een rooktest en een foutieve herhalingspoging die we weggooiden.
 
-**De eenmalige kosten van de inventaris en het examen zijn echt.** Of de optimalisatie zichzelf terugbetaalt, moet aan echt werk worden gemeten, niet worden aangenomen.
+**De eenmalige kosten van de inventaris en het examen zijn echt.** Of de optimalisatie zichzelf terugbetaalt, moet aan echt werk worden gemeten, niet worden aangenomen; een week daarvan is gemeten in [Voorbeeld 5](#voorbeeld-5-een-week-echt-werk-na-de-splitsing-november-2026).
 
 ### Voorbeeld 2: dezelfde kennisbank inkorten (november 2026)
 
@@ -283,6 +283,26 @@ Het examen in Voorbeeld 1 stelde korte vragen. Deze test gaf beide indelingen va
 **De kosten:** ongeveer $65 tegen API-prijzen: de echte taken en hun beoordeling $26.0 hier en $19.6 in het tweede project, de korte vragen $13.7, de herhaling van de triggers $4.10, en de voorbereiding ongeveer $1.6.
 
 **Wat het voor een tool betekent:** splitsen is veilig voor de kwaliteit, maar de besparing moet vóór de splitsing worden geschat. De schatting weegt wat de kern verlaat tegen wat de taken van het project zouden teruglezen. Een deel dat de meeste taken nodig hebben, blijft in de kern, en kleine delen die samen worden gelezen, gaan in één bestand.
+
+### Voorbeeld 5: een week echt werk na de splitsing (november 2026)
+
+De projectie onder [De besparing schatten](#de-besparing-schatten) moest aannemen hoeveel themabestanden een context leest, en hoeveel beurten dat toevoegt. Een week na de splitsing in [Voorbeeld 1](#voorbeeld-1-de-eerste-splitsing-deze-repository-november-2026) speelden we het echte werk van die week in deze repository opnieuw af uit zijn lokale transcripten, zonder modelaanroep. Elke modeliteratie telt zoals ze liep, met de kern en de tot dan toe gelezen themabestanden in haar context. Daartegenover staat de kern als één bestand, die bij elke iteratie elk themabestand meedraagt, tegen de prijs die die iteratie voor haar prompt betaalde.
+
+| | Een week echt werk (2026-11-22 tot 2026-11-29) |
+|---|---|
+| Contexten die de kennisbank meedragen | 125: 34 hoofdsessies tussen compressies, 82 subagents, 9 workflow-agents |
+| Modeliteraties | 5 339 |
+| Hun werkelijke kosten, tegen API-prijzen | $603.74, en $22.78 voor de advisor |
+| Iteraties die de prompt naar de cache schreven | 6.7% (3.4% in de twee dagen die de projectie opnieuw afspeelde) |
+| Themabestanden gelezen door een hoofdsessie | gemiddeld 2.5, 1 in de mediaan; geen in de helft ervan |
+| Themabestanden gelezen door een subagent | hoogstens 1; geen in 34 van de 91 |
+| Beurten die alleen themabestanden lazen | 29, 0.5% van de iteraties, $3.20 |
+| **Nettobesparing van de splitsing** | **$122.61, 20.3% van de werkelijke kosten** (32.6% als bovengrens, met elk themabestand op zijn huidige grootte) |
+
+- **Drie tot vijf keer de projectie,** die 4–6% gaf. Het verschil zit in de koude starts: nieuwe subagents, en een cache die tijdens een lange pauze verliep, schreven de hele prompt twee keer zo vaak naar de cache als in de twee dagen die de projectie opnieuw afspeelde. Een schrijfactie kost voor dezelfde tokens 25–40 keer zoveel als een leesactie.
+- **Het bleef bij weinig leesacties.** De helft van de hoofdsessies las geen themabestand, en de beurten die er alleen een lazen, waren 0.5% van het werk. Geen van beide risico's die de projectie noemde, deed zich in een volle week voor.
+- **Het aandeel beweegt mee met het werk.** Na zes dagen was het 23.8%. Het lange hoofdgesprek van de laatste dag, met een context van enkele honderdduizenden tokens, droeg de kennisbank als een klein deel van zijn prompt, en veertien vertaalagents lazen elk één themabestand.
+- **De grenzen:** de themabestanden groeiden tijdens de week, en hun grootte op elk moment is geschat op een rechte lijn tussen drie gemeten punten; de week was niet gemiddeld (veel subagents, livecontroles, vertalingen); en de meting gaat over de kosten, niet over de kwaliteit, die Voorbeeld 4 mat.
 
 ### De balans van de optimalisator
 

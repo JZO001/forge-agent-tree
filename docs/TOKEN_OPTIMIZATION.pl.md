@@ -10,7 +10,7 @@ Metody są pisane dla dowolnego projektu. Liczby pochodzą z projektów, które 
 
 | Technika | Stan |
 |---|---|
-| [Optymalizacja bazy wiedzy](#optymalizacja-bazy-wiedzy) | **W modzie od 0.2.0.** Cztery skille i strona w panelu zakładają bazę wiedzy projektu, sprawdzają ją, utrzymują na bieżąco i optymalizują (zobacz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md)). Test zachowania na prawdziwych zadaniach programistycznych wykazał, że podział jest bezpieczny dla jakości, a jego oszczędność zależała od projektu ([Przykład 4](#przykład-4-testy-zachowania-na-prawdziwych-zadaniach-programistycznych-listopad-2026)), więc optymalizator szacuje bilans, zanim podzieli ([Bilans optymalizatora](#bilans-optymalizatora)). Opisana niżej metoda działa też ręcznie. Nic, co kosztuje tokeny, nie rusza, dopóki go nie uruchomisz albo nie włączysz jednej z dwóch opcji, które są domyślnie wyłączone. |
+| [Optymalizacja bazy wiedzy](#optymalizacja-bazy-wiedzy) | **W modzie od 0.2.0.** Cztery skille i strona w panelu zakładają bazę wiedzy projektu, sprawdzają ją, utrzymują na bieżąco i optymalizują (zobacz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md)). Test zachowania na prawdziwych zadaniach programistycznych wykazał, że podział jest bezpieczny dla jakości, a jego oszczędność zależała od projektu ([Przykład 4](#przykład-4-testy-zachowania-na-prawdziwych-zadaniach-programistycznych-listopad-2026)), zaś tydzień prawdziwej pracy po podziale tego repozytorium zaoszczędził 20% jej kosztu ([Przykład 5](#przykład-5-tydzień-prawdziwej-pracy-po-podziale-listopad-2026)), więc optymalizator szacuje bilans, zanim podzieli ([Bilans optymalizatora](#bilans-optymalizatora)). Opisana niżej metoda działa też ręcznie. Nic, co kosztuje tokeny, nie rusza, dopóki go nie uruchomisz albo nie włączysz jednej z dwóch opcji, które są domyślnie wyłączone. |
 | [Dieta tokenowa](#dieta-tokenowa) | **W modzie od 0.2.0.** Strona w panelu mierzy, co każde zapytanie niesie, a sesje projektu nigdy tego nie używają, proponuje pominięcie nieużywanych narzędzi i serwerów MCP po naciśnięciu i oznacza agenta, który wciąż wpada w ten sam błąd (zobacz [TOKEN_DIET.md](TOKEN_DIET.pl.md)). Nie wywołuje żadnego modelu i nie kosztuje tokenów. |
 | [Kompaktowanie przy progu](#kompaktowanie-przy-progu) | **W modzie od 0.2.0.** Na końcu tury, gdy kontekst osiągnął próg (domyślnie 50%) i urósł o 200k tokenów ponad ostatnią podstawę, panel mówi, że kompaktowanie się opłaca; po włączeniu przełącznika, domyślnie wyłączonego, kompaktuje sam (zobacz [CONTEXT.md](CONTEXT.pl.md)). Odtworzenie prawdziwych transkryptów oszacowało oszczędność przy 50% na 15–18% kosztu głównych rozmów, przed tym, co kompaktowanie traci. |
 | [Wskazówki delegowania: model i effort dla podzadań](#wskazówki-delegowania-model-i-effort-dla-podzadań) | **Badania.** Zmierzono dwa kroki (listopad 2026). Model stosuje się do wskazówki, gdy deleguje, ale rzadko deleguje, a przy zadaniach z jednego promptu delegowanie nic nie oszczędziło. Przy pytaniach wyszukiwawczych mały model na średnim effort zmieścił się w naszej poprzeczce wobec dużego przy 3% kosztu. Nic nie jest zbudowane. |
@@ -125,7 +125,7 @@ To projekcja, nie pomiar. Bierze dwa dni pracy nad repozytorium przed podziałem
   - ile plików tematów czyta kontekst;
   - ile tur to dodaje.
 
-  Późniejszy pomiar na prawdziwych sesjach z nowym układem zastąpi te założenia. Jak każdy szacunek tutaj, uruchamia się tylko na twoją prośbę.
+  Późniejszy pomiar na prawdziwych sesjach z nowym układem zastąpi te założenia. Jak każdy szacunek tutaj, uruchamia się tylko na twoją prośbę. Tydzień po podziale tak się stało: [Przykład 5](#przykład-5-tydzień-prawdziwej-pracy-po-podziale-listopad-2026).
 
 ### Czego się nauczyliśmy (i co musi robić narzędzie)
 
@@ -202,7 +202,7 @@ Wszystkie liczby pochodzą z jednego repozytorium, Claude Opus 5.5 przy ustawien
 - **Dwa uruchomienia pomiarowe:** $0.62.
 - **Egzamin:** około $45, licząc uruchomienia, ocenianie, test dymny i błędną próbę ponownego uruchomienia, którą odrzuciliśmy.
 
-**Jednorazowy koszt inwentarza i egzaminu jest realny.** Czy optymalizacja zwraca swój koszt, trzeba zmierzyć na prawdziwej pracy, a nie zakładać.
+**Jednorazowy koszt inwentarza i egzaminu jest realny.** Czy optymalizacja zwraca swój koszt, trzeba zmierzyć na prawdziwej pracy, a nie zakładać; tydzień takiej pracy mierzy [Przykład 5](#przykład-5-tydzień-prawdziwej-pracy-po-podziale-listopad-2026).
 
 ### Przykład 2: zagęszczanie tej samej bazy wiedzy (listopad 2026)
 
@@ -283,6 +283,26 @@ Egzamin z Przykładu 1 zadawał krótkie pytania. Ten test dał obu układom tej
 **Koszt:** około $65 po cenach API: prawdziwe zadania i ich ocenianie $26.0 tutaj i $19.6 w drugim projekcie, krótkie pytania $13.7, ponowne uruchomienie wyzwalaczy $4.10, a przygotowanie około $1.6.
 
 **Co to znaczy dla narzędzia:** podział jest bezpieczny dla jakości, ale jego oszczędność trzeba oszacować przed podziałem. Szacunek waży to, co opuszcza rdzeń, wobec tego, co zadania projektu by czytały z powrotem. Część, której potrzebuje większość zadań, zostaje w rdzeniu, a małe części czytane razem trafiają do jednego pliku.
+
+### Przykład 5: tydzień prawdziwej pracy po podziale (listopad 2026)
+
+Projekcja w części [Szacowanie oszczędności](#szacowanie-oszczędności) musiała zakładać, ile plików tematów czyta kontekst i ile tur to dodaje. Tydzień po podziale z [Przykładu 1](#przykład-1-pierwszy-podział-to-repozytorium-listopad-2026) odtworzyliśmy prawdziwą pracę z tego tygodnia w tym repozytorium z jego lokalnych transkryptów, bez wywołania modelu. Każda iteracja modelu liczy się tak, jak przebiegła, z rdzeniem i przeczytanymi dotąd plikami tematów w swoim kontekście. Naprzeciw niej stoi rdzeń w jednym pliku, niosący każdy plik tematu w każdej iteracji, po cenie, jaką ta iteracja zapłaciła za swój prompt.
+
+| | Tydzień prawdziwej pracy (2026-11-22 do 2026-11-29) |
+|---|---|
+| Konteksty, które niosą bazę wiedzy | 125: 34 sesje główne między kompaktowaniami, 82 subagentów, 9 agentów workflow |
+| Iteracje modelu | 5 339 |
+| Ich rzeczywisty koszt po cenach API | $603.74 oraz $22.78 za advisora |
+| Iteracje, które zapisały prompt do cache | 6.7% (3.4% w dwóch dniach, które odtworzyła projekcja) |
+| Pliki tematów przeczytane przez sesję główną | średnio 2.5, mediana 1; w połowie z nich żaden |
+| Pliki tematów przeczytane przez subagenta | najwyżej 1; w 34 z 91 żaden |
+| Tury, które tylko czytały pliki tematów | 29, 0.5% iteracji, $3.20 |
+| **Oszczędność netto podziału** | **$122.61, 20.3% rzeczywistego kosztu** (32.6% jako górna granica, przy każdym pliku tematu w dzisiejszym rozmiarze) |
+
+- **Trzy do pięciu razy więcej niż projekcja,** która dała 4–6%. Różnicę robią zimne starty: nowi subagenci oraz cache wygasły podczas długiej przerwy zapisywali cały prompt do cache dwa razy częściej niż w dwóch dniach, które odtworzyła projekcja. Zapis kosztuje za te same tokeny 25–40 razy więcej niż odczyt.
+- **Odczytów nadal było mało.** Połowa sesji głównych nie przeczytała żadnego pliku tematu, a tury, które tylko jakiś czytały, stanowiły 0.5% pracy. Żadne z ryzyk wskazanych przez projekcję nie wystąpiło przez cały tydzień.
+- **Udział zmienia się wraz z pracą.** Po sześciu dniach wynosił 23.8%. Długa główna rozmowa ostatniego dnia, z kontekstem rzędu kilkuset tysięcy tokenów, niosła bazę wiedzy jako małą część swojego promptu, a czternastu agentów tłumaczących przeczytało po jednym pliku tematu.
+- **Ograniczenia pomiaru:** pliki tematów rosły w ciągu tygodnia, a ich rozmiar w każdej chwili jest szacowany na prostej między trzema zmierzonymi punktami; tydzień nie był przeciętny (wielu subagentów, testy na żywo, tłumaczenia); i mierzy on koszt, nie jakość, którą zmierzył Przykład 4.
 
 ### Bilans optymalizatora
 

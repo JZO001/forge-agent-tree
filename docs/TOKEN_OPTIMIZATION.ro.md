@@ -10,7 +10,7 @@ Metodele sunt scrise pentru orice proiect. Cifrele vin din proiectele pe care le
 
 | Tehnică | Stare |
 |---|---|
-| [Optimizarea bazei de cunoștințe](#optimizarea-bazei-de-cunoștințe) | **În mod din 0.2.0.** Patru skill-uri și o pagină în panou configurează baza de cunoștințe a unui proiect, o analizează, o țin la zi și o optimizează (vezi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md)). Un test de comportament pe sarcini reale de programare a găsit împărțirea sigură pentru calitate, în timp ce economia ei depindea de proiect ([Exemplul 4](#exemplul-4-teste-de-comportament-pe-sarcini-reale-de-programare-noiembrie-2026)), așa că optimizatorul estimează balanța înainte să împartă ([Balanța optimizatorului](#balanța-optimizatorului)). Metoda de mai jos funcționează și manual. Nimic din ce costă tokeni nu rulează decât dacă îl pornești tu sau activezi una din două opțiuni oprite implicit. |
+| [Optimizarea bazei de cunoștințe](#optimizarea-bazei-de-cunoștințe) | **În mod din 0.2.0.** Patru skill-uri și o pagină în panou configurează baza de cunoștințe a unui proiect, o analizează, o țin la zi și o optimizează (vezi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md)). Un test de comportament pe sarcini reale de programare a găsit împărțirea sigură pentru calitate, în timp ce economia ei depindea de proiect ([Exemplul 4](#exemplul-4-teste-de-comportament-pe-sarcini-reale-de-programare-noiembrie-2026)), iar o săptămână de muncă reală după împărțirea acestui depozit a economisit 20% din costul lui ([Exemplul 5](#exemplul-5-o-săptămână-de-muncă-reală-după-împărțire-noiembrie-2026)), așa că optimizatorul estimează balanța înainte să împartă ([Balanța optimizatorului](#balanța-optimizatorului)). Metoda de mai jos funcționează și manual. Nimic din ce costă tokeni nu rulează decât dacă îl pornești tu sau activezi una din două opțiuni oprite implicit. |
 | [Dieta de tokeni](#dieta-de-tokeni) | **În mod din 0.2.0.** O pagină în panou măsoară ce poartă fiecare cerere și sesiunile unui proiect nu folosesc niciodată, propune omiterea la o apăsare a instrumentelor și serverelor MCP nefolosite și marchează un agent care dă tot peste aceeași eroare (vezi [TOKEN_DIET.md](TOKEN_DIET.ro.md)). Nu apelează niciun model și nu costă tokeni. |
 | [Compactare la un prag](#compactare-la-un-prag) | **În mod din 0.2.0.** La sfârșitul unei ture, unde contextul a atins un prag (implicit 50%) și a crescut cu 200k de tokeni peste ultima bază, panoul spune că merită compactarea; cu un comutator oprit implicit, compactează singur (vezi [CONTEXT.md](CONTEXT.ro.md)). O reluare a unor transcrieri reale a estimat economia la 15–18% din costul conversațiilor principale la 50%, înainte de ce pierde o compactare. |
 | [Indicii de delegare: model și effort pentru subsarcini](#indicii-de-delegare-model-și-effort-pentru-subsarcini) | **Cercetare.** Doi pași sunt măsurați (noiembrie 2026). Modelul urmează indiciul când deleagă, dar deleagă rar, iar la sarcini dintr-un singur prompt delegarea n-a economisit nimic. La întrebări de căutare, modelul mic la effort mediu s-a încadrat în pragul nostru față de cel mare, la 3% din cost. Nimic nu este construit. |
@@ -125,7 +125,7 @@ Aceasta este o proiecție, nu o măsurătoare. Ia două zile de muncă în depoz
   - câte fișiere tematice citește un context;
   - câte ture adaugă asta.
 
-  O măsurătoare ulterioară pe sesiuni reale cu structura nouă înlocuiește aceste ipoteze. Ca orice estimare de aici, rulează doar când o ceri.
+  O măsurătoare ulterioară pe sesiuni reale cu structura nouă înlocuiește aceste ipoteze. Ca orice estimare de aici, rulează doar când o ceri. La o săptămână după împărțire, această măsurătoare a sosit: [Exemplul 5](#exemplul-5-o-săptămână-de-muncă-reală-după-împărțire-noiembrie-2026).
 
 ### Ce am învățat (și ce trebuie să facă o unealtă)
 
@@ -202,7 +202,7 @@ Toate cifrele vin dintr-un singur depozit, Claude Opus 5.5 cu setările utilizat
 - **Cele două rulări de măsurare:** $0.62.
 - **Examenul:** cam $45, numărând rulările, notarea, un test de fum și o încercare de reluare defectă pe care am renunțat la ea.
 
-**Costul unic al inventarului și al examenului este real.** Dacă optimizarea se amortizează trebuie măsurat pe muncă reală, nu presupus.
+**Costul unic al inventarului și al examenului este real.** Dacă optimizarea se amortizează trebuie măsurat pe muncă reală, nu presupus; o săptămână de astfel de muncă este măsurată în [Exemplul 5](#exemplul-5-o-săptămână-de-muncă-reală-după-împărțire-noiembrie-2026).
 
 ### Exemplul 2: condensarea aceleiași baze de cunoștințe (noiembrie 2026)
 
@@ -283,6 +283,26 @@ Examenul din Exemplul 1 a pus întrebări scurte. Acest test a dat ambelor struc
 **Costul:** cam $65 la prețurile API: sarcinile reale și notarea lor $26.0 aici și $19.6 în al doilea proiect, întrebările scurte $13.7, reluarea declanșatoarelor $4.10 și pregătirea cam $1.6.
 
 **Ce înseamnă pentru o unealtă:** împărțirea este sigură pentru calitate, dar economia ei trebuie estimată înainte de împărțire. Estimarea cântărește ce iese din nucleu față de ce ar reciti sarcinile proiectului. O parte de care au nevoie majoritatea sarcinilor rămâne în nucleu, iar părțile mici citite împreună merg într-un singur fișier.
+
+### Exemplul 5: o săptămână de muncă reală după împărțire (noiembrie 2026)
+
+Proiecția din [Estimarea economiei](#estimarea-economiei) a trebuit să presupună câte fișiere tematice citește un context și câte ture adaugă asta. La o săptămână după împărțirea din [Exemplul 1](#exemplul-1-prima-împărțire-acest-depozit-noiembrie-2026), am reluat munca reală din acea săptămână în acest depozit, din transcrierile lui locale, fără apel către model. Fiecare iterație a modelului contează așa cum a rulat, cu nucleul și fișierele tematice citite până atunci în contextul ei. În fața ei stă nucleul dintr-un singur fișier, care poartă fiecare fișier tematic la fiecare iterație, la prețul pe care acea iterație l-a plătit pentru promptul ei.
+
+| | O săptămână de muncă reală (de la 2026-11-22 la 2026-11-29) |
+|---|---|
+| Contexte care poartă baza de cunoștințe | 125: 34 de sesiuni principale între compactări, 82 de subagenți, 9 agenți de workflow |
+| Iterații ale modelului | 5 339 |
+| Costul lor real, la prețurile API | $603.74 și $22.78 pentru advisor |
+| Iterații care au scris promptul în cache | 6.7% (3.4% în cele două zile reluate de proiecție) |
+| Fișiere tematice citite de o sesiune principală | 2.5 în medie, 1 ca mediană; niciunul în jumătate dintre ele |
+| Fișiere tematice citite de un subagent | cel mult 1; niciunul în 34 din 91 |
+| Ture care doar au citit fișiere tematice | 29, 0.5% din iterații, $3.20 |
+| **Economia netă a împărțirii** | **$122.61, 20.3% din costul real** (32.6% ca limită superioară, cu fiecare fișier tematic la dimensiunea de azi) |
+
+- **De trei până la cinci ori proiecția,** care dădea 4–6%. Diferența o fac pornirile la rece: subagenții noi și un cache expirat după o pauză lungă au scris promptul întreg în cache de două ori mai des decât în cele două zile reluate de proiecție. O scriere costă de 25–40 de ori cât o citire pentru aceiași tokeni.
+- **Citirile au rămas puține.** Jumătate dintre sesiunile principale nu au citit niciun fișier tematic, iar turele care doar citeau unul au fost 0.5% din muncă. Niciunul dintre cele două riscuri numite de proiecție nu a apărut într-o săptămână întreagă.
+- **Ponderea se mișcă odată cu munca.** După șase zile era 23.8%. Conversația principală lungă din ultima zi, la câteva sute de mii de tokeni de context, purta baza de cunoștințe ca o mică parte a promptului ei, iar paisprezece agenți de traducere au citit fiecare câte un fișier tematic.
+- **Limitele acestei măsurători:** fișierele tematice au crescut în cursul săptămânii, iar dimensiunea lor în fiecare moment e estimată pe o linie dreaptă între trei puncte măsurate; săptămâna nu a fost una obișnuită (mulți subagenți, verificări live, traduceri); și măsoară costul, nu calitatea, pe care a măsurat-o Exemplul 4.
 
 ### Balanța optimizatorului
 

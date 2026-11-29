@@ -10,7 +10,7 @@ The methods are written for any project. The figures come from the projects we m
 
 | Technique | Status |
 |---|---|
-| [Knowledge base optimization](#knowledge-base-optimization) | **In the mod since 0.2.0.** Four skills and a page in the pane set up a project's knowledge base, check it, keep it up to date and optimize it (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). A behaviour test on real coding tasks found the split safe for quality, while its saving depended on the project ([Example 4](#example-4-behaviour-tests-on-real-coding-tasks-november-2026)), so the optimizer estimates the balance before it splits ([The optimizer's balance](#the-optimizers-balance)). The method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
+| [Knowledge base optimization](#knowledge-base-optimization) | **In the mod since 0.2.0.** Four skills and a page in the pane set up a project's knowledge base, check it, keep it up to date and optimize it (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). A behaviour test on real coding tasks found the split safe for quality, while its saving depended on the project ([Example 4](#example-4-behaviour-tests-on-real-coding-tasks-november-2026)), and a week of real work after this repository's split saved 20% of its cost ([Example 5](#example-5-a-week-of-real-work-after-the-split-november-2026)), so the optimizer estimates the balance before it splits ([The optimizer's balance](#the-optimizers-balance)). The method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
 | [Token Diet](#token-diet) | **In the mod since 0.2.0.** A page in the pane measures what every request carries that a project's sessions never use, offers to leave out the unused tools and MCP servers on a press, and marks an agent that keeps running into the same failure (see [TOKEN_DIET.md](TOKEN_DIET.md)). It calls no model and costs no tokens. |
 | [Compaction at a threshold](#compaction-at-a-threshold) | **In the mod since 0.2.0.** At a turn's end, where the context has reached a threshold (50% by default) and grown 200k tokens over the last floor, the pane says compacting pays; on a switch that is off by default, it compacts itself (see [CONTEXT.md](CONTEXT.md)). A replay of real transcripts put the saving at 15–18% of the main conversations' cost at 50%, before what a compaction loses. |
 | [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
@@ -125,7 +125,7 @@ This is a projection, not a measurement. It takes two days of work on the reposi
   - how many topic files a context reads;
   - how many turns that adds.
 
-  A later measurement on real sessions with the new layout replaces these assumptions. Like every estimate here, it runs only when you ask for it.
+  A later measurement on real sessions with the new layout replaces these assumptions. Like every estimate here, it runs only when you ask for it. A week after the split, it did: [Example 5](#example-5-a-week-of-real-work-after-the-split-november-2026).
 
 ### What we learned (and what a tool must do)
 
@@ -202,7 +202,7 @@ All figures come from one repository, Claude Opus 5.5 at the user's settings, an
 - **The two measuring runs:** $0.62.
 - **The exam:** about $45, counting the runs, the grading, a smoke test, and a faulty rerun attempt we discarded.
 
-**The one-time cost of the inventory and the exam is real.** Whether the optimization pays for itself has to be measured on real work, not assumed.
+**The one-time cost of the inventory and the exam is real.** Whether the optimization pays for itself has to be measured on real work, not assumed; a week of it is measured in [Example 5](#example-5-a-week-of-real-work-after-the-split-november-2026).
 
 ### Example 2: condensing the same knowledge base (November 2026)
 
@@ -283,6 +283,26 @@ The exam in Example 1 asked short questions. This test gave both layouts of the 
 **The cost:** about $65 at API prices: the real tasks and their grading $26.0 here and $19.6 in the second project, the short questions $13.7, the trigger rerun $4.10, and the preparation about $1.6.
 
 **What it means for a tool:** splitting is safe for quality, but its saving has to be estimated before the split. The estimate weighs what leaves the core against what the project's tasks would read back. A part that most tasks need stays in the core, and small parts that are read together go into one file.
+
+### Example 5: a week of real work after the split (November 2026)
+
+The projection under [Estimating the saving](#estimating-the-saving) had to assume how many topic files a context reads, and how many turns that adds. A week after the split in [Example 1](#example-1-the-first-split-this-repository-november-2026), we replayed that week's real work in this repository from its local transcripts, with no model call. Every model iteration counts as it ran, with the core and the topic files read so far in its context. Against it stands the one-file core, carrying every topic file on every iteration, at the price that iteration paid for its prompt.
+
+| | A week of real work (2026-11-22 to 2026-11-29) |
+|---|---|
+| Contexts that carry the knowledge base | 125: 34 main sessions between compactions, 82 subagents, 9 workflow agents |
+| Model iterations | 5,339 |
+| Their actual cost, at API prices | $603.74, and $22.78 for the advisor |
+| Iterations that wrote the prompt to the cache | 6.7% (3.4% in the two days the projection replayed) |
+| Topic files read by a main session | 2.5 on average, 1 in the median; none in half of them |
+| Topic files read by a subagent | at most 1; none in 34 of 91 |
+| Turns that only read topic files | 29, 0.5% of the iterations, $3.20 |
+| **Net saving of the split** | **$122.61, 20.3% of the actual cost** (32.6% as an upper bound, with every topic file at today's size) |
+
+- **Three to five times the projection,** which gave 4–6%. The difference is the cold starts: new subagents, and a cache expired over a long pause, wrote the whole prompt to the cache twice as often as in the two days the projection replayed. A write costs 25–40 times a read for the same tokens.
+- **The reads stayed few.** Half of the main sessions read no topic file, and the turns that only read one were 0.5% of the work. Neither risk the projection named came up in a full week.
+- **The share moves with the work.** After six days it was 23.8%. The last day's long main conversation, at several hundred thousand tokens of context, carried the knowledge base as a small part of its prompt, and fourteen translation agents each read one topic file.
+- **Its limits:** the topic files grew during the week, and their size at each moment is estimated on a straight line between three measured points; the week was not average (many subagents, live checks, translations); and it measures the cost, not the quality, which Example 4 measured.
 
 ### The optimizer's balance
 

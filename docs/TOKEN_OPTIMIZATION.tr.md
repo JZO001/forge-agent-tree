@@ -10,7 +10,7 @@ Yöntemler her proje için yazılmıştır. Rakamlar ölçtüğümüz projelerde
 
 | Teknik | Durum |
 |---|---|
-| [Bilgi tabanı optimizasyonu](#bilgi-tabanı-optimizasyonu) | **0.2.0'dan beri modda.** Dört skill ve panelde bir sayfa, bir projenin bilgi tabanını kurar, denetler, güncel tutar ve optimize eder (bkz. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md)). Gerçek kodlama görevleri üzerinde bir davranış testi, bölmeyi kalite için güvenli buldu; tasarrufu ise projeye bağlıydı ([Örnek 4](#örnek-4-gerçek-kodlama-görevlerinde-davranış-testleri-kasım-2026)), bu yüzden optimize edici bölmeden önce dengeyi tahmin eder ([Optimize edicinin dengesi](#optimize-edicinin-dengesi)). Aşağıdaki yöntem elle de işler. Token'a mal olan hiçbir şey, sen başlatmadıkça ya da varsayılan olarak kapalı iki seçenekten birini açmadıkça çalışmaz. |
+| [Bilgi tabanı optimizasyonu](#bilgi-tabanı-optimizasyonu) | **0.2.0'dan beri modda.** Dört skill ve panelde bir sayfa, bir projenin bilgi tabanını kurar, denetler, güncel tutar ve optimize eder (bkz. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md)). Gerçek kodlama görevleri üzerinde bir davranış testi, bölmeyi kalite için güvenli buldu; tasarrufu ise projeye bağlıydı ([Örnek 4](#örnek-4-gerçek-kodlama-görevlerinde-davranış-testleri-kasım-2026)) ve bu deponun bölmesinden sonraki bir haftalık gerçek iş, maliyetinden %20 tasarruf sağladı ([Örnek 5](#örnek-5-bölmeden-sonra-bir-haftalık-gerçek-iş-kasım-2026)), bu yüzden optimize edici bölmeden önce dengeyi tahmin eder ([Optimize edicinin dengesi](#optimize-edicinin-dengesi)). Aşağıdaki yöntem elle de işler. Token'a mal olan hiçbir şey, sen başlatmadıkça ya da varsayılan olarak kapalı iki seçenekten birini açmadıkça çalışmaz. |
 | [Token Diyeti](#token-diyeti) | **0.2.0'dan beri modda.** Panelde bir sayfa, her isteğin taşıdığı ve bir projenin oturumlarının hiç kullanmadığı şeyi ölçer, kullanılmayan araçları ve MCP sunucularını bir basışla çıkarmayı önerir ve aynı hataya tekrar tekrar çarpan bir ajanı işaretler (bkz. [TOKEN_DIET.md](TOKEN_DIET.tr.md)). Hiçbir model çağırmaz ve token harcamaz. |
 | [Eşikte sıkıştırma](#eşikte-sıkıştırma) | **0.2.0'dan beri modda.** Bir turun sonunda, bağlamın bir eşiğe (varsayılan olarak %50) ulaştığı ve son tabanın üzerine 200k token büyüdüğü yerde panel sıkıştırmanın karlı olduğunu söyler; varsayılan olarak kapalı bir anahtarla kendisi sıkıştırır (bkz. [CONTEXT.md](CONTEXT.tr.md)). Gerçek dökümlerin bir yeniden oynatımı, tasarrufu %50'de ana konuşmaların maliyetinin %15–18'i olarak buldu; bir sıkıştırmanın kaybettiklerinden önce. |
 | [Delegasyon ipuçları: alt görevler için model ve effort](#delegasyon-ipuçları-alt-görevler-için-model-ve-effort) | **Araştırma.** İki adım ölçüldü (Kasım 2026). Model devrettiğinde ipucuna uyar, ama nadiren devreder ve tek istemlik görevlerde devretmek hiçbir şey kazandırmadı. Arama sorularında küçük model orta effort ile, büyüğün maliyetinin %3'üyle ölçütümüzün içinde kaldı. Hiçbir şey yapılmadı. |
@@ -125,7 +125,7 @@ Bu bir projeksiyondur, ölçüm değil. Bölmeden önce depo üzerinde iki günl
   - bir bağlamın kaç konu dosyası okuduğu;
   - bunun kaç tur eklediği.
 
-  Yeni yerleşimle gerçek oturumlar üzerinde sonraki bir ölçüm bu varsayımların yerini alır. Buradaki her tahmin gibi, yalnızca sen istediğinde çalışır.
+  Yeni yerleşimle gerçek oturumlar üzerinde sonraki bir ölçüm bu varsayımların yerini alır. Buradaki her tahmin gibi, yalnızca sen istediğinde çalışır. Bölmeden bir hafta sonra bu ölçüm yapıldı: [Örnek 5](#örnek-5-bölmeden-sonra-bir-haftalık-gerçek-iş-kasım-2026).
 
 ### Ne öğrendik (ve bir araç ne yapmalı)
 
@@ -202,7 +202,7 @@ Tüm rakamlar tek bir depodan, kullanıcının ayarlarında Claude Opus 5.5 ile 
 - **İki ölçüm çalıştırması:** $0.62.
 - **Sınav:** yaklaşık $45; çalıştırmalar, puanlama, bir duman testi ve bir kenara attığımız hatalı bir yeniden çalıştırma denemesi dahil.
 
-**Envanterin ve sınavın tek seferlik maliyeti gerçektir.** Optimizasyonun kendini amorti edip etmediği varsayılmamalı, gerçek işte ölçülmelidir.
+**Envanterin ve sınavın tek seferlik maliyeti gerçektir.** Optimizasyonun kendini amorti edip etmediği varsayılmamalı, gerçek işte ölçülmelidir; bir haftalık gerçek iş [Örnek 5'te](#örnek-5-bölmeden-sonra-bir-haftalık-gerçek-iş-kasım-2026) ölçüldü.
 
 ### Örnek 2: aynı bilgi tabanını yoğunlaştırmak (Kasım 2026)
 
@@ -283,6 +283,26 @@ Yukarıdaki 14'ten 17'ye kadar dersler bu iki projeden gelir.
 **Maliyet:** API fiyatlarıyla yaklaşık $65: gerçek görevler ve puanlamaları burada $26.0 ve ikinci projede $19.6, kısa sorular $13.7, tetikleyici yeniden çalıştırması $4.10 ve hazırlık yaklaşık $1.6.
 
 **Bir araç için ne anlama geldiği:** bölmek kalite için güvenlidir, ama tasarrufu bölmeden önce tahmin edilmelidir. Tahmin, çekirdekten çıkan şeyi, projenin görevlerinin geri okuyacağına karşı tartar. Çoğu görevin ihtiyaç duyduğu bir parça çekirdekte kalır ve birlikte okunan küçük parçalar tek bir dosyaya gider.
+
+### Örnek 5: bölmeden sonra bir haftalık gerçek iş (Kasım 2026)
+
+[Tasarrufu tahmin etmek](#tasarrufu-tahmin-etmek) altındaki projeksiyon, bir bağlamın kaç konu dosyası okuduğunu ve bunun kaç tur eklediğini varsaymak zorundaydı. [Örnek 1'deki](#örnek-1-ilk-bölme-bu-depo-kasım-2026) bölmeden bir hafta sonra, o haftanın bu depodaki gerçek işini yerel dökümlerinden, model çağrısı olmadan yeniden oynattık. Her model iterasyonu, bağlamında çekirdek ve o ana dek okunmuş konu dosyalarıyla, çalıştığı gibi sayılır. Karşısında tek dosyalı çekirdek durur: her konu dosyasını her iterasyonda taşır ve o iterasyonun istemi için ödediği fiyatla hesaplanır.
+
+| | Bir haftalık gerçek iş (2026-11-22 ile 2026-11-29 arası) |
+|---|---|
+| Bilgi tabanını taşıyan bağlamlar | 125: sıkıştırmalar arasında 34 ana oturum, 82 alt ajan, 9 workflow ajanı |
+| Model iterasyonları | 5 339 |
+| API fiyatlarıyla gerçek maliyetleri | $603.74, ayrıca advisor için $22.78 |
+| İstemi önbelleğe yazan iterasyonlar | %6.7 (projeksiyonun yeniden oynattığı iki günde %3.4) |
+| Bir ana oturumun okuduğu konu dosyaları | ortalama 2.5, medyanda 1; yarısında hiç yok |
+| Bir alt ajanın okuduğu konu dosyaları | en çok 1; 91'in 34'ünde hiç yok |
+| Yalnızca konu dosyası okuyan turlar | 29, iterasyonların %0.5'i, $3.20 |
+| **Bölmenin net tasarrufu** | **$122.61, gerçek maliyetin %20.3'ü** (her konu dosyası bugünkü boyutunda alınırsa üst sınır olarak %32.6) |
+
+- **Projeksiyonun üç ila beş katı:** projeksiyon %4–6 vermişti. Fark soğuk başlangıçlardır: yeni alt ajanlar ve uzun bir arada süresi dolan bir önbellek, tüm istemi projeksiyonun yeniden oynattığı iki gündekinin iki katı sıklıkta önbelleğe yazdı. Aynı token'lar için bir yazma, bir okumanın 25–40 katına mal olur.
+- **Okumalar az kaldı.** Ana oturumların yarısı hiç konu dosyası okumadı ve yalnızca konu dosyası okuyan turlar işin %0.5'iydi. Projeksiyonun saydığı risklerden hiçbiri tam bir haftada ortaya çıkmadı.
+- **Pay işe göre değişir.** Altı günden sonra %23.8'di. Son günün uzun ana konuşması, birkaç yüz bin token'lık bağlamıyla, bilgi tabanını isteminin küçük bir parçası olarak taşıdı ve on dört çeviri ajanının her biri bir konu dosyası okudu.
+- **Sınırları:** konu dosyaları hafta boyunca büyüdü ve her andaki boyutları, ölçülmüş üç nokta arasında düz bir çizgi üzerinde tahmin edilir; hafta ortalama değildi (çok sayıda alt ajan, canlı denetimler, çeviriler); ve maliyeti ölçer, kaliteyi değil; kaliteyi Örnek 4 ölçtü.
 
 ### Optimize edicinin dengesi
 

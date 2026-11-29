@@ -10,7 +10,7 @@ I metodi sono scritti per qualsiasi progetto. Le cifre vengono dai progetti che 
 
 | Tecnica | Stato |
 |---|---|
-| [Ottimizzazione della base di conoscenza](#ottimizzazione-della-base-di-conoscenza) | **Nel mod dalla 0.2.0.** Quattro skill e una pagina del pannello configurano la base di conoscenza di un progetto, la verificano, la tengono aggiornata e la ottimizzano (vedi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md)). Un test di comportamento su attività di codifica reali ha trovato la divisione sicura per la qualità, mentre il suo risparmio dipendeva dal progetto ([Esempio 4](#esempio-4-test-di-comportamento-su-attività-di-codifica-reali-novembre-2026)), perciò l'ottimizzatore stima il bilancio prima di dividere ([Il bilancio dell'ottimizzatore](#il-bilancio-dellottimizzatore)). Il metodo qui sotto funziona anche a mano. Nulla che costi token parte se non lo avvii tu, o se attivi una delle due opzioni che sono disattivate per impostazione predefinita. |
+| [Ottimizzazione della base di conoscenza](#ottimizzazione-della-base-di-conoscenza) | **Nel mod dalla 0.2.0.** Quattro skill e una pagina del pannello configurano la base di conoscenza di un progetto, la verificano, la tengono aggiornata e la ottimizzano (vedi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md)). Un test di comportamento su attività di codifica reali ha trovato la divisione sicura per la qualità, mentre il suo risparmio dipendeva dal progetto ([Esempio 4](#esempio-4-test-di-comportamento-su-attività-di-codifica-reali-novembre-2026)), e una settimana di lavoro reale dopo la divisione di questo repository ha risparmiato il 20% del suo costo ([Esempio 5](#esempio-5-una-settimana-di-lavoro-reale-dopo-la-divisione-novembre-2026)), perciò l'ottimizzatore stima il bilancio prima di dividere ([Il bilancio dell'ottimizzatore](#il-bilancio-dellottimizzatore)). Il metodo qui sotto funziona anche a mano. Nulla che costi token parte se non lo avvii tu, o se attivi una delle due opzioni che sono disattivate per impostazione predefinita. |
 | [Dieta dei token](#dieta-dei-token) | **Nel mod dalla 0.2.0.** Una pagina del pannello misura ciò che ogni richiesta porta e che le sessioni di un progetto non usano mai, propone con una pressione di escludere gli strumenti e i server MCP inutilizzati, e segnala un agente che continua a incappare nello stesso errore (vedi [TOKEN_DIET.md](TOKEN_DIET.it.md)). Non chiama alcun modello e non costa token. |
 | [Compattazione a una soglia](#compattazione-a-una-soglia) | **Nel mod dalla 0.2.0.** A fine turno, dove il contesto ha raggiunto una soglia (50% per impostazione predefinita) ed è cresciuto di 200k token sopra l'ultima base, il pannello dice che compattare conviene; con un interruttore disattivato per impostazione predefinita, compatta da sé (vedi [CONTEXT.md](CONTEXT.it.md)). Un replay di trascrizioni reali ha stimato il risparmio al 15–18% del costo delle conversazioni principali al 50%, prima di ciò che una compattazione fa perdere. |
 | [Suggerimenti di delega: modello ed effort per i sotto-compiti](#suggerimenti-di-delega-modello-ed-effort-per-i-sotto-compiti) | **Ricerca.** Due passi sono misurati (novembre 2026). Il modello segue il suggerimento quando delega, ma delega di rado, e sulle attività da un solo prompt delegare non ha fatto risparmiare nulla. Sulle domande di ricerca, il modello piccolo a effort medium è rimasto entro la nostra soglia rispetto a quello grande al 3% del costo. Non è stato costruito nulla. |
@@ -125,7 +125,7 @@ Questa è una proiezione, non una misurazione. Prende due giorni di lavoro sul r
   - quanti file tematici legge un contesto;
   - quanti turni questo aggiunge.
 
-  Una misurazione successiva su sessioni reali con la nuova struttura sostituisce queste ipotesi. Come ogni stima qui, parte solo quando la chiedi.
+  Una misurazione successiva su sessioni reali con la nuova struttura sostituisce queste ipotesi. Come ogni stima qui, parte solo quando la chiedi. Una settimana dopo la divisione, la misurazione è arrivata: [Esempio 5](#esempio-5-una-settimana-di-lavoro-reale-dopo-la-divisione-novembre-2026).
 
 ### Cosa abbiamo imparato (e cosa deve fare uno strumento)
 
@@ -202,7 +202,7 @@ Tutte le cifre vengono da un solo repository, Claude Opus 5.5 con le impostazion
 - **Le due esecuzioni di misura:** $0.62.
 - **L'esame:** circa $45, contando le esecuzioni, la valutazione, un test di fumo e un tentativo di riesecuzione difettoso che abbiamo scartato.
 
-**Il costo una tantum dell'inventario e dell'esame è reale.** Se l'ottimizzazione si ripaga da sola va misurato su lavoro reale, non dato per scontato.
+**Il costo una tantum dell'inventario e dell'esame è reale.** Se l'ottimizzazione si ripaga da sola va misurato su lavoro reale, non dato per scontato; una settimana di lavoro reale è misurata nell'[Esempio 5](#esempio-5-una-settimana-di-lavoro-reale-dopo-la-divisione-novembre-2026).
 
 ### Esempio 2: condensare la stessa base di conoscenza (novembre 2026)
 
@@ -283,6 +283,26 @@ L'esame dell'Esempio 1 poneva domande brevi. Questo test ha dato a entrambe le s
 **Il costo:** circa $65 ai prezzi API: le attività reali e la loro valutazione $26.0 qui e $19.6 nel secondo progetto, le domande brevi $13.7, la riesecuzione dei trigger $4.10, e la preparazione circa $1.6.
 
 **Cosa significa per uno strumento:** dividere è sicuro per la qualità, ma il suo risparmio va stimato prima della divisione. La stima pesa ciò che esce dal nucleo contro ciò che le attività del progetto rileggerebbero. Una parte che serve a quasi tutte le attività resta nel nucleo, e le piccole parti lette insieme vanno in un solo file.
+
+### Esempio 5: una settimana di lavoro reale dopo la divisione (novembre 2026)
+
+La proiezione di [Stimare il risparmio](#stimare-il-risparmio) doveva presumere quanti file tematici legge un contesto, e quanti turni questo aggiunge. Una settimana dopo la divisione dell'[Esempio 1](#esempio-1-la-prima-divisione-questo-repository-novembre-2026), abbiamo riprodotto il lavoro reale di quella settimana in questo repository dalle sue trascrizioni locali, senza chiamate al modello. Ogni iterazione del modello conta così come si è svolta, con il nucleo e i file tematici letti fino a quel momento nel suo contesto. Di fronte c'è il nucleo in un solo file, che porta ogni file tematico a ogni iterazione, al prezzo che quell'iterazione ha pagato per il suo prompt.
+
+| | Una settimana di lavoro reale (dal 2026-11-22 al 2026-11-29) |
+|---|---|
+| Contesti che portano la base di conoscenza | 125: 34 sessioni principali tra una compattazione e l'altra, 82 subagenti, 9 agenti di workflow |
+| Iterazioni del modello | 5 339 |
+| Il loro costo effettivo, ai prezzi API | $603.74, e $22.78 per l'advisor |
+| Iterazioni che hanno scritto il prompt nella cache | 6.7% (3.4% nei due giorni riprodotti dalla proiezione) |
+| File tematici letti da una sessione principale | 2.5 in media, 1 di mediana; nessuno in metà di esse |
+| File tematici letti da un subagente | al massimo 1; nessuno in 34 su 91 |
+| Turni che hanno solo letto file tematici | 29, lo 0.5% delle iterazioni, $3.20 |
+| **Risparmio netto della divisione** | **$122.61, il 20.3% del costo effettivo** (32.6% come limite massimo, con ogni file tematico alla dimensione di oggi) |
+
+- **Da tre a cinque volte la proiezione,** che dava il 4–6%. La differenza sono gli avvii a freddo: i nuovi subagenti, e una cache scaduta durante una lunga pausa, hanno scritto l'intero prompt nella cache due volte più spesso che nei due giorni riprodotti dalla proiezione. Una scrittura costa 25–40 volte una lettura per gli stessi token.
+- **Le letture sono rimaste poche.** Metà delle sessioni principali non ha letto alcun file tematico, e i turni che ne leggevano solo uno sono stati lo 0.5% del lavoro. Nessuno dei due rischi indicati dalla proiezione si è presentato in un'intera settimana.
+- **La quota si muove con il lavoro.** Dopo sei giorni era il 23.8%. La lunga conversazione principale dell'ultimo giorno, con diverse centinaia di migliaia di token di contesto, portava la base di conoscenza come piccola parte del suo prompt, e quattordici agenti di traduzione hanno letto un file tematico ciascuno.
+- **I suoi limiti:** i file tematici sono cresciuti durante la settimana, e la loro dimensione in ogni momento è stimata su una retta tra tre punti misurati; non è stata una settimana media (molti subagenti, verifiche dal vivo, traduzioni); e misura il costo, non la qualità, che ha misurato l'Esempio 4.
 
 ### Il bilancio dell'ottimizzatore
 

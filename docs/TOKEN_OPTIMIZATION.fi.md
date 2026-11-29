@@ -10,7 +10,7 @@ Menetelmät on kirjoitettu mille tahansa projektille. Luvut tulevat projekteista
 
 | Tekniikka | Tila |
 |---|---|
-| [Tietämyskannan optimointi](#tietämyskannan-optimointi) | **Modissa versiosta 0.2.0.** Neljä skilliä ja paneelin sivu asettavat projektin tietämyskannan, tarkistavat sen, pitävät sen ajan tasalla ja optimoivat sen (katso [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)). Käyttäytymistesti oikeilla koodaustehtävillä totesi jaon turvalliseksi laadulle, mutta sen säästö riippui projektista ([Esimerkki 4](#esimerkki-4-käyttäytymistestit-oikeilla-koodaustehtävillä-marraskuu-2026)), joten optimoija arvioi taseen ennen jakoa ([Optimoijan tase](#optimoijan-tase)). Alla oleva menetelmä toimii myös käsin. Mikään tokeneita kuluttava ei ajeta, ellet käynnistä sitä tai kytke päälle jompaakumpaa kahdesta asetuksesta, jotka ovat oletuksena pois päältä. |
+| [Tietämyskannan optimointi](#tietämyskannan-optimointi) | **Modissa versiosta 0.2.0.** Neljä skilliä ja paneelin sivu asettavat projektin tietämyskannan, tarkistavat sen, pitävät sen ajan tasalla ja optimoivat sen (katso [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)). Käyttäytymistesti oikeilla koodaustehtävillä totesi jaon turvalliseksi laadulle, mutta sen säästö riippui projektista ([Esimerkki 4](#esimerkki-4-käyttäytymistestit-oikeilla-koodaustehtävillä-marraskuu-2026)), ja viikko oikeaa työtä tämän repositorion jaon jälkeen säästi 20% kustannuksistaan ([Esimerkki 5](#esimerkki-5-viikko-oikeaa-työtä-jaon-jälkeen-marraskuu-2026)), joten optimoija arvioi taseen ennen jakoa ([Optimoijan tase](#optimoijan-tase)). Alla oleva menetelmä toimii myös käsin. Mikään tokeneita kuluttava ei ajeta, ellet käynnistä sitä tai kytke päälle jompaakumpaa kahdesta asetuksesta, jotka ovat oletuksena pois päältä. |
 | [Tokenidieetti](#tokenidieetti) | **Modissa versiosta 0.2.0.** Paneelin sivu mittaa, mitä jokainen pyyntö kantaa ja mitä projektin istunnot eivät koskaan käytä, tarjoutuu jättämään käyttämättömät työkalut ja MCP-palvelimet pois painalluksesta ja merkitsee agentin, joka törmää yhä uudelleen samaan virheeseen (katso [TOKEN_DIET.md](TOKEN_DIET.fi.md)). Se ei kutsu mallia eikä kuluta tokeneita. |
 | [Tiivistys kynnyksellä](#tiivistys-kynnyksellä) | **Modissa versiosta 0.2.0.** Kierroksen lopussa, kun konteksti on saavuttanut kynnyksen (oletuksena 50%) ja kasvanut 200k tokenia viimeisimmän pohjan yli, paneeli kertoo tiivistämisen kannattavan; oletuksena pois päältä olevalla kytkimellä se tiivistää itse (katso [CONTEXT.md](CONTEXT.fi.md)). Oikeiden tallenteiden toisto arvioi säästöksi 15–18% pääkeskustelujen kustannuksista 50%:n kynnyksellä, ennen sitä, mitä tiivistys menettää. |
 | [Delegointivihjeet: malli ja effort osatehtäville](#delegointivihjeet-malli-ja-effort-osatehtäville) | **Tutkimus.** Kaksi vaihetta on mitattu (marraskuu 2026). Malli noudattaa vihjettä, kun se delegoi, mutta se delegoi harvoin, ja yhden kehotteen tehtävissä delegointi ei säästänyt mitään. Hakukysymyksissä pieni malli medium-effortilla pääsi rajamme sisään suuren mallin kanssa 3%:lla kustannuksista. Mitään ei ole rakennettu. |
@@ -125,7 +125,7 @@ Tämä on ennuste, ei mittaus. Se ottaa kaksi päivää työtä repositoriossa e
   - kuinka monta aihetiedostoa konteksti lukee;
   - kuinka monta kierrosta se lisää.
 
-  Myöhempi mittaus oikeissa istunnoissa uudella rakenteella korvaa nämä oletukset. Kuten jokainen arvio täällä, se ajetaan vain, kun pyydät sitä.
+  Myöhempi mittaus oikeissa istunnoissa uudella rakenteella korvaa nämä oletukset. Kuten jokainen arvio täällä, se ajetaan vain, kun pyydät sitä. Viikko jaon jälkeen mittaus tehtiin: [Esimerkki 5](#esimerkki-5-viikko-oikeaa-työtä-jaon-jälkeen-marraskuu-2026).
 
 ### Mitä opimme (ja mitä työkalun on tehtävä)
 
@@ -202,7 +202,7 @@ Kaikki luvut tulevat yhdestä repositoriosta, Claude Opus 5.5:llä käyttäjän 
 - **Kaksi mittausajoa:** $0.62.
 - **Koe:** noin $45, ajot, arvioinnin, savutestin ja hylkäämämme virheellisen uusintayrityksen mukaan lukien.
 
-**Inventaarion ja kokeen kertaluonteinen kustannus on todellinen.** Se, maksaako optimointi itsensä takaisin, on mitattava oikeassa työssä, ei oletettava.
+**Inventaarion ja kokeen kertaluonteinen kustannus on todellinen.** Se, maksaako optimointi itsensä takaisin, on mitattava oikeassa työssä, ei oletettava; viikon verran sitä on mitattu [esimerkissä 5](#esimerkki-5-viikko-oikeaa-työtä-jaon-jälkeen-marraskuu-2026).
 
 ### Esimerkki 2: saman tietämyskannan tiivistys (marraskuu 2026)
 
@@ -283,6 +283,26 @@ Esimerkin 1 koe esitti lyhyitä kysymyksiä. Tämä testi antoi saman tietämysk
 **Kustannus:** noin $65 API-hinnoin: oikeat tehtävät ja niiden arviointi $26.0 täällä ja $19.6 toisessa projektissa, lyhyet kysymykset $13.7, laukaisimien uusinta-ajo $4.10 ja valmistelu noin $1.6.
 
 **Mitä se tarkoittaa työkalulle:** jako on turvallinen laadulle, mutta sen säästö on arvioitava ennen jakoa. Arvio punnitsee sitä, mikä lähtee ytimestä, sitä vasten, mitä projektin tehtävät lukisivat takaisin. Osa, jota useimmat tehtävät tarvitsevat, jää ytimeen, ja yhdessä luettavat pienet osat menevät yhteen tiedostoon.
+
+### Esimerkki 5: viikko oikeaa työtä jaon jälkeen (marraskuu 2026)
+
+Kohdan [Säästön arviointi](#säästön-arviointi) ennusteen piti olettaa, kuinka monta aihetiedostoa konteksti lukee ja kuinka monta kierrosta se lisää. Viikko [esimerkin 1](#esimerkki-1-ensimmäinen-jako-tämä-repositorio-marraskuu-2026) jaon jälkeen toistimme sen viikon oikean työn tässä repositoriossa sen paikallisista tallenteista, ilman mallikutsua. Jokainen malli-iteraatio lasketaan sellaisena kuin se ajettiin, ja sen kontekstissa ovat ydin ja siihen mennessä luetut aihetiedostot. Sitä vastaan asetetaan yhden tiedoston ydin, joka kantaa jokaista aihetiedostoa jokaisella iteraatiolla, sillä hinnalla, jonka kyseinen iteraatio maksoi kehotteestaan.
+
+| | Viikko oikeaa työtä (2026-11-22 – 2026-11-29) |
+|---|---|
+| Kontekstit, jotka kantavat tietämyskantaa | 125: 34 pääistuntoa tiivistysten välillä, 82 aliagenttia, 9 workflow-agenttia |
+| Malli-iteraatiot | 5 339 |
+| Niiden todellinen kustannus API-hinnoin | $603.74, ja advisorille $22.78 |
+| Iteraatiot, jotka kirjoittivat kehotteen välimuistiin | 6.7% (3.4% niinä kahtena päivänä, jotka ennuste toisti) |
+| Pääistunnon lukemat aihetiedostot | keskimäärin 2.5, mediaanina 1; ei yhtään puolessa niistä |
+| Aliagentin lukemat aihetiedostot | enintään 1; ei yhtään 34:ssä 91:stä |
+| Kierrokset, jotka vain lukivat aihetiedostoja | 29, 0.5% iteraatioista, $3.20 |
+| **Jaon nettosäästö** | **$122.61, 20.3% todellisesta kustannuksesta** (32.6% ylärajana, jokainen aihetiedosto nykyisessä koossaan) |
+
+- **Kolmesta viiteen kertaa niin paljon kuin ennuste,** joka antoi 4–6%. Ero tulee kylmäkäynnistyksistä: uudet aliagentit ja pitkän tauon aikana vanhentunut välimuisti kirjoittivat koko kehotteen välimuistiin kaksi kertaa niin usein kuin niinä kahtena päivänä, jotka ennuste toisti. Kirjoitus maksaa samoista tokeneista 25–40 kertaa lukemisen verran.
+- **Lukemisia oli vähän.** Puolet pääistunnoista ei lukenut yhtään aihetiedostoa, ja kierrokset, jotka vain lukivat sellaisen, olivat 0.5% työstä. Kumpikaan ennusteen nimeämistä riskeistä ei toteutunut koko viikon aikana.
+- **Osuus liikkuu työn mukana.** Kuuden päivän jälkeen se oli 23.8%. Viimeisen päivän pitkä pääkeskustelu, jonka konteksti oli useita satoja tuhansia tokeneita, kantoi tietämyskantaa pienenä osana kehotettaan, ja neljätoista käännösagenttia luki kukin yhden aihetiedoston.
+- **Rajoitukset:** aihetiedostot kasvoivat viikon aikana, ja niiden koko kullakin hetkellä on arvioitu suoralla viivalla kolmen mitatun pisteen välillä; viikko ei ollut keskimääräinen (paljon aliagentteja, live-tarkistuksia, käännöksiä); ja mittaus koskee kustannusta, ei laatua, jonka esimerkki 4 mittasi.
 
 ### Optimoijan tase
 

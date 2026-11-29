@@ -10,7 +10,7 @@ Metody jsou psány pro jakýkoli projekt. Čísla pocházejí z projektů, kter�
 
 | Technika | Stav |
 |---|---|
-| [Optimalizace znalostní báze](#optimalizace-znalostní-báze) | **V modu od 0.2.0.** Čtyři skilly a stránka v panelu zakládají znalostní bázi projektu, kontrolují ji, udržují ji aktuální a optimalizují ji (viz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md)). Test chování na skutečných úlohách programování ukázal, že dělení je pro kvalitu bezpečné, zatímco jeho úspora závisela na projektu ([Příklad 4](#příklad-4-testy-chování-na-skutečných-úlohách-programování-listopad-2026)), takže optimalizátor před dělením odhadne bilanci ([Bilance optimalizátoru](#bilance-optimalizátoru)). Níže uvedená metoda funguje i ručně. Nic, co stojí tokeny, neběží, pokud to nespustíte, nebo nezapnete jednu ze dvou voleb, které jsou ve výchozím stavu vypnuté. |
+| [Optimalizace znalostní báze](#optimalizace-znalostní-báze) | **V modu od 0.2.0.** Čtyři skilly a stránka v panelu zakládají znalostní bázi projektu, kontrolují ji, udržují ji aktuální a optimalizují ji (viz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md)). Test chování na skutečných úlohách programování ukázal, že dělení je pro kvalitu bezpečné, zatímco jeho úspora závisela na projektu ([Příklad 4](#příklad-4-testy-chování-na-skutečných-úlohách-programování-listopad-2026)) a týden skutečné práce po dělení tohoto repozitáře ušetřil 20 % své ceny ([Příklad 5](#příklad-5-týden-skutečné-práce-po-dělení-listopad-2026)), takže optimalizátor před dělením odhadne bilanci ([Bilance optimalizátoru](#bilance-optimalizátoru)). Níže uvedená metoda funguje i ručně. Nic, co stojí tokeny, neběží, pokud to nespustíte, nebo nezapnete jednu ze dvou voleb, které jsou ve výchozím stavu vypnuté. |
 | [Tokenová dieta](#tokenová-dieta) | **V modu od 0.2.0.** Stránka v panelu měří, co každý požadavek nese a relace projektu nikdy nepoužijí, na stisk nabízí vynechání nepoužívaných nástrojů a serverů MCP a označuje agenta, který stále naráží na stejnou chybu (viz [TOKEN_DIET.md](TOKEN_DIET.cs.md)). Nevolá žádný model a nestojí žádné tokeny. |
 | [Zhuštění u prahu](#zhuštění-u-prahu) | **V modu od 0.2.0.** Na konci kola, kde kontext dosáhl prahu (ve výchozím stavu 50 %) a vzrostl o 200k tokenů nad poslední základ, panel říká, že se zhuštění vyplatí; po zapnutí přepínače, který je ve výchozím stavu vypnutý, zhustí sám (viz [CONTEXT.md](CONTEXT.cs.md)). Přehrání skutečných přepisů odhadlo úsporu při 50 % na 15–18 % nákladů hlavních konverzací, před tím, co zhuštění ztratí. |
 | [Nápovědy k delegování: model a effort pro podúlohy](#nápovědy-k-delegování-model-a-effort-pro-podúlohy) | **Výzkum.** Dva kroky jsou změřeny (listopad 2026). Model nápovědu následuje, když deleguje, ale deleguje zřídka a u úloh o jednom promptu delegování nic neušetřilo. U otázek na vyhledávání se malý model se středním effortem vešel do naší laťky velkého modelu za 3 % ceny. Nic není postaveno. |
@@ -125,7 +125,7 @@ Je to projekce, ne měření. Vezme dva dny práce na repozitáři před dělen�
   - kolik souborů témat kontext čte;
   - kolik kol to přidá.
 
-  Pozdější měření na skutečných relacích s novým uspořádáním tyto předpoklady nahradí. Jako každý odhad zde běží, jen když o něj požádáte.
+  Pozdější měření na skutečných relacích s novým uspořádáním tyto předpoklady nahradí. Jako každý odhad zde běží, jen když o něj požádáte. Týden po dělení k tomu došlo: [Příklad 5](#příklad-5-týden-skutečné-práce-po-dělení-listopad-2026).
 
 ### Co jsme se naučili (a co musí nástroj dělat)
 
@@ -202,7 +202,7 @@ Všechna čísla pocházejí z jednoho repozitáře, Claude Opus 5.5 podle nasta
 - **Dva měřicí běhy:** $0.62.
 - **Zkouška:** asi $45, včetně běhů, hodnocení, zkušebního běhu a vadného opakovaného pokusu, který jsme zahodili.
 
-**Jednorázová cena soupisu a zkoušky je skutečná.** Zda se optimalizace vyplatí, se musí měřit na skutečné práci, ne předpokládat.
+**Jednorázová cena soupisu a zkoušky je skutečná.** Zda se optimalizace vyplatí, se musí měřit na skutečné práci, ne předpokládat; týden takové práce měří [Příklad 5](#příklad-5-týden-skutečné-práce-po-dělení-listopad-2026).
 
 ### Příklad 2: zhuštění téže znalostní báze (listopad 2026)
 
@@ -283,6 +283,26 @@ Zkouška v Příkladu 1 kladla krátké otázky. Tento test dal obě uspořádá
 **Cena:** asi $65 za ceny API: skutečné úlohy a jejich hodnocení $26.0 tady a $19.6 u druhého projektu, krátké otázky $13.7, opakovaný běh spouštěčů $4.10 a příprava asi $1.6.
 
 **Co to znamená pro nástroj:** dělení je pro kvalitu bezpečné, ale jeho úsporu je třeba před dělením odhadnout. Odhad poměřuje, co opustí jádro, s tím, co by úlohy projektu četly zpět. Část, kterou potřebuje většina úloh, zůstává v jádru a malé části, které se čtou společně, jdou do jednoho souboru.
+
+### Příklad 5: týden skutečné práce po dělení (listopad 2026)
+
+Projekce v části [Odhad úspory](#odhad-úspory) musela předpokládat, kolik souborů témat kontext čte a kolik kol to přidá. Týden po dělení v [Příkladu 1](#příklad-1-první-dělení-tento-repozitář-listopad-2026) jsme skutečnou práci toho týdne v tomto repozitáři přehráli z jeho místních přepisů, bez volání modelu. Každá iterace modelu se počítá tak, jak proběhla, s jádrem a dosud přečtenými soubory témat ve svém kontextu. Proti ní stojí jádro v jednom souboru, které nese každý soubor tématu v každé iteraci, za cenu, kterou ta iterace zaplatila za svůj prompt.
+
+| | Týden skutečné práce (2026-11-22 až 2026-11-29) |
+|---|---|
+| Kontexty, které nesou znalostní bázi | 125: 34 hlavních relací mezi zhuštěními, 82 subagentů, 9 agentů workflow |
+| Iterace modelu | 5 339 |
+| Jejich skutečná cena, za ceny API | $603.74 a $22.78 za advisora |
+| Iterace, které zapsaly prompt do cache | 6.7 % (3.4 % ve dvou dnech, které projekce přehrála) |
+| Soubory témat přečtené hlavní relací | v průměru 2.5, medián 1; v polovině z nich žádný |
+| Soubory témat přečtené subagentem | nejvýše 1; v 34 z 91 žádný |
+| Kola, která jen četla soubory témat | 29, 0.5 % iterací, $3.20 |
+| **Čistá úspora dělení** | **$122.61, 20.3 % skutečné ceny** (32.6 % jako horní mez, s každým souborem tématu v dnešní velikosti) |
+
+- **Trojnásobek až pětinásobek projekce,** která dala 4–6 %. Rozdíl tvoří studené starty: noví subagenti a cache vypršelá během dlouhé pauzy zapisovali celý prompt do cache dvakrát častěji než ve dvou dnech, které projekce přehrála. Zápis stojí za stejné tokeny 25–40krát víc než čtení.
+- **Čtení zůstala vzácná.** Polovina hlavních relací nečetla žádný soubor tématu a kola, která jen nějaký četla, tvořila 0.5 % práce. Žádné z rizik, která projekce jmenovala, se za celý týden neprojevilo.
+- **Podíl se mění s prací.** Po šesti dnech byl 23.8 %. Dlouhá hlavní konverzace posledního dne, s kontextem o několika stech tisíc tokenů, nesla znalostní bázi jako malou část svého promptu a čtrnáct překladatelských agentů přečetlo každý jeden soubor tématu.
+- **Meze měření:** soubory témat během týdne rostly a jejich velikost v každém okamžiku je odhadnuta na přímce mezi třemi změřenými body; týden nebyl průměrný (mnoho subagentů, živé kontroly, překlady); a měří cenu, ne kvalitu, kterou měřil Příklad 4.
 
 ### Bilance optimalizátoru
 

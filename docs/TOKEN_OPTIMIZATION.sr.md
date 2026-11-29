@@ -10,7 +10,7 @@ Metode su pisane za bilo koji projekat. Brojke potiču iz projekata koje smo mer
 
 | Tehnika | Stanje |
 |---|---|
-| [Optimizacija baze znanja](#optimizacija-baze-znanja) | **U modu od 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju bazu znanja projekta, proveravaju je, održavaju ažurnom i optimizuju (pogledajte [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sr.md)). Probni rad na pravim zadacima kodiranja našao je da je podela bezbedna za kvalitet, dok je njena ušteda zavisila od projekta ([Primer 4](#primer-4-probe-ponašanja-na-pravim-zadacima-kodiranja-novembar-2026)), pa optimizator procenjuje ravnotežu pre podele ([Ravnoteža optimizatora](#ravnoteža-optimizatora)). Metod ispod radi i ručno. Ništa što troši tokene ne radi osim ako ga pokrenete ili uključite jednu od dve opcije koje su podrazumevano isključene. |
+| [Optimizacija baze znanja](#optimizacija-baze-znanja) | **U modu od 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju bazu znanja projekta, proveravaju je, održavaju ažurnom i optimizuju (pogledajte [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sr.md)). Probni rad na pravim zadacima kodiranja našao je da je podela bezbedna za kvalitet, dok je njena ušteda zavisila od projekta ([Primer 4](#primer-4-probe-ponašanja-na-pravim-zadacima-kodiranja-novembar-2026)), a nedelja pravog rada posle podele ovog repozitorijuma uštedela je 20% njegovog troška ([Primer 5](#primer-5-nedelja-pravog-rada-posle-podele-novembar-2026)), pa optimizator procenjuje ravnotežu pre podele ([Ravnoteža optimizatora](#ravnoteža-optimizatora)). Metod ispod radi i ručno. Ništa što troši tokene ne radi osim ako ga pokrenete ili uključite jednu od dve opcije koje su podrazumevano isključene. |
 | [Tokenska dijeta](#tokenska-dijeta) | **U modu od 0.2.0.** Stranica u panelu meri ono što svaki zahtev nosi, a sesije projekta nikad ne koriste, jednim pritiskom nudi izostavljanje neiskorišćenih alata i MCP servera i označava agenta koji stalno upada u istu grešku (pogledajte [TOKEN_DIET.md](TOKEN_DIET.sr.md)). Ne poziva nijedan model i ne troši tokene. |
 | [Sažimanje na pragu](#sažimanje-na-pragu) | **U modu od 0.2.0.** Na kraju kruga, gde je kontekst dostigao prag (podrazumevano 50%) i porastao 200k tokena iznad poslednje osnove, panel kaže da se sažimanje isplati; uz prekidač koji je podrazumevano isključen, sažima sam (pogledajte [CONTEXT.md](CONTEXT.sr.md)). Reprodukcija pravih zapisa procenila je uštedu na 15–18% troška glavnih razgovora pri 50%, pre onoga što sažimanje izgubi. |
 | [Saveti za delegiranje: model i effort za podzadatke](#saveti-za-delegiranje-model-i-effort-za-podzadatke) | **Istraživanje.** Izmerena su dva koraka (novembar 2026). Model sledi savet kad delegira, ali retko delegira, a na zadacima od jednog prompta delegiranje nije ništa uštedelo. Na pitanjima pretrage mali model na srednjem effortu stigao je u okvir naše mere velikog modela uz 3% cene. Ništa nije napravljeno. |
@@ -125,7 +125,7 @@ Ovo je projekcija, ne merenje. Uzima dva dana rada na repozitorijumu pre podele 
   - koliko datoteka tema kontekst čita;
   - koliko krugova to dodaje.
 
-  Kasnije merenje na pravim sesijama sa novim rasporedom zamenjuje ove pretpostavke. Kao svaka procena ovde, pokreće se samo kad to zatražite.
+  Kasnije merenje na pravim sesijama sa novim rasporedom zamenjuje ove pretpostavke. Kao svaka procena ovde, pokreće se samo kad to zatražite. Nedelju dana posle podele, to merenje je i urađeno: [Primer 5](#primer-5-nedelja-pravog-rada-posle-podele-novembar-2026).
 
 ### Šta smo naučili (i šta alat mora da radi)
 
@@ -202,7 +202,7 @@ Sve brojke potiču iz jednog repozitorijuma, Claude Opus 5.5 sa podešavanjima k
 - **Dva merna izvršavanja:** $0.62.
 - **Ispit:** oko $45, računajući izvršavanja, ocenjivanje, probni test i neispravan pokušaj ponovnog pokretanja koji smo odbacili.
 
-**Jednokratni trošak popisa i ispita je stvaran.** Da li se optimizacija sama isplaćuje mora se izmeriti na pravom radu, ne pretpostavljati.
+**Jednokratni trošak popisa i ispita je stvaran.** Da li se optimizacija sama isplaćuje mora se izmeriti na pravom radu, ne pretpostavljati; nedelja takvog rada izmerena je u [Primeru 5](#primer-5-nedelja-pravog-rada-posle-podele-novembar-2026).
 
 ### Primer 2: sažimanje iste baze znanja (novembar 2026)
 
@@ -283,6 +283,26 @@ Ispit u Primeru 1 postavljao je kratka pitanja. Ova proba je dala oba rasporeda 
 **Cena:** oko $65 po cenama API-ja: pravi zadaci i njihovo ocenjivanje $26.0 ovde i $19.6 u drugom projektu, kratka pitanja $13.7, ponovno izvršavanje okidača $4.10 i priprema oko $1.6.
 
 **Šta to znači za alat:** podela je bezbedna za kvalitet, ali njena ušteda mora da se proceni pre podele. Procena odmerava ono što napušta jezgro naspram onoga što bi zadaci projekta čitali nazad. Deo koji treba većini zadataka ostaje u jezgru, a mali delovi koji se čitaju zajedno idu u jednu datoteku.
+
+### Primer 5: nedelja pravog rada posle podele (novembar 2026)
+
+Projekcija u delu [Procena uštede](#procena-uštede) morala je da pretpostavi koliko datoteka tema kontekst čita i koliko krugova to dodaje. Nedelju dana posle podele iz [Primera 1](#primer-1-prva-podela-ovaj-repozitorijum-novembar-2026) reprodukovali smo pravi rad te nedelje u ovom repozitorijumu iz njegovih lokalnih zapisa, bez poziva modelu. Svaka iteracija modela računa se onako kako je tekla, sa jezgrom i do tada pročitanim datotekama tema u svom kontekstu. Naspram nje stoji jezgro u jednoj datoteci, koje nosi svaku datoteku teme u svakoj iteraciji, po ceni koju je ta iteracija platila za svoj prompt.
+
+| | Nedelja pravog rada (2026-11-22 do 2026-11-29) |
+|---|---|
+| Konteksti koji nose bazu znanja | 125: 34 glavne sesije između sažimanja, 82 podagenta, 9 agenata workflow-a |
+| Iteracije modela | 5 339 |
+| Njihov stvarni trošak, po cenama API-ja | $603.74, i $22.78 za advisora |
+| Iteracije koje su upisale prompt u keš | 6.7% (3.4% u dva dana koja je projekcija reprodukovala) |
+| Datoteke tema koje pročita glavna sesija | 2.5 u proseku, 1 u medijani; nijedna u polovini njih |
+| Datoteke tema koje pročita podagent | najviše 1; nijedna u 34 od 91 |
+| Krugovi koji su samo čitali datoteke tema | 29, 0.5% iteracija, $3.20 |
+| **Neto ušteda podele** | **$122.61, 20.3% stvarnog troška** (32.6% kao gornja granica, sa svakom datotekom teme u današnjoj veličini) |
+
+- **Tri do pet puta više od projekcije,** koja je dala 4–6%. Razlika su hladni startovi: novi podagenti i keš istekao tokom duge pauze upisivali su ceo prompt u keš dvaput češće nego u dva dana koja je projekcija reprodukovala. Upis košta 25–40 puta više od čitanja za iste tokene.
+- **Čitanja su ostala retka.** Polovina glavnih sesija nije pročitala nijednu datoteku teme, a krugovi koji su samo čitali jednu bili su 0.5% rada. Nijedan od rizika koje je projekcija navela nije se pojavio za celu nedelju.
+- **Udeo se menja sa radom.** Posle šest dana iznosio je 23.8%. Dugi glavni razgovor poslednjeg dana, sa kontekstom od nekoliko stotina hiljada tokena, nosio je bazu znanja kao mali deo svog prompta, a četrnaest agenata za prevod pročitalo je po jednu datoteku teme.
+- **Ograničenja merenja:** datoteke tema su rasle tokom nedelje, a njihova veličina u svakom trenutku procenjena je na pravoj liniji između tri izmerene tačke; nedelja nije bila prosečna (mnogo podagenata, provere uživo, prevodi); i meri trošak, ne kvalitet, koji je merio Primer 4.
 
 ### Ravnoteža optimizatora
 

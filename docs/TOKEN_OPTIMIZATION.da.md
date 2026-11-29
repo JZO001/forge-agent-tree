@@ -10,7 +10,7 @@ Metoderne er skrevet til ethvert projekt. Tallene kommer fra de projekter, vi m�
 
 | Teknik | Status |
 |---|---|
-| [Optimering af vidensbasen](#optimering-af-vidensbasen) | **I moden siden 0.2.0.** Fire skills og en side i panelet sætter et projekts vidensbase op, tjekker den, holder den ajour og optimerer den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.da.md)). En adfærdstest på rigtige kodningsopgaver fandt opdelingen sikker for kvaliteten, mens dens besparelse afhang af projektet ([Eksempel 4](#eksempel-4-adfærdstests-på-rigtige-kodningsopgaver-november-2026)), så optimereren anslår balancen, før den deler ([Optimererens balance](#optimererens-balance)). Metoden nedenfor virker også i hånden. Intet, der koster tokens, kører, medmindre du starter det eller slår en af to indstillinger til, der er slået fra som standard. |
+| [Optimering af vidensbasen](#optimering-af-vidensbasen) | **I moden siden 0.2.0.** Fire skills og en side i panelet sætter et projekts vidensbase op, tjekker den, holder den ajour og optimerer den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.da.md)). En adfærdstest på rigtige kodningsopgaver fandt opdelingen sikker for kvaliteten, mens dens besparelse afhang af projektet ([Eksempel 4](#eksempel-4-adfærdstests-på-rigtige-kodningsopgaver-november-2026)), og en uges rigtigt arbejde efter dette repositoriums opdeling sparede 20% af sin omkostning ([Eksempel 5](#eksempel-5-en-uges-rigtigt-arbejde-efter-opdelingen-november-2026)), så optimereren anslår balancen, før den deler ([Optimererens balance](#optimererens-balance)). Metoden nedenfor virker også i hånden. Intet, der koster tokens, kører, medmindre du starter det eller slår en af to indstillinger til, der er slået fra som standard. |
 | [Tokendiæt](#tokendiæt) | **I moden siden 0.2.0.** En side i panelet måler, hvad hver anmodning bærer, som et projekts sessioner aldrig bruger, tilbyder at udelade de ubrugte værktøjer og MCP-servere ved et tryk og markerer en agent, der bliver ved med at løbe ind i den samme fejl (se [TOKEN_DIET.md](TOKEN_DIET.da.md)). Den kalder ingen model og koster ingen tokens. |
 | [Komprimering ved en tærskel](#komprimering-ved-en-tærskel) | **I moden siden 0.2.0.** Ved en rundes slut, hvor konteksten har nået en tærskel (50% som standard) og er vokset 200k tokens over den seneste bund, siger panelet, at det betaler sig at komprimere; med en kontakt, der er slået fra som standard, komprimerer det selv (se [CONTEXT.md](CONTEXT.da.md)). En genafspilning af rigtige udskrifter satte besparelsen til 15–18% af hovedsamtalernes omkostning ved 50%, før det, en komprimering mister. |
 | [Delegeringshints: model og effort til delopgaver](#delegeringshints-model-og-effort-til-delopgaver) | **Forskning.** To trin er målt (november 2026). Modellen følger hintet, når den delegerer, men den delegerer sjældent, og på opgaver med én prompt sparede delegering intet. På søgespørgsmål kom den lille model på medium effort inden for vores barre af den store til 3% af prisen. Intet er bygget. |
@@ -125,7 +125,7 @@ Dette er en fremskrivning, ikke en måling. Den tager to dages arbejde på repos
   - hvor mange emnefiler en kontekst læser;
   - hvor mange runder det tilføjer.
 
-  En senere måling på rigtige sessioner med den nye opbygning erstatter disse antagelser. Som hvert overslag her kører den kun, når du beder om det.
+  En senere måling på rigtige sessioner med den nye opbygning erstatter disse antagelser. Som hvert overslag her kører den kun, når du beder om det. En uge efter opdelingen skete det: [Eksempel 5](#eksempel-5-en-uges-rigtigt-arbejde-efter-opdelingen-november-2026).
 
 ### Hvad vi lærte (og hvad et værktøj skal gøre)
 
@@ -202,7 +202,7 @@ Alle tal kommer fra ét repositorium, Claude Opus 5.5 med brugerens indstillinge
 - **De to målekørsler:** $0.62.
 - **Eksamen:** omkring $45, når man tæller kørslerne, bedømmelsen, en røgtest og et fejlbehæftet genkørselsforsøg, vi kasserede.
 
-**Engangsomkostningen ved opgørelsen og eksamen er reel.** Om optimeringen betaler sig selv, skal måles på rigtigt arbejde, ikke antages.
+**Engangsomkostningen ved opgørelsen og eksamen er reel.** Om optimeringen betaler sig selv, skal måles på rigtigt arbejde, ikke antages; en uge af det er målt i [Eksempel 5](#eksempel-5-en-uges-rigtigt-arbejde-efter-opdelingen-november-2026).
 
 ### Eksempel 2: at komprimere den samme vidensbase (november 2026)
 
@@ -283,6 +283,26 @@ Eksamen i Eksempel 1 stillede korte spørgsmål. Denne test gav begge opbygninge
 **Omkostningen:** omkring $65 til API-priser: de rigtige opgaver og deres bedømmelse $26.0 her og $19.6 i det andet projekt, de korte spørgsmål $13.7, triggergenkørslen $4.10 og forberedelsen omkring $1.6.
 
 **Hvad det betyder for et værktøj:** at dele op er sikkert for kvaliteten, men dets besparelse skal anslås før opdelingen. Overslaget vejer det, der forlader kernen, mod det, projektets opgaver ville læse tilbage. En del, som de fleste opgaver har brug for, bliver i kernen, og små dele, der læses sammen, går i én fil.
+
+### Eksempel 5: en uges rigtigt arbejde efter opdelingen (november 2026)
+
+Fremskrivningen under [At anslå besparelsen](#at-anslå-besparelsen) måtte antage, hvor mange emnefiler en kontekst læser, og hvor mange runder det tilføjer. En uge efter opdelingen i [Eksempel 1](#eksempel-1-den-første-opdeling-dette-repositorium-november-2026) afspillede vi ugens rigtige arbejde i dette repositorium igen ud fra dets lokale udskrifter, uden et modelkald. Hver modeliteration tæller, som den kørte, med kernen og de emnefiler, der var læst indtil da, i sin kontekst. Over for den står kernen som én fil, der bærer hver emnefil i hver iteration, til den pris, den iteration betalte for sin prompt.
+
+| | En uges rigtigt arbejde (2026-11-22 til 2026-11-29) |
+|---|---|
+| Kontekster, der bærer vidensbasen | 125: 34 hovedsessioner mellem komprimeringer, 82 subagenter, 9 workflow-agenter |
+| Modeliterationer | 5 339 |
+| Deres faktiske omkostning, til API-priser | $603.74, og $22.78 for advisoren |
+| Iterationer, der skrev prompten til cachen | 6.7% (3.4% i de to dage, fremskrivningen afspillede) |
+| Emnefiler læst af en hovedsession | 2.5 i gennemsnit, 1 i medianen; ingen i halvdelen af dem |
+| Emnefiler læst af en subagent | højst 1; ingen i 34 af 91 |
+| Runder, der kun læste emnefiler | 29, 0.5% af iterationerne, $3.20 |
+| **Opdelingens nettobesparelse** | **$122.61, 20.3% af den faktiske omkostning** (32.6% som øvre grænse, med hver emnefil i dagens størrelse) |
+
+- **Tre til fem gange fremskrivningen,** som gav 4–6%. Forskellen er koldstarterne: nye subagenter og en cache, der udløb under en lang pause, skrev hele prompten til cachen dobbelt så ofte som i de to dage, fremskrivningen afspillede. En skrivning koster 25–40 gange så meget som en læsning for de samme tokens.
+- **Læsningerne forblev få.** Halvdelen af hovedsessionerne læste ingen emnefil, og de runder, der kun læste én, var 0.5% af arbejdet. Ingen af de to risici, fremskrivningen nævnte, opstod i en hel uge.
+- **Andelen flytter sig med arbejdet.** Efter seks dage var den 23.8%. Den sidste dags lange hovedsamtale, med flere hundredtusinde tokens kontekst, bar vidensbasen som en lille del af sin prompt, og fjorten oversættelsesagenter læste hver én emnefil.
+- **Begrænsningerne:** emnefilerne voksede i løbet af ugen, og deres størrelse på hvert tidspunkt er anslået på en ret linje mellem tre målte punkter; ugen var ikke gennemsnitlig (mange subagenter, live-tjek, oversættelser); og målingen gælder omkostningen, ikke kvaliteten, som Eksempel 4 målte.
 
 ### Optimererens balance
 

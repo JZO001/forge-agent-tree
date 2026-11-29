@@ -10,7 +10,7 @@ Die Methoden sind für jedes Projekt geschrieben. Die Zahlen stammen aus den Pro
 
 | Technik | Stand |
 |---|---|
-| [Optimierung der Wissensbasis](#optimierung-der-wissensbasis) | **Im Mod seit 0.2.0.** Vier Skills und eine Seite im Panel richten die Wissensbasis eines Projekts ein, prüfen sie, halten sie aktuell und optimieren sie (siehe [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md)). Ein Verhaltenstest an echten Coding-Aufgaben fand die Aufteilung für die Qualität sicher, während ihre Ersparnis vom Projekt abhing ([Beispiel 4](#beispiel-4-verhaltenstests-an-echten-coding-aufgaben-november-2026)); deshalb schätzt der Optimierer die Bilanz, bevor er aufteilt ([Die Bilanz des Optimierers](#die-bilanz-des-optimierers)). Die Methode unten funktioniert auch von Hand. Nichts, was Tokens kostet, läuft, wenn du es nicht startest oder eine von zwei Optionen einschaltest, die standardmäßig aus sind. |
+| [Optimierung der Wissensbasis](#optimierung-der-wissensbasis) | **Im Mod seit 0.2.0.** Vier Skills und eine Seite im Panel richten die Wissensbasis eines Projekts ein, prüfen sie, halten sie aktuell und optimieren sie (siehe [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md)). Ein Verhaltenstest an echten Coding-Aufgaben fand die Aufteilung für die Qualität sicher, während ihre Ersparnis vom Projekt abhing ([Beispiel 4](#beispiel-4-verhaltenstests-an-echten-coding-aufgaben-november-2026)), und eine Woche echter Arbeit nach der Aufteilung dieses Repositorys sparte 20% ihrer Kosten ([Beispiel 5](#beispiel-5-eine-woche-echter-arbeit-nach-der-aufteilung-november-2026)); deshalb schätzt der Optimierer die Bilanz, bevor er aufteilt ([Die Bilanz des Optimierers](#die-bilanz-des-optimierers)). Die Methode unten funktioniert auch von Hand. Nichts, was Tokens kostet, läuft, wenn du es nicht startest oder eine von zwei Optionen einschaltest, die standardmäßig aus sind. |
 | [Token-Diät](#token-diät) | **Im Mod seit 0.2.0.** Eine Seite im Panel misst, was jede Anfrage mitträgt, das die Sitzungen eines Projekts nie nutzen, bietet an, die ungenutzten Tools und MCP-Server auf einen Druck wegzulassen, und markiert einen Agenten, der immer wieder in denselben Fehler läuft (siehe [TOKEN_DIET.md](TOKEN_DIET.de.md)). Sie ruft kein Modell auf und kostet keine Tokens. |
 | [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle) | **Im Mod seit 0.2.0.** Am Ende einer Runde, wo der Kontext eine Schwelle erreicht hat (standardmäßig 50%) und seit der letzten Basis um 200k Tokens gewachsen ist, sagt das Panel, dass sich Komprimieren lohnt; mit einem Schalter, der standardmäßig aus ist, komprimiert es selbst (siehe [CONTEXT.md](CONTEXT.de.md)). Ein Nachspielen echter Transcripts bezifferte die Ersparnis bei 50% auf 15–18% der Kosten der Hauptunterhaltungen, vor dem, was eine Komprimierung verliert. |
 | [Delegationshinweise: Modell und Effort für Teilaufgaben](#delegationshinweise-modell-und-effort-für-teilaufgaben) | **Forschung.** Zwei Schritte sind gemessen (November 2026). Das Modell folgt dem Hinweis, wenn es delegiert, delegiert aber selten, und bei Aufgaben mit einem Prompt sparte Delegieren nichts. Bei Suchfragen kam das kleine Modell bei mittlerem Effort mit 3% der Kosten innerhalb unserer Messlatte an das große heran. Nichts ist gebaut. |
@@ -125,7 +125,7 @@ Das ist eine Projektion, keine Messung. Sie nimmt zwei Arbeitstage am Repository
   - wie viele Themendateien ein Kontext liest;
   - wie viele Runden das hinzufügt.
 
-  Eine spätere Messung an echten Sitzungen mit dem neuen Aufbau ersetzt diese Annahmen. Wie jede Schätzung hier läuft sie nur, wenn du sie verlangst.
+  Eine spätere Messung an echten Sitzungen mit dem neuen Aufbau ersetzt diese Annahmen. Wie jede Schätzung hier läuft sie nur, wenn du sie verlangst. Eine Woche nach der Aufteilung war es so weit: [Beispiel 5](#beispiel-5-eine-woche-echter-arbeit-nach-der-aufteilung-november-2026).
 
 ### Was wir gelernt haben (und was ein Tool tun muss)
 
@@ -202,7 +202,7 @@ Alle Zahlen stammen aus einem Repository, Claude Opus 5.5 mit den Einstellungen 
 - **Die zwei Messläufe:** $0.62.
 - **Die Prüfung:** etwa $45, gerechnet mit den Läufen, der Bewertung, einem Smoke-Test und einem fehlerhaften Wiederholungsversuch, den wir verwarfen.
 
-**Der einmalige Aufwand für Inventar und Prüfung ist real.** Ob sich die Optimierung selbst bezahlt macht, muss an echter Arbeit gemessen, nicht angenommen werden.
+**Der einmalige Aufwand für Inventar und Prüfung ist real.** Ob sich die Optimierung selbst bezahlt macht, muss an echter Arbeit gemessen, nicht angenommen werden; eine Woche davon ist in [Beispiel 5](#beispiel-5-eine-woche-echter-arbeit-nach-der-aufteilung-november-2026) gemessen.
 
 ### Beispiel 2: dieselbe Wissensbasis verdichten (November 2026)
 
@@ -283,6 +283,26 @@ Die Prüfung in Beispiel 1 stellte kurze Fragen. Dieser Test gab beiden Aufbaute
 **Die Kosten:** etwa $65 zu API-Preisen: die echten Aufgaben und ihre Bewertung $26.0 hier und $19.6 im zweiten Projekt, die kurzen Fragen $13.7, der Wiederholungslauf der Auslöser $4.10 und die Vorbereitung etwa $1.6.
 
 **Was es für ein Tool bedeutet:** die Aufteilung ist für die Qualität sicher, aber ihre Ersparnis muss vor der Aufteilung geschätzt werden. Die Schätzung wägt ab, was den Kern verlässt, gegen das, was die Aufgaben des Projekts zurücklesen würden. Ein Teil, den die meisten Aufgaben brauchen, bleibt im Kern, und kleine Teile, die zusammen gelesen werden, kommen in eine Datei.
+
+### Beispiel 5: eine Woche echter Arbeit nach der Aufteilung (November 2026)
+
+Die Projektion unter [Die Ersparnis schätzen](#die-ersparnis-schätzen) musste annehmen, wie viele Themendateien ein Kontext liest und wie viele Runden das hinzufügt. Eine Woche nach der Aufteilung in [Beispiel 1](#beispiel-1-die-erste-aufteilung-dieses-repository-november-2026) spielten wir die echte Arbeit dieser Woche in diesem Repository aus seinen lokalen Transcripts nach, ohne Modellaufruf. Jede Modelliteration zählt so, wie sie lief, mit dem Kern und den bis dahin gelesenen Themendateien in ihrem Kontext. Ihr gegenüber steht der Ein-Datei-Kern, der in jeder Iteration jede Themendatei trägt, zu dem Preis, den diese Iteration für ihren Prompt zahlte.
+
+| | Eine Woche echter Arbeit (2026-11-22 bis 2026-11-29) |
+|---|---|
+| Kontexte, die die Wissensbasis tragen | 125: 34 Hauptsitzungen zwischen Komprimierungen, 82 Subagenten, 9 Workflow-Agenten |
+| Modelliterationen | 5 339 |
+| Ihre tatsächlichen Kosten, zu API-Preisen | $603.74, und $22.78 für den Advisor |
+| Iterationen, die den Prompt in den Cache schrieben | 6.7% (3.4% in den zwei Tagen, die die Projektion nachspielte) |
+| Von einer Hauptsitzung gelesene Themendateien | 2.5 im Durchschnitt, 1 im Median; keine in der Hälfte davon |
+| Von einem Subagenten gelesene Themendateien | höchstens 1; keine in 34 von 91 |
+| Runden, die nur Themendateien lasen | 29, 0.5% der Iterationen, $3.20 |
+| **Nettoersparnis der Aufteilung** | **$122.61, 20.3% der tatsächlichen Kosten** (32.6% als Obergrenze, mit jeder Themendatei in ihrer heutigen Größe) |
+
+- **Das Drei- bis Fünffache der Projektion,** die 4–6% ergab. Der Unterschied sind die Kaltstarts: neue Subagenten und ein über eine lange Pause abgelaufener Cache schrieben den ganzen Prompt doppelt so oft in den Cache wie in den zwei Tagen, die die Projektion nachspielte. Ein Schreiben kostet für dieselben Tokens das 25–40-Fache eines Lesens.
+- **Es blieb bei wenigen Lesezugriffen.** Die Hälfte der Hauptsitzungen las keine Themendatei, und die Runden, die nur eine lasen, machten 0.5% der Arbeit aus. Keines der beiden Risiken, die die Projektion nannte, trat in einer ganzen Woche auf.
+- **Der Anteil bewegt sich mit der Arbeit.** Nach sechs Tagen lag er bei 23.8%. Die lange Hauptunterhaltung des letzten Tages, bei mehreren hunderttausend Tokens Kontext, trug die Wissensbasis als kleinen Teil ihres Prompts, und vierzehn Übersetzungsagenten lasen je eine Themendatei.
+- **Ihre Grenzen:** die Themendateien wuchsen während der Woche, und ihre Größe zu jedem Zeitpunkt ist auf einer Geraden zwischen drei gemessenen Punkten geschätzt; die Woche war nicht durchschnittlich (viele Subagenten, Live-Prüfungen, Übersetzungen); und sie misst die Kosten, nicht die Qualität, die Beispiel 4 gemessen hat.
 
 ### Die Bilanz des Optimierers
 

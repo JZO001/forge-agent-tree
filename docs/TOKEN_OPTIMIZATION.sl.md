@@ -10,7 +10,7 @@ Metode so napisane za vsak projekt. Številke izhajajo iz projektov, ki smo jih 
 
 | Tehnika | Stanje |
 |---|---|
-| [Optimizacija baze znanja](#optimizacija-baze-znanja) | **V modu od 0.2.0.** Štirje skilli in stran na plošči postavijo bazo znanja projekta, jo pregledajo, ohranjajo ažurno in optimizirajo (glej [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md)). Preizkus obnašanja na pravih programerskih nalogah je pokazal, da je razdelitev varna za kakovost, njen prihranek pa je bil odvisen od projekta ([Primer 4](#primer-4-preizkusi-obnašanja-na-pravih-programerskih-nalogah-november-2026)), zato optimizator pred razdelitvijo oceni ravnotežje ([Ravnotežje optimizatorja](#ravnotežje-optimizatorja)). Spodnja metoda deluje tudi ročno. Nič, kar stane žetone, ne teče, razen če to zaženete ali vklopite eno od dveh nastavitev, ki sta privzeto izklopljeni. |
+| [Optimizacija baze znanja](#optimizacija-baze-znanja) | **V modu od 0.2.0.** Štirje skilli in stran na plošči postavijo bazo znanja projekta, jo pregledajo, ohranjajo ažurno in optimizirajo (glej [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md)). Preizkus obnašanja na pravih programerskih nalogah je pokazal, da je razdelitev varna za kakovost, njen prihranek pa je bil odvisen od projekta ([Primer 4](#primer-4-preizkusi-obnašanja-na-pravih-programerskih-nalogah-november-2026)), in teden pravega dela po razdelitvi tega repozitorija je prihranil 20% svojega stroška ([Primer 5](#primer-5-teden-pravega-dela-po-razdelitvi-november-2026)), zato optimizator pred razdelitvijo oceni ravnotežje ([Ravnotežje optimizatorja](#ravnotežje-optimizatorja)). Spodnja metoda deluje tudi ročno. Nič, kar stane žetone, ne teče, razen če to zaženete ali vklopite eno od dveh nastavitev, ki sta privzeto izklopljeni. |
 | [Žetonska dieta](#žetonska-dieta) | **V modu od 0.2.0.** Stran na plošči izmeri, kaj nosi vsaka zahteva, seje projekta pa tega nikoli ne uporabijo, ponudi, da neuporabljena orodja in strežnike MCP na pritisk izpusti, in označi agenta, ki vedno znova naleti na isto napako (glej [TOKEN_DIET.md](TOKEN_DIET.sl.md)). Ne kliče nobenega modela in ne stane žetonov. |
 | [Stiskanje pri pragu](#stiskanje-pri-pragu) | **V modu od 0.2.0.** Ob koncu kroga, kjer je kontekst dosegel prag (privzeto 50%) in nad zadnjim dnom zrasel za 200k žetonov, plošča pove, da se stiskanje izplača; ob stikalu, ki je privzeto izklopljeno, stisne sama (glej [CONTEXT.md](CONTEXT.sl.md)). Ponovitev pravih prepisov je prihranek ocenila na 15–18% stroška glavnih pogovorov pri 50%, pred tem, kar stiskanje izgubi. |
 | [Namigi za delegiranje: model in effort za podnaloge](#namigi-za-delegiranje-model-in-effort-za-podnaloge) | **Raziskava.** Izmerjena sta dva koraka (november 2026). Model sledi namigu, ko delegira, a delegira redko, in pri nalogah z enim pozivom delegiranje ni prihranilo ničesar. Pri iskalnih vprašanjih je mali model pri srednjem effortu dosegel našo mejo velikega za 3% stroška. Nič ni zgrajeno. |
@@ -125,7 +125,7 @@ To je projekcija, ne meritev. Vzame dva dneva dela na repozitoriju pred razdelit
   - koliko datotek tem prebere kontekst;
   - koliko krogov to doda.
 
-  Poznejša meritev na pravih sejah z novo postavitvijo nadomesti ti predpostavki. Kot vsaka ocena tu teče le, ko to zahtevate.
+  Poznejša meritev na pravih sejah z novo postavitvijo nadomesti ti predpostavki. Kot vsaka ocena tu teče le, ko to zahtevate. Teden po razdelitvi se je to zgodilo: [Primer 5](#primer-5-teden-pravega-dela-po-razdelitvi-november-2026).
 
 ### Kaj smo se naučili (in kaj mora orodje narediti)
 
@@ -202,7 +202,7 @@ Vse številke izhajajo iz enega repozitorija, Claude Opus 5.5 pri nastavitvah up
 - **Dva merilna zagona:** $0.62.
 - **Izpit:** okoli $45, vštevši zagone, ocenjevanje, dimni preizkus in zgrešen ponovni poskus, ki smo ga zavrgli.
 
-**Enkratni strošek popisa in izpita je resničen.** Ali se optimizacija sama povrne, je treba izmeriti na pravem delu, ne predpostaviti.
+**Enkratni strošek popisa in izpita je resničen.** Ali se optimizacija sama povrne, je treba izmeriti na pravem delu, ne predpostaviti; teden takega dela izmeri [Primer 5](#primer-5-teden-pravega-dela-po-razdelitvi-november-2026).
 
 ### Primer 2: zgoščevanje iste baze znanja (november 2026)
 
@@ -283,6 +283,26 @@ Izpit v Primeru 1 je zastavljal kratka vprašanja. Ta preizkus je obema postavit
 **Strošek:** okoli $65 po cenah API: prave naloge in njihovo ocenjevanje $26.0 tu in $19.6 pri drugem projektu, kratka vprašanja $13.7, ponovni zagon sprožilcev $4.10 in priprava okoli $1.6.
 
 **Kaj to pomeni za orodje:** razdelitev je varna za kakovost, a njen prihranek je treba oceniti pred razdelitvijo. Ocena tehta, kaj zapusti jedro, proti temu, kaj bi naloge projekta prebrale nazaj. Del, ki ga potrebuje večina nalog, ostane v jedru, majhni deli, ki se berejo skupaj, pa gredo v eno datoteko.
+
+### Primer 5: teden pravega dela po razdelitvi (november 2026)
+
+Projekcija v razdelku [Ocena prihranka](#ocena-prihranka) je morala predpostaviti, koliko datotek tem prebere kontekst in koliko krogov to doda. Teden po razdelitvi iz [Primera 1](#primer-1-prva-razdelitev-ta-repozitorij-november-2026) smo pravo delo tistega tedna v tem repozitoriju ponovili iz njegovih lokalnih prepisov, brez klica modela. Vsaka iteracija modela šteje tako, kot je tekla, z jedrom in doslej prebranimi datotekami tem v svojem kontekstu. Nasproti ji stoji jedro v eni datoteki, ki v vsaki iteraciji nosi vse datoteke tem, po ceni, ki jo je ta iteracija plačala za svoj poziv.
+
+| | Teden pravega dela (2026-11-22 do 2026-11-29) |
+|---|---|
+| Konteksti, ki nosijo bazo znanja | 125: 34 glavnih sej med stiskanji, 82 podagentov, 9 agentov workflowa |
+| Iteracije modela | 5 339 |
+| Njihov dejanski strošek po cenah API | $603.74 in $22.78 za advisorja |
+| Iteracije, ki so poziv zapisale v predpomnilnik | 6.7% (3.4% v dveh dneh, ki ju je ponovila projekcija) |
+| Datoteke tem, ki jih je prebrala glavna seja | povprečno 2.5, mediana 1; v polovici sej nobene |
+| Datoteke tem, ki jih je prebral podagent | največ 1; v 34 od 91 nobene |
+| Krogi, ki so le brali datoteke tem | 29, 0.5% iteracij, $3.20 |
+| **Neto prihranek razdelitve** | **$122.61, 20.3% dejanskega stroška** (32.6% kot zgornja meja, z vsemi datotekami tem v današnji velikosti) |
+
+- **Tri- do petkrat več od projekcije,** ki je dala 4–6%. Razliko naredijo hladni zagoni: novi podagenti in predpomnilnik, ki je potekel med dolgim premorom, so ves poziv zapisali v predpomnilnik dvakrat pogosteje kot v dveh dneh, ki ju je ponovila projekcija. Zapis stane za iste žetone 25–40-krat več kot branje.
+- **Branj je ostalo malo.** Polovica glavnih sej ni prebrala nobene datoteke teme, krogi, ki so le brali kakšno, pa so bili 0.5% dela. Nobeno od obeh tveganj, ki ju je projekcija imenovala, se v celem tednu ni pojavilo.
+- **Delež se premika z delom.** Po šestih dneh je bil 23.8%. Dolgi glavni pogovor zadnjega dne, s kontekstom več sto tisoč žetonov, je nosil bazo znanja kot majhen del svojega poziva, štirinajst prevajalskih agentov pa je prebralo vsak po eno datoteko teme.
+- **Omejitve meritve:** datoteke tem so med tednom rasle, njihova velikost v vsakem trenutku pa je ocenjena na premici med tremi izmerjenimi točkami; teden ni bil povprečen (veliko podagentov, preizkusi v živo, prevodi); in meri strošek, ne kakovost, ki jo je izmeril Primer 4.
 
 ### Ravnotežje optimizatorja
 

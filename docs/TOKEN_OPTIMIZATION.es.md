@@ -10,7 +10,7 @@ Los métodos están escritos para cualquier proyecto. Las cifras vienen de los p
 
 | Técnica | Estado |
 |---|---|
-| [Optimización de la base de conocimiento](#optimización-de-la-base-de-conocimiento) | **En el mod desde la 0.2.0.** Cuatro skills y una página del panel configuran la base de conocimiento de un proyecto, la revisan, la mantienen al día y la optimizan (véase [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md)). Una prueba de comportamiento con tareas de programación reales halló que la división es segura para la calidad, mientras que su ahorro dependía del proyecto ([Ejemplo 4](#ejemplo-4-pruebas-de-comportamiento-con-tareas-de-programación-reales-noviembre-de-2026)), así que el optimizador estima el balance antes de dividir ([El balance del optimizador](#el-balance-del-optimizador)). El método de abajo también funciona a mano. Nada que cueste tokens se ejecuta salvo que lo inicies, o actives una de dos opciones que están apagadas por defecto. |
+| [Optimización de la base de conocimiento](#optimización-de-la-base-de-conocimiento) | **En el mod desde la 0.2.0.** Cuatro skills y una página del panel configuran la base de conocimiento de un proyecto, la revisan, la mantienen al día y la optimizan (véase [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md)). Una prueba de comportamiento con tareas de programación reales halló que la división es segura para la calidad, mientras que su ahorro dependía del proyecto ([Ejemplo 4](#ejemplo-4-pruebas-de-comportamiento-con-tareas-de-programación-reales-noviembre-de-2026)), y una semana de trabajo real tras la división de este repositorio ahorró el 20 % de su coste ([Ejemplo 5](#ejemplo-5-una-semana-de-trabajo-real-tras-la-división-noviembre-de-2026)), así que el optimizador estima el balance antes de dividir ([El balance del optimizador](#el-balance-del-optimizador)). El método de abajo también funciona a mano. Nada que cueste tokens se ejecuta salvo que lo inicies, o actives una de dos opciones que están apagadas por defecto. |
 | [Dieta de tokens](#dieta-de-tokens) | **En el mod desde la 0.2.0.** Una página del panel mide lo que cada petición lleva sin que las sesiones de un proyecto lo usen jamás, ofrece omitir con una pulsación las herramientas y los servidores MCP sin usar, y marca un agente que choca una y otra vez con el mismo error (véase [TOKEN_DIET.md](TOKEN_DIET.es.md)). No llama a ningún modelo y no cuesta tokens. |
 | [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral) | **En el mod desde la 0.2.0.** Al final de un turno, donde el contexto ha llegado a un umbral (50 % por defecto) y ha crecido 200k tokens sobre la última base, el panel dice que compactar compensa; con un interruptor apagado por defecto, compacta por sí solo (véase [CONTEXT.md](CONTEXT.es.md)). Una reproducción de transcripciones reales situó el ahorro en el 15–18 % del coste de las conversaciones principales al 50 %, antes de lo que pierde una compactación. |
 | [Pistas de delegación: modelo y effort para las subtareas](#pistas-de-delegación-modelo-y-effort-para-las-subtareas) | **Investigación.** Dos pasos están medidos (noviembre de 2026). El modelo sigue la pista cuando delega, pero delega rara vez, y en tareas de un solo prompt delegar no ahorró nada. En preguntas de búsqueda, el modelo pequeño con effort medio quedó dentro de nuestro listón respecto al grande, al 3 % del coste. No hay nada construido. |
@@ -125,7 +125,7 @@ Esto es una proyección, no una medición. Toma dos días de trabajo en el repos
   - cuántos archivos de tema lee un contexto;
   - cuántos turnos añade eso.
 
-  Una medición posterior en sesiones reales con la estructura nueva sustituye estas suposiciones. Como toda estimación aquí, se ejecuta solo cuando la pides.
+  Una medición posterior en sesiones reales con la estructura nueva sustituye estas suposiciones. Como toda estimación aquí, se ejecuta solo cuando la pides. Una semana después de la división, lo hizo: [Ejemplo 5](#ejemplo-5-una-semana-de-trabajo-real-tras-la-división-noviembre-de-2026).
 
 ### Lo que aprendimos (y lo que debe hacer una herramienta)
 
@@ -202,7 +202,7 @@ Todas las cifras vienen de un solo repositorio, Claude Opus 5.5 con los ajustes 
 - **Las dos ejecuciones de medición:** $0.62.
 - **El examen:** unos $45, contando las ejecuciones, la calificación, una prueba de humo y un intento de repetición defectuoso que descartamos.
 
-**El coste único del inventario y del examen es real.** Si la optimización se amortiza hay que medirlo en trabajo real, no darlo por supuesto.
+**El coste único del inventario y del examen es real.** Si la optimización se amortiza hay que medirlo en trabajo real, no darlo por supuesto; una semana de ese trabajo se mide en el [Ejemplo 5](#ejemplo-5-una-semana-de-trabajo-real-tras-la-división-noviembre-de-2026).
 
 ### Ejemplo 2: condensar la misma base de conocimiento (noviembre de 2026)
 
@@ -283,6 +283,26 @@ El examen del Ejemplo 1 hacía preguntas breves. Esta prueba dio a ambas estruct
 **El coste:** unos $65 a precios de API: las tareas reales y su calificación $26.0 aquí y $19.6 en el segundo proyecto, las preguntas breves $13.7, la repetición de los disparadores $4.10, y la preparación unos $1.6.
 
 **Qué significa para una herramienta:** dividir es seguro para la calidad, pero su ahorro hay que estimarlo antes de la división. La estimación sopesa lo que sale del núcleo frente a lo que las tareas del proyecto volverían a leer. Una parte que la mayoría de las tareas necesita se queda en el núcleo, y las partes pequeñas que se leen juntas pasan a un solo archivo.
+
+### Ejemplo 5: una semana de trabajo real tras la división (noviembre de 2026)
+
+La proyección del apartado [Estimar el ahorro](#estimar-el-ahorro) tuvo que suponer cuántos archivos de tema lee un contexto, y cuántos turnos añade eso. Una semana después de la división del [Ejemplo 1](#ejemplo-1-la-primera-división-este-repositorio-noviembre-de-2026), reprodujimos el trabajo real de esa semana en este repositorio a partir de sus transcripciones locales, sin llamar a un modelo. Cada iteración del modelo cuenta tal como transcurrió, con el núcleo y los archivos de tema leídos hasta entonces en su contexto. Frente a ella está el núcleo de un solo archivo, que lleva todos los archivos de tema en cada iteración, al precio que esa iteración pagó por su prompt.
+
+| | Una semana de trabajo real (2026-11-22 a 2026-11-29) |
+|---|---|
+| Contextos que llevan la base de conocimiento | 125: 34 sesiones principales entre compactaciones, 82 subagentes, 9 agentes de workflow |
+| Iteraciones del modelo | 5 339 |
+| Su coste real, a precios de API | $603.74, y $22.78 para el advisor |
+| Iteraciones que escribieron el prompt en la caché | 6.7 % (3.4 % en los dos días que reprodujo la proyección) |
+| Archivos de tema leídos por una sesión principal | 2.5 de media, 1 de mediana; ninguno en la mitad de ellas |
+| Archivos de tema leídos por un subagente | como mucho 1; ninguno en 34 de 91 |
+| Turnos que solo leyeron archivos de tema | 29, el 0.5 % de las iteraciones, $3.20 |
+| **Ahorro neto de la división** | **$122.61, el 20.3 % del coste real** (32.6 % como límite superior, con cada archivo de tema a su tamaño actual) |
+
+- **De tres a cinco veces la proyección,** que daba un 4–6 %. La diferencia son los arranques en frío: los subagentes nuevos, y una caché caducada tras una pausa larga, escribieron el prompt entero en la caché el doble de veces que en los dos días que reprodujo la proyección. Una escritura cuesta 25–40 veces una lectura por los mismos tokens.
+- **Las lecturas siguieron siendo pocas.** La mitad de las sesiones principales no leyó ningún archivo de tema, y los turnos que solo leían uno fueron el 0.5 % del trabajo. Ninguno de los dos riesgos que nombró la proyección se presentó en una semana entera.
+- **La proporción se mueve con el trabajo.** Tras seis días era del 23.8 %. La larga conversación principal del último día, con varios cientos de miles de tokens de contexto, llevaba la base de conocimiento como una pequeña parte de su prompt, y catorce agentes de traducción leyeron un archivo de tema cada uno.
+- **Sus límites:** los archivos de tema crecieron durante la semana, y su tamaño en cada momento se estima sobre una línea recta entre tres puntos medidos; no fue una semana típica (muchos subagentes, pruebas en vivo, traducciones); y mide el coste, no la calidad, que midió el Ejemplo 4.
 
 ### El balance del optimizador
 

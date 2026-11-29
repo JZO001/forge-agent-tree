@@ -10,7 +10,7 @@ Les méthodes sont écrites pour n’importe quel projet. Les chiffres viennent 
 
 | Technique | État |
 |---|---|
-| [Optimisation de la base de connaissances](#optimisation-de-la-base-de-connaissances) | **Dans le mod depuis la 0.2.0.** Quatre skills et une page du panneau mettent en place la base de connaissances d’un projet, la contrôlent, la tiennent à jour et l’optimisent (voir [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md)). Un test de comportement sur de vraies tâches de codage a trouvé le découpage sûr pour la qualité, alors que son économie dépendait du projet ([Exemple 4](#exemple-4--tests-de-comportement-sur-de-vraies-tâches-de-codage-novembre-2026)) ; l’optimiseur estime donc le bilan avant de découper ([Le bilan de l’optimiseur](#le-bilan-de-loptimiseur)). La méthode ci-dessous marche aussi à la main. Rien de ce qui coûte des tokens ne tourne sans que vous le lanciez, ou que vous activiez l’une de deux options désactivées par défaut. |
+| [Optimisation de la base de connaissances](#optimisation-de-la-base-de-connaissances) | **Dans le mod depuis la 0.2.0.** Quatre skills et une page du panneau mettent en place la base de connaissances d’un projet, la contrôlent, la tiennent à jour et l’optimisent (voir [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md)). Un test de comportement sur de vraies tâches de codage a trouvé le découpage sûr pour la qualité, alors que son économie dépendait du projet ([Exemple 4](#exemple-4--tests-de-comportement-sur-de-vraies-tâches-de-codage-novembre-2026)), et une semaine de vrai travail après le découpage de ce dépôt a économisé 20% de son coût ([Exemple 5](#exemple-5--une-semaine-de-vrai-travail-après-le-découpage-novembre-2026)) ; l’optimiseur estime donc le bilan avant de découper ([Le bilan de l’optimiseur](#le-bilan-de-loptimiseur)). La méthode ci-dessous marche aussi à la main. Rien de ce qui coûte des tokens ne tourne sans que vous le lanciez, ou que vous activiez l’une de deux options désactivées par défaut. |
 | [Régime de tokens](#régime-de-tokens) | **Dans le mod depuis la 0.2.0.** Une page du panneau mesure ce que chaque requête porte et que les sessions d’un projet n’utilisent jamais, propose d’écarter d’un appui les outils et serveurs MCP inutilisés, et signale un agent qui retombe sans cesse sur la même erreur (voir [TOKEN_DIET.md](TOKEN_DIET.fr.md)). Elle n’appelle aucun modèle et ne coûte aucun token. |
 | [Compactage à partir d’un seuil](#compactage-à-partir-dun-seuil) | **Dans le mod depuis la 0.2.0.** À la fin d’un tour, là où le contexte a atteint un seuil (50% par défaut) et grandi de 200k tokens au-dessus du dernier plancher, le panneau dit que compacter paie ; avec un interrupteur désactivé par défaut, il compacte lui-même (voir [CONTEXT.md](CONTEXT.fr.md)). Un rejeu de vraies transcriptions a chiffré l’économie à 15–18% du coût des conversations principales à 50%, avant ce que perd un compactage. |
 | [Conseils de délégation : modèle et effort pour les sous-tâches](#conseils-de-délégation--modèle-et-effort-pour-les-sous-tâches) | **Recherche.** Deux étapes sont mesurées (novembre 2026). Le modèle suit le conseil quand il délègue, mais il délègue rarement, et sur des tâches d’un seul prompt déléguer n’a rien économisé. Sur des questions de recherche, le petit modèle à effort moyen est resté dans notre critère du grand modèle, à 3% du coût. Rien n’est construit. |
@@ -125,7 +125,7 @@ C’est une projection, pas une mesure. Elle prend deux jours de travail sur le 
   - combien de fichiers thèmes un contexte lit ;
   - combien de tours cela ajoute.
 
-  Une mesure ultérieure sur de vraies sessions avec la nouvelle organisation remplace ces hypothèses. Comme toute estimation ici, elle ne tourne que quand vous la demandez.
+  Une mesure ultérieure sur de vraies sessions avec la nouvelle organisation remplace ces hypothèses. Comme toute estimation ici, elle ne tourne que quand vous la demandez. Une semaine après le découpage, c’était chose faite : [Exemple 5](#exemple-5--une-semaine-de-vrai-travail-après-le-découpage-novembre-2026).
 
 ### Ce que nous avons appris (et ce qu’un outil doit faire)
 
@@ -202,7 +202,7 @@ Tous les chiffres viennent d’un seul dépôt, Claude Opus 5.5 aux réglages de
 - **Les deux exécutions de mesure :** $0.62.
 - **L’examen :** environ $45, en comptant les exécutions, la notation, un test de fumée, et une tentative de relance défectueuse que nous avons écartée.
 
-**Le coût ponctuel de l’inventaire et de l’examen est réel.** Que l’optimisation se rembourse elle-même doit être mesuré sur du vrai travail, pas supposé.
+**Le coût ponctuel de l’inventaire et de l’examen est réel.** Que l’optimisation se rembourse elle-même doit être mesuré sur du vrai travail, pas supposé ; une semaine de ce travail est mesurée dans l’[Exemple 5](#exemple-5--une-semaine-de-vrai-travail-après-le-découpage-novembre-2026).
 
 ### Exemple 2 : condenser la même base de connaissances (novembre 2026)
 
@@ -283,6 +283,26 @@ L’examen de l’Exemple 1 posait de courtes questions. Ce test a donné aux de
 **Le coût :** environ $65 aux prix de l’API : les vraies tâches et leur notation $26.0 ici et $19.6 dans le second projet, les courtes questions $13.7, la relance des déclencheurs $4.10, et la préparation environ $1.6.
 
 **Ce que cela signifie pour un outil :** découper est sûr pour la qualité, mais son économie doit être estimée avant le découpage. L’estimation pèse ce qui quitte le cœur face à ce que les tâches du projet reliraient. Une partie dont la plupart des tâches ont besoin reste dans le cœur, et les petites parties lues ensemble vont dans un seul fichier.
+
+### Exemple 5 : une semaine de vrai travail après le découpage (novembre 2026)
+
+La projection de la partie [Estimer l’économie](#estimer-léconomie) devait supposer combien de fichiers thèmes un contexte lit, et combien de tours cela ajoute. Une semaine après le découpage de l’[Exemple 1](#exemple-1--le-premier-découpage-ce-dépôt-novembre-2026), nous avons rejoué le vrai travail de cette semaine dans ce dépôt à partir de ses transcriptions locales, sans appel de modèle. Chaque itération du modèle compte telle qu’elle a tourné, avec dans son contexte le cœur et les fichiers thèmes lus jusque-là. En face se tient le cœur en un seul fichier, qui porte chaque fichier thème à chaque itération, au prix que cette itération a payé pour son prompt.
+
+| | Une semaine de vrai travail (2026-11-22 au 2026-11-29) |
+|---|---|
+| Contextes qui portent la base de connaissances | 125 : 34 sessions principales entre deux compactages, 82 sous-agents, 9 agents de workflow |
+| Itérations du modèle | 5 339 |
+| Leur coût réel, aux prix de l’API | $603.74, et $22.78 pour l’advisor |
+| Itérations qui ont écrit le prompt dans le cache | 6.7% (3.4% dans les deux jours que la projection a rejoués) |
+| Fichiers thèmes lus par une session principale | 2.5 en moyenne, 1 en médiane ; aucun dans la moitié d’entre elles |
+| Fichiers thèmes lus par un sous-agent | au plus 1 ; aucun dans 34 sur 91 |
+| Tours qui n’ont fait que lire des fichiers thèmes | 29, 0.5% des itérations, $3.20 |
+| **Économie nette du découpage** | **$122.61, 20.3% du coût réel** (32.6% comme borne supérieure, avec chaque fichier thème à sa taille d’aujourd’hui) |
+
+- **Trois à cinq fois la projection,** qui donnait 4–6%. La différence vient des démarrages à froid : les nouveaux sous-agents, et un cache expiré pendant une longue pause, ont écrit le prompt entier dans le cache deux fois plus souvent que dans les deux jours que la projection a rejoués. Une écriture coûte 25–40 fois une lecture pour les mêmes tokens.
+- **Les lectures sont restées rares.** La moitié des sessions principales n’a lu aucun fichier thème, et les tours qui n’en lisaient qu’un ont représenté 0.5% du travail. Aucun des deux risques nommés par la projection ne s’est présenté en une semaine entière.
+- **La part bouge avec le travail.** Après six jours, elle était de 23.8%. La longue conversation principale du dernier jour, à plusieurs centaines de milliers de tokens de contexte, portait la base de connaissances comme une petite part de son prompt, et quatorze agents de traduction ont lu chacun un fichier thème.
+- **Ses limites :** les fichiers thèmes ont grandi pendant la semaine, et leur taille à chaque instant est estimée sur une droite entre trois points mesurés ; ce n’était pas une semaine moyenne (beaucoup de sous-agents, des tests en direct, des traductions) ; et ce rejeu mesure le coût, pas la qualité, que l’Exemple 4 a mesurée.
 
 ### Le bilan de l’optimiseur
 

@@ -10,7 +10,7 @@ A módszerek bármely projektre szólnak. A számok az általunk mért projektek
 
 | Technika | Állapot |
 |---|---|
-| [A tudásbázis optimalizálása](#a-tudásbázis-optimalizálása) | **A modban a 0.2.0 óta.** Négy skill és egy oldal a panelen felállítja egy projekt tudásbázisát, felméri, naprakészen tartja és optimalizálja (lásd [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md)). Egy viselkedési teszt valódi kódolási feladatokon a felosztást a minőség szempontjából biztonságosnak találta, a megtakarítása viszont a projekttől függött ([4. példa](#4-példa-viselkedési-tesztek-valódi-kódolási-feladatokon-2026-november)), ezért az optimalizáló a felosztás előtt megbecsüli a mérleget ([Az optimalizáló mérlege](#az-optimalizáló-mérlege)). Az alábbi módszer kézzel is működik. Semmi, ami tokenbe kerül, nem fut, hacsak el nem indítod, vagy be nem kapcsolod a két, alapból kikapcsolt beállítás egyikét. |
+| [A tudásbázis optimalizálása](#a-tudásbázis-optimalizálása) | **A modban a 0.2.0 óta.** Négy skill és egy oldal a panelen felállítja egy projekt tudásbázisát, felméri, naprakészen tartja és optimalizálja (lásd [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md)). Egy viselkedési teszt valódi kódolási feladatokon a felosztást a minőség szempontjából biztonságosnak találta, a megtakarítása viszont a projekttől függött ([4. példa](#4-példa-viselkedési-tesztek-valódi-kódolási-feladatokon-2026-november)), ennek a repónak a felosztása után pedig egy hét valódi munka a költsége 20%-át takarította meg ([5. példa](#5-példa-egy-hét-valódi-munka-a-felosztás-után-2026-november)), ezért az optimalizáló a felosztás előtt megbecsüli a mérleget ([Az optimalizáló mérlege](#az-optimalizáló-mérlege)). Az alábbi módszer kézzel is működik. Semmi, ami tokenbe kerül, nem fut, hacsak el nem indítod, vagy be nem kapcsolod a két, alapból kikapcsolt beállítás egyikét. |
 | [Tokendiéta](#tokendiéta) | **A modban a 0.2.0 óta.** Egy oldal a panelen megméri, mit visz minden kérés, amit egy projekt munkamenetei sosem használnak, gombnyomásra felajánlja a nem használt eszközök és MCP-szerverek kihagyását, és megjelöli azt az agentet, amely újra és újra ugyanabba a hibába fut (lásd [TOKEN_DIET.md](TOKEN_DIET.hu.md)). Modellt nem hív, és tokenbe sem kerül. |
 | [Tömörítés küszöbnél](#tömörítés-küszöbnél) | **A modban a 0.2.0 óta.** A kör végén, ha a kontextus elérte a küszöböt (alapból 50%), és 200k tokennel az utolsó padló fölé nőtt, a panel szól, hogy megéri tömöríteni; egy alapból kikapcsolt kapcsolóval maga tömörít (lásd [CONTEXT.md](CONTEXT.hu.md)). Valódi átiratok visszajátszása 50%-nál a fő beszélgetések költségének 15–18%-ára tette a megtakarítást, nem számolva azt, amit egy tömörítés elveszít. |
 | [Delegálási tippek: modell és effort a részfeladatokhoz](#delegálási-tippek-modell-és-effort-a-részfeladatokhoz) | **Kutatás.** Két lépést mértünk meg (2026. november). A modell követi a tippet, amikor delegál, de ritkán delegál, és az egypromptos feladatokon a delegálás semmit nem spórolt. Keresési kérdéseken a kis modell medium efforttal a mércénken belül maradt a nagyhoz képest, a költség 3%-áért. Semmi nem készült el. |
@@ -125,7 +125,7 @@ Ez előrevetítés, nem mérés. A repón a felosztás előtt végzett két nap 
   - hány témafájlt olvas egy kontextus;
   - hány kört tesz ez hozzá.
 
-  Egy későbbi mérés valódi munkameneteken, az új felépítéssel, felváltja ezeket a feltevéseket. Mint minden becslés itt, ez is csak akkor fut, ha kéred.
+  Egy későbbi mérés valódi munkameneteken, az új felépítéssel, felváltja ezeket a feltevéseket. Mint minden becslés itt, ez is csak akkor fut, ha kéred. Egy héttel a felosztás után meg is történt: [5. példa](#5-példa-egy-hét-valódi-munka-a-felosztás-után-2026-november).
 
 ### Amit tanultunk (és amit egy eszköznek tennie kell)
 
@@ -202,7 +202,7 @@ Minden szám egyetlen repóból származik, Claude Opus 5.5-tel, a felhasználó
 - **A két mérőfutás:** $0.62.
 - **A vizsga:** körülbelül $45, beleértve a futásokat, az értékelést, egy füstpróbát és egy hibás újrafuttatási kísérletet, amelyet elvetettünk.
 
-**A leltár és a vizsga egyszeri költsége valós.** Hogy az optimalizálás megtérül-e, azt valódi munkán kell megmérni, nem feltételezni.
+**A leltár és a vizsga egyszeri költsége valós.** Hogy az optimalizálás megtérül-e, azt valódi munkán kell megmérni, nem feltételezni; egy hétnyi ilyen munkát az [5. példa](#5-példa-egy-hét-valódi-munka-a-felosztás-után-2026-november) mér meg.
 
 ### 2. példa: ugyanannak a tudásbázisnak a sűrítése (2026. november)
 
@@ -283,6 +283,26 @@ Az 1. példa vizsgája rövid kérdéseket tett fel. Ez a teszt ugyanannak a tud
 **A költség:** körülbelül $65 API-árakon: a valódi feladatok és az értékelésük itt $26.0, a második projektben $19.6, a rövid kérdések $13.7, a triggerek újrafuttatása $4.10, az előkészítés körülbelül $1.6.
 
 **Mit jelent ez egy eszköznek:** a felosztás a minőség szempontjából biztonságos, de a megtakarítását a felosztás előtt meg kell becsülni. A becslés azt méri össze, ami kikerül a magból, azzal, amit a projekt feladatai visszaolvasnának. Az a rész, amelyre a legtöbb feladatnak szüksége van, a magban marad, a kis, együtt olvasott részek pedig egy fájlba kerülnek.
+
+### 5. példa: egy hét valódi munka a felosztás után (2026. november)
+
+[A megtakarítás becslése](#a-megtakarítás-becslése) alatti előrevetítésnek fel kellett tételeznie, hány témafájlt olvas egy kontextus, és hány kört tesz ez hozzá. Egy héttel az [1. példa](#1-példa-az-első-felosztás-ez-a-repó-2026-november) felosztása után ennek a hétnek a valódi munkáját visszajátszottuk ebben a repóban a helyi átirataiból, modellhívás nélkül. Minden modelliteráció úgy számít, ahogy lefutott, a maggal és az addig elolvasott témafájlokkal a kontextusában. Vele szemben az egyfájlos mag áll, amely minden iteráción minden témafájlt visz, azon az áron, amelyet az adott iteráció a promptjáért fizetett.
+
+| | Egy hét valódi munka (2026-11-22-től 2026-11-29-ig) |
+|---|---|
+| A tudásbázist vivő kontextusok | 125: 34 fő munkamenet a tömörítések között, 82 subagent, 9 workflow-agent |
+| Modelliterációk | 5 339 |
+| A tényleges költségük API-árakon | $603.74, és $22.78 az advisorért |
+| Iterációk, amelyek a promptot a cache-be írták | 6.7% (3.4% abban a két napban, amelyet az előrevetítés visszajátszott) |
+| Egy fő munkamenet által olvasott témafájlok | átlagosan 2.5, a medián 1; a felükben egy sem |
+| Egy subagent által olvasott témafájlok | legfeljebb 1; 91-ből 34-ben egy sem |
+| Körök, amelyek csak témafájlokat olvastak | 29, az iterációk 0.5%-a, $3.20 |
+| **A felosztás nettó megtakarítása** | **$122.61, a tényleges költség 20.3%-a** (felső határként 32.6%, minden témafájlt a mai méretével számolva) |
+
+- **Az előrevetítés háromszorosa-ötszöröse,** amely 4–6%-ot adott. A különbséget a hidegindítások adják: az új subagentek és egy hosszú szünetben lejárt cache kétszer olyan gyakran írták az egész promptot a cache-be, mint abban a két napban, amelyet az előrevetítés visszajátszott. Egy írás ugyanannyi tokenre 25–40-szer annyiba kerül, mint egy olvasás.
+- **Az olvasások kevesek maradtak.** A fő munkamenetek fele egyetlen témafájlt sem olvasott, és a csak témafájlt olvasó körök a munka 0.5%-át tették ki. Az előrevetítés által megnevezett kockázatok egyike sem jelentkezett egy teljes hét alatt.
+- **Az arány a munkával mozog.** Hat nap után 23.8% volt. Az utolsó nap hosszú fő beszélgetése, több százezer tokenes kontextussal, a tudásbázist a promptja kis részeként vitte, és tizennégy fordítóagent egy-egy témafájlt olvasott el.
+- **A korlátai:** a témafájlok nőttek a hét során, és a méretüket minden pillanatban három mért pont közötti egyenesen becsüljük; a hét nem volt átlagos (sok subagent, élő próbák, fordítások); és a költséget méri, nem a minőséget, amelyet a 4. példa mért.
 
 ### Az optimalizáló mérlege
 

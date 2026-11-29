@@ -2058,7 +2058,7 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
     sep(cols, { close: true }),
     ...(note ? wrapRows(note, cols, true) : []),
     // The page's guide beside the repository: its file's name, a language's own word.
-    ...aboutRows(cols, w, o.version, GUIDES[page] ? { label: GUIDES[page]!, url: `${REPO_URL}/blob/main/docs/${GUIDES[page]}` } : undefined),
+    ...aboutRows(cols, w, o.version, guideOf(page, w.lang)),
   ]
   // Taller than the pane, it pages (plan 27): nothing left out.
   return pagedRows(head, body, keysRow(mode, cols, 'help', w, false, page), o.rows, at, cols)
@@ -2068,7 +2068,19 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
  * The guide a page's help links under the repository's, in `docs/`: the Token Diet's (plan 33,
  * question 27) and the knowledge base's (the user's request of 2026-11-29).
  */
-const GUIDES: Partial<Record<HelpPage, string>> = { diet: 'TOKEN_DIET.md', knowledge: 'KNOWLEDGE_BASE.md' }
+const GUIDES: Partial<Record<HelpPage, string>> = { diet: 'TOKEN_DIET', knowledge: 'KNOWLEDGE_BASE' }
+
+/**
+ * A page's guide in the pane's language (the user's request of 2026-11-29): every guide has a
+ * translation in each of the pane's languages, `TOKEN_DIET.hu.md`; English is `TOKEN_DIET.md`.
+ * The file's name is the label.
+ */
+export function guideOf(page: HelpPage, lang: Lang): { label: string; url: string } | undefined {
+  const name = GUIDES[page]
+  if (name === undefined) return undefined
+  const file = lang === 'en' ? `${name}.md` : `${name}.${lang}.md`
+  return { label: file, url: `${REPO_URL}/blob/main/docs/${file}` }
+}
 
 /**
  * The help's last lines, about the mod: its version, where it could be read

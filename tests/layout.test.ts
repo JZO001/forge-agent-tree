@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { BAND_GAP, DEFAULT_SETTINGS, INFO_COLOR, PICKED_COLOR, aliasOf, kbFlag, wrapText, bandLine, fieldKey, frameReady, frameRows, hasLiveCell, isButton, layout, modelChoiceLabel, placeholderCells, rowWidth, runOpen, themeKind } from '../hooks/layout'
+import { BAND_GAP, DEFAULT_SETTINGS, INFO_COLOR, PICKED_COLOR, aliasOf, kbFlag, wrapText, bandLine, fieldKey, frameReady, frameRows, guideOf, hasLiveCell, isButton, layout, modelChoiceLabel, placeholderCells, rowWidth, runOpen, themeKind } from '../hooks/layout'
 import { PULSE_COLOR, TIME_COLOR, TITLE_COLOR, TRUNK_COLOR, modelColor, width } from '../hooks/format'
 import { LANGS, wordsFor } from '../hooks/words'
 import type { LayoutOptions, Row, Settings } from '../hooks/layout'
@@ -3490,7 +3490,7 @@ describe('each page’s own help (plan 23)', () => {
                 expect(keysOf(drawn.at(-1)).filter(k => k !== 'pageAt'), which).toEqual(from === 'tree' ? ['options', 'help'] : ['help'])
                 // a page's help is wrapped, never cut (but the link, which a click opens whole)
                 // A link's text may be cut (its link stays whole): the repository's, and a page's guide (plan 33; the knowledge base's, 2026-11-29).
-                if (from !== 'tree') for (const row of drawn) if (!/^(GitHub|TOKEN_DIET\.md|KNOWLEDGE_BASE\.md) /.test(lineOf(row))) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
+                if (from !== 'tree') for (const row of drawn) if (!/^(GitHub|(TOKEN_DIET|KNOWLEDGE_BASE)(\.[a-z]{2})?\.md) /.test(lineOf(row))) expect(lineOf(row).includes('…'), `${which}: ${lineOf(row)}`).toBe(false)
               }
               // nothing left out: the last page ends with the repository's link
               expect(pages.at(-1)!.some(r => lineOf(r).startsWith('GitHub')), which).toBe(true)
@@ -3979,6 +3979,23 @@ describe('the Token Diet page (plan 33)', () => {
     // only the Token Diet's help has it
     const other = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'knowledge' }, { cols: 120, now: NOW, frame: 0, animate: false }).map(lineOf)
     expect(other.some(l => l.startsWith('TOKEN_DIET.md'))).toBe(false)
+  })
+
+  test('a page’s guide is in the pane’s language: TOKEN_DIET.hu.md in Hungarian, its own file for every language (2026-11-29)', () => {
+    const rows = layout(busyTree(), { ...HU, view: 'help', helpFrom: 'diet' }, { cols: 120, now: NOW, frame: 0, animate: false, version: '0.2.0' })
+    const url = 'https://github.com/JZO001/forge-agent-tree/blob/main/docs/TOKEN_DIET.hu.md'
+    expect(rows.map(lineOf)).toContain(`TOKEN_DIET.hu.md  ${url}`)
+    expect(rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.text === url)?.href).toBe(url)
+    // each language its own file in docs/, English the original
+    for (const l of LANGS) {
+      for (const page of ['diet', 'knowledge'] as const) {
+        const g = guideOf(page, l.code)!
+        const name = page === 'diet' ? 'TOKEN_DIET' : 'KNOWLEDGE_BASE'
+        expect(g.label, l.code).toBe(l.code === 'en' ? `${name}.md` : `${name}.${l.code}.md`)
+        expect(g.url.endsWith(`/docs/${g.label}`), l.code).toBe(true)
+      }
+    }
+    expect(guideOf('options', 'hu')).toBeUndefined()
   })
 
   test('the knowledge base page’s help ends with a link to its guide, KNOWLEDGE_BASE.md, under the repository’s (the user’s request of 2026-11-29)', () => {

@@ -13,7 +13,7 @@ Metoderne er skrevet til ethvert projekt. Tallene kommer fra de projekter, vi m�
 | [Optimering af vidensbasen](#optimering-af-vidensbasen) | **I moden siden 0.2.0.** Fire skills og en side i panelet sætter et projekts vidensbase op, tjekker den, holder den ajour og optimerer den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.da.md)). En adfærdstest på rigtige kodningsopgaver fandt opdelingen sikker for kvaliteten, mens dens besparelse afhang af projektet ([Eksempel 4](#eksempel-4-adfærdstests-på-rigtige-kodningsopgaver-november-2026)), og en uges rigtigt arbejde efter dette repositoriums opdeling sparede 20% af sin omkostning ([Eksempel 5](#eksempel-5-en-uges-rigtigt-arbejde-efter-opdelingen-november-2026)), så optimereren anslår balancen, før den deler ([Optimererens balance](#optimererens-balance)). Metoden nedenfor virker også i hånden. Intet, der koster tokens, kører, medmindre du starter det eller slår en af to indstillinger til, der er slået fra som standard. |
 | [Tokendiæt](#tokendiæt) | **I moden siden 0.2.0.** En side i panelet måler, hvad hver anmodning bærer, som et projekts sessioner aldrig bruger, tilbyder at udelade de ubrugte værktøjer og MCP-servere ved et tryk og markerer en agent, der bliver ved med at løbe ind i den samme fejl (se [TOKEN_DIET.md](TOKEN_DIET.da.md)). Den kalder ingen model og koster ingen tokens. |
 | [Komprimering ved en tærskel](#komprimering-ved-en-tærskel) | **I moden siden 0.2.0.** Ved en rundes slut, hvor konteksten har nået en tærskel (50% som standard) og er vokset 200k tokens over den seneste bund, siger panelet, at det betaler sig at komprimere; med en kontakt, der er slået fra som standard, komprimerer det selv (se [CONTEXT.md](CONTEXT.da.md)). En genafspilning af rigtige udskrifter satte besparelsen til 15–18% af hovedsamtalernes omkostning ved 50%, før det, en komprimering mister. |
-| [Delegeringshints: model og effort til delopgaver](#delegeringshints-model-og-effort-til-delopgaver) | **Forskning.** To trin er målt (november 2026). Modellen følger hintet, når den delegerer, men den delegerer sjældent, og på opgaver med én prompt sparede delegering intet. På søgespørgsmål kom den lille model på medium effort inden for vores barre af den store til 3% af prisen. Intet er bygget. |
+| [Delegeringshints: model og effort til delopgaver](#delegeringshints-model-og-effort-til-delopgaver) | **Forskning, afsluttet.** Tre trin er målt (november 2026). Modellen følger hintet, når den delegerer, men den delegerer sjældent, og på opgaver med én prompt sparede delegering intet. På søgespørgsmål kom den lille model på medium effort inden for vores barre af den store til 3% af prisen. I en A/B-test på realistiske opgaver delegerede modellen én gang i 60 sessioner, og hverken hintet eller routing af moden sænkede omkostningen ([Hvad A/B-testen viste](#hvad-ab-testen-viste)). Intet er bygget. |
 
 ## Optimering af vidensbasen
 
@@ -489,7 +489,7 @@ Den læser ingen fil og foretager intet netværkskald. Uden den automatiske kont
 
 ## Delegeringshints: model og effort til delopgaver
 
-> **Forskning.** Intet er bygget. To trin af planen nedenfor er kørt: bærertesten ([Hvad bærertesten viste](#hvad-bærertesten-viste)) og stigen af model og effort ([Hvad stigen viste](#hvad-stigen-viste)). De andre trin er ikke kørt endnu.
+> **Forskning, afsluttet.** Intet er bygget. Tre trin af planen nedenfor er kørt: bærertesten ([Hvad bærertesten viste](#hvad-bærertesten-viste)), stigen af model og effort ([Hvad stigen viste](#hvad-stigen-viste)) og A/B-testen på realistiske opgaver ([Hvad A/B-testen viste](#hvad-ab-testen-viste)). A/B-testen fandt ingen besparelse, så det sidste trin kører ikke.
 
 ### Ideen
 
@@ -545,8 +545,8 @@ En workflow startes kun, når brugeren selv beder om en med egne ord. Et hint ka
 3. **En stige af model og effort** (færdig, se nedenfor):
    - flere modeller og effort-niveauer mod en baseline på søgeopgaver;
    - hovedsamtalens effort på simple opgaver.
-4. **En A/B-test på realistiske opgaver:** egnet til deling og ikke, med og uden hintet.
-5. **Rigtigt arbejde** med indstillingen slået til.
+4. **En A/B-test på realistiske opgaver** (færdig, se nedenfor): egnet til deling og ikke, med og uden hintet.
+5. **Rigtigt arbejde** med indstillingen slået til (droppet efter trin 4: der er ingen indstilling).
 
 **Regler for hvert trin:**
 - Den samlede omkostning pr. opgave tæller (runder og læsning medregnet), ikke tænketokens alene.
@@ -629,10 +629,50 @@ På de simple hovedsamtaleopgaver scorede den store model 1.00 på lav, medium o
 - **Effort gjorde ingen forskel for den store model på søgning.** Lav og medium var lige så nøjagtige som ekstra høj, med færre runder og mindre tid. Omkostningsforskellene mellem dem (4–18%) ligger inden for støjen: den indstilling, der kører først, betaler for at skrive prompt-cachen.
 - **På simple hovedsamtaleopgaver hjalp ekstra høj effort ikke.**
 
-**Hvad det betyder.** En billigere model til søgesubagenter og en lavere effort bevarede kvaliteten på disse spørgsmål. Det er argumentet for næste trin, A/B-testen på realistiske opgaver. Hvis det også holder, ville modens routing-indstilling starte fra disse indstillinger. Den ville være slået fra som standard, som alt her.
+**Hvad det betyder.** En billigere model til søgesubagenter og en lavere effort bevarede kvaliteten på disse spørgsmål. Det er argumentet for næste trin, A/B-testen på realistiske opgaver. Hvis det også holder, ville modens routing-indstilling starte fra disse indstillinger. Den ville være slået fra som standard, som alt her. A/B-testen fandt ingen besparelse: modellen delegerede næsten aldrig ([Hvad A/B-testen viste](#hvad-ab-testen-viste)).
 
 **Fejl.**
 - **To svarnøgler var for strenge.** De straffede de mere grundige svar: den ene nævnte en anden funktion, der med rette deltager i afgørelsen, den anden anførte også en standard, der er bevaret i koden. I den første bedømmelse satte det baselinen på 0.93, under mellemmodellen. Vi tjekkede begge nøgler mod koden igen, rettede dem (de gamle er bevaret) og bedømte de to spørgsmål igen for omkring $0.20. En nøgle bør ikke udelukke et andet rigtigt svar; „forkert hvis“ bør kun nævne en ægte fejl.
 
 **Grænser.** Ét lille repositorium, korte spørgsmål, to kørsler pr. indstilling. Omkostningen ved at starte en subagent er ikke med i disse tal; bærertesten målte den.
+
+### Hvad A/B-testen viste
+
+**Hvordan den kørte.**
+- Hver session i en frisk kopi af dette repositorium med dets vidensbase, uden remote og uden MCP-servere, gennem `claude -p`, på den store model på ekstra høj effort: den indstilling, dette arbejde skal gøre billigere. Værktøjerne: læsning, skrivning, shellen til testene og subagenter; ingen workflows.
+- Tre arme:
+  - **intet hint og ingen routing** (baselinen);
+  - **hintet på hver prompt, et menneske skrev,** med stigens indstillinger: søgning og læsning på den lille model på medium effort; at bedømme eller læse kode, hvor en selvsikker fejl koster meget, på mellemmodellen på medium effort; en opgave, der ikke kan deles, gøres i hovedsamtalen;
+  - **routing af moden, uden hint:** hvis modellen selv starter en subagent, sætter en testmod dens model og effort efter dens type (søgeagenter: den lille model, generelle agenter: mellemmodellen, begge på medium effort); andre agenter arver.
+- 10 opgaver, hver en session med to eller tre prompts, formet efter dette repositoriums rigtige anmodninger:
+  - 5, der deler sig godt, gennemgange på tværs af koden: hvor moden kører en kommando eller en proces, og hvad der sker, når en af dem fejler; de 24 sprogs regler; hvad vidensbasens værktøjer skriver; hvad testene dækker; farverne og bevægelsen. Deres svar blev bedømt blindt mod svarnøgler.
+  - 5, der ændrer én ting: flyt et afsnit i README'en, ændr en engelsk etiket, tickerens interval, tilføj en test, ændr en ungarsk etiket. Efter hver session tjekkede et script ændringen, typetjekket og hver test.
+- Hver opgave to gange i hver arm: **60 sessioner.** Armene skiftedes, så prompt-cachen favoriserede ingen. Alle seks svar på et spørgsmål blev bedømt sammen, blandet og mærket med et bogstav: 17 spørgsmål havde en nøgle.
+- **$44.88 til sessionerne og omkring $2.67 til bedømmelsen, omkring $47.60 i alt,** under et fast loft på $80.
+
+| Arm | Omkostning | Pr. session | Mod baselinen | Billigere opgaver | Score | Subagenter | Hovedkontekst på sit højeste |
+|---|---|---|---|---|---|---|---|
+| Intet hint, ingen routing | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Hint på hver prompt | $15.14 | $0.76 | 4% dyrere | 5 af 10 | 0.97 | 1 | 59k |
+| Routing af moden | $15.20 | $0.76 | 5% dyrere | 4 af 10 | 0.97 | 0 | 59k |
+
+Scoren tæller de blinde bedømmelser og maskintjekkene sammen; 1.00 betyder, at alt er rigtigt.
+
+**Hvad vi fandt.**
+- **Modellen delegerede én gang i 60 sessioner.** Med hintet, på tredje prompt i gennemgangen af farver og bevægelse, startede den én subagent på mellemmodellen på medium effort, som hintet sagde, for $0.18. Uden hintet delegerede den aldrig, så routingen havde intet at route.
+- **Ingen af armene var billigere.** Begge kostede 4–5% mere end baselinen, og hver var kun billigere i 4 eller 5 af de 10 opgaver. Opgave for opgave gik forskellen fra 23% billigere til 33% dyrere, i begge retninger i begge arme. Det er den spredning mellem to kørsler, som bærertesten så (25–40%), ikke en virkning af armen.
+- **Kvaliteten holdt.** Hvert maskintjek bestod i alle 60 sessioner. De blinde bedømmelser afveg med et eller to ufuldstændige svar mellem armene, hvilket ligger inden for bedømmerens egen inkonsistens (se Fejl).
+- **Hovedkonteksten forblev lille,** 58–59k tokens på sit højeste i hver arm. Om delegering holder en lang sessions kontekst mindre, kunne ikke ses: der var hverken en stor kontekst eller delegering.
+
+**Hvad det betyder.**
+- Efter vores stopregel (mindst 10% billigere i alt og i mindst 6 af de 10 opgaver, scoren højst 0.05 lavere, intet maskintjek brudt) vinder hverken hintet eller routingen. **Intet er bygget,** og trin 5, rigtigt arbejde med indstillingen slået til, kører ikke: der er ingen indstilling at slå til.
+- På denne slags arbejde valgte den store model at gøre arbejdet i sin egen kontekst, og svarene viser, at det var det rigtige valg. En besparelse gennem delegering kræver delegering, og et kort hint fik den ikke til at ske.
+- Stigens fund står ved magt for enhver, der delegerer med vilje: søgesubagenter på den lille model på medium effort svarede næsten lige så godt til en brøkdel af omkostningen.
+
+**Fejl.**
+- **Bedømmerens format.** Fire af de 17 bedømmelseskald gav ingen brugbar bedømmelse: bedømmeren svarede i almindelig tekst i stedet for den ønskede struktur og mærkede svarene „Answer A“ i stedet for „A“. Vores kører læste ingen af delene, så den første rapport hvilede på 13 spørgsmål. Køreren accepterer nu begge, og vi bedømte de fire igen; de spildte kald kostede omkring $1.
+- **Bedømmerens konsistens.** To svar på det samme spørgsmål, det ene fra baselinen og det andet med hintet, begik den samme smutter: de sagde, at intet skriver `.gitignore`, hvor opsætningen tilføjer en linje til den. Den endelige bedømmelse markerede det ene som ufuldstændigt og godkendte det andet; et tidligere forsøg, som vi kasserede, havde dumpet det ene af dem. En forskel på et eller to svar mellem armene ligger inden for denne støj.
+- **Fordelingen mellem hovedsamtalen og subagenterne.** En prøvekørsel viste, at en subagent, der arbejder i forgrunden, ikke altid skriver sine egne beskeder i sessionens log, så loggen alene kan tælle subagenterne for lavt. Totalen var rigtig. Køreren gemmer nu også omkostningen pr. model, som Claude Code rapporterer til sidst.
+
+**Grænser.** Ét repositorium, ti opgaver, to kørsler hver, én model på én effort. Sessioner med to eller tre prompts er ikke lange; i en lang session eller på større opgaver delegerer modellen måske oftere (i bærertesten delegerede store opgaver 2 gange af 6). Hintet fulgte med hver prompt; et hint én gang pr. session blev ikke prøvet, da dette allerede gav næsten ingen delegering.
 

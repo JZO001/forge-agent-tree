@@ -13,7 +13,7 @@ Les méthodes sont écrites pour n’importe quel projet. Les chiffres viennent 
 | [Optimisation de la base de connaissances](#optimisation-de-la-base-de-connaissances) | **Dans le mod depuis la 0.2.0.** Quatre skills et une page du panneau mettent en place la base de connaissances d’un projet, la contrôlent, la tiennent à jour et l’optimisent (voir [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md)). Un test de comportement sur de vraies tâches de codage a trouvé le découpage sûr pour la qualité, alors que son économie dépendait du projet ([Exemple 4](#exemple-4--tests-de-comportement-sur-de-vraies-tâches-de-codage-novembre-2026)), et une semaine de vrai travail après le découpage de ce dépôt a économisé 20% de son coût ([Exemple 5](#exemple-5--une-semaine-de-vrai-travail-après-le-découpage-novembre-2026)) ; l’optimiseur estime donc le bilan avant de découper ([Le bilan de l’optimiseur](#le-bilan-de-loptimiseur)). La méthode ci-dessous marche aussi à la main. Rien de ce qui coûte des tokens ne tourne sans que vous le lanciez, ou que vous activiez l’une de deux options désactivées par défaut. |
 | [Régime de tokens](#régime-de-tokens) | **Dans le mod depuis la 0.2.0.** Une page du panneau mesure ce que chaque requête porte et que les sessions d’un projet n’utilisent jamais, propose d’écarter d’un appui les outils et serveurs MCP inutilisés, et signale un agent qui retombe sans cesse sur la même erreur (voir [TOKEN_DIET.md](TOKEN_DIET.fr.md)). Elle n’appelle aucun modèle et ne coûte aucun token. |
 | [Compactage à partir d’un seuil](#compactage-à-partir-dun-seuil) | **Dans le mod depuis la 0.2.0.** À la fin d’un tour, là où le contexte a atteint un seuil (50% par défaut) et grandi de 200k tokens au-dessus du dernier plancher, le panneau dit que compacter paie ; avec un interrupteur désactivé par défaut, il compacte lui-même (voir [CONTEXT.md](CONTEXT.fr.md)). Un rejeu de vraies transcriptions a chiffré l’économie à 15–18% du coût des conversations principales à 50%, avant ce que perd un compactage. |
-| [Conseils de délégation : modèle et effort pour les sous-tâches](#conseils-de-délégation--modèle-et-effort-pour-les-sous-tâches) | **Recherche.** Deux étapes sont mesurées (novembre 2026). Le modèle suit le conseil quand il délègue, mais il délègue rarement, et sur des tâches d’un seul prompt déléguer n’a rien économisé. Sur des questions de recherche, le petit modèle à effort moyen est resté dans notre critère du grand modèle, à 3% du coût. Rien n’est construit. |
+| [Conseils de délégation : modèle et effort pour les sous-tâches](#conseils-de-délégation--modèle-et-effort-pour-les-sous-tâches) | **Recherche, terminée.** Trois étapes sont mesurées (novembre 2026). Le modèle suit le conseil quand il délègue, mais il délègue rarement, et sur des tâches d’un seul prompt déléguer n’a rien économisé. Sur des questions de recherche, le petit modèle à effort moyen est resté dans notre critère du grand modèle, à 3% du coût. Dans un test A/B sur des tâches réalistes, le modèle a délégué une fois en 60 sessions, et ni le conseil ni le routage par le mod n’ont baissé le coût ([Ce que le test A/B a montré](#ce-que-le-test-ab-a-montré)). Rien n’est construit. |
 
 ## Optimisation de la base de connaissances
 
@@ -489,7 +489,7 @@ Il ne lit aucun fichier et ne fait aucun appel réseau. Sans l’interrupteur au
 
 ## Conseils de délégation : modèle et effort pour les sous-tâches
 
-> **Recherche.** Rien n’est construit. Deux étapes du plan ci-dessous ont tourné : le test du porteur ([Ce que le test du porteur a montré](#ce-que-le-test-du-porteur-a-montré)) et l’échelle de modèles et d’efforts ([Ce que l’échelle a montré](#ce-que-léchelle-a-montré)). Les autres étapes n’ont pas encore tourné.
+> **Recherche, terminée.** Rien n’est construit. Trois étapes du plan ci-dessous ont tourné : le test du porteur ([Ce que le test du porteur a montré](#ce-que-le-test-du-porteur-a-montré)), l’échelle de modèles et d’efforts ([Ce que l’échelle a montré](#ce-que-léchelle-a-montré)) et le test A/B sur des tâches réalistes ([Ce que le test A/B a montré](#ce-que-le-test-ab-a-montré)). Le test A/B n’a trouvé aucune économie, donc la dernière étape ne tourne pas.
 
 ### L’idée
 
@@ -545,8 +545,8 @@ Un workflow n’est lancé que lorsque l’utilisateur en demande un avec ses pr
 3. **Une échelle de modèles et d’efforts** (faite, voir plus bas) :
    - plusieurs modèles et niveaux d’effort face à une référence sur des tâches de recherche ;
    - l’effort de la conversation principale sur des tâches simples.
-4. **Un test A/B sur des tâches réalistes :** qui se prêtent au découpage et qui non, avec et sans le conseil.
-5. **Du vrai travail** avec l’option activée.
+4. **Un test A/B sur des tâches réalistes** (fait, voir plus bas) : qui se prêtent au découpage et qui non, avec et sans le conseil.
+5. **Du vrai travail** avec l’option activée (abandonnée après l’étape 4 : il n’y a pas d’option).
 
 **Règles pour chaque étape :**
 - Le coût total par tâche compte (tours et lecture compris), pas les seuls tokens de réflexion.
@@ -629,9 +629,49 @@ Sur les tâches simples de conversation principale, le grand modèle a obtenu 1.
 - **L’effort n’a fait aucune différence pour le grand modèle sur la recherche.** Low et medium étaient aussi exacts que xhigh, avec moins de tours et moins de temps. Les écarts de coût entre eux (4–18%) sont dans le bruit : le réglage qui tourne en premier paie l’écriture du cache de prompt.
 - **Sur les tâches simples de conversation principale, l’effort xhigh n’a pas aidé.**
 
-**Ce que cela signifie.** Un modèle moins cher pour les sous-agents de recherche, et un effort plus bas, ont gardé la qualité sur ces questions. C’est l’argument pour l’étape suivante, le test A/B sur des tâches réalistes. Si cela tient aussi, l’option de routage du mod partirait de ces réglages. Elle serait désactivée par défaut, comme tout ici.
+**Ce que cela signifie.** Un modèle moins cher pour les sous-agents de recherche, et un effort plus bas, ont gardé la qualité sur ces questions. C’est l’argument pour l’étape suivante, le test A/B sur des tâches réalistes. Si cela tient aussi, l’option de routage du mod partirait de ces réglages. Elle serait désactivée par défaut, comme tout ici. Le test A/B n’a trouvé aucune économie : le modèle n’a presque jamais délégué ([Ce que le test A/B a montré](#ce-que-le-test-ab-a-montré)).
 
 **Erreurs.**
 - **Deux clés de réponse étaient trop strictes.** Elles pénalisaient les réponses plus complètes : l’une nommait une seconde fonction qui prend à juste titre part à la décision, l’autre listait aussi une valeur par défaut gardée dans le code. À la première notation, cela mettait la référence à 0.93, sous le modèle intermédiaire. Nous avons revérifié les deux clés contre le code, les avons corrigées (les anciennes sont gardées), et avons noté de nouveau ces deux questions pour environ $0.20. Une clé ne doit pas exclure une autre réponse correcte ; « faux si » ne doit nommer qu’une vraie erreur.
 
 **Limites.** Un petit dépôt, de courtes questions, deux exécutions par réglage. Le coût de démarrage d’un sous-agent n’est pas dans ces chiffres ; le test du porteur l’a mesuré.
+
+### Ce que le test A/B a montré
+
+**Comment il s’est déroulé.**
+- Chaque session dans une copie neuve de ce dépôt avec sa base de connaissances, sans remote et sans serveur MCP, par `claude -p`, sur le grand modèle à effort xhigh : le réglage que ce travail doit rendre moins cher. Les outils : la lecture, l’écriture, le shell pour les tests, et les sous-agents ; pas de workflow.
+- Trois variantes :
+  - **aucun conseil et aucun routage** (la référence) ;
+  - **le conseil à chaque prompt qu’une personne a tapé,** avec les réglages de l’échelle : la recherche et la lecture sur le petit modèle à effort medium ; juger ou lire du code, là où une erreur assurée coûte cher, sur le modèle intermédiaire à effort medium ; une tâche qui ne se découpe pas, faite dans la conversation principale ;
+  - **le routage par le mod, sans conseil :** si le modèle lance un sous-agent de lui-même, un mod de test fixe son modèle et son effort selon son type (agents de recherche : le petit modèle, agents généralistes : le modèle intermédiaire, tous deux à effort medium) ; les autres agents héritent.
+- 10 tâches, chacune une session de deux ou trois prompts, calquées sur les vraies requêtes de ce dépôt :
+  - 5 qui se découpent bien, des revues à travers le code : où le mod lance une commande ou un processus et ce qui se passe quand l’un échoue ; les règles des 24 langues ; ce qu’écrivent les outils de la base de connaissances ; ce que couvrent les tests ; les couleurs et l’animation. Leurs réponses ont été notées à l’aveugle contre des clés de réponse.
+  - 5 qui changent une seule chose : déplacer une section du README, changer un libellé anglais, l’intervalle du ticker, ajouter un test, changer un libellé hongrois. Après chaque session, un script a vérifié le changement, la vérification des types et chaque test.
+- Chaque tâche deux fois dans chaque variante : **60 sessions.** Les variantes ont tourné à tour de rôle, si bien que le cache de prompt n’en a favorisé aucune. Les six réponses à une question ont été notées ensemble, mélangées et étiquetées par lettre : 17 questions avaient une clé.
+- **$44.88 pour les sessions et environ $2.67 pour la notation, environ $47.60 en tout,** sous un plafond strict de $80.
+
+| Variante | Coût | Par session | Face à la référence | Tâches moins chères | Note | Sous-agents | Pic du contexte principal |
+|---|---|---|---|---|---|---|---|
+| Aucun conseil, aucun routage | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Conseil à chaque prompt | $15.14 | $0.76 | 4% plus cher | 5 sur 10 | 0.97 | 1 | 59k |
+| Routage par le mod | $15.20 | $0.76 | 5% plus cher | 4 sur 10 | 0.97 | 0 | 59k |
+
+La note compte ensemble les notes à l’aveugle et les contrôles machine ; 1.00 signifie que tout est juste.
+
+**Ce que nous avons trouvé.**
+- **Le modèle a délégué une fois en 60 sessions.** Avec le conseil, au troisième prompt de la revue des couleurs et de l’animation, il a lancé un sous-agent sur le modèle intermédiaire à effort medium, comme le disait le conseil, pour $0.18. Sans le conseil, il n’a jamais délégué, si bien que le routage n’avait rien à router.
+- **Aucune variante n’a été moins chère.** Les deux ont coûté 4–5% de plus que la référence, et chacune n’a été moins chère que dans 4 ou 5 des 10 tâches. Tâche par tâche, l’écart allait de 23% moins cher à 33% plus cher, dans les deux sens dans les deux variantes. C’est la dispersion entre deux exécutions qu’avait vue le test du porteur (25–40%), pas un effet de la variante.
+- **La qualité a tenu.** Chaque contrôle machine a réussi dans les 60 sessions. Les notes à l’aveugle différaient d’une ou deux réponses incomplètes entre les variantes, ce qui reste dans la propre incohérence du correcteur (voir Erreurs).
+- **Le contexte principal est resté petit,** 58–59k tokens à son pic dans chaque variante. On n’a pas pu voir si déléguer garde plus petit le contexte d’une longue session : il n’y a eu ni grand contexte ni délégation.
+
+**Ce que cela signifie.**
+- Selon notre règle d’arrêt (au moins 10% moins cher au total et dans au moins 6 des 10 tâches, la note au plus 0.05 plus basse, aucun contrôle machine cassé), ni le conseil ni le routage ne l’emporte. **Rien n’est construit,** et l’étape 5, du vrai travail avec l’option activée, ne tourne pas : il n’y a pas d’option à activer.
+- Sur ce genre de travail, le grand modèle a choisi de faire le travail dans son propre contexte, et les réponses montrent qu’il avait raison. Une économie par la délégation demande de la délégation, et un court conseil ne l’a pas provoquée.
+- Le constat de l’échelle tient pour qui délègue exprès : les sous-agents de recherche sur le petit modèle à effort medium ont répondu presque aussi bien pour une fraction du coût.
+
+**Erreurs.**
+- **Le format du correcteur.** Quatre des 17 appels de notation n’ont donné aucune note utilisable : le correcteur a répondu en texte simple au lieu de la structure demandée, et a étiqueté les réponses « Answer A » au lieu de « A ». Notre lanceur n’a lu ni l’un ni l’autre, si bien que le premier rapport reposait sur 13 questions. Le lanceur accepte désormais les deux, et nous avons noté de nouveau les quatre ; les appels perdus ont coûté environ $1.
+- **La cohérence du correcteur.** Deux réponses à la même question, l’une de la référence et l’autre avec le conseil, ont fait le même faux pas : elles disaient que rien n’écrit `.gitignore`, alors que la mise en place y ajoute une ligne. La notation finale a marqué l’une incomplète et a validé l’autre ; une tentative antérieure, que nous avons écartée, avait recalé l’une d’elles. Une différence d’une ou deux réponses entre les variantes reste dans ce bruit.
+- **La répartition entre la conversation principale et les sous-agents.** Une exécution d’essai a montré qu’un sous-agent qui travaille au premier plan n’écrit pas toujours ses propres messages dans le journal de la session, si bien que le journal seul peut sous-compter les sous-agents. Le total était juste. Le lanceur garde désormais aussi le coût par modèle que Claude Code rapporte à la fin.
+
+**Limites.** Un seul dépôt, dix tâches, deux exécutions chacune, un seul modèle à un seul effort. Des sessions de deux ou trois prompts ne sont pas longues ; une longue session, ou des tâches plus grandes, peuvent déléguer plus souvent (dans le test du porteur, les grandes tâches ont délégué 2 fois sur 6). Le conseil accompagnait chaque prompt ; un conseil une fois par session n’a pas été essayé, puisque celui-ci n’a déjà amené presque aucune délégation.

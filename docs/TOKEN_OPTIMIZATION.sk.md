@@ -13,7 +13,7 @@ Metódy sú napísané pre ľubovoľný projekt. Čísla pochádzajú z projekto
 | [Optimalizácia bázy znalostí](#optimalizácia-bázy-znalostí) | **V mode od verzie 0.2.0.** Štyri skilly a stránka v paneli zriaďujú bázu znalostí projektu, kontrolujú ju, udržiavajú ju aktuálnu a optimalizujú ju (pozri [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sk.md)). Test správania na skutočných programátorských úlohách ukázal, že rozdelenie je z hľadiska kvality bezpečné, kým jeho úspora závisela od projektu ([Príklad 4](#príklad-4-testy-správania-na-skutočných-programátorských-úlohách-november-2026)) a týždeň skutočnej práce po rozdelení tohto repozitára ušetril 20 % jej nákladov ([Príklad 5](#príklad-5-týždeň-skutočnej-práce-po-rozdelení-november-2026)), takže optimalizátor odhaduje bilanciu skôr, než rozdelí ([Bilancia optimalizátora](#bilancia-optimalizátora)). Metóda nižšie funguje aj ručne. Nič, čo stojí tokeny, nebeží, kým to nespustíte, alebo nezapnete jedno z dvoch nastavení, ktoré sú predvolene vypnuté. |
 | [Tokenová diéta](#tokenová-diéta) | **V mode od verzie 0.2.0.** Stránka v paneli meria, čo nesie každá požiadavka a relácie projektu to nikdy nepoužijú, ponúka vynechať nepoužívané nástroje a servery MCP na stlačenie a označí agenta, ktorý stále naráža na tú istú chybu (pozri [TOKEN_DIET.md](TOKEN_DIET.sk.md)). Nevolá žiadny model a nestojí žiadne tokeny. |
 | [Zhustenie pri prahu](#zhustenie-pri-prahu) | **V mode od verzie 0.2.0.** Na konci kola, keď kontext dosiahol prah (predvolene 50 %) a narástol o 200k tokenov nad posledný základ, panel povie, že sa zhustenie oplatí; po zapnutí prepínača, ktorý je predvolene vypnutý, zhustí sám (pozri [CONTEXT.md](CONTEXT.sk.md)). Prehranie skutočných prepisov odhadlo úsporu na 15–18 % nákladov hlavných konverzácií pri 50 %, pred tým, čo zhustenie stratí. |
-| [Delegačné nápovedy: model a effort pre podúlohy](#delegačné-nápovedy-model-a-effort-pre-podúlohy) | **Výskum.** Dva kroky sú namerané (november 2026). Model nápovedu nasleduje, keď deleguje, ale deleguje zriedka a pri úlohách na jeden prompt delegovanie nič neušetrilo. Pri otázkach na vyhľadávanie sa malý model so stredným effortom dostal v rámci našej latky k veľkému za 3 % ceny. Nič nie je postavené. |
+| [Delegačné nápovedy: model a effort pre podúlohy](#delegačné-nápovedy-model-a-effort-pre-podúlohy) | **Výskum, uzavretý.** Tri kroky sú namerané (november 2026). Model nápovedu nasleduje, keď deleguje, ale deleguje zriedka a pri úlohách na jeden prompt delegovanie nič neušetrilo. Pri otázkach na vyhľadávanie sa malý model so stredným effortom dostal v rámci našej latky k veľkému za 3 % ceny. V teste A/B na realistických úlohách model delegoval raz v 60 reláciách a náklady neznížila ani nápoveda, ani smerovanie modom ([Čo ukázal test A/B](#čo-ukázal-test-ab)). Nič nie je postavené. |
 
 ## Optimalizácia bázy znalostí
 
@@ -489,7 +489,7 @@ Nečíta žiadny súbor a nerobí žiadne sieťové volanie. Bez automatického 
 
 ## Delegačné nápovedy: model a effort pre podúlohy
 
-> **Výskum.** Nič nie je postavené. Dva kroky nižšie uvedeného plánu bežali: test nosiča ([Čo ukázal test nosiča](#čo-ukázal-test-nosiča)) a rebríček modelov a effortu ([Čo ukázal rebríček](#čo-ukázal-rebríček)). Ostatné kroky ešte nebežali.
+> **Výskum, uzavretý.** Nič nie je postavené. Tri kroky nižšie uvedeného plánu bežali: test nosiča ([Čo ukázal test nosiča](#čo-ukázal-test-nosiča)), rebríček modelov a effortu ([Čo ukázal rebríček](#čo-ukázal-rebríček)) a test A/B na realistických úlohách ([Čo ukázal test A/B](#čo-ukázal-test-ab)). Test A/B nenašiel žiadnu úsporu, preto posledný krok nebeží.
 
 ### Myšlienka
 
@@ -545,8 +545,8 @@ Workflow sa spúšťa, len keď o neho používateľ požiada vlastnými slovami
 3. **Rebríček modelov a effortu** (hotový, pozri nižšie):
    - viaceré modely a úrovne effortu oproti základnej úrovni pri úlohách vyhľadávania;
    - effort hlavnej konverzácie pri jednoduchých úlohách.
-4. **Test A/B na realistických úlohách:** vhodných na rozdelenie a nevhodných, s nápovedou a bez nej.
-5. **Skutočná práca** so zapnutým nastavením.
+4. **Test A/B na realistických úlohách** (hotový, pozri nižšie): vhodných na rozdelenie a nevhodných, s nápovedou a bez nej.
+5. **Skutočná práca** so zapnutým nastavením (zrušená po kroku 4: žiadne nastavenie neexistuje).
 
 **Pravidlá pre každý krok:**
 - Počíta sa celkový náklad na úlohu (vrátane kôl a čítania), nielen tokeny uvažovania.
@@ -629,9 +629,49 @@ Pri jednoduchých úlohách hlavnej konverzácie dosiahol veľký model 1.00 pri
 - **Effort nezmenil veľkému modelu pri vyhľadávaní nič.** Nízky a stredný boli rovnako presné ako veľmi vysoký, s menej kolami a menej času. Rozdiely nákladov medzi nimi (4–18 %) sú v rámci šumu: nastavenie, ktoré beží prvé, platí za zápis cache promptov.
 - **Pri jednoduchých úlohách hlavnej konverzácie veľmi vysoký effort nepomohol.**
 
-**Čo to znamená.** Lacnejší model pre subagentov vyhľadávania a nižší effort zachovali kvalitu pri týchto otázkach. To je dôvod pre ďalší krok, test A/B na realistických úlohách. Ak sa to potvrdí aj tam, nastavenie smerovania modu by vychádzalo z týchto nastavení. Bolo by predvolene vypnuté, ako všetko tu.
+**Čo to znamená.** Lacnejší model pre subagentov vyhľadávania a nižší effort zachovali kvalitu pri týchto otázkach. To je dôvod pre ďalší krok, test A/B na realistických úlohách. Ak sa to potvrdí aj tam, nastavenie smerovania modu by vychádzalo z týchto nastavení. Bolo by predvolene vypnuté, ako všetko tu. Test A/B nenašiel žiadnu úsporu: model takmer nikdy nedelegoval ([Čo ukázal test A/B](#čo-ukázal-test-ab)).
 
 **Chyby.**
 - **Dva kľúče odpovedí boli príliš prísne.** Trestali dôkladnejšie odpovede: jeden pomenoval druhú funkciu, ktorá sa právom podieľa na rozhodnutí, druhý uviedol aj predvolenú hodnotu ponechanú v kóde. V prvom hodnotení to dalo základnej úrovni 0.93, pod stredný model. Oba kľúče sme znova skontrolovali voči kódu, opravili ich (staré sú zachované) a tie dve otázky sme ohodnotili znova asi za $0.20. Kľúč nemá vylučovať inú správnu odpoveď; „nesprávne, ak“ má pomenúvať len skutočnú chybu.
 
 **Hranice.** Jeden malý repozitár, krátke otázky, dva behy na nastavenie. Náklad spustenia subagenta nie je v týchto číslach; zmeral ho test nosiča.
+
+### Čo ukázal test A/B
+
+**Ako bežal.**
+- Každá relácia v čerstvej kópii tohto repozitára s jeho bázou znalostí, bez remote a bez serverov MCP, cez `claude -p`, na veľkom modeli s veľmi vysokým effortom: na nastavení, ktoré má táto práca zlacniť. Nástroje: čítanie, zápis, shell na testy a subagenti; bez workflow.
+- Tri varianty:
+  - **bez nápovedy a bez smerovania** (základná úroveň);
+  - **nápoveda pri každom prompte, ktorý človek napísal,** s nastaveniami z rebríčka: hľadanie a čítanie na malom modeli so stredným effortom; posudzovanie alebo čítanie kódu, kde sebavedomá chyba stojí veľa, na strednom modeli so stredným effortom; úloha, ktorá sa nerozdeľuje, v hlavnej konverzácii;
+  - **smerovanie modom, bez nápovedy:** ak model sám spustí subagenta, testovací mod mu nastaví model a effort podľa jeho typu (agenti vyhľadávania: malý model, agenti na všeobecné účely: stredný model, oba so stredným effortom); ostatní agenti dedia.
+- 10 úloh, každá relácia s dvoma alebo troma promptmi, podľa skutočných požiadaviek v tomto repozitári:
+  - 5, ktoré sa dobre delia, revízie naprieč kódom: kde mod spúšťa príkaz alebo proces a čo sa stane, keď zlyhá; pravidlá 24 jazykov; čo zapisujú nástroje bázy znalostí; čo pokrývajú testy; farby a pohyb. Ich odpovede boli hodnotené slepo voči kľúčom odpovedí.
+  - 5, ktoré menia jednu vec: presunúť sekciu README, zmeniť anglický popisok, interval tickera, pridať test, zmeniť maďarský popisok. Po každej relácii skript skontroloval zmenu, kontrolu typov a všetky testy.
+- Každá úloha dvakrát v každom variante: **60 relácií.** Varianty sa striedali, takže cache promptov nezvýhodnila žiadny. Všetkých šesť odpovedí na otázku sa hodnotilo spolu, pomiešaných a označených písmenom: kľúč malo 17 otázok.
+- **$44.88 za relácie a asi $2.67 za hodnotenie, spolu asi $47.60,** pri pevnom strope $80.
+
+| Variant | Náklad | Na reláciu | Oproti základnej úrovni | Lacnejšie úlohy | Skóre | Subagenti | Hlavný kontext na vrchole |
+|---|---|---|---|---|---|---|---|
+| Bez nápovedy, bez smerovania | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Nápoveda pri každom prompte | $15.14 | $0.76 | o 4 % drahší | 5 z 10 | 0.97 | 1 | 59k |
+| Smerovanie modom | $15.20 | $0.76 | o 5 % drahší | 4 z 10 | 0.97 | 0 | 59k |
+
+Skóre počíta slepé hodnotenia a strojové kontroly spolu; 1.00 znamená, že je všetko správne.
+
+**Čo sme zistili.**
+- **Model delegoval raz v 60 reláciách.** S nápovedou, pri treťom prompte revízie farieb a pohybu, spustil jedného subagenta na strednom modeli so stredným effortom, ako nápoveda hovorila, za $0.18. Bez nápovedy nedelegoval nikdy, takže smerovanie nemalo čo smerovať.
+- **Žiadny variant nebol lacnejší.** Oba stáli o 4–5 % viac než základná úroveň a každý bol lacnejší len pri 4 alebo 5 z 10 úloh. Úloha po úlohe siahal rozdiel od zlacnenia o 23 % po zdraženie o 33 %, oboma smermi v oboch variantoch. To je rozptyl medzi dvoma behmi, ktorý videl test nosiča (25–40 %), nie účinok variantu.
+- **Kvalita sa udržala.** Všetky strojové kontroly prešli vo všetkých 60 reláciách. Slepé hodnotenia sa medzi variantmi líšili o jednu alebo dve neúplné odpovede, čo je v rámci vlastnej nekonzistentnosti hodnotiteľa (pozri Chyby).
+- **Hlavný kontext zostal malý,** 58–59k tokenov na vrchole v každom variante. Či delegovanie drží kontext dlhej relácie menší, sa nedalo zistiť: nebol tu ani veľký kontext, ani delegovanie.
+
+**Čo to znamená.**
+- Podľa nášho pravidla zastavenia (aspoň o 10 % lacnejšie celkovo a aspoň pri 6 z 10 úloh, skóre najviac o 0.05 nižšie, žiadna porušená strojová kontrola) nevyhráva ani nápoveda, ani smerovanie. **Nič nie je postavené** a krok 5, skutočná práca so zapnutým nastavením, nebeží: nie je žiadne nastavenie, ktoré by sa dalo zapnúť.
+- Pri tomto druhu práce sa veľký model rozhodol robiť prácu vo vlastnom kontexte a odpovede ukazujú, že správne. Úspora cez delegovanie potrebuje delegovanie a krátka nápoveda ho nevyvolala.
+- Zistenie rebríčka platí pre každého, kto deleguje zámerne: subagenti vyhľadávania na malom modeli so stredným effortom odpovedali takmer rovnako dobre za zlomok nákladov.
+
+**Chyby.**
+- **Formát hodnotiteľa.** Štyri zo 17 volaní hodnotenia nedali použiteľné hodnotenie: hodnotiteľ odpovedal obyčajným textom namiesto požadovanej štruktúry a odpovede označil „Answer A“ namiesto „A“. Náš spúšťač neprečítal ani jedno, takže prvá správa stála na 13 otázkach. Spúšťač teraz prijíma oboje a tie štyri sme ohodnotili znova; premárnené volania stáli asi $1.
+- **Konzistentnosť hodnotiteľa.** Dve odpovede na tú istú otázku, jedna zo základnej úrovne a jedna s nápovedou, urobili tú istú chybičku: tvrdili, že do `.gitignore` nič nezapisuje, hoci založenie doň pridáva riadok. Konečné hodnotenie jednu označilo za neúplnú a druhú nechalo prejsť; skorší pokus, ktorý sme zahodili, jednu z nich označil za chybnú. Rozdiel jednej alebo dvoch odpovedí medzi variantmi je v rámci tohto šumu.
+- **Rozdelenie medzi hlavnú konverzáciu a subagentov.** Skúšobný beh ukázal, že subagent pracujúci v popredí nie vždy zapisuje svoje správy do logu relácie, takže samotný log môže podiel subagentov podceniť. Súčet bol správny. Spúšťač teraz uchováva aj náklady podľa modelu, ktoré Claude Code hlási na konci.
+
+**Hranice.** Jeden repozitár, desať úloh, dva behy každej, jeden model s jedným effortom. Relácie s dvoma alebo troma promptmi nie sú dlhé; dlhá relácia alebo väčšie úlohy môžu delegovať častejšie (v teste nosiča veľké úlohy delegovali 2-krát zo 6). Nápoveda išla s každým promptom; nápoveda raz za reláciu sa neskúšala, keďže už táto nepriniesla takmer žiadne delegovanie.

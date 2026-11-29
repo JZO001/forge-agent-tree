@@ -13,7 +13,7 @@ Die Methoden sind für jedes Projekt geschrieben. Die Zahlen stammen aus den Pro
 | [Optimierung der Wissensbasis](#optimierung-der-wissensbasis) | **Im Mod seit 0.2.0.** Vier Skills und eine Seite im Panel richten die Wissensbasis eines Projekts ein, prüfen sie, halten sie aktuell und optimieren sie (siehe [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md)). Ein Verhaltenstest an echten Coding-Aufgaben fand die Aufteilung für die Qualität sicher, während ihre Ersparnis vom Projekt abhing ([Beispiel 4](#beispiel-4-verhaltenstests-an-echten-coding-aufgaben-november-2026)), und eine Woche echter Arbeit nach der Aufteilung dieses Repositorys sparte 20% ihrer Kosten ([Beispiel 5](#beispiel-5-eine-woche-echter-arbeit-nach-der-aufteilung-november-2026)); deshalb schätzt der Optimierer die Bilanz, bevor er aufteilt ([Die Bilanz des Optimierers](#die-bilanz-des-optimierers)). Die Methode unten funktioniert auch von Hand. Nichts, was Tokens kostet, läuft, wenn du es nicht startest oder eine von zwei Optionen einschaltest, die standardmäßig aus sind. |
 | [Token-Diät](#token-diät) | **Im Mod seit 0.2.0.** Eine Seite im Panel misst, was jede Anfrage mitträgt, das die Sitzungen eines Projekts nie nutzen, bietet an, die ungenutzten Tools und MCP-Server auf einen Druck wegzulassen, und markiert einen Agenten, der immer wieder in denselben Fehler läuft (siehe [TOKEN_DIET.md](TOKEN_DIET.de.md)). Sie ruft kein Modell auf und kostet keine Tokens. |
 | [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle) | **Im Mod seit 0.2.0.** Am Ende einer Runde, wo der Kontext eine Schwelle erreicht hat (standardmäßig 50%) und seit der letzten Basis um 200k Tokens gewachsen ist, sagt das Panel, dass sich Komprimieren lohnt; mit einem Schalter, der standardmäßig aus ist, komprimiert es selbst (siehe [CONTEXT.md](CONTEXT.de.md)). Ein Nachspielen echter Transcripts bezifferte die Ersparnis bei 50% auf 15–18% der Kosten der Hauptunterhaltungen, vor dem, was eine Komprimierung verliert. |
-| [Delegationshinweise: Modell und Effort für Teilaufgaben](#delegationshinweise-modell-und-effort-für-teilaufgaben) | **Forschung.** Zwei Schritte sind gemessen (November 2026). Das Modell folgt dem Hinweis, wenn es delegiert, delegiert aber selten, und bei Aufgaben mit einem Prompt sparte Delegieren nichts. Bei Suchfragen kam das kleine Modell bei mittlerem Effort mit 3% der Kosten innerhalb unserer Messlatte an das große heran. Nichts ist gebaut. |
+| [Delegationshinweise: Modell und Effort für Teilaufgaben](#delegationshinweise-modell-und-effort-für-teilaufgaben) | **Forschung, abgeschlossen.** Drei Schritte sind gemessen (November 2026). Das Modell folgt dem Hinweis, wenn es delegiert, delegiert aber selten, und bei Aufgaben mit einem Prompt sparte Delegieren nichts. Bei Suchfragen kam das kleine Modell bei mittlerem Effort mit 3% der Kosten innerhalb unserer Messlatte an das große heran. In einem A/B-Test an realistischen Aufgaben delegierte das Modell einmal in 60 Sitzungen, und weder der Hinweis noch das Routing durch den Mod senkte die Kosten ([Was der A/B-Test zeigte](#was-der-ab-test-zeigte)). Nichts ist gebaut. |
 
 ## Optimierung der Wissensbasis
 
@@ -489,7 +489,7 @@ Sie liest keine Datei und macht keinen Netzwerkaufruf. Ohne den automatischen Sc
 
 ## Delegationshinweise: Modell und Effort für Teilaufgaben
 
-> **Forschung.** Nichts ist gebaut. Zwei Schritte des Plans unten sind gelaufen: der Träger-Test ([Was der Träger-Test zeigte](#was-der-träger-test-zeigte)) und die Leiter aus Modell und Effort ([Was die Leiter zeigte](#was-die-leiter-zeigte)). Die übrigen Schritte sind noch nicht gelaufen.
+> **Forschung, abgeschlossen.** Nichts ist gebaut. Drei Schritte des Plans unten sind gelaufen: der Träger-Test ([Was der Träger-Test zeigte](#was-der-träger-test-zeigte)), die Leiter aus Modell und Effort ([Was die Leiter zeigte](#was-die-leiter-zeigte)) und der A/B-Test an realistischen Aufgaben ([Was der A/B-Test zeigte](#was-der-ab-test-zeigte)). Der A/B-Test fand keine Ersparnis, daher läuft der letzte Schritt nicht.
 
 ### Die Idee
 
@@ -545,8 +545,8 @@ Ein Workflow wird nur gestartet, wenn der Nutzer in eigenen Worten um einen bitt
 3. **Eine Leiter aus Modell und Effort** (erledigt, siehe unten):
    - mehrere Modelle und Effort-Stufen gegen eine Basislinie bei Suchaufgaben;
    - der Effort der Hauptunterhaltung bei einfachen Aufgaben.
-4. **Ein A/B-Test an realistischen Aufgaben:** teilungsfreundlich und nicht, mit und ohne den Hinweis.
-5. **Echte Arbeit** mit eingeschalteter Option.
+4. **Ein A/B-Test an realistischen Aufgaben** (erledigt, siehe unten): teilungsfreundlich und nicht, mit und ohne den Hinweis.
+5. **Echte Arbeit** mit eingeschalteter Option (nach Schritt 4 fallengelassen: es gibt keine Option).
 
 **Regeln für jeden Schritt:**
 - Die Gesamtkosten je Aufgabe zählen (Runden und Lesen eingeschlossen), nicht allein die Denk-Tokens.
@@ -629,10 +629,50 @@ Bei den einfachen Aufgaben der Hauptunterhaltung erreichte das große Modell 1.0
 - **Der Effort machte beim großen Modell bei der Suche keinen Unterschied.** Niedrig und mittel waren so genau wie extrahoch, mit weniger Runden und weniger Zeit. Die Kostenunterschiede zwischen ihnen (4–18%) liegen im Rauschen: welche Einstellung zuerst läuft, zahlt für das Schreiben des Prompt-Caches.
 - **Bei einfachen Aufgaben der Hauptunterhaltung half extrahoher Effort nicht.**
 
-**Was es bedeutet.** Ein günstigeres Modell für Such-Subagenten und ein niedrigerer Effort hielten bei diesen Fragen die Qualität. Das ist das Argument für den nächsten Schritt, den A/B-Test an realistischen Aufgaben. Hält auch der, würde die Routing-Option des Mods mit diesen Einstellungen beginnen. Sie wäre standardmäßig aus, wie alles hier.
+**Was es bedeutet.** Ein günstigeres Modell für Such-Subagenten und ein niedrigerer Effort hielten bei diesen Fragen die Qualität. Das ist das Argument für den nächsten Schritt, den A/B-Test an realistischen Aufgaben. Hält auch der, würde die Routing-Option des Mods mit diesen Einstellungen beginnen. Sie wäre standardmäßig aus, wie alles hier. Der A/B-Test fand keine Ersparnis: das Modell delegierte fast nie ([Was der A/B-Test zeigte](#was-der-ab-test-zeigte)).
 
 **Fehler.**
 - **Zwei Antwortschlüssel waren zu streng.** Sie bestraften die gründlicheren Antworten: einer nannte eine zweite Funktion, die zu Recht an der Entscheidung beteiligt ist, der andere listete auch einen im Code gehaltenen Standardwert auf. Bei der ersten Bewertung setzte das die Basislinie auf 0.93, unter das mittlere Modell. Wir prüften beide Schlüssel erneut gegen den Code, korrigierten sie (die alten bleiben erhalten) und bewerteten diese zwei Fragen für etwa $0.20 neu. Ein Schlüssel sollte keine andere richtige Antwort ausschließen; „falsch, wenn“ sollte nur einen echten Fehler nennen.
 
 **Grenzen.** Ein kleines Repository, kurze Fragen, zwei Läufe je Einstellung. Die Kosten für das Starten eines Subagenten stecken nicht in diesen Zahlen; der Träger-Test hat sie gemessen.
+
+### Was der A/B-Test zeigte
+
+**Wie er lief.**
+- Jede Sitzung in einer frischen Kopie dieses Repositorys mit seiner Wissensbasis, ohne Remote und ohne MCP-Server, über `claude -p`, auf dem großen Modell bei extrahohem Effort: der Einstellung, die diese Arbeit günstiger machen soll. Die Tools: Lesen, Schreiben, die Shell für die Tests und Subagenten; keine Workflows.
+- Drei Arme:
+  - **kein Hinweis und kein Routing** (die Basislinie);
+  - **der Hinweis bei jedem vom Menschen getippten Prompt,** mit den Einstellungen der Leiter: Suche und Lesen auf dem kleinen Modell bei mittlerem Effort; Code beurteilen oder lesen, wo ein selbstsicherer Fehler viel kostet, auf dem mittleren Modell bei mittlerem Effort; eine Aufgabe, die sich nicht aufteilen lässt, in der Hauptunterhaltung erledigt;
+  - **Routing durch den Mod, ohne Hinweis:** startet das Modell von sich aus einen Subagenten, setzt ein Test-Mod dessen Modell und Effort nach seinem Typ (Suchagenten: das kleine Modell, Universal-Agenten: das mittlere Modell, beide bei mittlerem Effort); andere Agenten erben.
+- 10 Aufgaben, jede eine Sitzung mit zwei oder drei Prompts, nach den echten Anfragen dieses Repositorys geformt:
+  - 5, die sich gut aufteilen lassen, Reviews quer durch den Code: wo der Mod einen Befehl oder einen Prozess ausführt und was passiert, wenn einer fehlschlägt; die Regeln der 24 Sprachen; was die Tools der Wissensbasis schreiben; was die Tests abdecken; die Farben und die Bewegung. Ihre Antworten wurden blind gegen Antwortschlüssel bewertet.
+  - 5, die eine Sache ändern: einen Abschnitt der README verschieben, eine englische Beschriftung ändern, das Intervall des Tickers, einen Test hinzufügen, eine ungarische Beschriftung ändern. Nach jeder Sitzung prüfte ein Skript die Änderung, die Typprüfung und jeden Test.
+- Jede Aufgabe zweimal in jedem Arm: **60 Sitzungen.** Die Arme wechselten sich ab, sodass der Prompt-Cache keinen begünstigte. Alle sechs Antworten auf eine Frage wurden zusammen bewertet, gemischt und mit Buchstaben gekennzeichnet: 17 Fragen hatten einen Schlüssel.
+- **$44.88 für die Sitzungen und etwa $2.67 für die Bewertung, etwa $47.60 insgesamt,** unter einer harten Obergrenze von $80.
+
+| Arm | Kosten | Je Sitzung | Gegenüber der Basislinie | Aufgaben billiger | Punktzahl | Subagenten | Hauptkontext auf dem Höchststand |
+|---|---|---|---|---|---|---|---|
+| Kein Hinweis, kein Routing | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Hinweis bei jedem Prompt | $15.14 | $0.76 | 4% teurer | 5 von 10 | 0.97 | 1 | 59k |
+| Routing durch den Mod | $15.20 | $0.76 | 5% teurer | 4 von 10 | 0.97 | 0 | 59k |
+
+Die Punktzahl zählt die blinden Bewertungen und die maschinellen Prüfungen zusammen; 1.00 heißt, alles ist richtig.
+
+**Was wir fanden.**
+- **Das Modell delegierte einmal in 60 Sitzungen.** Mit dem Hinweis startete es beim dritten Prompt des Reviews zu Farben und Bewegung einen Subagenten auf dem mittleren Modell bei mittlerem Effort, wie der Hinweis es sagte, für $0.18. Ohne den Hinweis delegierte es nie, daher hatte das Routing nichts zu routen.
+- **Kein Arm war billiger.** Beide kosteten 4–5% mehr als die Basislinie, und jeder war nur bei 4 oder 5 der 10 Aufgaben billiger. Aufgabe für Aufgabe reichte der Unterschied von 23% billiger bis 33% teurer, in beide Richtungen in beiden Armen. Das ist die Streuung zwischen zwei Läufen, die der Träger-Test sah (25–40%), keine Wirkung des Arms.
+- **Die Qualität hielt.** Jede maschinelle Prüfung bestand in allen 60 Sitzungen. Die blinden Bewertungen unterschieden sich zwischen den Armen um eine oder zwei unvollständige Antworten, was innerhalb der eigenen Inkonsistenz des Bewerters liegt (siehe Fehler).
+- **Der Hauptkontext blieb klein,** auf dem Höchststand 58–59k Tokens in jedem Arm. Ob Delegieren den Kontext einer langen Sitzung kleiner hält, war nicht zu sehen: es gab weder einen großen Kontext noch Delegation.
+
+**Was es bedeutet.**
+- Nach unserer Stoppregel (insgesamt mindestens 10% billiger und bei mindestens 6 der 10 Aufgaben, die Punktzahl höchstens 0.05 niedriger, keine maschinelle Prüfung gebrochen) gewinnt weder der Hinweis noch das Routing. **Nichts wird gebaut,** und Schritt 5, echte Arbeit mit eingeschalteter Option, läuft nicht: es gibt keine Option zum Einschalten.
+- Bei dieser Art von Arbeit entschied sich das große Modell, die Arbeit in seinem eigenen Kontext zu erledigen, und die Antworten zeigen, dass es damit recht hatte. Eine Ersparnis durch Delegation braucht Delegation, und ein kurzer Hinweis brachte sie nicht zustande.
+- Der Befund der Leiter gilt weiter für alle, die bewusst delegieren: Such-Subagenten auf dem kleinen Modell bei mittlerem Effort antworteten fast so gut, zu einem Bruchteil der Kosten.
+
+**Fehler.**
+- **Das Format des Bewerters.** Vier der 17 Bewertungsaufrufe lieferten keine brauchbare Bewertung: der Bewerter antwortete in reinem Text statt in der verlangten Struktur und kennzeichnete die Antworten mit „Answer A“ statt „A“. Unser Runner las keines von beiden, daher stützte sich der erste Bericht auf 13 Fragen. Der Runner akzeptiert jetzt beides, und wir bewerteten die vier neu; die verschwendeten Aufrufe kosteten etwa $1.
+- **Die Konsistenz des Bewerters.** Zwei Antworten auf dieselbe Frage, eine aus der Basislinie und eine mit dem Hinweis, machten denselben Ausrutscher: sie sagten, nichts schreibe `.gitignore`, während die Einrichtung dort eine Zeile hinzufügt. Die endgültige Bewertung markierte eine als unvollständig und ließ die andere bestehen; ein früherer Versuch, den wir verwarfen, hatte eine von ihnen durchfallen lassen. Ein Unterschied von einer oder zwei Antworten zwischen den Armen liegt innerhalb dieses Rauschens.
+- **Die Aufteilung zwischen Hauptunterhaltung und Subagenten.** Ein Probelauf zeigte, dass ein Subagent, der im Vordergrund arbeitet, seine eigenen Nachrichten nicht immer ins Log der Sitzung schreibt, daher kann das Log allein die Subagenten zu niedrig zählen. Die Summe stimmte. Der Runner hält jetzt auch die Kosten je Modell fest, die Claude Code am Ende meldet.
+
+**Grenzen.** Ein Repository, zehn Aufgaben, je zwei Läufe, ein Modell bei einem Effort. Sitzungen mit zwei oder drei Prompts sind keine langen; eine lange Sitzung oder größere Aufgaben delegieren vielleicht öfter (im Träger-Test delegierten große Aufgaben 2 von 6 Mal). Der Hinweis ging mit jedem Prompt; ein Hinweis einmal je Sitzung wurde nicht versucht, da schon dieser fast keine Delegation brachte.
 

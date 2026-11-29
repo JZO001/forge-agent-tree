@@ -13,7 +13,7 @@ Metode so napisane za vsak projekt. Številke izhajajo iz projektov, ki smo jih 
 | [Optimizacija baze znanja](#optimizacija-baze-znanja) | **V modu od 0.2.0.** Štirje skilli in stran na plošči postavijo bazo znanja projekta, jo pregledajo, ohranjajo ažurno in optimizirajo (glej [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md)). Preizkus obnašanja na pravih programerskih nalogah je pokazal, da je razdelitev varna za kakovost, njen prihranek pa je bil odvisen od projekta ([Primer 4](#primer-4-preizkusi-obnašanja-na-pravih-programerskih-nalogah-november-2026)), in teden pravega dela po razdelitvi tega repozitorija je prihranil 20% svojega stroška ([Primer 5](#primer-5-teden-pravega-dela-po-razdelitvi-november-2026)), zato optimizator pred razdelitvijo oceni ravnotežje ([Ravnotežje optimizatorja](#ravnotežje-optimizatorja)). Spodnja metoda deluje tudi ročno. Nič, kar stane žetone, ne teče, razen če to zaženete ali vklopite eno od dveh nastavitev, ki sta privzeto izklopljeni. |
 | [Žetonska dieta](#žetonska-dieta) | **V modu od 0.2.0.** Stran na plošči izmeri, kaj nosi vsaka zahteva, seje projekta pa tega nikoli ne uporabijo, ponudi, da neuporabljena orodja in strežnike MCP na pritisk izpusti, in označi agenta, ki vedno znova naleti na isto napako (glej [TOKEN_DIET.md](TOKEN_DIET.sl.md)). Ne kliče nobenega modela in ne stane žetonov. |
 | [Stiskanje pri pragu](#stiskanje-pri-pragu) | **V modu od 0.2.0.** Ob koncu kroga, kjer je kontekst dosegel prag (privzeto 50%) in nad zadnjim dnom zrasel za 200k žetonov, plošča pove, da se stiskanje izplača; ob stikalu, ki je privzeto izklopljeno, stisne sama (glej [CONTEXT.md](CONTEXT.sl.md)). Ponovitev pravih prepisov je prihranek ocenila na 15–18% stroška glavnih pogovorov pri 50%, pred tem, kar stiskanje izgubi. |
-| [Namigi za delegiranje: model in effort za podnaloge](#namigi-za-delegiranje-model-in-effort-za-podnaloge) | **Raziskava.** Izmerjena sta dva koraka (november 2026). Model sledi namigu, ko delegira, a delegira redko, in pri nalogah z enim pozivom delegiranje ni prihranilo ničesar. Pri iskalnih vprašanjih je mali model pri srednjem effortu dosegel našo mejo velikega za 3% stroška. Nič ni zgrajeno. |
+| [Namigi za delegiranje: model in effort za podnaloge](#namigi-za-delegiranje-model-in-effort-za-podnaloge) | **Raziskava, zaključena.** Izmerjeni so trije koraki (november 2026). Model sledi namigu, ko delegira, a delegira redko, in pri nalogah z enim pozivom delegiranje ni prihranilo ničesar. Pri iskalnih vprašanjih je mali model pri srednjem effortu dosegel našo mejo velikega za 3% stroška. V preizkusu A/B na realističnih nalogah je model v 60 sejah delegiral enkrat, stroška pa nista znižala ne namig ne usmerjanje s strani moda ([Kaj je pokazal preizkus A/B](#kaj-je-pokazal-preizkus-ab)). Nič ni zgrajeno. |
 
 ## Optimizacija baze znanja
 
@@ -489,7 +489,7 @@ Ne bere nobene datoteke in ne opravi nobenega omrežnega klica. Brez samodejnega
 
 ## Namigi za delegiranje: model in effort za podnaloge
 
-> **Raziskava.** Nič ni zgrajeno. Dva koraka spodnjega načrta sta tekla: preizkus nosilca ([Kaj je pokazal preizkus nosilca](#kaj-je-pokazal-preizkus-nosilca)) in lestvica modela in efforta ([Kaj je pokazala lestvica](#kaj-je-pokazala-lestvica)). Drugi koraki še niso tekli.
+> **Raziskava, zaključena.** Nič ni zgrajeno. Trije koraki spodnjega načrta so tekli: preizkus nosilca ([Kaj je pokazal preizkus nosilca](#kaj-je-pokazal-preizkus-nosilca)), lestvica modela in efforta ([Kaj je pokazala lestvica](#kaj-je-pokazala-lestvica)) in preizkus A/B na realističnih nalogah ([Kaj je pokazal preizkus A/B](#kaj-je-pokazal-preizkus-ab)). Preizkus A/B ni našel prihranka, zato zadnji korak ne teče.
 
 ### Zamisel
 
@@ -545,8 +545,8 @@ Workflow se zažene le, kadar ga uporabnik zahteva s svojimi besedami. Namig lah
 3. **Lestvica modela in efforta** (opravljena, glej spodaj):
    - več modelov in ravni effort proti izhodišču pri iskalnih nalogah;
    - effort glavnega pogovora pri preprostih nalogah.
-4. **Preizkus A/B na realističnih nalogah:** primernih za razdelitev in neprimernih, z namigom in brez.
-5. **Pravo delo** z vklopljeno nastavitvijo.
+4. **Preizkus A/B na realističnih nalogah** (opravljen, glej spodaj): primernih za razdelitev in neprimernih, z namigom in brez.
+5. **Pravo delo** z vklopljeno nastavitvijo (opuščeno po koraku 4: nastavitve ni).
 
 **Pravila za vsak korak:**
 - Šteje skupni strošek na nalogo (vštevši kroge in branje), ne le žetoni razmišljanja.
@@ -629,9 +629,49 @@ Pri preprostih nalogah glavnega pogovora je veliki model dosegel 1.00 pri nizkem
 - **Effort pri iskanju ni naredil razlike velikemu modelu.** Nizek in srednji sta bila enako natančna kot zelo visok, z manj krogi in manj časa. Razlike v stroških med njimi (4–18%) so znotraj šuma: katera nastavitev teče prva, plača pisanje predpomnilnika poizvedb.
 - **Pri preprostih nalogah glavnega pogovora zelo visok effort ni pomagal.**
 
-**Kaj to pomeni.** Cenejši model za iskalne podagente in nižji effort sta pri teh vprašanjih ohranila kakovost. To je argument za naslednji korak, preizkus A/B na realističnih nalogah. Če bo tudi to držalo, bi nastavitev usmerjanja moda izhajala iz teh nastavitev. Bila bi privzeto izklopljena, kot vse tu.
+**Kaj to pomeni.** Cenejši model za iskalne podagente in nižji effort sta pri teh vprašanjih ohranila kakovost. To je argument za naslednji korak, preizkus A/B na realističnih nalogah. Če bo tudi to držalo, bi nastavitev usmerjanja moda izhajala iz teh nastavitev. Bila bi privzeto izklopljena, kot vse tu. Preizkus A/B ni našel prihranka: model skoraj nikoli ni delegiral ([Kaj je pokazal preizkus A/B](#kaj-je-pokazal-preizkus-ab)).
 
 **Napake.**
 - **Dva ključa odgovorov sta bila preostra.** Kaznovala sta temeljitejše odgovore: eden je imenoval drugo funkcijo, ki upravičeno sodeluje pri odločitvi, drugi je navedel tudi privzeto vrednost, ohranjeno v kodi. Pri prvem ocenjevanju je to postavilo izhodišče na 0.93, pod srednji model. Oba ključa smo znova preverili glede na kodo, ju popravili (stara sta ohranjena) in ti dve vprašanji ponovno ocenili za okoli $0.20. Ključ ne bi smel izključevati drugega pravilnega odgovora; „narobe, če“ naj imenuje le pravo napako.
 
 **Omejitve.** En majhen repozitorij, kratka vprašanja, dva zagona na nastavitev. Stroška zagona podagenta v teh številkah ni; izmeril ga je preizkus nosilca.
+
+### Kaj je pokazal preizkus A/B
+
+**Kako je tekel.**
+- Vsaka seja v sveži kopiji tega repozitorija z njegovo bazo znanja, brez oddaljenega in brez strežnikov MCP, prek `claude -p`, na velikem modelu pri zelo visokem effortu: pri nastavitvi, ki naj bi jo to delo pocenilo. Orodja: branje, pisanje, lupina za teste in podagenti; brez workflowov.
+- Tri različice:
+  - **brez namiga in brez usmerjanja** (izhodišče);
+  - **namig pri vsakem pozivu, ki ga je vtipkala oseba,** z nastavitvami lestvice: iskanje in branje na malem modelu pri srednjem effortu; presojanje ali branje kode, kjer samozavestna napaka stane veliko, na srednjem modelu pri srednjem effortu; naloga, ki se ne razdeli, ostane v glavnem pogovoru;
+  - **usmerjanje s strani moda, brez namiga:** če model sam zažene podagenta, mu preizkusni mod nastavi model in effort po njegovi vrsti (iskalni agenti: mali model, agenti za splošno rabo: srednji model, oboje pri srednjem effortu); drugi agenti ju podedujejo.
+- 10 nalog, vsaka seja z dvema ali tremi pozivi, oblikovanih po resničnih zahtevah tega repozitorija:
+  - 5, ki se dobro razdelijo, pregledi po kodi: kje mod zažene ukaz ali proces in kaj se zgodi, ko kateri spodleti; pravila 24 jezikov; kaj pišejo orodja baze znanja; kaj pokrivajo testi; barve in gibanje. Njihovi odgovori so bili ocenjeni slepo glede na ključe odgovorov.
+  - 5, ki spremenijo eno stvar: premakni razdelek README, spremeni angleško oznako, interval časovnika, dodaj test, spremeni madžarsko oznako. Po vsaki seji je skript preveril spremembo, preverjanje tipov in vse teste.
+- Vsaka naloga dvakrat v vsaki različici: **60 sej.** Različice so se izmenjevale, zato predpomnilnik poizvedb ni dajal prednosti nobeni. Vseh šest odgovorov na vprašanje je bilo ocenjenih skupaj, premešanih in označenih s črko: 17 vprašanj je imelo ključ.
+- **$44.88 za seje in okoli $2.67 za ocenjevanje, skupaj okoli $47.60,** pod trdo zgornjo mejo $80.
+
+| Različica | Strošek | Na sejo | Glede na izhodišče | Cenejše naloge | Ocena | Podagenti | Glavni kontekst na vrhuncu |
+|---|---|---|---|---|---|---|---|
+| Brez namiga, brez usmerjanja | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Namig pri vsakem pozivu | $15.14 | $0.76 | 4% dražje | 5 od 10 | 0.97 | 1 | 59k |
+| Usmerjanje s strani moda | $15.20 | $0.76 | 5% dražje | 4 od 10 | 0.97 | 0 | 59k |
+
+Ocena združuje slepe ocene in strojna preverjanja; 1.00 pomeni, da je vse pravilno.
+
+**Kaj smo ugotovili.**
+- **Model je delegiral enkrat v 60 sejah.** Z namigom je pri tretjem pozivu pregleda barv in gibanja zagnal enega podagenta na srednjem modelu pri srednjem effortu, kot je rekel namig, za $0.18. Brez namiga ni delegiral nikoli, zato usmerjanje ni imelo česa usmerjati.
+- **Nobena različica ni bila cenejša.** Obe sta stali 4–5% več od izhodišča in vsaka je bila cenejša le pri 4 ali 5 od 10 nalog. Od naloge do naloge se je razlika gibala od 23% ceneje do 33% dražje, v obe smeri pri obeh različicah. To je razpon med dvema zagonoma, ki ga je videl preizkus nosilca (25–40%), ne učinek različice.
+- **Kakovost je zdržala.** Vsako strojno preverjanje je uspelo v vseh 60 sejah. Slepe ocene so se med različicami razlikovale za enega ali dva nepopolna odgovora, kar je znotraj lastne nedoslednosti ocenjevalca (glej Napake).
+- **Glavni kontekst je ostal majhen,** 58–59k žetonov na vrhuncu v vsaki različici. Ali delegiranje ohranja kontekst dolge seje manjši, ni bilo mogoče videti: ni bilo ne velikega konteksta ne delegiranja.
+
+**Kaj to pomeni.**
+- Po našem pravilu ustavitve (vsaj 10% ceneje skupaj in pri vsaj 6 od 10 nalog, ocena največ 0.05 nižja, nobeno strojno preverjanje ne spodleti) ne zmaga ne namig ne usmerjanje. **Nič ni zgrajeno,** korak 5, pravo delo z vklopljeno nastavitvijo, pa ne teče: ni nastavitve, ki bi jo lahko vklopili.
+- Pri tej vrsti dela se je veliki model odločil delo opraviti v lastnem kontekstu, in odgovori kažejo, da je imel prav. Prihranek z delegiranjem potrebuje delegiranje, kratek namig pa ga ni sprožil.
+- Ugotovitev lestvice velja za vsakogar, ki delegira namerno: iskalni podagenti na malem modelu pri srednjem effortu so odgovarjali skoraj enako dobro za delček stroška.
+
+**Napake.**
+- **Oblika ocenjevalca.** Štirje od 17 klicev ocenjevanja niso dali uporabne ocene: ocenjevalec je odgovoril z navadnim besedilom namesto zahtevane strukture in odgovore označil z „Answer A“ namesto „A“. Naš zaganjalnik ni prebral ne enega ne drugega, zato je prvo poročilo temeljilo na 13 vprašanjih. Zaganjalnik zdaj sprejme oboje, štiri pa smo ponovno ocenili; zapravljeni klici so stali okoli $1.
+- **Doslednost ocenjevalca.** Dva odgovora na isto vprašanje, eden iz izhodišča in eden z namigom, sta naredila isti spodrsljaj: rekla sta, da v `.gitignore` ne piše nič, čeprav postavitev baze znanja vanj doda vrstico. Končno ocenjevanje je enega označilo kot nepopolnega, drugega pa sprejelo; prejšnji poskus, ki smo ga zavrgli, je enega od njiju ocenil kot napačnega. Razlika enega ali dveh odgovorov med različicami je znotraj tega šuma.
+- **Delitev med glavnim pogovorom in podagenti.** Poskusni zagon je pokazal, da podagent, ki dela v ospredju, ne zapiše vedno svojih sporočil v dnevnik seje, zato lahko sam dnevnik podceni podagente. Skupni strošek je bil pravilen. Zaganjalnik zdaj hrani tudi strošek po modelih, ki ga Claude Code sporoči na koncu.
+
+**Omejitve.** En repozitorij, deset nalog, dva zagona vsaka, en model pri enem effortu. Seje z dvema ali tremi pozivi niso dolge; dolga seja ali večje naloge morda delegirajo pogosteje (pri preizkusu nosilca so velike naloge delegirale 2-krat od 6). Namig je šel z vsakim pozivom; namiga enkrat na sejo nismo preizkusili, saj že ta skoraj ni prinesel delegiranja.

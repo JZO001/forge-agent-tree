@@ -13,7 +13,7 @@ Metoderna är skrivna för vilket projekt som helst. Siffrorna kommer från de p
 | [Optimering av kunskapsbasen](#optimering-av-kunskapsbasen) | **I modden sedan 0.2.0.** Fyra skills och en sida i panelen sätter upp ett projekts kunskapsbas, kontrollerar den, håller den aktuell och optimerar den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md)). Ett beteendetest på verkliga kodningsuppgifter fann uppdelningen säker för kvaliteten, medan dess besparing berodde på projektet ([Exempel 4](#exempel-4-beteendetester-på-verkliga-kodningsuppgifter-november-2026)), och en vecka av verkligt arbete efter det här arkivets uppdelning sparade 20% av sin kostnad ([Exempel 5](#exempel-5-en-vecka-av-verkligt-arbete-efter-uppdelningen-november-2026)), så optimeraren uppskattar balansen innan den delar upp ([Optimerarens balans](#optimerarens-balans)). Metoden nedan fungerar också för hand. Inget som kostar tokens körs om du inte startar det, eller slår på ett av två alternativ som är avstängda som standard. |
 | [Tokendiet](#tokendiet) | **I modden sedan 0.2.0.** En sida i panelen mäter vad varje anrop bär som ett projekts sessioner aldrig använder, erbjuder sig att utelämna de oanvända verktygen och MCP-servrarna vid ett tryck och märker en agent som gång på gång kör in i samma fel (se [TOKEN_DIET.md](TOKEN_DIET.sv.md)). Den anropar ingen modell och kostar inga tokens. |
 | [Komprimering vid en tröskel](#komprimering-vid-en-tröskel) | **I modden sedan 0.2.0.** Vid ett varvs slut, där kontexten har nått en tröskel (50% som standard) och vuxit 200k tokens över den senaste botten, säger panelen att det lönar sig att komprimera; med en brytare som är avstängd som standard komprimerar den själv (se [CONTEXT.md](CONTEXT.sv.md)). En omspelning av verkliga utskrifter satte besparingen till 15–18% av huvudkonversationernas kostnad vid 50%, före det en komprimering förlorar. |
-| [Delegeringstips: modell och effort för deluppgifter](#delegeringstips-modell-och-effort-för-deluppgifter) | **Forskning.** Två steg är mätta (november 2026). Modellen följer tipset när den delegerar, men den delegerar sällan, och på uppgifter med en enda prompt sparade delegering ingenting. På sökfrågor kom den lilla modellen på medium effort inom vår ribba för den stora, till 3% av kostnaden. Inget är byggt. |
+| [Delegeringstips: modell och effort för deluppgifter](#delegeringstips-modell-och-effort-för-deluppgifter) | **Forskning, avslutad.** Tre steg är mätta (november 2026). Modellen följer tipset när den delegerar, men den delegerar sällan, och på uppgifter med en enda prompt sparade delegering ingenting. På sökfrågor kom den lilla modellen på medium effort inom vår ribba för den stora, till 3% av kostnaden. I ett A/B-test på realistiska uppgifter delegerade modellen en gång på 60 sessioner, och varken tipset eller routing av modden sänkte kostnaden ([Vad A/B-testet visade](#vad-ab-testet-visade)). Inget är byggt. |
 
 ## Optimering av kunskapsbasen
 
@@ -489,7 +489,7 @@ Den läser ingen fil och gör inget nätverksanrop. Utan den automatiska brytare
 
 ## Delegeringstips: modell och effort för deluppgifter
 
-> **Forskning.** Inget är byggt. Två steg av planen nedan har körts: bärartestet ([Vad bärartestet visade](#vad-bärartestet-visade)) och stegen för modell och effort ([Vad stegen visade](#vad-stegen-visade)). De andra stegen har inte körts än.
+> **Forskning, avslutad.** Inget är byggt. Tre steg av planen nedan har körts: bärartestet ([Vad bärartestet visade](#vad-bärartestet-visade)), stegen för modell och effort ([Vad stegen visade](#vad-stegen-visade)) och A/B-testet på realistiska uppgifter ([Vad A/B-testet visade](#vad-ab-testet-visade)). A/B-testet fann ingen besparing, så det sista steget körs inte.
 
 ### Idén
 
@@ -545,8 +545,8 @@ Ett workflow startas bara när användaren ber om ett med egna ord. Ett tips kan
 3. **Ett steg för modell och effort** (klart, se nedan):
    - flera modeller och effort-nivåer mot en baslinje på sökuppgifter;
    - huvudkonversationens effort på enkla uppgifter.
-4. **Ett A/B-test på realistiska uppgifter:** som lämpar sig för uppdelning och inte, med och utan tipset.
-5. **Verkligt arbete** med alternativet på.
+4. **Ett A/B-test på realistiska uppgifter** (klart, se nedan): som lämpar sig för uppdelning och inte, med och utan tipset.
+5. **Verkligt arbete** med alternativet på (släppt efter steg 4: det finns inget alternativ).
 
 **Regler för varje steg:**
 - Totalkostnaden per uppgift räknas (varv och läsning inräknade), inte bara tänketokens.
@@ -629,9 +629,49 @@ På de enkla uppgifterna för huvudkonversationen fick den stora modellen 1.00 p
 - **Effort gjorde ingen skillnad för den stora modellen på sökning.** Låg och medium var lika riktiga som extra hög, med färre varv och mindre tid. Kostnadsskillnaderna mellan dem (4–18%) ligger inom bruset: den inställning som körs först betalar för att skriva promptcachen.
 - **På enkla uppgifter för huvudkonversationen hjälpte inte extra hög effort.**
 
-**Vad det betyder.** En billigare modell för söksubagenter, och en lägre effort, bevarade kvaliteten på de här frågorna. Det är argumentet för nästa steg, A/B-testet på realistiska uppgifter. Om det också håller skulle modens routingalternativ utgå från de här inställningarna. Det skulle vara avstängt som standard, som allt här.
+**Vad det betyder.** En billigare modell för söksubagenter, och en lägre effort, bevarade kvaliteten på de här frågorna. Det är argumentet för nästa steg, A/B-testet på realistiska uppgifter. Om det också håller skulle modens routingalternativ utgå från de här inställningarna. Det skulle vara avstängt som standard, som allt här. A/B-testet fann ingen besparing: modellen delegerade nästan aldrig ([Vad A/B-testet visade](#vad-ab-testet-visade)).
 
 **Misstag.**
 - **Två svarsnycklar var för strikta.** De straffade de grundligare svaren: den ena namngav en andra funktion som med rätta deltar i beslutet, den andra listade också ett standardvärde som finns kvar i koden. I den första rättningen satte detta baslinjen på 0.93, under mellanmodellen. Vi kontrollerade båda nycklarna mot koden igen, rättade dem (de gamla finns kvar) och rättade de två frågorna på nytt för ungefär $0.20. En nyckel ska inte utesluta ett annat riktigt svar; "fel om" ska bara namnge ett verkligt fel.
 
 **Gränser.** Ett litet arkiv, korta frågor, två körningar per inställning. Kostnaden för att starta en subagent ingår inte i dessa siffror; bärartestet mätte den.
+
+### Vad A/B-testet visade
+
+**Hur det kördes.**
+- Varje session i en ny kopia av det här arkivet med dess kunskapsbas, utan remote och utan MCP-servrar, via `claude -p`, på den stora modellen på extra hög effort: den inställning som det här arbetet ska göra billigare. Verktygen: läsning, skrivning, skalet för testerna och subagenter; inga workflows.
+- Tre armar:
+  - **inget tips och ingen routing** (baslinjen);
+  - **tipset på varje prompt som en person skrev,** med stegens inställningar: sökning och läsning på den lilla modellen på medium effort; bedömning eller läsning av kod, där ett säkert misstag kostar mycket, på mellanmodellen på medium effort; en uppgift som inte går att dela upp görs i huvudkonversationen;
+  - **routing av modden, utan tips:** om modellen startar en subagent på eget initiativ sätter en testmod dess modell och effort efter dess typ (sökagenter: den lilla modellen, allmänna agenter: mellanmodellen, båda på medium effort); andra agenter ärver.
+- 10 uppgifter, var och en en session med två eller tre prompter, utformade efter det här arkivets verkliga förfrågningar:
+  - 5 som delar sig väl, granskningar över koden: var modden kör ett kommando eller en process och vad som händer när en av dem misslyckas; de 24 språkens regler; vad kunskapsbasens verktyg skriver; vad testerna täcker; färgerna och rörelsen. Deras svar rättades blint mot svarsnycklar.
+  - 5 som ändrar en sak: flytta ett avsnitt i README, ändra en engelsk etikett, tickerns intervall, lägg till ett test, ändra en ungersk etikett. Efter varje session kontrollerade ett skript ändringen, typkontrollen och varje test.
+- Varje uppgift två gånger i varje arm: **60 sessioner.** Armarna turades om, så promptcachen gynnade ingen. Alla sex svaren på en fråga rättades tillsammans, blandade och märkta med bokstäver: 17 frågor hade en nyckel.
+- **$44.88 för sessionerna och ungefär $2.67 för rättningen, ungefär $47.60 totalt,** under ett hårt tak på $80.
+
+| Arm | Kostnad | Per session | Mot baslinjen | Billigare uppgifter | Poäng | Subagenter | Huvudkontexten som högst |
+|---|---|---|---|---|---|---|---|
+| Inget tips, ingen routing | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Tips på varje prompt | $15.14 | $0.76 | 4% dyrare | 5 av 10 | 0.97 | 1 | 59k |
+| Routing av modden | $15.20 | $0.76 | 5% dyrare | 4 av 10 | 0.97 | 0 | 59k |
+
+Poängen räknar de blinda rättningarna och maskinkontrollerna tillsammans; 1.00 betyder att allt är rätt.
+
+**Vad vi fann.**
+- **Modellen delegerade en gång på 60 sessioner.** Med tipset, på den tredje prompten i granskningen av färger och rörelse, startade den en subagent på mellanmodellen på medium effort, som tipset sa, för $0.18. Utan tipset delegerade den aldrig, så routingen hade inget att routa.
+- **Ingen av armarna var billigare.** Båda kostade 4–5% mer än baslinjen, och var och en var billigare i bara 4 eller 5 av de 10 uppgifterna. Uppgift för uppgift gick skillnaden från 23% billigare till 33% dyrare, åt båda hållen i båda armarna. Det är spridningen mellan två körningar som bärartestet såg (25–40%), inte en effekt av armen.
+- **Kvaliteten höll.** Varje maskinkontroll gick igenom i alla 60 sessioner. De blinda rättningarna skilde sig med ett eller två ofullständiga svar mellan armarna, vilket ligger inom rättarens egen inkonsekvens (se Misstag).
+- **Huvudkontexten förblev liten,** 58–59k tokens som högst i varje arm. Om delegering håller en lång sessions kontext mindre gick inte att se: det fanns varken en stor kontext eller delegering.
+
+**Vad det betyder.**
+- Enligt vår stoppregel (minst 10% billigare totalt och i minst 6 av de 10 uppgifterna, poängen högst 0.05 lägre, ingen maskinkontroll bruten) vinner varken tipset eller routingen. **Inget är byggt,** och steg 5, verkligt arbete med alternativet på, körs inte: det finns inget alternativ att slå på.
+- På den här sortens arbete valde den stora modellen att göra arbetet i sin egen kontext, och svaren visar att den gjorde rätt. En besparing genom delegering kräver delegering, och ett kort tips fick inte fram den.
+- Stegens fynd står sig för den som delegerar med avsikt: söksubagenter på den lilla modellen på medium effort svarade nästan lika bra till en bråkdel av kostnaden.
+
+**Misstag.**
+- **Rättarens format.** Fyra av de 17 rättningsanropen gav ingen användbar rättning: rättaren svarade i vanlig text i stället för den begärda strukturen och märkte svaren "Answer A" i stället för "A". Vårt körprogram läste ingetdera, så den första rapporten vilade på 13 frågor. Körprogrammet godtar nu båda, och vi rättade om de fyra; de bortkastade anropen kostade ungefär $1.
+- **Rättarens konsekvens.** Två svar på samma fråga, ett från baslinjen och ett med tipset, gjorde samma miss: de sa att inget skriver `.gitignore`, där uppsättningen lägger till en rad i den. Den slutliga rättningen markerade det ena som ofullständigt och godkände det andra; ett tidigare försök som vi kasserade hade underkänt ett av dem. En skillnad på ett eller två svar mellan armarna ligger inom detta brus.
+- **Fördelningen mellan huvudkonversationen och subagenterna.** En provkörning visade att en subagent som arbetar i förgrunden inte alltid skriver sina egna meddelanden i sessionens logg, så loggen ensam kan räkna subagenterna för lågt. Totalen var rätt. Körprogrammet sparar nu också kostnaden per modell som Claude Code rapporterar i slutet.
+
+**Gränser.** Ett arkiv, tio uppgifter, två körningar var, en modell på en effort. Sessioner med två eller tre prompter är inte långa; i en lång session, eller med större uppgifter, delegerar modellen kanske oftare (i bärartestet delegerade stora uppgifter 2 gånger av 6). Tipset följde med varje prompt; ett tips en gång per session prövades inte, eftersom det här redan gav nästan ingen delegering.

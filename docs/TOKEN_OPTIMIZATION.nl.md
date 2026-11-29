@@ -13,7 +13,7 @@ De methoden zijn voor elk project geschreven. De cijfers komen van de projecten 
 | [Kennisbankoptimalisatie](#kennisbankoptimalisatie) | **Sinds 0.2.0 in de mod.** Vier skills en een pagina in het paneel zetten de kennisbank van een project op, controleren haar, houden haar actueel en optimaliseren haar (zie [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md)). Een gedragstest op echte codeertaken vond de splitsing veilig voor de kwaliteit, terwijl de besparing van het project afhing ([Voorbeeld 4](#voorbeeld-4-gedragstests-op-echte-codeertaken-november-2026)), en een week echt werk na de splitsing van deze repository bespaarde 20% van de kosten ervan ([Voorbeeld 5](#voorbeeld-5-een-week-echt-werk-na-de-splitsing-november-2026)), dus de optimalisator schat de balans voordat hij splitst ([De balans van de optimalisator](#de-balans-van-de-optimalisator)). De methode hieronder werkt ook met de hand. Niets wat tokens kost draait tenzij je het start, of een van twee opties aanzet die standaard uit staan. |
 | [Tokendieet](#tokendieet) | **Sinds 0.2.0 in de mod.** Een pagina in het paneel meet wat elk verzoek meedraagt dat de sessies van een project nooit gebruiken, biedt aan de ongebruikte tools en MCP-servers met een druk op de knop weg te laten, en markeert een agent die steeds tegen dezelfde fout aanloopt (zie [TOKEN_DIET.md](TOKEN_DIET.nl.md)). Het roept geen model aan en kost geen tokens. |
 | [Compressie vanaf een drempel](#compressie-vanaf-een-drempel) | **Sinds 0.2.0 in de mod.** Aan het eind van een beurt, waar de context een drempel heeft bereikt (standaard 50%) en 200k tokens boven de laatste basis is gegroeid, zegt het paneel dat comprimeren loont; met een schakelaar die standaard uit staat, comprimeert het zelf (zie [CONTEXT.md](CONTEXT.nl.md)). Een replay van echte transcripten schatte de besparing bij 50% op 15–18% van de kosten van de hoofdgesprekken, vóór wat een compressie verliest. |
-| [Delegatiehints: model en effort voor deeltaken](#delegatiehints-model-en-effort-voor-deeltaken) | **Onderzoek.** Twee stappen zijn gemeten (november 2026). Het model volgt de hint als het delegeert, maar het delegeert zelden, en bij taken van één prompt bespaarde delegeren niets. Bij zoekvragen kwam het kleine model op gemiddelde effort binnen onze lat van het grote, tegen 3% van de kosten. Er is niets gebouwd. |
+| [Delegatiehints: model en effort voor deeltaken](#delegatiehints-model-en-effort-voor-deeltaken) | **Onderzoek, afgesloten.** Drie stappen zijn gemeten (november 2026). Het model volgt de hint als het delegeert, maar het delegeert zelden, en bij taken van één prompt bespaarde delegeren niets. Bij zoekvragen kwam het kleine model op gemiddelde effort binnen onze lat van het grote, tegen 3% van de kosten. In een A/B-test op realistische taken delegeerde het model één keer in 60 sessies, en noch de hint noch routering door de mod verlaagde de kosten ([Wat de A/B-test toonde](#wat-de-ab-test-toonde)). Er is niets gebouwd. |
 
 ## Kennisbankoptimalisatie
 
@@ -489,7 +489,7 @@ Het leest geen bestand en doet geen netwerkaanroep. Zonder de automatische schak
 
 ## Delegatiehints: model en effort voor deeltaken
 
-> **Onderzoek.** Er is niets gebouwd. Twee stappen van het plan hieronder zijn uitgevoerd: de dragertest ([Wat de dragertest toonde](#wat-de-dragertest-toonde)) en de ladder van model en effort ([Wat de ladder toonde](#wat-de-ladder-toonde)). De andere stappen zijn nog niet uitgevoerd.
+> **Onderzoek, afgesloten.** Er is niets gebouwd. Drie stappen van het plan hieronder zijn uitgevoerd: de dragertest ([Wat de dragertest toonde](#wat-de-dragertest-toonde)), de ladder van model en effort ([Wat de ladder toonde](#wat-de-ladder-toonde)) en de A/B-test op realistische taken ([Wat de A/B-test toonde](#wat-de-ab-test-toonde)). De A/B-test vond geen besparing, dus de laatste stap wordt niet uitgevoerd.
 
 ### Het idee
 
@@ -545,8 +545,8 @@ Een workflow wordt alleen gestart als de gebruiker er in eigen woorden om vraagt
 3. **Een ladder van model en effort** (klaar, zie hieronder):
    - meerdere modellen en effortniveaus tegen een basislijn bij zoektaken;
    - de effort van het hoofdgesprek bij eenvoudige taken.
-4. **Een A/B-test op realistische taken:** wel en niet geschikt om te splitsen, met en zonder de hint.
-5. **Echt werk** met de optie aan.
+4. **Een A/B-test op realistische taken** (klaar, zie hieronder): wel en niet geschikt om te splitsen, met en zonder de hint.
+5. **Echt werk** met de optie aan (laten vallen na stap 4: er is geen optie).
 
 **Regels voor elke stap:**
 - De totale kosten per taak tellen (beurten en lezen inbegrepen), niet alleen denktokens.
@@ -629,10 +629,50 @@ Bij de eenvoudige taken van het hoofdgesprek scoorde het grote model 1.00 op lag
 - **Effort maakte voor het grote model bij zoeken geen verschil.** Laag en gemiddeld waren even nauwkeurig als extra hoog, met minder beurten en minder tijd. De kostenverschillen daartussen (4–18%) liggen binnen de ruis: welke instelling het eerst draait, betaalt voor het schrijven van de promptcache.
 - **Bij eenvoudige taken van het hoofdgesprek hielp extra hoge effort niet.**
 
-**Wat het betekent.** Een goedkoper model voor zoeksubagents, en een lagere effort, behielden de kwaliteit bij deze vragen. Dat is de reden voor de volgende stap, de A/B-test op realistische taken. Als die ook standhoudt, zou de routeringsoptie van de mod met deze instellingen beginnen. Ze zou standaard uit staan, zoals alles hier.
+**Wat het betekent.** Een goedkoper model voor zoeksubagents, en een lagere effort, behielden de kwaliteit bij deze vragen. Dat is de reden voor de volgende stap, de A/B-test op realistische taken. Als die ook standhoudt, zou de routeringsoptie van de mod met deze instellingen beginnen. Ze zou standaard uit staan, zoals alles hier. De A/B-test vond geen besparing: het model delegeerde bijna nooit ([Wat de A/B-test toonde](#wat-de-ab-test-toonde)).
 
 **Fouten.**
 - **Twee antwoordsleutels waren te streng.** Ze straften de grondigere antwoorden: de ene noemde een tweede functie die terecht aan de beslissing deelneemt, de andere noemde ook een standaardwaarde die in de code is bewaard. In de eerste beoordeling zette dit de basislijn op 0.93, onder het middelste model. We toetsten beide sleutels opnieuw aan de code, repareerden ze (de oude blijven bewaard), en beoordeelden die twee vragen opnieuw voor ongeveer $0.20. Een sleutel mag geen ander correct antwoord uitsluiten; „fout als” moet alleen een echte fout noemen.
 
 **Grenzen.** Eén kleine repository, korte vragen, twee runs per instelling. De kosten van het starten van een subagent zitten niet in deze cijfers; de dragertest mat ze.
+
+### Wat de A/B-test toonde
+
+**Hoe hij liep.**
+- Elke sessie in een verse kopie van deze repository met zijn kennisbank, zonder remote en zonder MCP-servers, via `claude -p`, op het grote model op extra hoge effort: de instelling die dit werk goedkoper moet maken. De tools: lezen, schrijven, de shell voor de tests, en subagents; geen workflows.
+- Drie armen:
+  - **geen hint en geen routering** (de basislijn);
+  - **de hint bij elke prompt die een persoon typte,** met de instellingen van de ladder: zoeken en lezen op het kleine model op gemiddelde effort; code beoordelen of lezen, waar een zelfverzekerde fout veel kost, op het middelste model op gemiddelde effort; een taak die niet splitst gedaan in het hoofdgesprek;
+  - **routering door de mod, zonder hint:** als het model uit zichzelf een subagent start, stelt een testmod zijn model en effort in naar zijn soort (zoekagents: het kleine model, algemene agents: het middelste model, beide op gemiddelde effort); andere agents erven.
+- 10 taken, elk een sessie van twee of drie prompts, gevormd naar de echte verzoeken van deze repository:
+  - 5 die zich goed laten splitsen, reviews door de hele code: waar de mod een commando of een proces uitvoert en wat er gebeurt als er een mislukt; de regels van de 24 talen; wat de tools van de kennisbank schrijven; wat de tests dekken; de kleuren en de beweging. Hun antwoorden werden blind beoordeeld tegen antwoordsleutels.
+  - 5 die één ding wijzigen: een sectie van de README verplaatsen, een Engels label wijzigen, het interval van de ticker, een test toevoegen, een Hongaars label wijzigen. Na elke sessie controleerde een script de wijziging, de typecontrole en elke test.
+- Elke taak tweemaal in elke arm: **60 sessies.** De armen wisselden elkaar af, zodat de promptcache geen enkele bevoordeelde. Alle zes antwoorden op een vraag werden samen beoordeeld, door elkaar gehusseld en met een letter gelabeld: 17 vragen hadden een sleutel.
+- **$44.88 voor de sessies en ongeveer $2.67 voor de beoordeling, in totaal ongeveer $47.60,** onder een harde bovengrens van $80.
+
+| Arm | Kosten | Per sessie | Tegenover de basislijn | Taken goedkoper | Score | Subagents | Hoofdcontext op zijn piek |
+|---|---|---|---|---|---|---|---|
+| Geen hint, geen routering | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Hint bij elke prompt | $15.14 | $0.76 | 4% duurder | 5 van 10 | 0.97 | 1 | 59k |
+| Routering door de mod | $15.20 | $0.76 | 5% duurder | 4 van 10 | 0.97 | 0 | 59k |
+
+De score telt de blinde beoordelingen en de machinecontroles samen; 1.00 betekent dat alles goed is.
+
+**Wat we vonden.**
+- **Het model delegeerde één keer in 60 sessies.** Met de hint startte het bij de derde prompt van de review van de kleuren en de beweging één subagent op het middelste model op gemiddelde effort, zoals de hint zei, voor $0.18. Zonder de hint delegeerde het nooit, dus de routering had niets te routeren.
+- **Geen van de armen was goedkoper.** Beide kostten 4–5% meer dan de basislijn, en elk was in slechts 4 of 5 van de 10 taken goedkoper. Per taak liep het verschil van 23% goedkoper tot 33% duurder, in beide richtingen in beide armen. Dat is de spreiding tussen twee runs die de dragertest zag (25–40%), geen effect van de arm.
+- **De kwaliteit hield stand.** Elke machinecontrole slaagde in alle 60 sessies. De blinde beoordelingen verschilden tussen de armen met een of twee onvolledige antwoorden, wat binnen de eigen inconsistentie van de beoordelaar valt (zie Fouten).
+- **De hoofdcontext bleef klein,** 58–59k tokens op zijn piek in elke arm. Of delegeren de context van een lange sessie kleiner houdt, viel niet te zien: er was geen grote context en geen delegeren.
+
+**Wat het betekent.**
+- Volgens onze stopregel (in totaal minstens 10% goedkoper en in minstens 6 van de 10 taken, de score hoogstens 0.05 lager, geen machinecontrole gebroken) wint noch de hint noch de routering. **Er wordt niets gebouwd,** en stap 5, echt werk met de optie aan, wordt niet uitgevoerd: er is geen optie om aan te zetten.
+- Bij dit soort werk koos het grote model ervoor het werk in zijn eigen context te doen, en de antwoorden tonen dat het daar gelijk in had. Een besparing door delegeren vraagt om delegeren, en een korte hint bracht dat niet tot stand.
+- De bevinding van de ladder blijft staan voor wie bewust delegeert: zoeksubagents op het kleine model op gemiddelde effort antwoordden bijna even goed, tegen een fractie van de kosten.
+
+**Fouten.**
+- **Het formaat van de beoordelaar.** Vier van de 17 beoordelingsaanroepen gaven geen bruikbaar oordeel: de beoordelaar antwoordde in platte tekst in plaats van in de gevraagde structuur, en labelde de antwoorden „Answer A” in plaats van „A”. Onze runner las geen van beide, dus het eerste rapport rustte op 13 vragen. De runner accepteert nu beide, en we beoordeelden de vier opnieuw; de verspilde aanroepen kostten ongeveer $1.
+- **De consistentie van de beoordelaar.** Twee antwoorden op dezelfde vraag, een uit de basislijn en een met de hint, maakten dezelfde vergissing: ze zeiden dat niets `.gitignore` schrijft, terwijl het opzetten er een regel aan toevoegt. De uiteindelijke beoordeling markeerde er een als onvolledig en liet de andere slagen; een eerdere poging die we verwierpen, had er een van laten zakken. Een verschil van een of twee antwoorden tussen de armen valt binnen deze ruis.
+- **De verdeling tussen het hoofdgesprek en de subagents.** Een proefrun toonde dat een subagent die op de voorgrond werkt niet altijd zijn eigen berichten in het log van de sessie schrijft, dus het log alleen kan de subagents te laag tellen. Het totaal klopte. De runner bewaart nu ook de kosten per model die Claude Code aan het eind meldt.
+
+**Grenzen.** Eén repository, tien taken, elk twee runs, één model op één effort. Sessies van twee of drie prompts zijn geen lange; een lange sessie, of grotere taken, delegeren misschien vaker (in de dragertest delegeerden grote taken 2 keer van 6). De hint ging mee met elke prompt; een hint eenmaal per sessie werd niet geprobeerd, omdat deze al bijna geen delegeren opleverde.
 

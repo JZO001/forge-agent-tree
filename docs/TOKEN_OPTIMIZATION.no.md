@@ -13,7 +13,7 @@ Metodene er skrevet for et hvilket som helst prosjekt. Tallene kommer fra prosje
 | [Optimalisering av kunnskapsbasen](#optimalisering-av-kunnskapsbasen) | **I modden siden 0.2.0.** Fire skills og en side i panelet setter opp et prosjekts kunnskapsbase, sjekker den, holder den oppdatert og optimaliserer den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.no.md)). En atferdstest på virkelige kodeoppgaver fant oppdelingen trygg for kvaliteten, mens besparelsen avhang av prosjektet ([Eksempel 4](#eksempel-4-atferdstester-på-virkelige-kodeoppgaver-november-2026)), og en uke med virkelig arbeid etter dette repositoriets oppdeling sparte 20% av kostnaden sin ([Eksempel 5](#eksempel-5-en-uke-med-virkelig-arbeid-etter-oppdelingen-november-2026)), så optimalisereren anslår balansen før den deler opp ([Optimalisererens balanse](#optimalisererens-balanse)). Metoden nedenfor virker også for hånd. Ingenting som koster tokens kjører med mindre du starter det, eller slår på en av to innstillinger som er av som standard. |
 | [Tokendiett](#tokendiett) | **I modden siden 0.2.0.** En side i panelet måler hva hver forespørsel bærer som et prosjekts økter aldri bruker, tilbyr å utelate de ubrukte verktøyene og MCP-serverne med et trykk, og markerer en agent som stadig løper inn i samme feil (se [TOKEN_DIET.md](TOKEN_DIET.no.md)). Den kaller ingen modell og koster ingen tokens. |
 | [Komprimering ved en terskel](#komprimering-ved-en-terskel) | **I modden siden 0.2.0.** Ved slutten av en runde, der konteksten har nådd en terskel (50% som standard) og vokst 200k tokens over den siste bunnen, sier panelet at det lønner seg å komprimere; med en bryter som er av som standard, komprimerer det selv (se [CONTEXT.md](CONTEXT.no.md)). En avspilling av virkelige utskrifter anslo besparelsen til 15–18% av hovedsamtalenes kostnad ved 50%, før det en komprimering mister. |
-| [Delegeringshint: modell og effort for deloppgaver](#delegeringshint-modell-og-effort-for-deloppgaver) | **Forskning.** To trinn er målt (november 2026). Modellen følger hintet når den delegerer, men den delegerer sjelden, og på oppgaver med én ledetekst sparte delegering ingenting. På søkespørsmål kom den lille modellen på middels effort innenfor baren vår av den store, til 3 % av kostnaden. Ingenting er bygd. |
+| [Delegeringshint: modell og effort for deloppgaver](#delegeringshint-modell-og-effort-for-deloppgaver) | **Forskning, avsluttet.** Tre trinn er målt (november 2026). Modellen følger hintet når den delegerer, men den delegerer sjelden, og på oppgaver med én ledetekst sparte delegering ingenting. På søkespørsmål kom den lille modellen på middels effort innenfor baren vår av den store, til 3 % av kostnaden. I en A/B-test på realistiske oppgaver delegerte modellen én gang i 60 økter, og verken hintet eller ruting av modden senket kostnaden ([Hva A/B-testen viste](#hva-ab-testen-viste)). Ingenting er bygd. |
 
 ## Optimalisering av kunnskapsbasen
 
@@ -489,7 +489,7 @@ Den leser ingen fil og gjør ingen nettverkskall. Uten den automatiske bryteren 
 
 ## Delegeringshint: modell og effort for deloppgaver
 
-> **Forskning.** Ingenting er bygd. To trinn i planen nedenfor er kjørt: bæretesten ([Hva bæretesten viste](#hva-bæretesten-viste)) og stigen for modell og effort ([Hva stigen viste](#hva-stigen-viste)). De andre trinnene er ikke kjørt ennå.
+> **Forskning, avsluttet.** Ingenting er bygd. Tre trinn i planen nedenfor er kjørt: bæretesten ([Hva bæretesten viste](#hva-bæretesten-viste)), stigen for modell og effort ([Hva stigen viste](#hva-stigen-viste)) og A/B-testen på realistiske oppgaver ([Hva A/B-testen viste](#hva-ab-testen-viste)). A/B-testen fant ingen besparelse, så det siste trinnet kjøres ikke.
 
 ### Ideen
 
@@ -545,8 +545,8 @@ En workflow startes bare når brukeren ber om en med egne ord. Et hint kan på d
 3. **En stige for modell og effort** (gjort, se nedenfor):
    - flere modeller og effort-nivåer mot en grunnlinje på søkeoppgaver;
    - hovedsamtalens effort på enkle oppgaver.
-4. **En A/B-test på realistiske oppgaver:** egnet for oppdeling og ikke, med og uten hintet.
-5. **Virkelig arbeid** med innstillingen på.
+4. **En A/B-test på realistiske oppgaver** (gjort, se nedenfor): egnet for oppdeling og ikke, med og uten hintet.
+5. **Virkelig arbeid** med innstillingen på (droppet etter trinn 4: det finnes ingen innstilling).
 
 **Regler for hvert trinn:**
 - Totalkostnaden per oppgave teller (runder og lesing medregnet), ikke bare tenketokens.
@@ -629,9 +629,49 @@ På de enkle oppgavene i hovedsamtalen skåret den store modellen 1,00 på lav, 
 - **Effort gjorde ingen forskjell for den store modellen på søk.** Lav og middels var like nøyaktige som ekstra høy, med færre runder og mindre tid. Kostnadsforskjellene mellom dem (4–18 %) ligger innenfor støyen: den innstillingen som kjører først, betaler for å skrive prompt-cachen.
 - **På enkle oppgaver i hovedsamtalen hjalp ikke ekstra høy effort.**
 
-**Hva det betyr.** En billigere modell for søkesubagenter, og en lavere effort, beholdt kvaliteten på disse spørsmålene. Det er argumentet for neste trinn, A/B-testen på realistiske oppgaver. Hvis det holder der også, ville modens rutingsinnstilling starte fra disse innstillingene. Den ville være av som standard, som alt her.
+**Hva det betyr.** En billigere modell for søkesubagenter, og en lavere effort, beholdt kvaliteten på disse spørsmålene. Det er argumentet for neste trinn, A/B-testen på realistiske oppgaver. Hvis det holder der også, ville modens rutingsinnstilling starte fra disse innstillingene. Den ville være av som standard, som alt her. A/B-testen fant ingen besparelse: modellen delegerte nesten aldri ([Hva A/B-testen viste](#hva-ab-testen-viste)).
 
 **Feil.**
 - **To fasiter var for strenge.** De straffet de grundigere svarene: den ene navnga en andre funksjon som med rette tar del i avgjørelsen, den andre listet også en standardverdi som er beholdt i koden. I den første vurderingen satte dette grunnlinjen på 0,93, under mellommodellen. Vi kontrollerte begge fasitene mot koden på nytt, rettet dem (de gamle er beholdt), og vurderte de to spørsmålene på nytt for omtrent $0.20. En fasit bør ikke utelukke et annet riktig svar; «feil hvis» bør bare navngi en ekte feil.
 
 **Begrensninger.** Ett lite repositorium, korte spørsmål, to kjøringer per innstilling. Kostnaden ved å starte en subagent er ikke med i disse tallene; bæretesten målte den.
+
+### Hva A/B-testen viste
+
+**Hvordan den kjørte.**
+- Hver økt i en fersk kopi av dette repositoriet med kunnskapsbasen, uten remote og uten MCP-servere, gjennom `claude -p`, på den store modellen på ekstra høy effort: den innstillingen dette arbeidet skal gjøre billigere. Verktøyene: lesing, skriving, skallet for testene, og subagenter; ingen workflows.
+- Tre armer:
+  - **uten hint og uten ruting** (grunnlinjen);
+  - **hintet på hver ledetekst en person skrev,** med stigens innstillinger: søk og lesing på den lille modellen på middels effort; å vurdere eller lese kode, der en selvsikker feil koster mye, på mellommodellen på middels effort; en oppgave som ikke lar seg dele, gjøres i hovedsamtalen;
+  - **ruting av modden, uten hint:** hvis modellen starter en subagent på egen hånd, setter en testmod modellen og effort for den etter typen (søkeagenter: den lille modellen, generelle agenter: mellommodellen, begge på middels effort); andre agenter arver.
+- 10 oppgaver, hver en økt på to eller tre ledetekster, formet etter dette repositoriets virkelige forespørsler:
+  - 5 som deler seg godt, gjennomganger på tvers av koden: hvor modden kjører en kommando eller en prosess, og hva som skjer når en av dem feiler; reglene for de 24 språkene; hva kunnskapsbasens verktøy skriver; hva testene dekker; fargene og bevegelsen. Svarene deres ble vurdert blindt mot fasiter.
+  - 5 som endrer én ting: flytt en seksjon i README-en, endre en engelsk etikett, tickerens intervall, legg til en test, endre en ungarsk etikett. Etter hver økt sjekket et skript endringen, typesjekken og hver test.
+- Hver oppgave to ganger i hver arm: **60 økter.** Armene byttet på, så prompt-cachen favoriserte ingen. Alle seks svarene på et spørsmål ble vurdert sammen, blandet og merket med bokstaver: 17 spørsmål hadde en fasit.
+- **$44.88 for øktene og omtrent $2.67 for vurderingen, omtrent $47.60 i alt,** under et hardt tak på $80.
+
+| Arm | Kostnad | Per økt | Mot grunnlinjen | Billigere oppgaver | Poeng | Subagenter | Hovedkontekst på sitt høyeste |
+|---|---|---|---|---|---|---|---|
+| Uten hint, uten ruting | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Hint på hver ledetekst | $15.14 | $0.76 | 4 % dyrere | 5 av 10 | 0.97 | 1 | 59k |
+| Ruting av modden | $15.20 | $0.76 | 5 % dyrere | 4 av 10 | 0.97 | 0 | 59k |
+
+Poengsummen teller de blinde vurderingene og maskinsjekkene sammen; 1.00 betyr at alt er riktig.
+
+**Hva vi fant.**
+- **Modellen delegerte én gang i 60 økter.** Med hintet, på den tredje ledeteksten i gjennomgangen av farger og bevegelse, startet den én subagent på mellommodellen på middels effort, slik hintet sa, for $0.18. Uten hintet delegerte den aldri, så rutingen hadde ingenting å rute.
+- **Ingen av armene var billigere.** Begge kostet 4–5 % mer enn grunnlinjen, og hver var billigere i bare 4 eller 5 av de 10 oppgavene. Oppgave for oppgave gikk forskjellen fra 23 % billigere til 33 % dyrere, i begge retninger i begge armene. Det er spredningen mellom to kjøringer som bæretesten så (25–40 %), ikke en effekt av armen.
+- **Kvaliteten holdt.** Hver maskinsjekk besto i alle 60 øktene. De blinde vurderingene skilte seg med ett eller to ufullstendige svar mellom armene, noe som ligger innenfor vurdererens egen inkonsistens (se Feil).
+- **Hovedkonteksten holdt seg liten,** 58–59k tokens på sitt høyeste i hver arm. Om delegering holder konteksten i en lang økt mindre, kunne ikke ses: det var verken en stor kontekst eller delegering.
+
+**Hva det betyr.**
+- Etter stoppregelen vår (minst 10 % billigere totalt og i minst 6 av de 10 oppgavene, poengsummen høyst 0.05 lavere, ingen maskinsjekk brutt) vinner verken hintet eller rutingen. **Ingenting er bygd,** og trinn 5, virkelig arbeid med innstillingen på, kjøres ikke: det finnes ingen innstilling å slå på.
+- På denne typen arbeid valgte den store modellen å gjøre arbeidet i sin egen kontekst, og svarene viser at den gjorde rett i det. En besparelse gjennom delegering krever delegering, og et kort hint fikk det ikke til.
+- Stigens funn står seg for alle som delegerer med vilje: søkesubagenter på den lille modellen på middels effort svarte nesten like godt til en brøkdel av kostnaden.
+
+**Feil.**
+- **Vurdererens format.** Fire av de 17 vurderingskallene ga ingen brukbar vurdering: vurdereren svarte i ren tekst i stedet for den forespurte strukturen, og merket svarene «Answer A» i stedet for «A». Kjøreren vår leste ingen av delene, så den første rapporten hvilte på 13 spørsmål. Kjøreren godtar nå begge, og vi vurderte de fire på nytt; de bortkastede kallene kostet omtrent $1.
+- **Vurdererens konsistens.** To svar på det samme spørsmålet, ett fra grunnlinjen og ett med hintet, gjorde den samme glippen: de sa at ingenting skriver `.gitignore`, mens oppsettet legger til en linje i den. Den endelige vurderingen merket det ene som ufullstendig og godkjente det andre; et tidligere forsøk som vi forkastet, hadde underkjent ett av dem. En forskjell på ett eller to svar mellom armene ligger innenfor denne støyen.
+- **Fordelingen mellom hovedsamtalen og subagentene.** En prøvekjøring viste at en subagent som jobber i forgrunnen, ikke alltid skriver sine egne meldinger inn i øktens logg, så loggen alene kan telle subagentene for lavt. Totalen var riktig. Kjøreren tar nå også vare på kostnaden per modell som Claude Code rapporterer til slutt.
+
+**Begrensninger.** Ett repositorium, ti oppgaver, to kjøringer hver, én modell på én effort. Økter på to eller tre ledetekster er ikke lange; i en lang økt, eller med større oppgaver, delegerer modellen kanskje oftere (i bæretesten delegerte store oppgaver 2 ganger av 6). Hintet fulgte hver ledetekst; et hint én gang per økt ble ikke prøvd, siden dette allerede ga nesten ingen delegering.

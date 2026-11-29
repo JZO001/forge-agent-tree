@@ -13,7 +13,7 @@ Metode su napisane za bilo koji projekt. Brojke dolaze iz projekata koje smo mje
 | [Optimizacija baze znanja](#optimizacija-baze-znanja) | **U modu od 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju bazu znanja projekta, provjeravaju je, drže ažurnom i optimiziraju (vidi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md)). Test ponašanja na stvarnim zadacima kodiranja pokazao je da je podjela sigurna za kvalitetu, dok je njezina ušteda ovisila o projektu ([Primjer 4](#primjer-4-testovi-ponašanja-na-stvarnim-zadacima-kodiranja-studeni-2026)), a tjedan stvarnog rada nakon podjele ovog repozitorija uštedio je 20% svojeg troška ([Primjer 5](#primjer-5-tjedan-stvarnog-rada-nakon-podjele-studeni-2026)), pa optimizator procjenjuje bilancu prije nego što podijeli ([Bilanca optimizatora](#bilanca-optimizatora)). Metoda u nastavku radi i ručno. Ništa što troši tokene ne pokreće se dok ga ne pokreneš ili ne uključiš jednu od dviju postavki koje su prema zadanim vrijednostima isključene. |
 | [Tokenska dijeta](#tokenska-dijeta) | **U modu od 0.2.0.** Stranica u panelu mjeri što svaki zahtjev nosi, a sesije projekta nikad ne koriste, nudi da se neiskorišteni alati i MCP poslužitelji izostave jednim pritiskom i označava agenta koji stalno upada u istu grešku (vidi [TOKEN_DIET.md](TOKEN_DIET.hr.md)). Ne poziva model i ne troši tokene. |
 | [Sažimanje na pragu](#sažimanje-na-pragu) | **U modu od 0.2.0.** Na kraju kruga, gdje je kontekst dosegnuo prag (prema zadanim vrijednostima 50%) i narastao 200k tokena iznad zadnje osnove, panel kaže da se sažimanje isplati; uz prekidač koji je prema zadanim vrijednostima isključen, sažima sam (vidi [CONTEXT.md](CONTEXT.hr.md)). Ponovno izvođenje stvarnih zapisa procijenilo je uštedu na 15–18% troška glavnih razgovora pri 50%, prije onoga što sažimanje izgubi. |
-| [Naputci za delegiranje: model i effort za podzadatke](#naputci-za-delegiranje-model-i-effort-za-podzadatke) | **Istraživanje.** Izmjerena su dva koraka (studeni 2026.). Model slijedi naputak kad delegira, ali rijetko delegira, a na zadacima od jednog prompta delegiranje nije ništa uštedjelo. Na pitanjima pretraživanja mali model na srednjem effortu stigao je unutar našeg praga velikog, uz 3% troška. Ništa nije izgrađeno. |
+| [Naputci za delegiranje: model i effort za podzadatke](#naputci-za-delegiranje-model-i-effort-za-podzadatke) | **Istraživanje, zaključeno.** Izmjerena su tri koraka (studeni 2026.). Model slijedi naputak kad delegira, ali rijetko delegira, a na zadacima od jednog prompta delegiranje nije ništa uštedjelo. Na pitanjima pretraživanja mali model na srednjem effortu stigao je unutar našeg praga velikog, uz 3% troška. U A/B testu na realističnim zadacima model je delegirao jednom u 60 sesija, a trošak nisu snizili ni naputak ni usmjeravanje moda ([Što je pokazao A/B test](#što-je-pokazao-ab-test)). Ništa nije izgrađeno. |
 
 ## Optimizacija baze znanja
 
@@ -489,7 +489,7 @@ Ne čita nijednu datoteku i ne upućuje nijedan mrežni poziv. Bez automatskog p
 
 ## Naputci za delegiranje: model i effort za podzadatke
 
-> **Istraživanje.** Ništa nije izgrađeno. Dva koraka plana u nastavku su izvedena: test nositelja ([Što je pokazao test nositelja](#što-je-pokazao-test-nositelja)) i ljestvica modela i efforta ([Što je pokazala ljestvica](#što-je-pokazala-ljestvica)). Ostali koraci još nisu izvedeni.
+> **Istraživanje, zaključeno.** Ništa nije izgrađeno. Tri koraka plana u nastavku su izvedena: test nositelja ([Što je pokazao test nositelja](#što-je-pokazao-test-nositelja)), ljestvica modela i efforta ([Što je pokazala ljestvica](#što-je-pokazala-ljestvica)) i A/B test na realističnim zadacima ([Što je pokazao A/B test](#što-je-pokazao-ab-test)). A/B test nije našao uštedu, pa se posljednji korak ne izvodi.
 
 ### Zamisao
 
@@ -545,8 +545,8 @@ Workflow se pokreće samo kad ga korisnik zatraži vlastitim riječima. Naputak 
 3. **Ljestvica modela i efforta** (gotovo, vidi dolje):
    - nekoliko modela i razina efforta naspram polazne točke na zadacima pretraživanja;
    - effort glavnog razgovora na jednostavnim zadacima.
-4. **A/B test na realističnim zadacima:** pogodnima i nepogodnima za podjelu, s naputkom i bez njega.
-5. **Stvaran rad** s uključenom postavkom.
+4. **A/B test na realističnim zadacima** (gotovo, vidi dolje): pogodnima i nepogodnima za podjelu, s naputkom i bez njega.
+5. **Stvaran rad** s uključenom postavkom (odbačeno nakon koraka 4: postavke nema).
 
 **Pravila za svaki korak:**
 - Računa se ukupni trošak po zadatku (uključujući krugove i čitanje), ne samo tokeni razmišljanja.
@@ -629,10 +629,50 @@ Na jednostavnim zadacima glavnog razgovora veliki je model postigao 1.00 na nisk
 - **Effort nije napravio razliku velikom modelu na pretraživanju.** Nizak i srednji bili su točni kao vrlo visok, uz manje krugova i vremena. Razlike u trošku među njima (4–18%) su unutar šuma: koja god postavka krene prva, plaća upis prompta u predmemoriju.
 - **Na jednostavnim zadacima glavnog razgovora vrlo visok effort nije pomogao.**
 
-**Što to znači.** Jeftiniji model za podagente pretraživanja i niži effort zadržali su kvalitetu na ovim pitanjima. To je razlog za sljedeći korak, A/B test na realističnim zadacima. Ako i on drži, opcija usmjeravanja moda krenula bi od ovih postavki. Bila bi prema zadanom isključena, kao sve ovdje.
+**Što to znači.** Jeftiniji model za podagente pretraživanja i niži effort zadržali su kvalitetu na ovim pitanjima. To je razlog za sljedeći korak, A/B test na realističnim zadacima. Ako i on drži, opcija usmjeravanja moda krenula bi od ovih postavki. Bila bi prema zadanom isključena, kao sve ovdje. A/B test nije našao uštedu: model gotovo nikad nije delegirao ([Što je pokazao A/B test](#što-je-pokazao-ab-test)).
 
 **Pogreške.**
 - **Dva ključa odgovora bila su prestroga.** Kažnjavala su temeljitije odgovore: jedan je imenovao drugu funkciju koja s pravom sudjeluje u odluci, drugi je naveo i zadanu vrijednost zadržanu u kodu. U prvom ocjenjivanju to je polaznu točku stavilo na 0.93, ispod srednjeg modela. Oba smo ključa ponovno provjerili naspram koda, ispravili ih (stari su sačuvani) i ponovno ocijenili ta dva pitanja za oko $0.20. Ključ ne bi smio isključivati drugi točan odgovor; „pogrešno ako” treba imenovati samo pravu pogrešku.
 
 **Ograničenja.** Jedan mali repozitorij, kratka pitanja, dva izvođenja po postavci. Trošak pokretanja podagenta nije u ovim brojkama; izmjerio ga je test nositelja.
+
+### Što je pokazao A/B test
+
+**Kako je tekao.**
+- Svaka sesija u svježoj kopiji ovog repozitorija s njegovom bazom znanja, bez udaljenog repozitorija i bez MCP poslužitelja, preko `claude -p`, na velikom modelu na vrlo visokom effortu: na postavci koju bi ovaj rad trebao učiniti jeftinijom. Alati: čitanje, pisanje, ljuska za testove i podagenti; bez workflowa.
+- Tri varijante:
+  - **bez naputka i bez usmjeravanja** (polazna točka);
+  - **naputak uz svaki prompt koji je osoba upisala,** s postavkama ljestvice: pretraživanje i čitanje na malom modelu na srednjem effortu; prosuđivanje ili čitanje koda, gdje sigurna pogreška mnogo košta, na srednjem modelu na srednjem effortu; zadatak koji se ne dijeli ostaje u glavnom razgovoru;
+  - **usmjeravanje moda, bez naputka:** ako model sam pokrene podagenta, testni mod postavlja mu model i effort prema njegovoj vrsti (agenti pretraživanja: mali model, agenti opće namjene: srednji model, oba na srednjem effortu); ostali agenti ih nasljeđuju.
+- 10 zadataka, svaki sesija od dva ili tri prompta, oblikovanih prema stvarnim zahtjevima ovog repozitorija:
+  - 5 koji se dobro dijele, pregledi kroz kod: gdje mod pokreće naredbu ili proces i što se događa kad neki ne uspije; pravila 24 jezika; što pišu alati baze znanja; što pokrivaju testovi; boje i pokret. Njihovi odgovori ocijenjeni su slijepo naspram ključeva odgovora.
+  - 5 koji mijenjaju jednu stvar: premjesti odjeljak README-a, promijeni englesku oznaku, interval tajmera, dodaj test, promijeni mađarsku oznaku. Nakon svake sesije skripta je provjerila izmjenu, provjeru tipova i svaki test.
+- Svaki zadatak dvaput u svakoj varijanti: **60 sesija.** Varijante su se izmjenjivale, pa predmemorija prompta nije pogodovala nijednoj. Svih šest odgovora na jedno pitanje ocijenjeno je zajedno, promiješano i označeno slovom: 17 pitanja imalo je ključ.
+- **$44.88 za sesije i oko $2.67 za ocjenjivanje, ukupno oko $47.60,** uz čvrstu gornju granicu od $80.
+
+| Varijanta | Trošak | Po sesiji | Naspram polazne točke | Jeftiniji zadaci | Rezultat | Podagenti | Glavni kontekst na vrhuncu |
+|---|---|---|---|---|---|---|---|
+| Bez naputka, bez usmjeravanja | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Naputak uz svaki prompt | $15.14 | $0.76 | 4% skuplje | 5 od 10 | 0.97 | 1 | 59k |
+| Usmjeravanje moda | $15.20 | $0.76 | 5% skuplje | 4 od 10 | 0.97 | 0 | 59k |
+
+Rezultat zbraja slijepe ocjene i strojne provjere; 1.00 znači da je sve točno.
+
+**Što smo našli.**
+- **Model je delegirao jednom u 60 sesija.** S naputkom, na trećem promptu pregleda boja i pokreta, pokrenuo je jednog podagenta na srednjem modelu na srednjem effortu, kako je naputak rekao, za $0.18. Bez naputka nikad nije delegirao, pa usmjeravanje nije imalo što usmjeriti.
+- **Nijedna varijanta nije bila jeftinija.** Obje su koštale 4–5% više od polazne točke, a svaka je bila jeftinija na samo 4 ili 5 od 10 zadataka. Od zadatka do zadatka razlika se kretala od 23% jeftinije do 33% skuplje, u oba smjera u obje varijante. To je raspon između dva izvođenja koji je vidio test nositelja (25–40%), a ne učinak varijante.
+- **Kvaliteta je održana.** Svaka strojna provjera prošla je u svih 60 sesija. Slijepe ocjene razlikovale su se između varijanti za jedan ili dva nepotpuna odgovora, što je unutar vlastite nedosljednosti ocjenjivača (vidi Pogreške).
+- **Glavni kontekst ostao je malen,** 58–59k tokena na vrhuncu u svakoj varijanti. Drži li delegiranje kontekst duge sesije manjim, nije se moglo vidjeti: nije bilo ni velikog konteksta ni delegiranja.
+
+**Što to znači.**
+- Prema našem pravilu zaustavljanja (barem 10% jeftinije ukupno i na barem 6 od 10 zadataka, rezultat najviše 0.05 niži, nijedna strojna provjera ne padne) ne pobjeđuje ni naputak ni usmjeravanje. **Ništa nije izgrađeno,** a korak 5, stvaran rad s uključenom postavkom, ne izvodi se: nema postavke koja bi se uključila.
+- Na ovoj vrsti posla veliki je model odlučio raditi u vlastitom kontekstu, a odgovori pokazuju da je bio u pravu. Ušteda kroz delegiranje traži delegiranje, a kratak naputak ga nije potaknuo.
+- Nalaz ljestvice vrijedi za svakoga tko delegira namjerno: podagenti pretraživanja na malom modelu na srednjem effortu odgovarali su gotovo jednako dobro za djelić troška.
+
+**Pogreške.**
+- **Format ocjenjivača.** Četiri od 17 poziva ocjenjivanja nisu dala upotrebljivu ocjenu: ocjenjivač je odgovorio običnim tekstom umjesto tražene strukture i označio odgovore s „Answer A” umjesto „A”. Naš izvršitelj nije pročitao ni jedno ni drugo, pa se prvo izvješće oslanjalo na 13 pitanja. Izvršitelj sada prihvaća oboje, a ta smo četiri ponovno ocijenili; uzaludni pozivi koštali su oko $1.
+- **Dosljednost ocjenjivača.** Dva odgovora na isto pitanje, jedan iz polazne točke i jedan s naputkom, napravila su isti propust: rekla su da ništa ne piše u `.gitignore`, a postavljanje baze znanja dodaje mu redak. Konačno ocjenjivanje jedan je označilo kao nepotpun, a drugi prihvatilo; raniji pokušaj, koji smo odbacili, jedan je od njih ocijenio kao pogrešan. Razlika od jednog ili dva odgovora između varijanti unutar je tog šuma.
+- **Podjela između glavnog razgovora i podagenata.** Probno izvođenje pokazalo je da podagent koji radi u prvom planu ne upisuje uvijek vlastite poruke u zapis sesije, pa sam zapis može podcijeniti podagente. Ukupni iznos bio je točan. Izvršitelj sada čuva i trošak po modelu koji Claude Code prijavi na kraju.
+
+**Ograničenja.** Jedan repozitorij, deset zadataka, po dva izvođenja, jedan model na jednom effortu. Sesije od dva ili tri prompta nisu duge; duga sesija ili veći zadaci možda delegiraju češće (u testu nositelja veliki su zadaci delegirali 2 puta od 6). Naputak je išao uz svaki prompt; naputak jednom po sesiji nije isproban, jer ni ovaj gotovo nije potaknuo delegiranje.
 

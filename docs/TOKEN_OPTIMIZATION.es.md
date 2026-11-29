@@ -13,7 +13,7 @@ Los métodos están escritos para cualquier proyecto. Las cifras vienen de los p
 | [Optimización de la base de conocimiento](#optimización-de-la-base-de-conocimiento) | **En el mod desde la 0.2.0.** Cuatro skills y una página del panel configuran la base de conocimiento de un proyecto, la revisan, la mantienen al día y la optimizan (véase [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md)). Una prueba de comportamiento con tareas de programación reales halló que la división es segura para la calidad, mientras que su ahorro dependía del proyecto ([Ejemplo 4](#ejemplo-4-pruebas-de-comportamiento-con-tareas-de-programación-reales-noviembre-de-2026)), y una semana de trabajo real tras la división de este repositorio ahorró el 20 % de su coste ([Ejemplo 5](#ejemplo-5-una-semana-de-trabajo-real-tras-la-división-noviembre-de-2026)), así que el optimizador estima el balance antes de dividir ([El balance del optimizador](#el-balance-del-optimizador)). El método de abajo también funciona a mano. Nada que cueste tokens se ejecuta salvo que lo inicies, o actives una de dos opciones que están apagadas por defecto. |
 | [Dieta de tokens](#dieta-de-tokens) | **En el mod desde la 0.2.0.** Una página del panel mide lo que cada petición lleva sin que las sesiones de un proyecto lo usen jamás, ofrece omitir con una pulsación las herramientas y los servidores MCP sin usar, y marca un agente que choca una y otra vez con el mismo error (véase [TOKEN_DIET.md](TOKEN_DIET.es.md)). No llama a ningún modelo y no cuesta tokens. |
 | [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral) | **En el mod desde la 0.2.0.** Al final de un turno, donde el contexto ha llegado a un umbral (50 % por defecto) y ha crecido 200k tokens sobre la última base, el panel dice que compactar compensa; con un interruptor apagado por defecto, compacta por sí solo (véase [CONTEXT.md](CONTEXT.es.md)). Una reproducción de transcripciones reales situó el ahorro en el 15–18 % del coste de las conversaciones principales al 50 %, antes de lo que pierde una compactación. |
-| [Pistas de delegación: modelo y effort para las subtareas](#pistas-de-delegación-modelo-y-effort-para-las-subtareas) | **Investigación.** Dos pasos están medidos (noviembre de 2026). El modelo sigue la pista cuando delega, pero delega rara vez, y en tareas de un solo prompt delegar no ahorró nada. En preguntas de búsqueda, el modelo pequeño con effort medio quedó dentro de nuestro listón respecto al grande, al 3 % del coste. No hay nada construido. |
+| [Pistas de delegación: modelo y effort para las subtareas](#pistas-de-delegación-modelo-y-effort-para-las-subtareas) | **Investigación, cerrada.** Tres pasos están medidos (noviembre de 2026). El modelo sigue la pista cuando delega, pero delega rara vez, y en tareas de un solo prompt delegar no ahorró nada. En preguntas de búsqueda, el modelo pequeño con effort medio quedó dentro de nuestro listón respecto al grande, al 3 % del coste. En una prueba A/B en tareas realistas el modelo delegó una vez en 60 sesiones, y ni la pista ni el enrutado por el mod bajaron el coste ([Lo que mostró la prueba A/B](#lo-que-mostró-la-prueba-ab)). No hay nada construido. |
 
 ## Optimización de la base de conocimiento
 
@@ -489,7 +489,7 @@ No lee ningún archivo ni hace ninguna llamada de red. Sin el interruptor autom�
 
 ## Pistas de delegación: modelo y effort para las subtareas
 
-> **Investigación.** No hay nada construido. Dos pasos del plan de abajo se han ejecutado: la prueba del portador ([Lo que mostró la prueba del portador](#lo-que-mostró-la-prueba-del-portador)) y la escalera de modelo y effort ([Lo que mostró la escalera](#lo-que-mostró-la-escalera)). Los demás pasos aún no se han ejecutado.
+> **Investigación, cerrada.** No hay nada construido. Tres pasos del plan de abajo se han ejecutado: la prueba del portador ([Lo que mostró la prueba del portador](#lo-que-mostró-la-prueba-del-portador)), la escalera de modelo y effort ([Lo que mostró la escalera](#lo-que-mostró-la-escalera)) y la prueba A/B en tareas realistas ([Lo que mostró la prueba A/B](#lo-que-mostró-la-prueba-ab)). La prueba A/B no encontró ningún ahorro, así que el último paso no se ejecuta.
 
 ### La idea
 
@@ -545,8 +545,8 @@ Un workflow se inicia solo cuando el usuario lo pide con sus propias palabras. U
 3. **Una escalera de modelo y effort** (hecha, véase abajo):
    - varios modelos y niveles de effort frente a una referencia en tareas de búsqueda;
    - el effort de la conversación principal en tareas simples.
-4. **Una prueba A/B en tareas realistas:** aptas para dividir y no, con y sin la pista.
-5. **Trabajo real** con la opción activada.
+4. **Una prueba A/B en tareas realistas** (hecha, véase abajo): aptas para dividir y no, con y sin la pista.
+5. **Trabajo real** con la opción activada (descartado tras el paso 4: no hay opción).
 
 **Reglas para cada paso:**
 - Cuenta el coste total por tarea (turnos y lecturas incluidos), no solo los tokens de razonamiento.
@@ -629,10 +629,50 @@ En las tareas simples de la conversación principal, el modelo grande puntuó 1.
 - **El effort no marcó diferencia en el modelo grande en búsqueda.** Bajo y medio fueron tan exactos como extra alto, con menos turnos y menos tiempo. Las diferencias de coste entre ellos (4–18 %) están dentro del ruido: el ajuste que se ejecuta primero paga la escritura de la caché de prompts.
 - **En las tareas simples de la conversación principal, el effort extra alto no ayudó.**
 
-**Qué significa.** Un modelo más barato para los subagentes de búsqueda, y un effort más bajo, mantuvieron la calidad en estas preguntas. Es el argumento a favor del siguiente paso, la prueba A/B en tareas realistas. Si eso también se cumple, la opción de enrutado del mod partiría de estos ajustes. Estaría apagada por defecto, como todo lo de aquí.
+**Qué significa.** Un modelo más barato para los subagentes de búsqueda, y un effort más bajo, mantuvieron la calidad en estas preguntas. Es el argumento a favor del siguiente paso, la prueba A/B en tareas realistas. Si eso también se cumple, la opción de enrutado del mod partiría de estos ajustes. Estaría apagada por defecto, como todo lo de aquí. La prueba A/B no encontró ningún ahorro: el modelo casi nunca delegó ([Lo que mostró la prueba A/B](#lo-que-mostró-la-prueba-ab)).
 
 **Errores.**
 - **Dos claves de respuesta fueron demasiado estrictas.** Penalizaron las respuestas más completas: una nombraba una segunda función que con razón interviene en la decisión, la otra también listaba un valor por defecto conservado en el código. En la primera calificación esto situó la referencia en 0.93, por debajo del modelo intermedio. Comprobamos de nuevo ambas claves con el código, las corregimos (se conservan las antiguas) y recalificamos esas dos preguntas por unos $0.20. Una clave no debe descartar otra respuesta correcta; el «incorrecta si» debe nombrar solo un error real.
 
 **Límites.** Un repositorio pequeño, preguntas breves, dos ejecuciones por ajuste. El coste de iniciar un subagente no está en estas cifras; lo midió la prueba del portador.
+
+### Lo que mostró la prueba A/B
+
+**Cómo se ejecutó.**
+- Cada sesión en una copia nueva de este repositorio con su base de conocimiento, sin remoto y sin servidores MCP, mediante `claude -p`, con el modelo grande y effort extra alto: el ajuste que este trabajo pretende abaratar. Las herramientas: lectura, escritura, la shell para las pruebas, y subagentes; sin workflows.
+- Tres variantes:
+  - **sin pista y sin enrutado** (la referencia);
+  - **la pista en cada prompt que escribió una persona,** con los ajustes de la escalera: búsqueda y lectura en el modelo pequeño con effort medio; juzgar o leer código, donde un error seguro de sí mismo cuesta mucho, en el modelo intermedio con effort medio; una tarea que no se divide, hecha en la conversación principal;
+  - **enrutado por el mod, sin pista:** si el modelo inicia un subagente por su cuenta, un mod de prueba fija su modelo y su effort según su tipo (agentes de búsqueda: el modelo pequeño, agentes de propósito general: el modelo intermedio, ambos con effort medio); los demás agentes heredan.
+- 10 tareas, cada una una sesión de dos o tres prompts, inspiradas en las peticiones reales de este repositorio:
+  - 5 que se dividen bien, revisiones a lo largo del código: dónde ejecuta el mod un comando o un proceso y qué pasa cuando uno falla; las reglas de los 24 idiomas; qué escriben las herramientas de la base de conocimiento; qué cubren las pruebas; los colores y la animación. Sus respuestas se calificaron a ciegas con claves de respuesta.
+  - 5 que cambian una sola cosa: mover una sección del README, cambiar una etiqueta en inglés, el intervalo del ticker, añadir una prueba, cambiar una etiqueta en húngaro. Tras cada sesión, un script comprobó el cambio, la comprobación de tipos y todas las pruebas.
+- Cada tarea dos veces en cada variante: **60 sesiones.** Las variantes se turnaron, así que la caché de prompts no favoreció a ninguna. Las seis respuestas a una pregunta se calificaron juntas, mezcladas y etiquetadas con letras: 17 preguntas tenían clave.
+- **$44.88 por las sesiones y unos $2.67 por la calificación, unos $47.60 en total,** bajo un tope estricto de $80.
+
+| Variante | Coste | Por sesión | Frente a la referencia | Tareas más baratas | Puntuación | Subagentes | Pico del contexto principal |
+|---|---|---|---|---|---|---|---|
+| Sin pista, sin enrutado | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Pista en cada prompt | $15.14 | $0.76 | 4 % más caro | 5 de 10 | 0.97 | 1 | 59k |
+| Enrutado por el mod | $15.20 | $0.76 | 5 % más caro | 4 de 10 | 0.97 | 0 | 59k |
+
+La puntuación cuenta juntas las calificaciones a ciegas y las comprobaciones automáticas; 1.00 significa todo correcto.
+
+**Lo que encontramos.**
+- **El modelo delegó una vez en 60 sesiones.** Con la pista, en el tercer prompt de la revisión de colores y animación, inició un subagente en el modelo intermedio con effort medio, como decía la pista, por $0.18. Sin la pista nunca delegó, así que el enrutado no tuvo nada que enrutar.
+- **Ninguna variante fue más barata.** Ambas costaron un 4–5 % más que la referencia, y cada una fue más barata solo en 4 o 5 de las 10 tareas. Tarea a tarea, la diferencia fue de un 23 % más barata a un 33 % más cara, en ambos sentidos en ambas variantes. Es la dispersión entre dos ejecuciones que vio la prueba del portador (25–40 %), no un efecto de la variante.
+- **La calidad se mantuvo.** Todas las comprobaciones automáticas pasaron en las 60 sesiones. Las calificaciones a ciegas difirieron en una o dos respuestas incompletas entre las variantes, lo que queda dentro de la propia inconsistencia del calificador (véase Errores).
+- **El contexto principal se mantuvo pequeño,** 58–59k tokens en su pico en todas las variantes. No se pudo ver si delegar mantiene más pequeño el contexto de una sesión larga: no hubo ni un contexto grande ni delegación.
+
+**Qué significa.**
+- Según nuestra regla de parada (al menos un 10 % más barato en total y en al menos 6 de las 10 tareas, la puntuación como mucho 0.05 más baja, ninguna comprobación automática rota), ni la pista ni el enrutado ganan. **No se construye nada,** y el paso 5, trabajo real con la opción activada, no se ejecuta: no hay ninguna opción que activar.
+- En este tipo de trabajo, el modelo grande eligió hacer el trabajo en su propio contexto, y las respuestas muestran que acertó. Un ahorro mediante la delegación necesita delegación, y una pista breve no la provocó.
+- El hallazgo de la escalera sigue en pie para quien delega a propósito: los subagentes de búsqueda en el modelo pequeño con effort medio respondieron casi igual de bien por una fracción del coste.
+
+**Errores.**
+- **El formato del calificador.** Cuatro de las 17 llamadas de calificación no dieron una calificación utilizable: el calificador respondió en texto plano en lugar de la estructura pedida, y etiquetó las respuestas «Answer A» en lugar de «A». Nuestro ejecutor no leyó ninguna de las dos formas, así que el primer informe se basó en 13 preguntas. El ejecutor ahora acepta ambas, y recalificamos las cuatro; las llamadas desperdiciadas costaron alrededor de $1.
+- **La consistencia del calificador.** Dos respuestas a la misma pregunta, una de la referencia y otra con la pista, cometieron el mismo desliz: dijeron que nada escribe en `.gitignore`, cuando la configuración inicial le añade una línea. La calificación final marcó una como incompleta y aprobó la otra; un intento anterior que descartamos había suspendido una de ellas. Una diferencia de una o dos respuestas entre las variantes queda dentro de este ruido.
+- **El reparto entre la conversación principal y los subagentes.** Una ejecución de prueba mostró que un subagente que trabaja en primer plano no siempre escribe sus propios mensajes en el registro de la sesión, así que el registro por sí solo puede contar de menos a los subagentes. El total era correcto. El ejecutor ahora también guarda el coste por modelo que Claude Code informa al final.
+
+**Límites.** Un solo repositorio, diez tareas, dos ejecuciones cada una, un solo modelo con un solo effort. Las sesiones de dos o tres prompts no son largas; una sesión larga, o tareas mayores, pueden delegar más a menudo (en la prueba del portador, las tareas grandes delegaron 2 veces de 6). La pista acompañó cada prompt; no se probó una pista una vez por sesión, ya que esta ya apenas produjo delegación.
 

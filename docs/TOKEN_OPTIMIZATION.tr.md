@@ -13,7 +13,7 @@ Yöntemler her proje için yazılmıştır. Rakamlar ölçtüğümüz projelerde
 | [Bilgi tabanı optimizasyonu](#bilgi-tabanı-optimizasyonu) | **0.2.0'dan beri modda.** Dört skill ve panelde bir sayfa, bir projenin bilgi tabanını kurar, denetler, güncel tutar ve optimize eder (bkz. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md)). Gerçek kodlama görevleri üzerinde bir davranış testi, bölmeyi kalite için güvenli buldu; tasarrufu ise projeye bağlıydı ([Örnek 4](#örnek-4-gerçek-kodlama-görevlerinde-davranış-testleri-kasım-2026)) ve bu deponun bölmesinden sonraki bir haftalık gerçek iş, maliyetinden %20 tasarruf sağladı ([Örnek 5](#örnek-5-bölmeden-sonra-bir-haftalık-gerçek-iş-kasım-2026)), bu yüzden optimize edici bölmeden önce dengeyi tahmin eder ([Optimize edicinin dengesi](#optimize-edicinin-dengesi)). Aşağıdaki yöntem elle de işler. Token'a mal olan hiçbir şey, sen başlatmadıkça ya da varsayılan olarak kapalı iki seçenekten birini açmadıkça çalışmaz. |
 | [Token Diyeti](#token-diyeti) | **0.2.0'dan beri modda.** Panelde bir sayfa, her isteğin taşıdığı ve bir projenin oturumlarının hiç kullanmadığı şeyi ölçer, kullanılmayan araçları ve MCP sunucularını bir basışla çıkarmayı önerir ve aynı hataya tekrar tekrar çarpan bir ajanı işaretler (bkz. [TOKEN_DIET.md](TOKEN_DIET.tr.md)). Hiçbir model çağırmaz ve token harcamaz. |
 | [Eşikte sıkıştırma](#eşikte-sıkıştırma) | **0.2.0'dan beri modda.** Bir turun sonunda, bağlamın bir eşiğe (varsayılan olarak %50) ulaştığı ve son tabanın üzerine 200k token büyüdüğü yerde panel sıkıştırmanın karlı olduğunu söyler; varsayılan olarak kapalı bir anahtarla kendisi sıkıştırır (bkz. [CONTEXT.md](CONTEXT.tr.md)). Gerçek dökümlerin bir yeniden oynatımı, tasarrufu %50'de ana konuşmaların maliyetinin %15–18'i olarak buldu; bir sıkıştırmanın kaybettiklerinden önce. |
-| [Delegasyon ipuçları: alt görevler için model ve effort](#delegasyon-ipuçları-alt-görevler-için-model-ve-effort) | **Araştırma.** İki adım ölçüldü (Kasım 2026). Model devrettiğinde ipucuna uyar, ama nadiren devreder ve tek istemlik görevlerde devretmek hiçbir şey kazandırmadı. Arama sorularında küçük model orta effort ile, büyüğün maliyetinin %3'üyle ölçütümüzün içinde kaldı. Hiçbir şey yapılmadı. |
+| [Delegasyon ipuçları: alt görevler için model ve effort](#delegasyon-ipuçları-alt-görevler-için-model-ve-effort) | **Araştırma, kapandı.** Üç adım ölçüldü (Kasım 2026). Model devrettiğinde ipucuna uyar, ama nadiren devreder ve tek istemlik görevlerde devretmek hiçbir şey kazandırmadı. Arama sorularında küçük model orta effort ile, büyüğün maliyetinin %3'üyle ölçütümüzün içinde kaldı. Gerçekçi görevlerde bir A/B testinde model 60 oturumda bir kez devretti ve ne ipucu ne de modun yönlendirmesi maliyeti düşürdü ([A/B testinin gösterdikleri](#ab-testinin-gösterdikleri)). Hiçbir şey yapılmadı. |
 
 ## Bilgi tabanı optimizasyonu
 
@@ -489,7 +489,7 @@ Hiçbir dosya okumaz ve hiçbir ağ çağrısı yapmaz. Otomatik anahtar olmadan
 
 ## Delegasyon ipuçları: alt görevler için model ve effort
 
-> **Araştırma.** Hiçbir şey yapılmadı. Aşağıdaki planın iki adımı çalıştı: taşıyıcı testi ([Taşıyıcı testinin gösterdikleri](#taşıyıcı-testinin-gösterdikleri)) ve model ve effort merdiveni ([Merdivenin gösterdikleri](#merdivenin-gösterdikleri)). Diğer adımlar henüz çalışmadı.
+> **Araştırma, kapandı.** Hiçbir şey yapılmadı. Aşağıdaki planın üç adımı çalıştı: taşıyıcı testi ([Taşıyıcı testinin gösterdikleri](#taşıyıcı-testinin-gösterdikleri)), model ve effort merdiveni ([Merdivenin gösterdikleri](#merdivenin-gösterdikleri)) ve gerçekçi görevlerde A/B testi ([A/B testinin gösterdikleri](#ab-testinin-gösterdikleri)). A/B testi bir tasarruf bulmadı, bu yüzden son adım çalışmıyor.
 
 ### Fikir
 
@@ -545,8 +545,8 @@ Bir workflow yalnızca kullanıcı kendi sözleriyle bir tane istediğinde başl
 3. **Bir model ve effort merdiveni** (yapıldı, aşağıya bak):
    - arama görevlerinde bir temel çizgiye karşı birkaç model ve effort düzeyi;
    - basit görevlerde ana konuşmanın effort'u.
-4. **Gerçekçi görevlerde bir A/B testi:** bölmeye uygun ve uygun olmayan, ipuçlu ve ipuçsuz.
-5. **Seçenek açıkken gerçek iş.**
+4. **Gerçekçi görevlerde bir A/B testi** (yapıldı, aşağıya bak): bölmeye uygun ve uygun olmayan, ipuçlu ve ipuçsuz.
+5. **Seçenek açıkken gerçek iş** (4. adımdan sonra bırakıldı: böyle bir seçenek yok).
 
 **Her adım için kurallar:**
 - Görev başına toplam maliyet sayılır (turlar ve okuma dahil), yalnızca düşünme token'ları değil.
@@ -629,9 +629,49 @@ Basit ana konuşma görevlerinde büyük model düşük, orta ve yüksek effort'
 - **Effort, aramada büyük model için fark yaratmadı.** Düşük ve orta, çok yüksek kadar doğruydu, daha az tur ve daha az zamanla. Aralarındaki maliyet farkları (%4–18) gürültünün içindedir: hangi ayar önce çalışırsa istem önbelleğini yazmanın bedelini öder.
 - **Basit ana konuşma görevlerinde çok yüksek effort yardımcı olmadı.**
 
-**Ne anlama geldiği.** Arama alt ajanları için daha ucuz bir model ve daha düşük bir effort, bu sorularda kaliteyi korudu. Sonraki adım, gerçekçi görevlerde A/B testi için gerekçe budur. O da geçerli olursa modun yönlendirme seçeneği bu ayarlardan başlardı. Buradaki her şey gibi varsayılan olarak kapalı olurdu.
+**Ne anlama geldiği.** Arama alt ajanları için daha ucuz bir model ve daha düşük bir effort, bu sorularda kaliteyi korudu. Sonraki adım, gerçekçi görevlerde A/B testi için gerekçe budur. O da geçerli olursa modun yönlendirme seçeneği bu ayarlardan başlardı. Buradaki her şey gibi varsayılan olarak kapalı olurdu. A/B testi bir tasarruf bulmadı: model neredeyse hiç devretmedi ([A/B testinin gösterdikleri](#ab-testinin-gösterdikleri)).
 
 **Hatalar.**
 - **İki yanıt anahtarı fazla katıydı.** Daha ayrıntılı yanıtları cezalandırdılar: biri kararda haklı olarak yer alan ikinci bir fonksiyonu adlandırdı, diğeri kodda tutulan bir varsayılanı da listeledi. İlk puanlamada bu, temel çizgiyi orta modelin altında 0.93'e koydu. Her iki anahtarı yeniden koda karşı denetledik, düzelttik (eskiler saklanıyor) ve bu iki soruyu yaklaşık $0.20'ye yeniden puanladık. Bir anahtar başka bir doğru yanıtı dışlamamalıdır; "yanlışsa" yalnızca gerçek bir hatayı adlandırmalıdır.
 
 **Sınırlar.** Tek küçük depo, kısa sorular, ayar başına iki çalıştırma. Bir alt ajanı başlatmanın maliyeti bu sayılarda yok; taşıyıcı testi onu ölçtü.
+
+### A/B testinin gösterdikleri
+
+**Nasıl çalıştı.**
+- Her oturum, bu deponun bilgi tabanıyla birlikte taze bir kopyasında, uzak depo ve MCP sunucusu olmadan, `claude -p` üzerinden, çok yüksek effort'ta büyük modelde: bu çalışmanın ucuzlatmayı amaçladığı ayar. Araçlar: okuma, yazma, testler için kabuk ve alt ajanlar; workflow yok.
+- Üç kol:
+  - **ipucu yok ve yönlendirme yok** (temel çizgi);
+  - **bir kişinin yazdığı her istemde ipucu,** merdivenin ayarlarıyla: arama ve okuma orta effort'ta küçük modelde; kendinden emin bir hatanın çok mal olduğu yerde, kodu yargılama ya da okuma orta effort'ta orta modelde; bölünmeyen bir görev ana konuşmada yapılır;
+  - **ipucu olmadan modun yönlendirmesi:** model kendiliğinden bir alt ajan başlatırsa, bir test modu onun modelini ve effort'unu türüne göre ayarlar (arama ajanları: küçük model, genel amaçlı ajanlar: orta model, ikisi de orta effort'ta); diğer ajanlar devralır.
+- Bu deponun gerçek isteklerine göre biçimlendirilmiş 10 görev, her biri iki ya da üç istemlik bir oturum:
+  - iyi bölünen 5 görev, kod genelinde incelemeler: mod bir komutu ya da süreci nerede çalıştırıyor ve biri başarısız olunca ne oluyor; 24 dilin kuralları; bilgi tabanı araçlarının ne yazdığı; testlerin neyi kapsadığı; renkler ve hareket. Yanıtları yanıt anahtarlarına karşı kör puanlandı.
+  - tek bir şeyi değiştiren 5 görev: README'nin bir bölümünü taşımak, İngilizce bir etiketi değiştirmek, zamanlayıcının aralığını değiştirmek, bir test eklemek, Macarca bir etiketi değiştirmek. Her oturumdan sonra bir betik değişikliği, tür denetimini ve her testi denetledi.
+- Her görev her kolda iki kez: **60 oturum.** Kollar sırayla çalıştı, böylece istem önbelleği hiçbirini kayırmadı. Bir sorunun altı yanıtının hepsi birlikte, karıştırılıp harfle etiketlenerek puanlandı: 17 sorunun bir anahtarı vardı.
+- **Oturumlar için $44.88 ve puanlama için yaklaşık $2.67, toplamda yaklaşık $47.60,** $80'lik kesin bir üst sınırın altında.
+
+| Kol | Maliyet | Oturum başına | Temel çizgiye göre | Daha ucuz görevler | Puan | Alt ajanlar | Zirvede ana bağlam |
+|---|---|---|---|---|---|---|---|
+| İpucu yok, yönlendirme yok | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Her istemde ipucu | $15.14 | $0.76 | %4 daha pahalı | 10'un 5'i | 0.97 | 1 | 59k |
+| Modun yönlendirmesi | $15.20 | $0.76 | %5 daha pahalı | 10'un 4'ü | 0.97 | 0 | 59k |
+
+Puan, kör puanları ve makine denetimlerini birlikte sayar; 1.00 her şeyin doğru olduğu anlamına gelir.
+
+**Ne bulduk.**
+- **Model 60 oturumda bir kez devretti.** İpucuyla, renkler ve hareket incelemesinin üçüncü isteminde, ipucunun dediği gibi orta effort'ta orta modelle bir alt ajan başlattı; maliyeti $0.18 oldu. İpucu olmadan hiç devretmedi, bu yüzden yönlendirmenin yönlendireceği bir şey yoktu.
+- **Hiçbir kol daha ucuz değildi.** İkisi de temel çizgiden %4–5 daha pahalıya geldi ve her biri 10 görevin yalnızca 4 ya da 5'inde daha ucuzdu. Görev görev fark, %23 daha ucuzdan %33 daha pahalıya kadar uzandı; iki kolda da iki yönde. Bu, taşıyıcı testinin gördüğü iki çalıştırma arasındaki yayılımdır (%25–40), kolun bir etkisi değil.
+- **Kalite korundu.** 60 oturumun hepsinde her makine denetimi geçti. Kör puanlar kollar arasında bir ya da iki eksik yanıt kadar farklıydı; bu, puanlayıcının kendi tutarsızlığının içindedir (Hatalar'a bak).
+- **Ana bağlam küçük kaldı,** her kolda zirvesinde 58–59k token. Delegasyonun uzun bir oturumun bağlamını daha küçük tutup tutmadığı görülemedi: ne büyük bir bağlam vardı ne de delegasyon.
+
+**Ne anlama geldiği.**
+- Durdurma kuralımıza göre (toplamda en az %10 daha ucuz ve 10 görevin en az 6'sında daha ucuz, puan en fazla 0.05 daha düşük, hiçbir makine denetimi bozulmamış) ne ipucu ne de yönlendirme kazanıyor. **Hiçbir şey yapılmıyor** ve 5. adım, seçenek açıkken gerçek iş, çalışmıyor: açılacak bir seçenek yok.
+- Bu tür işte büyük model işi kendi bağlamında yapmayı seçti ve yanıtlar bunun doğru olduğunu gösteriyor. Delegasyon yoluyla bir tasarruf delegasyon gerektirir ve kısa bir ipucu bunu sağlamadı.
+- Merdivenin bulgusu, bilerek devreden herkes için geçerli: orta effort'ta küçük modeldeki arama alt ajanları, maliyetin küçük bir kısmıyla neredeyse aynı iyilikte yanıt verdi.
+
+**Hatalar.**
+- **Puanlayıcının biçimi.** 17 puanlama çağrısından dördü kullanılabilir bir puan vermedi: puanlayıcı istenen yapı yerine düz metinle yanıtladı ve yanıtları "A" yerine "Answer A" diye etiketledi. Çalıştırıcımız ikisini de okumadı, bu yüzden ilk rapor 13 soruya dayanıyordu. Çalıştırıcı artık ikisini de kabul ediyor ve o dördünü yeniden puanladık; boşa giden çağrılar yaklaşık $1 tuttu.
+- **Puanlayıcının tutarlılığı.** Aynı soruya verilen iki yanıt, biri temel çizgiden, biri ipuçlu koldan, aynı kaymayı yaptı: ilk kurulum ona bir satır eklediği hâlde, `.gitignore` dosyasına hiçbir şeyin yazmadığını söylediler. Son puanlama birini eksik saydı, diğerini geçirdi; attığımız önceki bir deneme bunlardan birini başarısız saymıştı. Kollar arasında bir ya da iki yanıtlık bir fark bu gürültünün içindedir.
+- **Ana konuşma ile alt ajanlar arasındaki bölüşüm.** Bir deneme çalıştırması, ön planda çalışan bir alt ajanın kendi mesajlarını her zaman oturumun günlüğüne yazmadığını gösterdi, bu yüzden günlük tek başına alt ajanları eksik sayabilir. Toplam doğruydu. Çalıştırıcı artık Claude Code'un sonda bildirdiği model başına maliyeti de saklıyor.
+
+**Sınırlar.** Tek depo, on görev, her biri iki çalıştırma, tek effort'ta tek model. İki ya da üç istemlik oturumlar uzun değildir; uzun bir oturum ya da daha büyük görevler daha sık devredebilir (taşıyıcı testinde büyük görevler 6'da 2 kez devretti). İpucu her istemle gitti; oturumda bir kez bir ipucu denenmedi, çünkü bu ipucu zaten neredeyse hiç delegasyon getirmedi.

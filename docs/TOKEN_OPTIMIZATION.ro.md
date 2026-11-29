@@ -13,7 +13,7 @@ Metodele sunt scrise pentru orice proiect. Cifrele vin din proiectele pe care le
 | [Optimizarea bazei de cunoștințe](#optimizarea-bazei-de-cunoștințe) | **În mod din 0.2.0.** Patru skill-uri și o pagină în panou configurează baza de cunoștințe a unui proiect, o analizează, o țin la zi și o optimizează (vezi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md)). Un test de comportament pe sarcini reale de programare a găsit împărțirea sigură pentru calitate, în timp ce economia ei depindea de proiect ([Exemplul 4](#exemplul-4-teste-de-comportament-pe-sarcini-reale-de-programare-noiembrie-2026)), iar o săptămână de muncă reală după împărțirea acestui depozit a economisit 20% din costul lui ([Exemplul 5](#exemplul-5-o-săptămână-de-muncă-reală-după-împărțire-noiembrie-2026)), așa că optimizatorul estimează balanța înainte să împartă ([Balanța optimizatorului](#balanța-optimizatorului)). Metoda de mai jos funcționează și manual. Nimic din ce costă tokeni nu rulează decât dacă îl pornești tu sau activezi una din două opțiuni oprite implicit. |
 | [Dieta de tokeni](#dieta-de-tokeni) | **În mod din 0.2.0.** O pagină în panou măsoară ce poartă fiecare cerere și sesiunile unui proiect nu folosesc niciodată, propune omiterea la o apăsare a instrumentelor și serverelor MCP nefolosite și marchează un agent care dă tot peste aceeași eroare (vezi [TOKEN_DIET.md](TOKEN_DIET.ro.md)). Nu apelează niciun model și nu costă tokeni. |
 | [Compactare la un prag](#compactare-la-un-prag) | **În mod din 0.2.0.** La sfârșitul unei ture, unde contextul a atins un prag (implicit 50%) și a crescut cu 200k de tokeni peste ultima bază, panoul spune că merită compactarea; cu un comutator oprit implicit, compactează singur (vezi [CONTEXT.md](CONTEXT.ro.md)). O reluare a unor transcrieri reale a estimat economia la 15–18% din costul conversațiilor principale la 50%, înainte de ce pierde o compactare. |
-| [Indicii de delegare: model și effort pentru subsarcini](#indicii-de-delegare-model-și-effort-pentru-subsarcini) | **Cercetare.** Doi pași sunt măsurați (noiembrie 2026). Modelul urmează indiciul când deleagă, dar deleagă rar, iar la sarcini dintr-un singur prompt delegarea n-a economisit nimic. La întrebări de căutare, modelul mic la effort mediu s-a încadrat în pragul nostru față de cel mare, la 3% din cost. Nimic nu este construit. |
+| [Indicii de delegare: model și effort pentru subsarcini](#indicii-de-delegare-model-și-effort-pentru-subsarcini) | **Cercetare, încheiată.** Trei pași sunt măsurați (noiembrie 2026). Modelul urmează indiciul când deleagă, dar deleagă rar, iar la sarcini dintr-un singur prompt delegarea n-a economisit nimic. La întrebări de căutare, modelul mic la effort mediu s-a încadrat în pragul nostru față de cel mare, la 3% din cost. Într-un test A/B pe sarcini realiste modelul a delegat o singură dată în 60 de sesiuni, iar nici indiciul, nici rutarea făcută de mod nu au coborât costul ([Ce a arătat testul A/B](#ce-a-arătat-testul-ab)). Nimic nu este construit. |
 
 ## Optimizarea bazei de cunoștințe
 
@@ -489,7 +489,7 @@ Nu citește niciun fișier și nu face niciun apel în rețea. Fără comutatoru
 
 ## Indicii de delegare: model și effort pentru subsarcini
 
-> **Cercetare.** Nimic nu este construit. Doi pași ai planului de mai jos au rulat: testul purtătorului ([Ce a arătat testul purtătorului](#ce-a-arătat-testul-purtătorului)) și scara de modele și effort ([Ce a arătat scara](#ce-a-arătat-scara)). Ceilalți pași nu au rulat încă.
+> **Cercetare, încheiată.** Nimic nu este construit. Trei pași ai planului de mai jos au rulat: testul purtătorului ([Ce a arătat testul purtătorului](#ce-a-arătat-testul-purtătorului)), scara de modele și effort ([Ce a arătat scara](#ce-a-arătat-scara)) și testul A/B pe sarcini realiste ([Ce a arătat testul A/B](#ce-a-arătat-testul-ab)). Testul A/B nu a găsit nicio economie, deci ultimul pas nu rulează.
 
 ### Ideea
 
@@ -545,8 +545,8 @@ Un workflow se pornește doar când utilizatorul cere unul în cuvintele lui. Un
 3. **O scară de modele și effort** (făcută, vezi mai jos):
    - mai multe modele și niveluri de effort față de o linie de bază pe sarcini de căutare;
    - effortul conversației principale la sarcini simple.
-4. **Un test A/B pe sarcini realiste:** prielnice împărțirii și neprielnice, cu și fără indiciu.
-5. **Muncă reală** cu opțiunea pornită.
+4. **Un test A/B pe sarcini realiste** (făcut, vezi mai jos): prielnice împărțirii și neprielnice, cu și fără indiciu.
+5. **Muncă reală** cu opțiunea pornită (renunțat după pasul 4: nu există nicio opțiune).
 
 **Reguli pentru fiecare pas:**
 - Costul total pe sarcină contează (ture și citiri incluse), nu doar tokenii de gândire.
@@ -629,9 +629,49 @@ La sarcinile simple de conversație principală, modelul mare a obținut 1.00 la
 - **Effortul nu a făcut nicio diferență modelului mare la căutare.** Low și medium au fost la fel de exacte ca extra-high, cu mai puține ture și mai puțin timp. Diferențele de cost dintre ele (4–18%) sunt în limita zgomotului: setarea care rulează prima plătește scrierea în cache a promptului.
 - **La sarcinile simple de conversație principală, effortul extra-high nu a ajutat.**
 
-**Ce înseamnă.** Un model mai ieftin pentru subagenții de căutare și un effort mai mic au păstrat calitatea la aceste întrebări. Acesta este argumentul pentru pasul următor, testul A/B pe sarcini realiste. Dacă și acela se confirmă, opțiunea de rutare a modului ar porni de la aceste setări. Ar fi oprită implicit, ca tot ce este aici.
+**Ce înseamnă.** Un model mai ieftin pentru subagenții de căutare și un effort mai mic au păstrat calitatea la aceste întrebări. Acesta este argumentul pentru pasul următor, testul A/B pe sarcini realiste. Dacă și acela se confirmă, opțiunea de rutare a modului ar porni de la aceste setări. Ar fi oprită implicit, ca tot ce este aici. Testul A/B nu a găsit nicio economie: modelul aproape că nu a delegat niciodată ([Ce a arătat testul A/B](#ce-a-arătat-testul-ab)).
 
 **Greșeli.**
 - **Două chei de răspuns au fost prea stricte.** Au pedepsit răspunsurile mai amănunțite: una a numit o a doua funcție care participă pe bună dreptate la decizie, cealaltă a listat și o valoare implicită păstrată în cod. La prima notare asta a pus linia de bază la 0.93, sub modelul mijlociu. Am verificat din nou ambele chei față de cod, le-am corectat (cele vechi sunt păstrate) și am renotat acele două întrebări pentru cam $0.20. O cheie nu trebuie să excludă un alt răspuns corect; „greșit dacă” trebuie să numească doar o eroare reală.
 
 **Limite.** Un singur depozit mic, întrebări scurte, două rulări pe setare. Costul pornirii unui subagent nu este în aceste numere; l-a măsurat testul purtătorului.
+
+### Ce a arătat testul A/B
+
+**Cum a rulat.**
+- Fiecare sesiune într-o copie proaspătă a acestui depozit, cu baza lui de cunoștințe, fără remote și fără servere MCP, prin `claude -p`, pe modelul mare la effort extra-high: setarea pe care această muncă vrea s-o facă mai ieftină. Instrumentele: citire, scriere, shell-ul pentru teste și subagenți; fără workflow-uri.
+- Trei variante:
+  - **fără indiciu și fără rutare** (linia de bază);
+  - **indiciul la fiecare prompt tastat de o persoană,** cu setările scării: căutarea și citirea pe modelul mic la effort medium; judecarea sau citirea codului, unde o greșeală sigură pe sine costă mult, pe modelul mijlociu la effort medium; o sarcină care nu se împarte, făcută în conversația principală;
+  - **rutare făcută de mod, fără indiciu:** dacă modelul pornește singur un subagent, un mod de test îi setează modelul și effortul după tipul lui (agenți de căutare: modelul mic, agenți de uz general: modelul mijlociu, ambii la effort medium); ceilalți agenți moștenesc.
+- 10 sarcini, fiecare o sesiune de două sau trei prompturi, modelate după cererile reale ale acestui depozit:
+  - 5 care se împart bine, revizuiri de-a lungul codului: unde rulează modul o comandă sau un proces și ce se întâmplă când unul eșuează; regulile celor 24 de limbi; ce scriu instrumentele bazei de cunoștințe; ce acoperă testele; culorile și mișcarea. Răspunsurile lor au fost notate orb față de chei de răspuns.
+  - 5 care schimbă un singur lucru: mutarea unei secțiuni din README, schimbarea unei etichete în engleză, intervalul tickerului, adăugarea unui test, schimbarea unei etichete în maghiară. După fiecare sesiune, un script a verificat schimbarea, verificarea tipurilor și toate testele.
+- Fiecare sarcină de două ori în fiecare variantă: **60 de sesiuni.** Variantele au rulat pe rând, deci cache-ul promptului nu a favorizat-o pe niciuna. Toate cele șase răspunsuri la o întrebare au fost notate împreună, amestecate și marcate cu litere: 17 întrebări aveau o cheie.
+- **$44.88 pentru sesiuni și cam $2.67 pentru notare, cam $47.60 în total,** sub un plafon ferm de $80.
+
+| Variantă | Cost | Pe sesiune | Față de linia de bază | Sarcini mai ieftine | Scor | Subagenți | Contextul principal la vârf |
+|---|---|---|---|---|---|---|---|
+| Fără indiciu, fără rutare | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Indiciu la fiecare prompt | $15.14 | $0.76 | cu 4% mai scump | 5 din 10 | 0.97 | 1 | 59k |
+| Rutare făcută de mod | $15.20 | $0.76 | cu 5% mai scump | 4 din 10 | 0.97 | 0 | 59k |
+
+Scorul numără laolaltă notele oarbe și verificările automate; 1.00 înseamnă totul corect.
+
+**Ce am găsit.**
+- **Modelul a delegat o singură dată în 60 de sesiuni.** Cu indiciul, la al treilea prompt al revizuirii culorilor și mișcării, a pornit un subagent pe modelul mijlociu la effort medium, cum spunea indiciul, pentru $0.18. Fără indiciu nu a delegat niciodată, așa că rutarea nu a avut ce ruta.
+- **Nicio variantă nu a fost mai ieftină.** Amândouă au costat cu 4–5% mai mult decât linia de bază și fiecare a fost mai ieftină la doar 4 sau 5 din cele 10 sarcini. Sarcină cu sarcină, diferența a mers de la cu 23% mai ieftin la cu 33% mai scump, în ambele sensuri, în ambele variante. Aceasta este împrăștierea dintre două rulări pe care a văzut-o testul purtătorului (25–40%), nu un efect al variantei.
+- **Calitatea s-a menținut.** Fiecare verificare automată a trecut în toate cele 60 de sesiuni. Notele oarbe au diferit între variante cu unul sau două răspunsuri incomplete, ceea ce este în limita inconsecvenței proprii a evaluatorului (vezi Greșeli).
+- **Contextul principal a rămas mic,** 58–59k tokeni la vârf în fiecare variantă. Nu s-a putut vedea dacă delegarea ține mai mic contextul unei sesiuni lungi: nu a existat nici un context mare, nici delegare.
+
+**Ce înseamnă.**
+- După regula noastră de oprire (cel puțin cu 10% mai ieftin în total și la cel puțin 6 din cele 10 sarcini, scorul cel mult cu 0.05 mai mic, nicio verificare automată picată), nici indiciul, nici rutarea nu câștigă. **Nimic nu se construiește,** iar pasul 5, munca reală cu opțiunea pornită, nu rulează: nu există nicio opțiune de pornit.
+- La acest fel de muncă, modelul mare a ales să facă munca în propriul context, iar răspunsurile arată că a avut dreptate. O economie prin delegare are nevoie de delegare, iar un indiciu scurt nu a adus-o.
+- Constatarea scării rămâne valabilă pentru oricine deleagă intenționat: subagenții de căutare pe modelul mic la effort medium au răspuns aproape la fel de bine, la o fracțiune din cost.
+
+**Greșeli.**
+- **Formatul evaluatorului.** Patru din cele 17 apeluri de notare nu au dat o notă utilizabilă: evaluatorul a răspuns în text simplu în loc de structura cerută și a marcat răspunsurile cu „Answer A” în loc de „A”. Rulatorul nostru nu a citit niciuna dintre forme, deci primul raport s-a sprijinit pe 13 întrebări. Rulatorul le acceptă acum pe amândouă, iar noi le-am renotat pe cele patru; apelurile irosite au costat cam $1.
+- **Consecvența evaluatorului.** Două răspunsuri la aceeași întrebare, unul din linia de bază și unul cu indiciul, au făcut aceeași scăpare: au spus că nimic nu scrie în `.gitignore`, când de fapt configurarea inițială îi adaugă o linie. Notarea finală l-a marcat pe unul incomplet și l-a trecut pe celălalt; o încercare anterioară, pe care am aruncat-o, picase unul dintre ele. O diferență de unul sau două răspunsuri între variante este în limita acestui zgomot.
+- **Împărțirea dintre conversația principală și subagenți.** O rulare de probă a arătat că un subagent care lucrează în prim-plan nu își scrie întotdeauna propriile mesaje în jurnalul sesiunii, deci jurnalul singur îi poate subestima pe subagenți. Totalul a fost corect. Rulatorul păstrează acum și costul pe model pe care Claude Code îl raportează la final.
+
+**Limite.** Un singur depozit, zece sarcini, câte două rulări, un singur model la un singur effort. Sesiunile de două sau trei prompturi nu sunt lungi; o sesiune lungă sau sarcini mai mari pot delega mai des (în testul purtătorului, sarcinile mari au delegat de 2 ori din 6). Indiciul a mers cu fiecare prompt; un indiciu o dată pe sesiune nu a fost încercat, fiindcă deja acesta nu a adus aproape nicio delegare.

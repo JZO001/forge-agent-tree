@@ -13,7 +13,7 @@ Menetelmät on kirjoitettu mille tahansa projektille. Luvut tulevat projekteista
 | [Tietämyskannan optimointi](#tietämyskannan-optimointi) | **Modissa versiosta 0.2.0.** Neljä skilliä ja paneelin sivu asettavat projektin tietämyskannan, tarkistavat sen, pitävät sen ajan tasalla ja optimoivat sen (katso [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)). Käyttäytymistesti oikeilla koodaustehtävillä totesi jaon turvalliseksi laadulle, mutta sen säästö riippui projektista ([Esimerkki 4](#esimerkki-4-käyttäytymistestit-oikeilla-koodaustehtävillä-marraskuu-2026)), ja viikko oikeaa työtä tämän repositorion jaon jälkeen säästi 20% kustannuksistaan ([Esimerkki 5](#esimerkki-5-viikko-oikeaa-työtä-jaon-jälkeen-marraskuu-2026)), joten optimoija arvioi taseen ennen jakoa ([Optimoijan tase](#optimoijan-tase)). Alla oleva menetelmä toimii myös käsin. Mikään tokeneita kuluttava ei ajeta, ellet käynnistä sitä tai kytke päälle jompaakumpaa kahdesta asetuksesta, jotka ovat oletuksena pois päältä. |
 | [Tokenidieetti](#tokenidieetti) | **Modissa versiosta 0.2.0.** Paneelin sivu mittaa, mitä jokainen pyyntö kantaa ja mitä projektin istunnot eivät koskaan käytä, tarjoutuu jättämään käyttämättömät työkalut ja MCP-palvelimet pois painalluksesta ja merkitsee agentin, joka törmää yhä uudelleen samaan virheeseen (katso [TOKEN_DIET.md](TOKEN_DIET.fi.md)). Se ei kutsu mallia eikä kuluta tokeneita. |
 | [Tiivistys kynnyksellä](#tiivistys-kynnyksellä) | **Modissa versiosta 0.2.0.** Kierroksen lopussa, kun konteksti on saavuttanut kynnyksen (oletuksena 50%) ja kasvanut 200k tokenia viimeisimmän pohjan yli, paneeli kertoo tiivistämisen kannattavan; oletuksena pois päältä olevalla kytkimellä se tiivistää itse (katso [CONTEXT.md](CONTEXT.fi.md)). Oikeiden tallenteiden toisto arvioi säästöksi 15–18% pääkeskustelujen kustannuksista 50%:n kynnyksellä, ennen sitä, mitä tiivistys menettää. |
-| [Delegointivihjeet: malli ja effort osatehtäville](#delegointivihjeet-malli-ja-effort-osatehtäville) | **Tutkimus.** Kaksi vaihetta on mitattu (marraskuu 2026). Malli noudattaa vihjettä, kun se delegoi, mutta se delegoi harvoin, ja yhden kehotteen tehtävissä delegointi ei säästänyt mitään. Hakukysymyksissä pieni malli medium-effortilla pääsi rajamme sisään suuren mallin kanssa 3%:lla kustannuksista. Mitään ei ole rakennettu. |
+| [Delegointivihjeet: malli ja effort osatehtäville](#delegointivihjeet-malli-ja-effort-osatehtäville) | **Tutkimus, päättynyt.** Kolme vaihetta on mitattu (marraskuu 2026). Malli noudattaa vihjettä, kun se delegoi, mutta se delegoi harvoin, ja yhden kehotteen tehtävissä delegointi ei säästänyt mitään. Hakukysymyksissä pieni malli medium-effortilla pääsi rajamme sisään suuren mallin kanssa 3%:lla kustannuksista. Realistisilla tehtävillä tehdyssä A/B-testissä malli delegoi kerran 60 istunnossa, eikä vihje tai modin reititys laskenut kustannusta ([Mitä A/B-testi osoitti](#mitä-ab-testi-osoitti)). Mitään ei ole rakennettu. |
 
 ## Tietämyskannan optimointi
 
@@ -489,7 +489,7 @@ Se ei lue tiedostoja eikä tee verkkokutsuja. Ilman automaattista kytkintä se e
 
 ## Delegointivihjeet: malli ja effort osatehtäville
 
-> **Tutkimus.** Mitään ei ole rakennettu. Kaksi alla olevan suunnitelman vaihetta on ajettu: kantajatesti ([Mitä kantajatesti osoitti](#mitä-kantajatesti-osoitti)) ja mallin ja effortin tikapuut ([Mitä tikapuut osoittivat](#mitä-tikapuut-osoittivat)). Muita vaiheita ei ole vielä ajettu.
+> **Tutkimus, päättynyt.** Mitään ei ole rakennettu. Kolme alla olevan suunnitelman vaihetta on ajettu: kantajatesti ([Mitä kantajatesti osoitti](#mitä-kantajatesti-osoitti)), mallin ja effortin tikapuut ([Mitä tikapuut osoittivat](#mitä-tikapuut-osoittivat)) ja A/B-testi realistisilla tehtävillä ([Mitä A/B-testi osoitti](#mitä-ab-testi-osoitti)). A/B-testi ei löytänyt säästöä, joten viimeistä vaihetta ei ajeta.
 
 ### Ajatus
 
@@ -545,8 +545,8 @@ Workflow käynnistetään vain, kun käyttäjä pyytää sellaista omin sanoin. 
 3. **Mallin ja effortin tikapuut** (tehty, katso alla):
    - useita malleja ja effort-tasoja vertailukohtaa vasten hakutehtävissä;
    - pääkeskustelun effort yksinkertaisissa tehtävissä.
-4. **A/B-testi realistisilla tehtävillä:** jakoon sopivat ja ei-sopivat, vihjeen kanssa ja ilman.
-5. **Oikea työ** asetus päällä.
+4. **A/B-testi realistisilla tehtävillä** (tehty, katso alla): jakoon sopivat ja ei-sopivat, vihjeen kanssa ja ilman.
+5. **Oikea työ** asetus päällä (jätetty pois vaiheen 4 jälkeen: asetusta ei ole).
 
 **Säännöt jokaiselle vaiheelle:**
 - Tehtävän kokonaiskustannus lasketaan (kierrokset ja lukeminen mukaan lukien), ei pelkkiä ajattelutokeneita.
@@ -629,9 +629,49 @@ Yksinkertaisissa pääkeskustelun tehtävissä suuri malli sai 1.00 matalalla, m
 - **Effort ei vaikuttanut suureen malliin haussa.** Matala ja medium olivat yhtä tarkkoja kuin xhigh, vähemmillä kierroksilla ja vähemmällä ajalla. Niiden väliset kustannuserot (4–18%) ovat kohinan sisällä: asetus, joka ajetaan ensin, maksaa kehotteen välimuistin kirjoittamisesta.
 - **Yksinkertaisissa pääkeskustelun tehtävissä xhigh-effort ei auttanut.**
 
-**Mitä se tarkoittaa.** Halvempi malli hakuaaliagenteille ja matalampi effort säilyttivät laadun näissä kysymyksissä. Se on peruste seuraavalle vaiheelle, A/B-testille realistisilla tehtävillä. Jos sekin pitää, modin reititysasetus lähtisi näistä asetuksista. Se olisi oletuksena pois, kuten kaikki täällä.
+**Mitä se tarkoittaa.** Halvempi malli hakuaaliagenteille ja matalampi effort säilyttivät laadun näissä kysymyksissä. Se on peruste seuraavalle vaiheelle, A/B-testille realistisilla tehtävillä. Jos sekin pitää, modin reititysasetus lähtisi näistä asetuksista. Se olisi oletuksena pois, kuten kaikki täällä. A/B-testi ei löytänyt säästöä: malli ei juuri koskaan delegoinut ([Mitä A/B-testi osoitti](#mitä-ab-testi-osoitti)).
 
 **Virheet.**
 - **Kaksi vastausavainta oli liian tiukkaa.** Ne rankaisivat perusteellisempia vastauksia: toinen nimesi toisen funktion, joka aivan oikein osallistuu päätökseen, toinen listasi myös koodiin jätetyn oletuksen. Ensimmäisessä arvioinnissa tämä asetti vertailukohdan 0.93:een, keskikokoisen mallin alle. Tarkistimme molemmat avaimet koodia vasten uudelleen, korjasimme ne (vanhat säilytetään) ja arvioimme nuo kaksi kysymystä uudelleen noin $0.20:llä. Avain ei saa sulkea pois toista oikeaa vastausta; "väärin jos" pitää nimetä vain todellinen virhe.
 
 **Rajat.** Yksi pieni repositorio, lyhyitä kysymyksiä, kaksi ajoa asetusta kohden. Aliagentin käynnistämisen kustannus ei ole näissä luvuissa; kantajatesti mittasi sen.
+
+### Mitä A/B-testi osoitti
+
+**Miten se ajettiin.**
+- Jokainen istunto tämän repositorion tuoreessa kopiossa tietämyskantoineen, ilman etäpalvelinta ja ilman MCP-palvelimia, `claude -p` -komennolla, suurella mallilla xhigh-effortilla: asetuksella, jota tämän työn on tarkoitus halventaa. Työkalut: lukeminen, kirjoittaminen, komentotulkki testejä varten ja aliagentit; ei workflow'ta.
+- Kolme haaraa:
+  - **ei vihjettä eikä reititystä** (vertailukohta);
+  - **vihje jokaisessa ihmisen kirjoittamassa kehotteessa,** tikapuiden asetuksin: haku ja lukeminen pienellä mallilla medium-effortilla; koodin arviointi tai lukeminen, missä varma virhe maksaa paljon, keskikokoisella mallilla medium-effortilla; tehtävä, jota ei voi jakaa, tehdään pääkeskustelussa;
+  - **modin reititys ilman vihjettä:** jos malli käynnistää aliagentin omasta aloitteestaan, testimodi asettaa sen mallin ja effortin sen tyypin mukaan (hakuagentit: pieni malli, yleiskäyttöiset agentit: keskikokoinen malli, molemmat medium-effortilla); muut agentit perivät.
+- 10 tehtävää, kukin kahden tai kolmen kehotteen istunto, tämän repositorion todellisten pyyntöjen mukaan muotoiltuina:
+  - 5 hyvin jakautuvaa, katselmointeja koko koodin yli: missä modi ajaa komennon tai prosessin ja mitä tapahtuu, kun jokin niistä epäonnistuu; 24 kielen säännöt; mitä tietämyskannan työkalut kirjoittavat; mitä testit kattavat; värit ja liike. Niiden vastaukset arvioitiin sokkona vastausavaimia vasten.
+  - 5 yhtä asiaa muuttavaa: siirrä README:n osio, muuta englanninkielinen nimike, tickerin aikaväli, lisää testi, muuta unkarinkielinen nimike. Jokaisen istunnon jälkeen skripti tarkisti muutoksen, tyyppitarkistuksen ja jokaisen testin.
+- Jokainen tehtävä kahdesti jokaisessa haarassa: **60 istuntoa.** Haarat vuorottelivat, joten kehotteen välimuisti ei suosinut yhtäkään. Kysymyksen kaikki kuusi vastausta arvioitiin yhdessä, sekoitettuina ja kirjaimin merkittyinä: 17 kysymyksellä oli avain.
+- **$44.88 istunnoista ja noin $2.67 arvioinnista, yhteensä noin $47.60,** $80:n ehdottoman ylärajan alla.
+
+| Haara | Kustannus | Istuntoa kohden | Vertailukohtaan nähden | Halvemmat tehtävät | Pisteet | Aliagentit | Pääkonteksti huipussaan |
+|---|---|---|---|---|---|---|---|
+| Ei vihjettä, ei reititystä | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Vihje jokaisessa kehotteessa | $15.14 | $0.76 | 4% kalliimpi | 5 / 10 | 0.97 | 1 | 59k |
+| Modin reititys | $15.20 | $0.76 | 5% kalliimpi | 4 / 10 | 0.97 | 0 | 59k |
+
+Pisteet laskevat yhteen sokkoarvioinnit ja koneelliset tarkistukset; 1.00 tarkoittaa, että kaikki on oikein.
+
+**Mitä löysimme.**
+- **Malli delegoi kerran 60 istunnossa.** Vihjeen kanssa, värien ja liikkeen katselmoinnin kolmannessa kehotteessa, se käynnisti yhden aliagentin keskikokoisella mallilla medium-effortilla, kuten vihje sanoi, $0.18:lla. Ilman vihjettä se ei delegoinut koskaan, joten reitityksellä ei ollut mitään reititettävää.
+- **Kumpikaan haara ei ollut halvempi.** Molemmat maksoivat 4–5% enemmän kuin vertailukohta, ja kumpikin oli halvempi vain 4 tai 5 tehtävässä 10:stä. Tehtävä tehtävältä ero vaihteli 23% halvemmasta 33% kalliimpaan, molempiin suuntiin molemmissa haaroissa. Se on kantajatestin havaitsema kahden ajon välinen hajonta (25–40%), ei haaran vaikutus.
+- **Laatu säilyi.** Jokainen koneellinen tarkistus meni läpi kaikissa 60 istunnossa. Sokkoarvioinnit erosivat haarojen välillä yhdellä tai kahdella puutteellisella vastauksella, mikä on arvioijan oman epäjohdonmukaisuuden sisällä (katso Virheet).
+- **Pääkonteksti pysyi pienenä,** huipussaan 58–59k tokenia jokaisessa haarassa. Sitä, pitääkö delegointi pitkän istunnon kontekstin pienempänä, ei voitu nähdä: ei ollut suurta kontekstia eikä delegointia.
+
+**Mitä se tarkoittaa.**
+- Pysäytyssääntömme mukaan (vähintään 10% halvempi yhteensä ja vähintään 6 tehtävässä 10:stä, pisteet enintään 0.05 alemmat, yhtään koneellista tarkistusta rikkomatta) kumpikaan, vihje tai reititys, ei voita. **Mitään ei ole rakennettu,** eikä vaihetta 5, oikeaa työtä asetus päällä, ajeta: ei ole asetusta, jonka voisi kytkeä päälle.
+- Tällaisessa työssä suuri malli päätti tehdä työn omassa kontekstissaan, ja vastaukset osoittavat sen olleen oikea ratkaisu. Säästö delegoinnin kautta vaatii delegointia, eikä lyhyt vihje saanut sitä aikaan.
+- Tikapuiden havainto pätee jokaiselle, joka delegoi tarkoituksella: hakualiagentit pienellä mallilla medium-effortilla vastasivat lähes yhtä hyvin murto-osalla kustannuksesta.
+
+**Virheet.**
+- **Arvioijan muoto.** Neljä 17 arviointikutsusta ei antanut käyttökelpoista arviota: arvioija vastasi pelkkänä tekstinä pyydetyn rakenteen sijaan ja merkitsi vastaukset "Answer A" eikä "A". Ajajamme ei lukenut kumpaakaan, joten ensimmäinen raportti perustui 13 kysymykseen. Ajaja hyväksyy nyt molemmat, ja arvioimme nuo neljä uudelleen; hukatut kutsut maksoivat noin $1.
+- **Arvioijan johdonmukaisuus.** Kaksi vastausta samaan kysymykseen, toinen vertailukohdasta ja toinen vihjeen kanssa, tekivät saman lipsahduksen: ne sanoivat, ettei mikään kirjoita `.gitignore`-tiedostoa, vaikka käyttöönotto lisää siihen rivin. Lopullinen arviointi merkitsi toisen puutteelliseksi ja hyväksyi toisen; aiempi, hylkäämämme yritys oli reputtanut toisen niistä. Yhden tai kahden vastauksen ero haarojen välillä on tämän kohinan sisällä.
+- **Jako pääkeskustelun ja aliagenttien kesken.** Koeajo osoitti, että etualalla työskentelevä aliagentti ei aina kirjoita omia viestejään istunnon lokiin, joten pelkästä lokista laskettuna aliagenttien osuus voi jäädä liian pieneksi. Kokonaissumma oli oikein. Ajaja tallentaa nyt myös mallikohtaisen kustannuksen, jonka Claude Code raportoi lopuksi.
+
+**Rajat.** Yksi repositorio, kymmenen tehtävää, kaksi ajoa kustakin, yksi malli yhdellä effortilla. Kahden tai kolmen kehotteen istunnot eivät ole pitkiä; pitkässä istunnossa tai suuremmissa tehtävissä malli saattaa delegoida useammin (kantajatestissä malli delegoi suurissa tehtävissä 2 kertaa 6:sta). Vihje kulki jokaisen kehotteen mukana; vihjettä kerran istunnossa ei kokeiltu, koska tämä jo toi tuskin lainkaan delegointia.

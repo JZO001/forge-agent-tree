@@ -13,7 +13,7 @@ Os métodos são escritos para qualquer projeto. Os valores vêm dos projetos qu
 | [Otimização da base de conhecimento](#otimização-da-base-de-conhecimento) | **No mod desde a 0.2.0.** Quatro skills e uma página no painel configuram a base de conhecimento de um projeto, analisam-na, mantêm-na atualizada e otimizam-na (veja [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md)). Um teste de comportamento em tarefas reais de programação considerou a divisão segura para a qualidade, enquanto a sua poupança dependia do projeto ([Exemplo 4](#exemplo-4-testes-de-comportamento-em-tarefas-reais-de-programação-novembro-de-2026)), e uma semana de trabalho real após a divisão deste repositório poupou 20% do seu custo ([Exemplo 5](#exemplo-5-uma-semana-de-trabalho-real-após-a-divisão-novembro-de-2026)), por isso o otimizador estima o balanço antes de dividir ([O balanço do otimizador](#o-balanço-do-otimizador)). O método abaixo funciona também à mão. Nada que custe tokens corre a menos que o inicie, ou ligue uma de duas opções que vêm desligadas. |
 | [Dieta de tokens](#dieta-de-tokens) | **No mod desde a 0.2.0.** Uma página no painel mede o que cada pedido leva e as sessões de um projeto nunca usam, propõe omitir a um toque as ferramentas e servidores MCP sem uso, e assinala um agente que continua a esbarrar na mesma falha (veja [TOKEN_DIET.md](TOKEN_DIET.pt.md)). Não chama nenhum modelo e não custa tokens. |
 | [Compactação num limiar](#compactação-num-limiar) | **No mod desde a 0.2.0.** No fim de um turno, onde o contexto atingiu um limiar (50% por predefinição) e cresceu 200k tokens acima da última base, o painel diz que compactar compensa; com um interruptor que vem desligado, compacta por si (veja [CONTEXT.md](CONTEXT.pt.md)). Uma repetição de transcrições reais pôs a poupança em 15–18% do custo das conversas principais a 50%, antes do que uma compactação perde. |
-| [Sugestões de delegação: modelo e effort para subtarefas](#sugestões-de-delegação-modelo-e-effort-para-subtarefas) | **Investigação.** Dois passos estão medidos (novembro de 2026). O modelo segue a sugestão quando delega, mas raramente delega, e em tarefas de um só prompt delegar não poupou nada. Em perguntas de pesquisa, o modelo pequeno com effort médio ficou dentro da nossa fasquia face ao grande a 3% do custo. Nada está construído. |
+| [Sugestões de delegação: modelo e effort para subtarefas](#sugestões-de-delegação-modelo-e-effort-para-subtarefas) | **Investigação, encerrada.** Três passos estão medidos (novembro de 2026). O modelo segue a sugestão quando delega, mas raramente delega, e em tarefas de um só prompt delegar não poupou nada. Em perguntas de pesquisa, o modelo pequeno com effort médio ficou dentro da nossa fasquia face ao grande a 3% do custo. Num teste A/B em tarefas realistas o modelo delegou uma vez em 60 sessões, e nem a sugestão nem o encaminhamento pelo mod baixaram o custo ([O que o teste A/B mostrou](#o-que-o-teste-ab-mostrou)). Nada está construído. |
 
 ## Otimização da base de conhecimento
 
@@ -489,7 +489,7 @@ Não lê nenhum ficheiro e não faz nenhuma chamada de rede. Sem o interruptor a
 
 ## Sugestões de delegação: modelo e effort para subtarefas
 
-> **Investigação.** Nada está construído. Dois passos do plano abaixo correram: o teste do transportador ([O que o teste do transportador mostrou](#o-que-o-teste-do-transportador-mostrou)) e a escada de modelo e effort ([O que a escada mostrou](#o-que-a-escada-mostrou)). Os outros passos ainda não correram.
+> **Investigação, encerrada.** Nada está construído. Três passos do plano abaixo correram: o teste do transportador ([O que o teste do transportador mostrou](#o-que-o-teste-do-transportador-mostrou)), a escada de modelo e effort ([O que a escada mostrou](#o-que-a-escada-mostrou)) e o teste A/B em tarefas realistas ([O que o teste A/B mostrou](#o-que-o-teste-ab-mostrou)). O teste A/B não encontrou poupança, por isso o último passo não corre.
 
 ### A ideia
 
@@ -545,8 +545,8 @@ Um workflow só é iniciado quando o utilizador pede um pelas suas próprias pal
 3. **Uma escada de modelo e effort** (feita, veja abaixo):
    - vários modelos e níveis de effort face a uma referência em tarefas de pesquisa;
    - o effort da conversa principal em tarefas simples.
-4. **Um teste A/B em tarefas realistas:** que se prestam a dividir e não, com e sem a sugestão.
-5. **Trabalho real** com a opção ligada.
+4. **Um teste A/B em tarefas realistas** (feito, veja abaixo): que se prestam a dividir e não, com e sem a sugestão.
+5. **Trabalho real** com a opção ligada (abandonado após o passo 4: não há opção).
 
 **Regras para cada passo:**
 - Conta o custo total por tarefa (turnos e leitura incluídos), não só os tokens de raciocínio.
@@ -629,10 +629,50 @@ Nas tarefas simples da conversa principal, o modelo grande pontuou 1.00 com effo
 - **O effort não fez diferença ao modelo grande na pesquisa.** Low e medium foram tão exatos como xhigh, com menos turnos e menos tempo. As diferenças de custo entre eles (4–18%) estão dentro do ruído: a definição que corre primeiro paga a escrita da cache de prompts.
 - **Nas tarefas simples da conversa principal, o effort xhigh não ajudou.**
 
-**O que significa.** Um modelo mais barato para subagentes de pesquisa, e um effort mais baixo, mantiveram a qualidade nestas perguntas. É o argumento para o passo seguinte, o teste A/B em tarefas realistas. Se também aí se mantiver, a opção de encaminhamento do mod partiria destas definições. Estaria desligada por predefinição, como tudo aqui.
+**O que significa.** Um modelo mais barato para subagentes de pesquisa, e um effort mais baixo, mantiveram a qualidade nestas perguntas. É o argumento para o passo seguinte, o teste A/B em tarefas realistas. Se também aí se mantiver, a opção de encaminhamento do mod partiria destas definições. Estaria desligada por predefinição, como tudo aqui. O teste A/B não encontrou poupança: o modelo quase nunca delegou ([O que o teste A/B mostrou](#o-que-o-teste-ab-mostrou)).
 
 **Erros.**
 - **Duas chaves de resposta eram demasiado estritas.** Puniam as respostas mais completas: uma nomeava uma segunda função que participa, com razão, na decisão, a outra listava também um valor predefinido mantido no código. Na primeira classificação isto pôs a referência em 0.93, abaixo do modelo médio. Verificámos de novo ambas as chaves contra o código, corrigimo-las (as antigas ficam guardadas), e classificámos de novo essas duas perguntas por cerca de $0.20. Uma chave não deve excluir outra resposta correta; o "errado se" deve nomear só um erro real.
 
 **Limites.** Um pequeno repositório, perguntas curtas, duas execuções por definição. O custo de iniciar um subagente não está nestes números; o teste do transportador mediu-o.
+
+### O que o teste A/B mostrou
+
+**Como correu.**
+- Cada sessão numa cópia nova deste repositório com a sua base de conhecimento, sem remoto e sem servidores MCP, por `claude -p`, no modelo grande com effort xhigh: a definição que este trabalho pretende tornar mais barata. As ferramentas: leitura, escrita, a shell para os testes, e subagentes; sem workflows.
+- Três variantes:
+  - **sem sugestão e sem encaminhamento** (a referência);
+  - **a sugestão em cada prompt que uma pessoa escreveu,** com as definições da escada: pesquisa e leitura no modelo pequeno com effort medium; avaliar ou ler código, onde um erro confiante custa muito, no modelo médio com effort medium; uma tarefa que não se divide feita na conversa principal;
+  - **encaminhamento pelo mod, sem sugestão:** se o modelo iniciar um subagente por si, um mod de teste define o modelo e o effort dele pelo seu tipo (agentes de pesquisa: o modelo pequeno, agentes de uso geral: o modelo médio, ambos com effort medium); os outros agentes herdam.
+- 10 tarefas, cada uma uma sessão de dois ou três prompts, moldadas nos pedidos reais deste repositório:
+  - 5 que se dividem bem, revisões ao longo do código: onde o mod corre um comando ou um processo e o que acontece quando um falha; as regras das 24 línguas; o que as ferramentas da base de conhecimento escrevem; o que os testes cobrem; as cores e o movimento. As respostas foram classificadas às cegas face a chaves de resposta.
+  - 5 que alteram uma coisa: mover uma secção do README, alterar uma etiqueta em inglês, o intervalo do ticker, acrescentar um teste, alterar uma etiqueta em húngaro. Após cada sessão um script verificou a alteração, a verificação de tipos e todos os testes.
+- Cada tarefa duas vezes em cada variante: **60 sessões.** As variantes alternaram, por isso a cache de prompts não favoreceu nenhuma. As seis respostas a uma pergunta foram classificadas em conjunto, baralhadas e identificadas por letra: 17 perguntas tinham uma chave.
+- **$44.88 pelas sessões e cerca de $2.67 pela classificação, cerca de $47.60 no total,** sob um teto fixo de $80.
+
+| Variante | Custo | Por sessão | Face à referência | Tarefas mais baratas | Pontuação | Subagentes | Contexto principal no pico |
+|---|---|---|---|---|---|---|---|
+| Sem sugestão, sem encaminhamento | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Sugestão em cada prompt | $15.14 | $0.76 | 4% mais caro | 5 de 10 | 0.97 | 1 | 59k |
+| Encaminhamento pelo mod | $15.20 | $0.76 | 5% mais caro | 4 de 10 | 0.97 | 0 | 59k |
+
+A pontuação conta em conjunto as classificações às cegas e as verificações automáticas; 1.00 significa tudo certo.
+
+**O que encontrámos.**
+- **O modelo delegou uma vez em 60 sessões.** Com a sugestão, no terceiro prompt da revisão das cores e do movimento, iniciou um subagente no modelo médio com effort medium, como a sugestão dizia, por $0.18. Sem a sugestão nunca delegou, por isso o encaminhamento não teve nada para encaminhar.
+- **Nenhuma variante foi mais barata.** Ambas custaram 4–5% mais do que a referência, e cada uma foi mais barata em apenas 4 ou 5 das 10 tarefas. Tarefa a tarefa, a diferença foi de 23% mais barata a 33% mais cara, nos dois sentidos em ambas as variantes. É a dispersão entre duas execuções que o teste do transportador viu (25–40%), não um efeito da variante.
+- **A qualidade manteve-se.** Todas as verificações automáticas passaram nas 60 sessões. As classificações às cegas diferiram em uma ou duas respostas incompletas entre as variantes, o que está dentro da inconsistência do próprio classificador (veja Erros).
+- **O contexto principal ficou pequeno,** 58–59k tokens no pico em todas as variantes. Não se pôde ver se delegar mantém mais pequeno o contexto de uma sessão longa: não houve nem um contexto grande nem delegação.
+
+**O que significa.**
+- Pela nossa regra de paragem (pelo menos 10% mais barato no total e em pelo menos 6 das 10 tarefas, a pontuação no máximo 0.05 mais baixa, nenhuma verificação automática falhada), nem a sugestão nem o encaminhamento ganham. **Nada é construído,** e o passo 5, trabalho real com a opção ligada, não corre: não há opção para ligar.
+- Neste tipo de trabalho, o modelo grande escolheu fazer o trabalho no seu próprio contexto, e as respostas mostram que fez bem. Uma poupança pela delegação precisa de delegação, e uma breve sugestão não a provocou.
+- A conclusão da escada mantém-se para quem delega de propósito: subagentes de pesquisa no modelo pequeno com effort medium responderam quase tão bem a uma fração do custo.
+
+**Erros.**
+- **O formato do classificador.** Quatro das 17 chamadas de classificação não deram uma classificação utilizável: o classificador respondeu em texto simples em vez da estrutura pedida, e identificou as respostas como "Answer A" em vez de "A". O nosso executor não leu nenhuma das duas formas, por isso o primeiro relatório assentou em 13 perguntas. O executor aceita agora ambas, e classificámos de novo as quatro; as chamadas desperdiçadas custaram cerca de $1.
+- **A consistência do classificador.** Duas respostas à mesma pergunta, uma da referência e uma com a sugestão, cometeram o mesmo deslize: disseram que nada escreve `.gitignore`, quando a configuração inicial lhe acrescenta uma linha. A classificação final marcou uma como incompleta e passou a outra; uma tentativa anterior, que descartámos, tinha chumbado uma delas. Uma diferença de uma ou duas respostas entre as variantes está dentro deste ruído.
+- **A divisão entre a conversa principal e os subagentes.** Uma execução de ensaio mostrou que um subagente que trabalha em primeiro plano nem sempre escreve as suas próprias mensagens no registo da sessão, por isso o registo sozinho pode subcontar os subagentes. O total estava certo. O executor guarda agora também o custo por modelo que o Claude Code reporta no fim.
+
+**Limites.** Um repositório, dez tarefas, duas execuções cada, um modelo com um só nível de effort. Sessões de dois ou três prompts não são longas; uma sessão longa, ou tarefas maiores, podem delegar mais vezes (no teste do transportador, as tarefas grandes delegaram 2 vezes em 6). A sugestão foi com cada prompt; uma sugestão uma vez por sessão não foi experimentada, pois esta já quase não trouxe delegação.
 

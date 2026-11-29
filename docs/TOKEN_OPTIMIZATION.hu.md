@@ -13,7 +13,7 @@ A módszerek bármely projektre szólnak. A számok az általunk mért projektek
 | [A tudásbázis optimalizálása](#a-tudásbázis-optimalizálása) | **A modban a 0.2.0 óta.** Négy skill és egy oldal a panelen felállítja egy projekt tudásbázisát, felméri, naprakészen tartja és optimalizálja (lásd [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md)). Egy viselkedési teszt valódi kódolási feladatokon a felosztást a minőség szempontjából biztonságosnak találta, a megtakarítása viszont a projekttől függött ([4. példa](#4-példa-viselkedési-tesztek-valódi-kódolási-feladatokon-2026-november)), ennek a repónak a felosztása után pedig egy hét valódi munka a költsége 20%-át takarította meg ([5. példa](#5-példa-egy-hét-valódi-munka-a-felosztás-után-2026-november)), ezért az optimalizáló a felosztás előtt megbecsüli a mérleget ([Az optimalizáló mérlege](#az-optimalizáló-mérlege)). Az alábbi módszer kézzel is működik. Semmi, ami tokenbe kerül, nem fut, hacsak el nem indítod, vagy be nem kapcsolod a két, alapból kikapcsolt beállítás egyikét. |
 | [Tokendiéta](#tokendiéta) | **A modban a 0.2.0 óta.** Egy oldal a panelen megméri, mit visz minden kérés, amit egy projekt munkamenetei sosem használnak, gombnyomásra felajánlja a nem használt eszközök és MCP-szerverek kihagyását, és megjelöli azt az agentet, amely újra és újra ugyanabba a hibába fut (lásd [TOKEN_DIET.md](TOKEN_DIET.hu.md)). Modellt nem hív, és tokenbe sem kerül. |
 | [Tömörítés küszöbnél](#tömörítés-küszöbnél) | **A modban a 0.2.0 óta.** A kör végén, ha a kontextus elérte a küszöböt (alapból 50%), és 200k tokennel az utolsó padló fölé nőtt, a panel szól, hogy megéri tömöríteni; egy alapból kikapcsolt kapcsolóval maga tömörít (lásd [CONTEXT.md](CONTEXT.hu.md)). Valódi átiratok visszajátszása 50%-nál a fő beszélgetések költségének 15–18%-ára tette a megtakarítást, nem számolva azt, amit egy tömörítés elveszít. |
-| [Delegálási tippek: modell és effort a részfeladatokhoz](#delegálási-tippek-modell-és-effort-a-részfeladatokhoz) | **Kutatás.** Két lépést mértünk meg (2026. november). A modell követi a tippet, amikor delegál, de ritkán delegál, és az egypromptos feladatokon a delegálás semmit nem spórolt. Keresési kérdéseken a kis modell medium efforttal a mércénken belül maradt a nagyhoz képest, a költség 3%-áért. Semmi nem készült el. |
+| [Delegálási tippek: modell és effort a részfeladatokhoz](#delegálási-tippek-modell-és-effort-a-részfeladatokhoz) | **Kutatás, lezárva.** Három lépést mértünk meg (2026. november). A modell követi a tippet, amikor delegál, de ritkán delegál, és az egypromptos feladatokon a delegálás semmit nem spórolt. Keresési kérdéseken a kis modell medium efforttal a mércénken belül maradt a nagyhoz képest, a költség 3%-áért. Egy valósághű feladatokon végzett A/B tesztben a modell 60 munkamenetből egyszer delegált, és sem a tipp, sem a mod általi irányítás nem csökkentette a költséget ([Amit az A/B teszt mutatott](#amit-az-ab-teszt-mutatott)). Semmi nem készült el. |
 
 ## A tudásbázis optimalizálása
 
@@ -489,7 +489,7 @@ Nem olvas fájlt, és nem indít hálózati hívást. Az automatikus kapcsoló n
 
 ## Delegálási tippek: modell és effort a részfeladatokhoz
 
-> **Kutatás.** Semmi nem készült el. Az alábbi terv két lépése futott le: a hordozóteszt ([Amit a hordozóteszt mutatott](#amit-a-hordozóteszt-mutatott)) és a modell- és effortlétra ([Amit a létra mutatott](#amit-a-létra-mutatott)). A többi lépés még nem futott.
+> **Kutatás, lezárva.** Semmi nem készült el. Az alábbi terv három lépése futott le: a hordozóteszt ([Amit a hordozóteszt mutatott](#amit-a-hordozóteszt-mutatott)), a modell- és effortlétra ([Amit a létra mutatott](#amit-a-létra-mutatott)) és a valósághű feladatokon végzett A/B teszt ([Amit az A/B teszt mutatott](#amit-az-ab-teszt-mutatott)). Az A/B teszt nem talált megtakarítást, így az utolsó lépés nem fut le.
 
 ### Az ötlet
 
@@ -545,8 +545,8 @@ Workflow csak akkor indul, ha a felhasználó a saját szavaival kéri. Egy tipp
 3. **Modell- és effortlétra** (kész, lásd lent):
    - több modell és effort-szint egy alapvonalhoz mérve keresési feladatokon;
    - a fő beszélgetés effortja egyszerű feladatokon.
-4. **A/B teszt valósághű feladatokon:** felosztásra alkalmas és nem alkalmas feladatokkal, tippel és tipp nélkül.
-5. **Valódi munka** bekapcsolt beállítással.
+4. **A/B teszt valósághű feladatokon** (kész, lásd lent): felosztásra alkalmas és nem alkalmas feladatokkal, tippel és tipp nélkül.
+5. **Valódi munka** bekapcsolt beállítással (a 4. lépés után elvetve: nincs beállítás).
 
 **Szabályok minden lépésre:**
 - A feladatonkénti teljes költség számít (a körökkel és az olvasással együtt), nem csak a gondolkodási tokenek.
@@ -629,10 +629,50 @@ A fő beszélgetés egyszerű feladatain a nagy modell low, medium és high effo
 - **Az effort semmit nem számított a nagy modellnél keresésben.** A low és a medium ugyanolyan pontos volt, mint az xhigh, kevesebb körrel és kevesebb idővel. A köztük lévő költségkülönbségek (4–18%) a zajon belül vannak: amelyik beállítás először fut, az fizeti a prompt-cache megírását.
 - **A fő beszélgetés egyszerű feladatain az xhigh effort nem segített.**
 
-**Mit jelent.** Egy olcsóbb modell a kereső-subagenteknek, és egy alacsonyabb effort, megtartotta a minőséget ezeken a kérdéseken. Ez szól a következő lépés, a valósághű feladatokon végzett A/B teszt mellett. Ha az is beigazolódik, a mod irányítási beállítása ezekből a beállításokból indulna. Alapból ki lenne kapcsolva, mint itt minden.
+**Mit jelent.** Egy olcsóbb modell a kereső-subagenteknek, és egy alacsonyabb effort, megtartotta a minőséget ezeken a kérdéseken. Ez szól a következő lépés, a valósághű feladatokon végzett A/B teszt mellett. Ha az is beigazolódik, a mod irányítási beállítása ezekből a beállításokból indulna. Alapból ki lenne kapcsolva, mint itt minden. Az A/B teszt nem talált megtakarítást: a modell szinte soha nem delegált ([Amit az A/B teszt mutatott](#amit-az-ab-teszt-mutatott)).
 
 **Hibák.**
 - **Két megoldókulcs túl szigorú volt.** Az alaposabb válaszokat büntették: az egyik megnevezett egy második függvényt is, amely joggal vesz részt a döntésben, a másik felsorolt egy, a kódban megtartott alapértéket is. Az első értékelésben ez az alapvonalat 0.93-ra tette, a középső modell alá. Mindkét kulcsot újra ellenőriztük a kódon, kijavítottuk őket (a régieket megtartottuk), és ezt a két kérdést körülbelül $0.20-ért újraértékeltük. Egy kulcs ne zárjon ki egy másik helyes választ; a „hibás, ha” csak valódi hibát nevezzen meg.
 
 **Korlátok.** Egy kis repó, rövid kérdések, beállításonként két futás. Egy subagent indításának költsége nincs benne ezekben a számokban; azt a hordozóteszt mérte.
+
+### Amit az A/B teszt mutatott
+
+**Hogyan futott.**
+- Minden munkamenet ennek a repónak egy friss másolatában, a tudásbázisával együtt, távoli tároló és MCP-szerverek nélkül, a `claude -p` parancson keresztül, a nagy modellen xhigh efforttal: azon a beállításon, amelyet ez a munka olcsóbbá akar tenni. Az eszközök: olvasás, írás, a shell a tesztekhez, és subagentek; workflow-k nélkül.
+- Három ág:
+  - **se tipp, se irányítás** (az alapvonal);
+  - **a tipp minden, ember által begépelt promptnál,** a létra beállításaival: keresés és olvasás a kis modellen, medium efforttal; a kód megítélése vagy olvasása, ahol egy magabiztos tévedés sokba kerül, a középső modellen, medium efforttal; a fel nem osztható feladat a fő beszélgetésben;
+  - **irányítás a mod által, tipp nélkül:** ha a modell magától indít egy subagentet, egy tesztmod a típusa szerint állítja be a modelljét és az effortját (keresőagentek: a kis modell, általános célú agentek: a középső modell, mindkettő medium efforttal); a többi agent örököl.
+- 10 feladat, mindegyik egy két vagy három promptból álló munkamenet, ennek a repónak a valódi kérései mintájára:
+  - 5 jól felosztható, a kódon átívelő áttekintés: hol futtat a mod parancsot vagy folyamatot, és mi történik, ha valamelyik meghiúsul; a 24 nyelv szabályai; mit írnak a tudásbázis eszközei; mit fednek le a tesztek; a színek és a mozgás. A válaszaikat vakon értékeltük, megoldókulcsokhoz mérve.
+  - 5, amely egyetlen dolgot változtat: a README egy szakaszának áthelyezése, egy angol felirat módosítása, a ticker intervallumáé, egy teszt hozzáadása, egy magyar felirat módosítása. Minden munkamenet után egy szkript ellenőrizte a változtatást, a típusellenőrzést és minden tesztet.
+- Minden feladat kétszer minden ágban: **60 munkamenet.** Az ágak felváltva futottak, így a prompt-cache egyiknek sem kedvezett. Egy kérdés mind a hat válaszát együtt értékeltük, összekeverve és betűvel jelölve: 17 kérdésnek volt kulcsa.
+- **$44.88 a munkamenetekre és körülbelül $2.67 az értékelésre, összesen körülbelül $47.60,** egy $80-os kemény felső korlát alatt.
+
+| Ág | Költség | Munkamenetenként | Az alapvonalhoz képest | Olcsóbb feladatok | Pontszám | Subagentek | Fő kontextus a csúcson |
+|---|---|---|---|---|---|---|---|
+| Se tipp, se irányítás | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Tipp minden promptnál | $15.14 | $0.76 | 4%-kal drágább | 10-ből 5 | 0.97 | 1 | 59k |
+| Irányítás a mod által | $15.20 | $0.76 | 5%-kal drágább | 10-ből 4 | 0.97 | 0 | 59k |
+
+A pontszám a vak értékeléseket és a gépi ellenőrzéseket együtt számolja; az 1.00 azt jelenti, hogy minden helyes.
+
+**Amit találtunk.**
+- **A modell 60 munkamenetből egyszer delegált.** A tippel, a színekről és a mozgásról szóló áttekintés harmadik promptjánál egy subagentet indított a középső modellen, medium efforttal, ahogy a tipp mondta, $0.18-ért. Tipp nélkül sosem delegált, így az irányításnak nem volt mit irányítania.
+- **Egyik ág sem volt olcsóbb.** Mindkettő 4–5%-kal többe került az alapvonalnál, és mindkettő a 10 feladatból csak 4-ben vagy 5-ben volt olcsóbb. Feladatonként a különbség a 23%-kal olcsóbbtól a 33%-kal drágábbig terjedt, mindkét irányban, mindkét ágban. Ez az a szórás két futás között, amelyet a hordozóteszt is látott (25–40%), nem az ág hatása.
+- **A minőség megmaradt.** Minden gépi ellenőrzés átment mind a 60 munkamenetben. A vak értékelések egy-két hiányos válasszal tértek el az ágak között, ami az értékelő saját következetlenségén belül van (lásd Hibák).
+- **A fő kontextus kicsi maradt,** csúcson 58–59k token minden ágban. Hogy a delegálás kisebben tartja-e egy hosszú munkamenet kontextusát, nem lehetett látni: nem volt sem nagy kontextus, sem delegálás.
+
+**Mit jelent.**
+- A leállítási szabályunk szerint (összesen legalább 10%-kal olcsóbb, és a 10 feladatból legalább 6-ban, a pontszám legfeljebb 0.05-tel alacsonyabb, egyetlen gépi ellenőrzés sem bukik el) sem a tipp, sem az irányítás nem nyer. **Semmi nem készül el,** és az 5. lépés, a valódi munka bekapcsolt beállítással, nem fut le: nincs beállítás, amelyet be lehetne kapcsolni.
+- Ezen a fajta munkán a nagy modell úgy döntött, hogy a saját kontextusában végzi el a munkát, és a válaszok azt mutatják, hogy jól döntött. A delegáláson keresztüli megtakarításhoz delegálás kell, és egy rövid tipp ezt nem hozta el.
+- A létra eredménye érvényes marad annak, aki szándékosan delegál: a kis modellen, medium efforttal futó kereső-subagentek majdnem ugyanolyan jól válaszoltak, a költség töredékéért.
+
+**Hibák.**
+- **Az értékelő formátuma.** A 17 értékelő hívásból négy nem adott használható értékelést: az értékelő a kért szerkezet helyett sima szöveggel válaszolt, és a válaszokat „Answer A” formában jelölte „A” helyett. A futtatónk egyiket sem olvasta be, így az első jelentés 13 kérdésen alapult. A futtató most mindkettőt elfogadja, és a négyet újraértékeltük; az elvesztegetett hívások körülbelül $1-ba kerültek.
+- **Az értékelő következetessége.** Ugyanarra a kérdésre adott két válasz, az egyik az alapvonalból, a másik a tippel, ugyanazt a csúszást vétette: azt mondták, hogy semmi nem írja a `.gitignore`-t, holott a felállítás egy sort ír bele. A végső értékelés az egyiket hiányosnak jelölte, a másikat elfogadta; egy korábbi, általunk elvetett kísérlet az egyiküket megbuktatta. Az ágak közötti egy-két válasznyi különbség ezen a zajon belül van.
+- **A fő beszélgetés és a subagentek közötti megoszlás.** Egy próbafutás megmutatta, hogy egy előtérben dolgozó subagent nem mindig írja be a saját üzeneteit a munkamenet naplójába, így a napló önmagában alulbecsülheti a subagenteket. Az összeg helyes volt. A futtató most azt a modellenkénti költséget is megőrzi, amelyet a Claude Code a végén jelent.
+
+**Korlátok.** Egy repó, tíz feladat, mindegyik kétszer, egy modell egy effort-szinten. A két vagy három promptos munkamenetek nem hosszúak; egy hosszú munkamenet vagy nagyobb feladatok gyakrabban delegálhatnak (a hordozótesztben a nagy feladatok 6-ból 2-szer delegáltak). A tipp minden prompttal ment; munkamenetenként egyszeri tippet nem próbáltunk ki, mivel már ez is alig hozott delegálást.
 

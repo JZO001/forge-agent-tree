@@ -13,7 +13,7 @@ Metody są pisane dla dowolnego projektu. Liczby pochodzą z projektów, które 
 | [Optymalizacja bazy wiedzy](#optymalizacja-bazy-wiedzy) | **W modzie od 0.2.0.** Cztery skille i strona w panelu zakładają bazę wiedzy projektu, sprawdzają ją, utrzymują na bieżąco i optymalizują (zobacz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md)). Test zachowania na prawdziwych zadaniach programistycznych wykazał, że podział jest bezpieczny dla jakości, a jego oszczędność zależała od projektu ([Przykład 4](#przykład-4-testy-zachowania-na-prawdziwych-zadaniach-programistycznych-listopad-2026)), zaś tydzień prawdziwej pracy po podziale tego repozytorium zaoszczędził 20% jej kosztu ([Przykład 5](#przykład-5-tydzień-prawdziwej-pracy-po-podziale-listopad-2026)), więc optymalizator szacuje bilans, zanim podzieli ([Bilans optymalizatora](#bilans-optymalizatora)). Opisana niżej metoda działa też ręcznie. Nic, co kosztuje tokeny, nie rusza, dopóki go nie uruchomisz albo nie włączysz jednej z dwóch opcji, które są domyślnie wyłączone. |
 | [Dieta tokenowa](#dieta-tokenowa) | **W modzie od 0.2.0.** Strona w panelu mierzy, co każde zapytanie niesie, a sesje projektu nigdy tego nie używają, proponuje pominięcie nieużywanych narzędzi i serwerów MCP po naciśnięciu i oznacza agenta, który wciąż wpada w ten sam błąd (zobacz [TOKEN_DIET.md](TOKEN_DIET.pl.md)). Nie wywołuje żadnego modelu i nie kosztuje tokenów. |
 | [Kompaktowanie przy progu](#kompaktowanie-przy-progu) | **W modzie od 0.2.0.** Na końcu tury, gdy kontekst osiągnął próg (domyślnie 50%) i urósł o 200k tokenów ponad ostatnią podstawę, panel mówi, że kompaktowanie się opłaca; po włączeniu przełącznika, domyślnie wyłączonego, kompaktuje sam (zobacz [CONTEXT.md](CONTEXT.pl.md)). Odtworzenie prawdziwych transkryptów oszacowało oszczędność przy 50% na 15–18% kosztu głównych rozmów, przed tym, co kompaktowanie traci. |
-| [Wskazówki delegowania: model i effort dla podzadań](#wskazówki-delegowania-model-i-effort-dla-podzadań) | **Badania.** Zmierzono dwa kroki (listopad 2026). Model stosuje się do wskazówki, gdy deleguje, ale rzadko deleguje, a przy zadaniach z jednego promptu delegowanie nic nie oszczędziło. Przy pytaniach wyszukiwawczych mały model na średnim effort zmieścił się w naszej poprzeczce wobec dużego przy 3% kosztu. Nic nie jest zbudowane. |
+| [Wskazówki delegowania: model i effort dla podzadań](#wskazówki-delegowania-model-i-effort-dla-podzadań) | **Badania, zakończone.** Zmierzono trzy kroki (listopad 2026). Model stosuje się do wskazówki, gdy deleguje, ale rzadko deleguje, a przy zadaniach z jednego promptu delegowanie nic nie oszczędziło. Przy pytaniach wyszukiwawczych mały model na średnim effort zmieścił się w naszej poprzeczce wobec dużego przy 3% kosztu. W teście A/B na realistycznych zadaniach model delegował raz na 60 sesji, a kosztu nie obniżyła ani wskazówka, ani routing przez moda ([Co pokazał test A/B](#co-pokazał-test-ab)). Nic nie jest zbudowane. |
 
 ## Optymalizacja bazy wiedzy
 
@@ -489,7 +489,7 @@ Nie czyta żadnego pliku i nie wykonuje wywołań sieciowych. Bez automatycznego
 
 ## Wskazówki delegowania: model i effort dla podzadań
 
-> **Badania.** Nic nie jest zbudowane. Przeprowadzono dwa kroki poniższego planu: test nośnika ([Co pokazał test nośnika](#co-pokazał-test-nośnika)) i drabinę modelu i effort ([Co pokazała drabina](#co-pokazała-drabina)). Pozostałe kroki jeszcze nie ruszyły.
+> **Badania, zakończone.** Nic nie jest zbudowane. Przeprowadzono trzy kroki poniższego planu: test nośnika ([Co pokazał test nośnika](#co-pokazał-test-nośnika)), drabinę modelu i effort ([Co pokazała drabina](#co-pokazała-drabina)) oraz test A/B na realistycznych zadaniach ([Co pokazał test A/B](#co-pokazał-test-ab)). Test A/B nie znalazł oszczędności, więc ostatni krok nie zostanie przeprowadzony.
 
 ### Pomysł
 
@@ -545,8 +545,8 @@ Workflow jest uruchamiany tylko wtedy, gdy użytkownik poprosi o niego własnymi
 3. **Drabina modelu i effort** (zrobiona, zobacz niżej):
    - kilka modeli i poziomów effort wobec punktu odniesienia na zadaniach wyszukiwania;
    - effort głównej rozmowy przy prostych zadaniach.
-4. **Test A/B na realistycznych zadaniach:** sprzyjających podziałowi i nie, ze wskazówką i bez niej.
-5. **Prawdziwa praca** z włączoną opcją.
+4. **Test A/B na realistycznych zadaniach** (zrobiony, zobacz niżej): sprzyjających podziałowi i nie, ze wskazówką i bez niej.
+5. **Prawdziwa praca** z włączoną opcją (odrzucona po kroku 4: nie ma opcji).
 
 **Reguły dla każdego kroku:**
 - Liczy się koszt całkowity zadania (tury i czytanie włącznie), nie same tokeny rozumowania.
@@ -629,10 +629,50 @@ Przy prostych zadaniach głównej rozmowy duży model uzyskał 1.00 przy low, me
 - **Effort nie zmienił nic dla dużego modelu przy wyszukiwaniu.** Low i medium były równie dokładne jak extra-high, z mniejszą liczbą tur i mniejszym czasem. Różnice kosztu między nimi (4–18%) mieszczą się w szumie: ustawienie, które idzie pierwsze, płaci za zapisanie cache promptów.
 - **Przy prostych zadaniach głównej rozmowy effort extra-high nie pomógł.**
 
-**Co to znaczy.** Tańszy model dla subagentów wyszukiwania i niższy effort zachowały jakość na tych pytaniach. To argument za następnym krokiem, testem A/B na realistycznych zadaniach. Jeśli i tam się utrzyma, opcja routingu moda wystartowałaby od tych ustawień. Byłaby domyślnie wyłączona, jak wszystko tutaj.
+**Co to znaczy.** Tańszy model dla subagentów wyszukiwania i niższy effort zachowały jakość na tych pytaniach. To argument za następnym krokiem, testem A/B na realistycznych zadaniach. Jeśli i tam się utrzyma, opcja routingu moda wystartowałaby od tych ustawień. Byłaby domyślnie wyłączona, jak wszystko tutaj. Test A/B nie znalazł oszczędności: model prawie nigdy nie delegował ([Co pokazał test A/B](#co-pokazał-test-ab)).
 
 **Błędy.**
 - **Dwa klucze odpowiedzi były zbyt ścisłe.** Karały dokładniejsze odpowiedzi: jeden nazywał drugą funkcję, która słusznie bierze udział w decyzji, drugi wymieniał też wartość domyślną trzymaną w kodzie. W pierwszym ocenianiu to postawiło punkt odniesienia na 0.93, poniżej średniego modelu. Sprawdziliśmy oba klucze wobec kodu jeszcze raz, poprawiliśmy je (stare są zachowane) i ponownie oceniliśmy te dwa pytania za około $0.20. Klucz nie powinien wykluczać innej poprawnej odpowiedzi; „błędne, jeśli” ma nazywać tylko prawdziwy błąd.
 
 **Ograniczenia.** Jedno małe repozytorium, krótkie pytania, dwa uruchomienia na ustawienie. Kosztu uruchomienia subagenta nie ma w tych liczbach; zmierzył go test nośnika.
+
+### Co pokazał test A/B
+
+**Jak przebiegał.**
+- Każda sesja w świeżej kopii tego repozytorium z jego bazą wiedzy, bez remote i bez serwerów MCP, przez `claude -p`, na dużym modelu przy bardzo wysokim effort: ustawieniu, które ta praca ma uczynić tańszym. Narzędzia: czytanie, zapis, powłoka do testów i subagenci; bez workflow.
+- Trzy warianty:
+  - **bez wskazówki i bez routingu** (punkt odniesienia);
+  - **wskazówka przy każdym prompcie wpisanym przez osobę,** z ustawieniami z drabiny: wyszukiwanie i czytanie na małym modelu przy średnim effort; ocenianie lub czytanie kodu, gdzie pewna siebie pomyłka kosztuje dużo, na średnim modelu przy średnim effort; zadanie, którego nie da się podzielić, w głównej rozmowie;
+  - **routing przez moda, bez wskazówki:** jeśli model sam uruchomi subagenta, testowy mod ustawia jego model i effort według jego rodzaju (agenci wyszukiwania: mały model, agenci ogólnego przeznaczenia: średni model, oba przy średnim effort); pozostali agenci dziedziczą.
+- 10 zadań, każde jako sesja z dwóch lub trzech promptów, wzorowanych na prawdziwych prośbach w tym repozytorium:
+  - 5, które dobrze się dzielą, przeglądy w całym kodzie: gdzie mod uruchamia polecenie lub proces i co się dzieje, gdy zawiedzie; reguły 24 języków; co zapisują narzędzia bazy wiedzy; co obejmują testy; kolory i ruch. Ich odpowiedzi oceniano w ciemno wobec kluczy odpowiedzi.
+  - 5, które zmieniają jedną rzecz: przenieść sekcję README, zmienić angielską etykietę, interwał tickera, dodać test, zmienić węgierską etykietę. Po każdej sesji skrypt sprawdził zmianę, sprawdzenie typów i wszystkie testy.
+- Każde zadanie dwa razy w każdym wariancie: **60 sesji.** Warianty szły na zmianę, więc cache promptów nie faworyzował żadnego. Wszystkie sześć odpowiedzi na pytanie oceniano razem, pomieszane i oznaczone literami: klucz miało 17 pytań.
+- **$44.88 za sesje i około $2.67 za ocenianie, razem około $47.60,** przy sztywnym limicie wydatków $80.
+
+| Wariant | Koszt | Na sesję | Wobec punktu odniesienia | Tańsze zadania | Wynik | Subagenci | Kontekst główny w szczycie |
+|---|---|---|---|---|---|---|---|
+| Bez wskazówki, bez routingu | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Wskazówka przy każdym prompcie | $15.14 | $0.76 | o 4% drożej | 5 z 10 | 0.97 | 1 | 59k |
+| Routing przez moda | $15.20 | $0.76 | o 5% drożej | 4 z 10 | 0.97 | 0 | 59k |
+
+Wynik liczy razem oceny w ciemno i kontrole maszynowe; 1.00 oznacza, że wszystko jest dobrze.
+
+**Co znaleźliśmy.**
+- **Model delegował raz na 60 sesji.** Ze wskazówką, przy trzecim prompcie przeglądu kolorów i ruchu, uruchomił jednego subagenta na średnim modelu przy średnim effort, jak mówiła wskazówka, za $0.18. Bez wskazówki nie delegował nigdy, więc routing nie miał czego kierować.
+- **Żaden wariant nie był tańszy.** Oba kosztowały o 4–5% więcej niż punkt odniesienia, a każdy był tańszy tylko w 4 lub 5 z 10 zadań. Zadanie po zadaniu różnica sięgała od 23% taniej do 33% drożej, w obie strony w obu wariantach. To rozrzut między dwoma uruchomieniami, który widział test nośnika (25–40%), a nie efekt wariantu.
+- **Jakość się utrzymała.** Każda kontrola maszynowa przeszła we wszystkich 60 sesjach. Oceny w ciemno różniły się między wariantami o jedną lub dwie niepełne odpowiedzi, co mieści się we własnej niekonsekwencji oceniającego (zobacz Błędy).
+- **Kontekst główny pozostał mały,** 58–59k tokenów w szczycie w każdym wariancie. Nie dało się zobaczyć, czy delegowanie utrzymuje mniejszy kontekst długiej sesji: nie było ani dużego kontekstu, ani delegowania.
+
+**Co to znaczy.**
+- Według naszej reguły zatrzymania (co najmniej 10% taniej łącznie i w co najmniej 6 z 10 zadań, wynik najwyżej o 0.05 niższy, bez żadnej niezaliczonej kontroli maszynowej) nie wygrywa ani wskazówka, ani routing. **Nic nie jest zbudowane,** a krok 5, prawdziwa praca z włączoną opcją, nie zostanie przeprowadzony: nie ma opcji do włączenia.
+- Przy tym rodzaju pracy duży model wybrał wykonanie pracy we własnym kontekście, a odpowiedzi pokazują, że słusznie. Oszczędność przez delegowanie wymaga delegowania, a krótka wskazówka go nie wywołała.
+- Ustalenie drabiny obowiązuje każdego, kto deleguje celowo: subagenci wyszukiwania na małym modelu przy średnim effort odpowiadali prawie równie dobrze za ułamek kosztu.
+
+**Błędy.**
+- **Format oceniającego.** Cztery z 17 wywołań oceniających nie dały użytecznej oceny: oceniający odpowiedział zwykłym tekstem zamiast żądanej struktury i oznaczył odpowiedzi „Answer A” zamiast „A”. Nasz runner nie odczytał żadnego z nich, więc pierwszy raport opierał się na 13 pytaniach. Runner przyjmuje teraz oba i ponownie oceniliśmy te cztery; zmarnowane wywołania kosztowały około $1.
+- **Konsekwencja oceniającego.** Dwie odpowiedzi na to samo pytanie, jedna z punktu odniesienia i jedna ze wskazówką, popełniły ten sam błąd: twierdziły, że nic nie zapisuje do `.gitignore`, podczas gdy konfiguracja dodaje do niego wiersz. Ostateczne ocenianie oznaczyło jedną jako niepełną, a drugą przepuściło; wcześniejsza próba, którą odrzuciliśmy, oblała jedną z nich. Różnica jednej lub dwóch odpowiedzi między wariantami mieści się w tym szumie.
+- **Podział między główną rozmowę a subagentów.** Próbne uruchomienie pokazało, że subagent pracujący na pierwszym planie nie zawsze zapisuje własne wiadomości do logu sesji, więc sam log może zaniżać udział subagentów. Suma była poprawna. Runner zachowuje teraz także koszt według modelu, który Claude Code podaje na końcu.
+
+**Ograniczenia.** Jedno repozytorium, dziesięć zadań, po dwa uruchomienia, jeden model przy jednym effort. Sesje z dwóch lub trzech promptów nie są długie; długa sesja lub większe zadania mogą delegować częściej (w teście nośnika duże zadania delegowały 2 razy na 6). Wskazówka szła z każdym promptem; wskazówki raz na sesję nie próbowano, bo już ta nie przyniosła prawie żadnego delegowania.
 

@@ -13,7 +13,7 @@ The methods are written for any project. The figures come from the projects we m
 | [Knowledge base optimization](#knowledge-base-optimization) | **In the mod since 0.2.0.** Four skills and a page in the pane set up a project's knowledge base, check it, keep it up to date and optimize it (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). A behaviour test on real coding tasks found the split safe for quality, while its saving depended on the project ([Example 4](#example-4-behaviour-tests-on-real-coding-tasks-november-2026)), and a week of real work after this repository's split saved 20% of its cost ([Example 5](#example-5-a-week-of-real-work-after-the-split-november-2026)), so the optimizer estimates the balance before it splits ([The optimizer's balance](#the-optimizers-balance)). The method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
 | [Token Diet](#token-diet) | **In the mod since 0.2.0.** A page in the pane measures what every request carries that a project's sessions never use, offers to leave out the unused tools and MCP servers on a press, and marks an agent that keeps running into the same failure (see [TOKEN_DIET.md](TOKEN_DIET.md)). It calls no model and costs no tokens. |
 | [Compaction at a threshold](#compaction-at-a-threshold) | **In the mod since 0.2.0.** At a turn's end, where the context has reached a threshold (50% by default) and grown 200k tokens over the last floor, the pane says compacting pays; on a switch that is off by default, it compacts itself (see [CONTEXT.md](CONTEXT.md)). A replay of real transcripts put the saving at 15–18% of the main conversations' cost at 50%, before what a compaction loses. |
-| [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
+| [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research, closed.** Three steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. In an A/B test on realistic tasks the model delegated once in 60 sessions, and neither the hint nor routing by the mod lowered the cost ([What the A/B test showed](#what-the-ab-test-showed)). Nothing is built. |
 
 ## Knowledge base optimization
 
@@ -489,7 +489,7 @@ It reads no file and makes no network call. Without the automatic switch it runs
 
 ## Delegation hints: model and effort for subtasks
 
-> **Research.** Nothing is built. Two steps of the plan below have run: the carrier test ([What the carrier test showed](#what-the-carrier-test-showed)) and the model and effort ladder ([What the ladder showed](#what-the-ladder-showed)). The other steps have not run yet.
+> **Research, closed.** Nothing is built. Three steps of the plan below have run: the carrier test ([What the carrier test showed](#what-the-carrier-test-showed)), the model and effort ladder ([What the ladder showed](#what-the-ladder-showed)) and the A/B test on realistic tasks ([What the A/B test showed](#what-the-ab-test-showed)). The A/B test found no saving, so the last step does not run.
 
 ### The idea
 
@@ -545,8 +545,8 @@ A workflow is started only when the user asks for one in their own words. A hint
 3. **A model and effort ladder** (done, see below):
    - several models and effort levels against a baseline on search tasks;
    - the main conversation's effort on simple tasks.
-4. **An A/B test on realistic tasks:** split-friendly and not, with and without the hint.
-5. **Real work** with the option on.
+4. **An A/B test on realistic tasks** (done, see below): split-friendly and not, with and without the hint.
+5. **Real work** with the option on (dropped after step 4: there is no option).
 
 **Rules for every step:**
 - The total cost per task counts (turns and reading included), not thinking tokens alone.
@@ -629,10 +629,50 @@ On the simple main-conversation tasks, the large model scored 1.00 at low, mediu
 - **Effort made no difference to the large model on search.** Low and medium were as accurate as extra-high, with fewer turns and less time. The cost differences between them (4–18%) are within the noise: whichever setting runs first pays for writing the prompt cache.
 - **On simple main-conversation tasks, extra-high effort did not help.**
 
-**What it means.** A cheaper model for search subagents, and a lower effort, kept the quality on these questions. That is the case for the next step, the A/B test on realistic tasks. If that holds too, the mod's routing option would start from these settings. It would be off by default, as everything here.
+**What it means.** A cheaper model for search subagents, and a lower effort, kept the quality on these questions. That is the case for the next step, the A/B test on realistic tasks. If that holds too, the mod's routing option would start from these settings. It would be off by default, as everything here. The A/B test found no saving: the model almost never delegated ([What the A/B test showed](#what-the-ab-test-showed)).
 
 **Mistakes.**
 - **Two answer keys were too strict.** They punished the more thorough answers: one named a second function that rightly takes part in the decision, the other also listed a default kept in the code. In the first grading this put the baseline at 0.93, below the middle model. We checked both keys against the code again, fixed them (the old ones are kept), and regraded those two questions for about $0.20. A key should not rule out another correct answer; "wrong if" should name only a real error.
 
 **Limits.** One small repository, short questions, two runs a setting. The cost of starting a subagent is not in these numbers; the carrier test measured it.
+
+### What the A/B test showed
+
+**How it ran.**
+- Every session in a fresh copy of this repository with its knowledge base, with no remote and no MCP servers, through `claude -p`, on the large model at extra-high effort: the setting this work is meant to make cheaper. The tools: reading, writing, the shell for the tests, and subagents; no workflows.
+- Three arms:
+  - **no hint and no routing** (the baseline);
+  - **the hint on every prompt a person typed,** with the ladder's settings: search and reading on the small model at medium effort; judging or reading code, where a confident mistake costs much, on the middle model at medium effort; a task that does not split done in the main conversation;
+  - **routing by the mod, with no hint:** if the model starts a subagent on its own, a test mod sets its model and effort by its type (search agents: the small model, general-purpose agents: the middle model, both at medium effort); other agents inherit.
+- 10 tasks, each a session of two or three prompts, shaped after this repository's real requests:
+  - 5 that split well, reviews across the code: where the mod runs a command or a process and what happens when one fails; the 24 languages' rules; what the knowledge base tools write; what the tests cover; the colors and the motion. Their answers were graded blind against answer keys.
+  - 5 that change one thing: move a section of the README, change an English label, the ticker's interval, add a test, change a Hungarian label. After each session a script checked the change, the type check and every test.
+- Every task twice in every arm: **60 sessions.** The arms took turns, so the prompt cache favoured none. All six answers to a question were graded together, shuffled and labeled by letter: 17 questions had a key.
+- **$44.88 for the sessions and about $2.67 for the grading, about $47.60 in all,** under a hard cap of $80.
+
+| Arm | Cost | Per session | Against the baseline | Tasks cheaper | Score | Subagents | Main context at its peak |
+|---|---|---|---|---|---|---|---|
+| No hint, no routing | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Hint on every prompt | $15.14 | $0.76 | 4% dearer | 5 of 10 | 0.97 | 1 | 59k |
+| Routing by the mod | $15.20 | $0.76 | 5% dearer | 4 of 10 | 0.97 | 0 | 59k |
+
+The score counts the blind grades and the machine checks together; 1.00 means everything right.
+
+**What we found.**
+- **The model delegated once in 60 sessions.** With the hint, on the third prompt of the colors-and-motion review, it started one subagent on the middle model at medium effort, as the hint said, for $0.18. Without the hint it never delegated, so the routing had nothing to route.
+- **Neither arm was cheaper.** Both cost 4–5% more than the baseline, and each was cheaper in only 4 or 5 of the 10 tasks. Task by task the difference ran from 23% cheaper to 33% dearer, in both directions in both arms. That is the spread between two runs the carrier test saw (25–40%), not an effect of the arm.
+- **The quality held.** Every machine check passed in all 60 sessions. The blind grades differed by one or two incomplete answers between the arms, which is within the grader's own inconsistency (see Mistakes).
+- **The main context stayed small,** 58–59k tokens at its peak in every arm. Whether delegating keeps a long session's context smaller could not be seen: there was neither a large context nor delegation.
+
+**What it means.**
+- By our stop rule (at least 10% cheaper in total and in at least 6 of the 10 tasks, the score at most 0.05 lower, no machine check broken), neither the hint nor the routing wins. **Nothing is built,** and step 5, real work with the option on, does not run: there is no option to switch on.
+- On this kind of work the large model chose to do the work in its own context, and the answers show it was right to. A saving through delegation needs delegation, and a short hint did not bring it about.
+- The ladder's finding stands for anyone who delegates on purpose: search subagents on the small model at medium effort answered nearly as well at a fraction of the cost.
+
+**Mistakes.**
+- **The grader's format.** Four of the 17 grading calls gave no usable grade: the grader answered in plain text instead of the requested structure, and labeled the answers "Answer A" instead of "A". Our runner read neither, so the first report rested on 13 questions. The runner now accepts both, and we regraded the four; the wasted calls cost about $1.
+- **The grader's consistency.** Two answers to the same question, one from the baseline and one with the hint, made the same slip: they said nothing writes `.gitignore`, where the setup adds a line to it. The final grading marked one incomplete and passed the other; an earlier attempt that we discarded had failed one of them. A difference of one or two answers between the arms is within this noise.
+- **The split between the main conversation and the subagents.** A trial run showed that a subagent working in the foreground does not always write its own messages into the session's log, so the log alone can undercount the subagents. The total was right. The runner now also keeps the cost by model that Claude Code reports at the end.
+
+**Limits.** One repository, ten tasks, two runs each, one model at one effort. Sessions of two or three prompts are not long ones; a long session, or larger tasks, may delegate more often (in the carrier test, large tasks delegated 2 times in 6). The hint went with every prompt; a hint once a session was not tried, since this one already brought almost no delegation.
 

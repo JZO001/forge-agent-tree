@@ -13,7 +13,7 @@ I metodi sono scritti per qualsiasi progetto. Le cifre vengono dai progetti che 
 | [Ottimizzazione della base di conoscenza](#ottimizzazione-della-base-di-conoscenza) | **Nel mod dalla 0.2.0.** Quattro skill e una pagina del pannello configurano la base di conoscenza di un progetto, la verificano, la tengono aggiornata e la ottimizzano (vedi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md)). Un test di comportamento su attività di codifica reali ha trovato la divisione sicura per la qualità, mentre il suo risparmio dipendeva dal progetto ([Esempio 4](#esempio-4-test-di-comportamento-su-attività-di-codifica-reali-novembre-2026)), e una settimana di lavoro reale dopo la divisione di questo repository ha risparmiato il 20% del suo costo ([Esempio 5](#esempio-5-una-settimana-di-lavoro-reale-dopo-la-divisione-novembre-2026)), perciò l'ottimizzatore stima il bilancio prima di dividere ([Il bilancio dell'ottimizzatore](#il-bilancio-dellottimizzatore)). Il metodo qui sotto funziona anche a mano. Nulla che costi token parte se non lo avvii tu, o se attivi una delle due opzioni che sono disattivate per impostazione predefinita. |
 | [Dieta dei token](#dieta-dei-token) | **Nel mod dalla 0.2.0.** Una pagina del pannello misura ciò che ogni richiesta porta e che le sessioni di un progetto non usano mai, propone con una pressione di escludere gli strumenti e i server MCP inutilizzati, e segnala un agente che continua a incappare nello stesso errore (vedi [TOKEN_DIET.md](TOKEN_DIET.it.md)). Non chiama alcun modello e non costa token. |
 | [Compattazione a una soglia](#compattazione-a-una-soglia) | **Nel mod dalla 0.2.0.** A fine turno, dove il contesto ha raggiunto una soglia (50% per impostazione predefinita) ed è cresciuto di 200k token sopra l'ultima base, il pannello dice che compattare conviene; con un interruttore disattivato per impostazione predefinita, compatta da sé (vedi [CONTEXT.md](CONTEXT.it.md)). Un replay di trascrizioni reali ha stimato il risparmio al 15–18% del costo delle conversazioni principali al 50%, prima di ciò che una compattazione fa perdere. |
-| [Suggerimenti di delega: modello ed effort per i sotto-compiti](#suggerimenti-di-delega-modello-ed-effort-per-i-sotto-compiti) | **Ricerca.** Due passi sono misurati (novembre 2026). Il modello segue il suggerimento quando delega, ma delega di rado, e sulle attività da un solo prompt delegare non ha fatto risparmiare nulla. Sulle domande di ricerca, il modello piccolo a effort medium è rimasto entro la nostra soglia rispetto a quello grande al 3% del costo. Non è stato costruito nulla. |
+| [Suggerimenti di delega: modello ed effort per i sotto-compiti](#suggerimenti-di-delega-modello-ed-effort-per-i-sotto-compiti) | **Ricerca, conclusa.** Tre passi sono misurati (novembre 2026). Il modello segue il suggerimento quando delega, ma delega di rado, e sulle attività da un solo prompt delegare non ha fatto risparmiare nulla. Sulle domande di ricerca, il modello piccolo a effort medium è rimasto entro la nostra soglia rispetto a quello grande al 3% del costo. In un test A/B su attività realistiche il modello ha delegato una volta in 60 sessioni, e né il suggerimento né l'instradamento da parte del mod hanno abbassato il costo ([Cosa ha mostrato il test A/B](#cosa-ha-mostrato-il-test-ab)). Non è stato costruito nulla. |
 
 ## Ottimizzazione della base di conoscenza
 
@@ -489,7 +489,7 @@ Non legge alcun file e non fa chiamate di rete. Senza l'interruttore automatico 
 
 ## Suggerimenti di delega: modello ed effort per i sotto-compiti
 
-> **Ricerca.** Non è stato costruito nulla. Due passi del piano qui sotto sono stati eseguiti: il test del veicolo ([Cosa ha mostrato il test del veicolo](#cosa-ha-mostrato-il-test-del-veicolo)) e la scala di modello ed effort ([Cosa ha mostrato la scala](#cosa-ha-mostrato-la-scala)). Gli altri passi non sono ancora stati eseguiti.
+> **Ricerca, conclusa.** Non è stato costruito nulla. Tre passi del piano qui sotto sono stati eseguiti: il test del veicolo ([Cosa ha mostrato il test del veicolo](#cosa-ha-mostrato-il-test-del-veicolo)), la scala di modello ed effort ([Cosa ha mostrato la scala](#cosa-ha-mostrato-la-scala)) e il test A/B su attività realistiche ([Cosa ha mostrato il test A/B](#cosa-ha-mostrato-il-test-ab)). Il test A/B non ha trovato alcun risparmio, perciò l'ultimo passo non viene eseguito.
 
 ### L'idea
 
@@ -545,8 +545,8 @@ Un workflow parte solo quando l'utente ne chiede uno con parole sue. Un suggerim
 3. **Una scala di modello ed effort** (fatta, vedi sotto):
    - diversi modelli e livelli di effort contro una base di riferimento su attività di ricerca;
    - l'effort della conversazione principale su attività semplici.
-4. **Un test A/B su attività realistiche:** adatte alla divisione e non, con e senza il suggerimento.
-5. **Lavoro reale** con l'opzione attiva.
+4. **Un test A/B su attività realistiche** (fatto, vedi sotto): adatte alla divisione e non, con e senza il suggerimento.
+5. **Lavoro reale** con l'opzione attiva (abbandonato dopo il passo 4: non c'è alcuna opzione).
 
 **Regole per ogni passo:**
 - Conta il costo totale per attività (turni e letture compresi), non i soli token di ragionamento.
@@ -629,9 +629,49 @@ Sulle semplici attività della conversazione principale, il modello grande ha ot
 - **L'effort non ha fatto differenza per il modello grande sulla ricerca.** Low e medium erano accurati come extra-high, con meno turni e meno tempo. Le differenze di costo tra loro (4–18%) sono entro il rumore: l'impostazione che gira per prima paga la scrittura della cache dei prompt.
 - **Sulle semplici attività della conversazione principale, l'effort extra-high non ha aiutato.**
 
-**Cosa significa.** Un modello più economico per i subagenti di ricerca, e un effort più basso, hanno mantenuto la qualità su queste domande. È la ragione del passo successivo, il test A/B su attività realistiche. Se regge anche quello, l'opzione di instradamento del mod partirebbe da queste impostazioni. Sarebbe disattivata per impostazione predefinita, come tutto qui.
+**Cosa significa.** Un modello più economico per i subagenti di ricerca, e un effort più basso, hanno mantenuto la qualità su queste domande. È la ragione del passo successivo, il test A/B su attività realistiche. Se regge anche quello, l'opzione di instradamento del mod partirebbe da queste impostazioni. Sarebbe disattivata per impostazione predefinita, come tutto qui. Il test A/B non ha trovato alcun risparmio: il modello non ha quasi mai delegato ([Cosa ha mostrato il test A/B](#cosa-ha-mostrato-il-test-ab)).
 
 **Errori.**
 - **Due chiavi di risposta erano troppo rigide.** Punivano le risposte più accurate: una nominava una seconda funzione che giustamente partecipa alla decisione, l'altra elencava anche un valore predefinito tenuto nel codice. Nella prima valutazione questo ha messo la base di riferimento a 0.93, sotto il modello intermedio. Abbiamo ricontrollato entrambe le chiavi sul codice, le abbiamo corrette (le vecchie sono conservate) e abbiamo rivalutato quelle due domande per circa $0.20. Una chiave non dovrebbe escludere un'altra risposta corretta; "sbagliato se" dovrebbe nominare solo un vero errore.
 
 **Limiti.** Un solo piccolo repository, domande brevi, due esecuzioni per impostazione. Il costo di avviare un subagente non è in questi numeri; l'ha misurato il test del veicolo.
+
+### Cosa ha mostrato il test A/B
+
+**Come è stato eseguito.**
+- Ogni sessione in una nuova copia di questo repository con la sua base di conoscenza, senza remoto e senza server MCP, tramite `claude -p`, sul modello grande a effort extra-high: l'impostazione che questo lavoro vuole rendere più economica. Gli strumenti: lettura, scrittura, la shell per i test, e i subagenti; nessun workflow.
+- Tre varianti:
+  - **nessun suggerimento e nessun instradamento** (la base di riferimento);
+  - **il suggerimento a ogni prompt digitato da una persona,** con le impostazioni della scala: ricerca e lettura sul modello piccolo a effort medium; giudicare o leggere codice, dove un errore sicuro costa molto, sul modello intermedio a effort medium; un'attività che non si divide, svolta nella conversazione principale;
+  - **instradamento da parte del mod, senza suggerimento:** se il modello avvia un subagente di sua iniziativa, un mod di test ne imposta modello ed effort in base al tipo (agenti di ricerca: il modello piccolo, agenti generici: il modello intermedio, entrambi a effort medium); gli altri agenti ereditano.
+- 10 attività, ciascuna una sessione di due o tre prompt, modellate sulle richieste reali di questo repository:
+  - 5 che si dividono bene, revisioni trasversali al codice: dove il mod esegue un comando o un processo e cosa succede quando uno fallisce; le regole delle 24 lingue; cosa scrivono gli strumenti della base di conoscenza; cosa coprono i test; i colori e l'animazione. Le loro risposte sono state valutate alla cieca rispetto a chiavi di risposta.
+  - 5 che cambiano una sola cosa: spostare una sezione del README, cambiare un'etichetta inglese, l'intervallo del ticker, aggiungere un test, cambiare un'etichetta ungherese. Dopo ogni sessione uno script ha verificato la modifica, il type check e tutti i test.
+- Ogni attività due volte in ogni variante: **60 sessioni.** Le varianti si sono alternate, perciò la cache dei prompt non ne ha favorita nessuna. Tutte e sei le risposte a una domanda sono state valutate insieme, mescolate ed etichettate con una lettera: 17 domande avevano una chiave.
+- **$44.88 per le sessioni e circa $2.67 per la valutazione, circa $47.60 in tutto,** sotto un tetto rigido di $80.
+
+| Variante | Costo | Per sessione | Rispetto alla base di riferimento | Attività più economiche | Punteggio | Subagenti | Contesto principale al picco |
+|---|---|---|---|---|---|---|---|
+| Nessun suggerimento, nessun instradamento | $14.54 | $0.73 | – | – | 0.98 | 0 | 58k |
+| Suggerimento a ogni prompt | $15.14 | $0.76 | 4% più cara | 5 su 10 | 0.97 | 1 | 59k |
+| Instradamento da parte del mod | $15.20 | $0.76 | 5% più cara | 4 su 10 | 0.97 | 0 | 59k |
+
+Il punteggio conta insieme le valutazioni alla cieca e i controlli automatici; 1.00 significa tutto giusto.
+
+**Cosa abbiamo trovato.**
+- **Il modello ha delegato una volta in 60 sessioni.** Con il suggerimento, al terzo prompt della revisione di colori e animazione, ha avviato un subagente sul modello intermedio a effort medium, come diceva il suggerimento, per $0.18. Senza il suggerimento non ha mai delegato, perciò l'instradamento non ha avuto nulla da instradare.
+- **Nessuna variante è stata più economica.** Entrambe sono costate il 4–5% in più della base di riferimento, e ciascuna è stata più economica solo in 4 o 5 delle 10 attività. Attività per attività la differenza è andata dal 23% più economica al 33% più cara, in entrambe le direzioni in entrambe le varianti. È lo scarto tra due esecuzioni che aveva visto il test del veicolo (25–40%), non un effetto della variante.
+- **La qualità ha retto.** Ogni controllo automatico è passato in tutte le 60 sessioni. Le valutazioni alla cieca differivano di una o due risposte incomplete tra le varianti, il che rientra nell'incoerenza del valutatore stesso (vedi Errori).
+- **Il contesto principale è rimasto piccolo,** 58–59k token al suo picco in ogni variante. Se delegare tenga più piccolo il contesto di una sessione lunga non si è potuto vedere: non ci sono stati né un contesto grande né deleghe.
+
+**Cosa significa.**
+- Secondo la nostra regola di stop (almeno il 10% più economico in totale e in almeno 6 delle 10 attività, il punteggio al massimo 0.05 più basso, nessun controllo automatico rotto), né il suggerimento né l'instradamento vincono. **Non viene costruito nulla,** e il passo 5, il lavoro reale con l'opzione attiva, non viene eseguito: non c'è alcuna opzione da attivare.
+- Su questo tipo di lavoro il modello grande ha scelto di fare il lavoro nel proprio contesto, e le risposte mostrano che ha fatto bene. Un risparmio tramite la delega richiede la delega, e un breve suggerimento non l'ha prodotta.
+- Il risultato della scala vale per chi delega di proposito: i subagenti di ricerca sul modello piccolo a effort medium hanno risposto quasi altrettanto bene a una frazione del costo.
+
+**Errori.**
+- **Il formato del valutatore.** Quattro delle 17 chiamate di valutazione non hanno dato un voto utilizzabile: il valutatore ha risposto in testo semplice invece che nella struttura richiesta, e ha etichettato le risposte "Answer A" invece di "A". Il nostro esecutore non leggeva né l'uno né l'altro, perciò il primo rapporto si basava su 13 domande. L'esecutore ora accetta entrambi, e abbiamo rivalutato le quattro; le chiamate sprecate sono costate circa $1.
+- **La coerenza del valutatore.** Due risposte alla stessa domanda, una dalla base di riferimento e una con il suggerimento, hanno fatto lo stesso scivolone: dicevano che nulla scrive `.gitignore`, mentre la configurazione iniziale vi aggiunge una riga. La valutazione finale ne ha segnata una come incompleta e ha promosso l'altra; un tentativo precedente, che abbiamo scartato, ne aveva bocciata una. Una differenza di una o due risposte tra le varianti rientra in questo rumore.
+- **La ripartizione tra la conversazione principale e i subagenti.** Un'esecuzione di prova ha mostrato che un subagente che lavora in primo piano non sempre scrive i propri messaggi nel log della sessione, perciò il log da solo può sottostimare i subagenti. Il totale era giusto. L'esecutore ora conserva anche il costo per modello che Claude Code riporta alla fine.
+
+**Limiti.** Un solo repository, dieci attività, due esecuzioni ciascuna, un solo modello a un solo effort. Sessioni di due o tre prompt non sono lunghe; una sessione lunga, o attività più grandi, potrebbero delegare più spesso (nel test del veicolo, le attività grandi hanno delegato 2 volte su 6). Il suggerimento accompagnava ogni prompt; un suggerimento una volta a sessione non è stato provato, dato che questo ha già portato quasi nessuna delega.

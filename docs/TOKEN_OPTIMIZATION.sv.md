@@ -12,6 +12,7 @@ Metoderna är skrivna för vilket projekt som helst. Siffrorna kommer från de p
 |---|---|
 | [Optimering av kunskapsbasen](#optimering-av-kunskapsbasen) | **I modden sedan 0.2.0.** Fyra skills och en sida i panelen sätter upp ett projekts kunskapsbas, kontrollerar den, håller den aktuell och optimerar den (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md)). Ett beteendetest på verkliga kodningsuppgifter fann uppdelningen säker för kvaliteten, medan dess besparing berodde på projektet ([Exempel 4](#exempel-4-beteendetester-på-verkliga-kodningsuppgifter-november-2026)), så optimeraren uppskattar balansen innan den delar upp ([Optimerarens balans](#optimerarens-balans)). Metoden nedan fungerar också för hand. Inget som kostar tokens körs om du inte startar det, eller slår på ett av två alternativ som är avstängda som standard. |
 | [Tokendiet](#tokendiet) | **I modden sedan 0.2.0.** En sida i panelen mäter vad varje anrop bär som ett projekts sessioner aldrig använder, erbjuder sig att utelämna de oanvända verktygen och MCP-servrarna vid ett tryck och märker en agent som gång på gång kör in i samma fel (se [TOKEN_DIET.md](TOKEN_DIET.sv.md)). Den anropar ingen modell och kostar inga tokens. |
+| [Komprimering vid en tröskel](#komprimering-vid-en-tröskel) | **I modden sedan 0.2.0.** Vid ett varvs slut, där kontexten har nått en tröskel (50% som standard) och vuxit 200k tokens över den senaste botten, säger panelen att det lönar sig att komprimera; med en brytare som är avstängd som standard komprimerar den själv. En omspelning av verkliga utskrifter satte besparingen till 15–18% av huvudkonversationernas kostnad vid 50%, före det en komprimering förlorar. |
 | [Delegeringstips: modell och effort för deluppgifter](#delegeringstips-modell-och-effort-för-deluppgifter) | **Forskning.** Två steg är mätta (november 2026). Modellen följer tipset när den delegerar, men den delegerar sällan, och på uppgifter med en enda prompt sparade delegering ingenting. På sökfrågor kom den lilla modellen på medium effort inom vår ribba för den stora, till 3% av kostnaden. Inget är byggt. |
 
 ## Optimering av kunskapsbasen
@@ -394,6 +395,77 @@ En betald validering på ett litet projekt med en fälla ($0.76 sammanlagt, nove
 ### Vad den inte gör
 
 Den anropar ingen modell, ändrar inget utan ett tryck, rör aldrig en pågående konversations verktyg, skriver ingen fil för dem och stoppar aldrig en agent. Vad den läser och sparar finns i [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Komprimering vid en tröskel
+
+### Problemet
+
+Varje anrop läser hela konversationen från promptcachen. Per token är det billigt, men det betalas på nytt vid varje anrop, så en lång konversation kostar mer för varje varv. En komprimering ersätter konversationen med en sammanfattning, och varje anrop efter den bär mindre. Claude Code komprimerar själv bara nära fönstrets gräns (vid 93–97% i våra utskrifter) eller efter ungefär en timmes inaktivitet. På ett fönster på 1M kan en konversation bära flera hundra tusen tokens långt innan dess.
+
+En komprimering har också sitt pris: ett sammanfattningsanrop, en ny botten skriven till cachen, en väntan (83 sekunder i median) och detaljer som går förlorade, så Claude kan läsa filer på nytt. Frågan var om det lönar sig att komprimera tidigare, och från vilken punkt.
+
+### Vad vi mätte först
+
+Claude Codes lokala utskrifter registrerar varje anrops förbrukning, och varje komprimering med antalet tokens före och efter den. Så regeln kunde spelas om gratis, innan något byggdes:
+
+- **Omspelningen:** varje huvudkonversation, anrop för anrop, med regeln prövad vid varje varvs slut. Claude Codes egna komprimeringar stannar där de var, som verkliga nollställningar.
+- **En insatt komprimerings pris:** att läsa kontexten till cachens läspris, en sammanfattning lika stor som medianen av de verkliga komprimeringarna (25k tokens) till utmatningspriset, och att skriva den nya botten till cachen.
+- **Botten**, vad ett anrop bär direkt efter en komprimering (mest verktygen och instruktionerna): medianen av de bottnar som sågs efter verkliga komprimeringar, minst sessionens minsta anrop plus sammanfattningen. Det är det försiktiga valet; att bara räkna det senare ändrade resultatet med mindre än en procentenhet.
+- **Besparingen:** varje senare anrop betalar inte för de tokens som komprimeringen tog bort, till det pris det faktiskt betalade för dem (cacheläsning, cacheskrivning eller inmatning), och advisorns anrop likaså, upp till sin egen inmatning.
+
+**Arkivet vi mätte** (60 dagar: 29 huvudkonversationer, 6 362 anrop, $961 till API-priser med advisorn; 26 verkliga komprimeringar):
+
+| Tröskel | Nya komprimeringar | Deras pris | Besparing (anrop + advisor) | **Netto** | Andel av kostnaden | Tillagd väntan |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Varje projekt på samma dator** (131 huvudkonversationer, 80 av dem på ett fönster på 1M, 78 778 anrop, $11 811 till API-priser; 252 verkliga komprimeringar, 231 av dem Claude Codes egna), med en spärr på 200k tokens:
+
+| Tröskel | Nya komprimeringar | **Netto** | Andel av kostnaden | Tillagd väntan |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Vi fastställde beslutstalet före omspelningen: funktionen skulle byggas bara om en tröskel mellan 30% och 60% sparade mer än 10% av huvudkonversationernas kostnad. Alla gjorde det. Under 40% växer besparingen knappt, medan komprimeringarna och väntan gör det; 50% förblir standard.
+
+**Vad omspelningen inte ser:** de filer som läses på nytt efter en komprimering, de detaljer som går förlorade och svarens kvalitet. Inte heller väntan på subagenter som arbetar, som bara sänker antalet komprimeringar. Så siffrorna är en övre gräns för pengarna, och säger ingenting om kvaliteten. Därför ger panelen som standard bara ett tips, och komprimerar själv bara med en brytare.
+
+### Regeln
+
+- **Tröskeln:** en andel av kontextfönstret, 50% som standard, från 20% till 90% i steg om 5, eller av.
+- **Spärren:** kontexten måste också ha vuxit 200k tokens över den senaste botten. Botten i omspelningen var 67–139k tokens, 7–14% av ett fönster på 1M, men 35–70% av ett på 200k, så utan spärren skulle en låg tröskel komprimera ett fönster på 200k efter varje varv. Med den kvalificerar sig ett fönster på 200k nästan aldrig, och där räcker Claude Codes egen komprimering. På ett fönster på 1M spelar spärren sällan någon roll över 30%.
+- **Aldrig över 90%:** där kommer Claude Codes egen komprimering först.
+- **Bara vid ett varvs slut, mätt:** inte medan en subagent eller en workflow-körning arbetar (dess resultat skulle komma in i en konversation som redan sammanfattats), inte medan en komprimering väntar eller körs, och inte inom 10 minuter efter den senaste.
+- **Som standard ett tips:** rubrikens `▾` pulserar, kontextsidan säger vad en komprimering nu sparar per anrop (tokens över botten till cachens läspris), och ett ljud och en toast kommer en gång per cykel. Med den automatiska brytaren på kör modden `/compact` själv, utan ljud eller toast.
+- **Två profiler:** de globala alternativen, eller sessionens egna. En session behåller en kopia av båda vid sin start, så en ändring gjord i en annan session når bara nya sessioner, och ett `/resume` fortsätter med det sessionen hade.
+
+### Vad livekontrollen visade
+
+En livekontroll på ett fönster på 1M kostade ungefär $4.70 sammanlagt, det mesta för att fylla kontexten:
+
+- **En ny session** startade på 77.8k tokens (8%), så dess botten var 77.8k, och inget tips kunde komma under ungefär 28% (botten + 200k), oavsett tröskel.
+- **Att fylla kontexten** genom att läsa tre stora källfiler tog den till 452k tokens för $3.42. Vi hade uppskattat ungefär 220k tokens och $2–2.50: filläsaren numrerar varje rad, och översättningsfilernas text är tät i tokens, så det blev 374k.
+- **Tipset** kom vid slutet av nästa varv, vid 45% med en tröskel på 40%: en toast om att en komprimering sparade ungefär $0.07 per anrop (374k tokens över botten till $0.20 per miljon), ljudet, den pulserande `▾` och den gula raden på sidan. Varvet efter upprepade varken toasten eller ljudet.
+- **Den automatiska komprimeringen** kördes vid nästa varvs slut när brytaren var på: 452 567 tokens ned till 17 005 på 48 sekunder, för ungefär $0.41. Nästa anrop mätte den nya botten, 78.1k.
+
+Fyra saker den lärde oss, var och en rättad före releasen:
+
+- **Modden beslutar bara vid ett varvs slut**, där en färsk mätning kommer in och Claude är inaktiv. Att slå på det automatiska läget gjorde ingenting förrän nästa svar tog slut, vilket såg ut som ett fel. Sidans rad `Nästa` säger nu vad som kommer när kontexten är förbi punkten (`vid varvets slut: komprimering`, `vid varvets slut: tips`, eller `nådd` när tipset har kommit), inte bara var punkten ligger.
+- **Mellan en komprimering och nästa anrop** finns ingen botten än. Sidan sa `ingen än`, vilket lästes som ett fel; nu säger den `mäts vid nästa begäran`.
+- **Kontextens `~`** (en uppskattning tills ett anrop mäter den) försvann när kontextens rad flyttade till sidan, så sidan visade uppskattningen som en mätning; den är tillbaka.
+- **Tipsets ljud** följde det globala alternativet i stället för den profil som gäller, så en sessions egen profil kunde inte tysta det; nu följer det profilen, som toasten gjorde.
+
+### Vad den inte gör
+
+Den läser ingen fil och gör inget nätverksanrop. Utan den automatiska brytaren kör den ingenting: komprimeringen är din att bekräfta. Med den kör den `/compact` som om det skrivits, bara vid ett varvs slut, och aldrig medan en agent arbetar.
 
 ## Delegeringstips: modell och effort för deluppgifter
 

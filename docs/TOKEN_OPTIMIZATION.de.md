@@ -12,6 +12,7 @@ Die Methoden sind für jedes Projekt geschrieben. Die Zahlen stammen aus den Pro
 |---|---|
 | [Optimierung der Wissensbasis](#optimierung-der-wissensbasis) | **Im Mod seit 0.2.0.** Vier Skills und eine Seite im Panel richten die Wissensbasis eines Projekts ein, prüfen sie, halten sie aktuell und optimieren sie (siehe [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md)). Ein Verhaltenstest an echten Coding-Aufgaben fand die Aufteilung für die Qualität sicher, während ihre Ersparnis vom Projekt abhing ([Beispiel 4](#beispiel-4-verhaltenstests-an-echten-coding-aufgaben-november-2026)); deshalb schätzt der Optimierer die Bilanz, bevor er aufteilt ([Die Bilanz des Optimierers](#die-bilanz-des-optimierers)). Die Methode unten funktioniert auch von Hand. Nichts, was Tokens kostet, läuft, wenn du es nicht startest oder eine von zwei Optionen einschaltest, die standardmäßig aus sind. |
 | [Token-Diät](#token-diät) | **Im Mod seit 0.2.0.** Eine Seite im Panel misst, was jede Anfrage mitträgt, das die Sitzungen eines Projekts nie nutzen, bietet an, die ungenutzten Tools und MCP-Server auf einen Druck wegzulassen, und markiert einen Agenten, der immer wieder in denselben Fehler läuft (siehe [TOKEN_DIET.md](TOKEN_DIET.de.md)). Sie ruft kein Modell auf und kostet keine Tokens. |
+| [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle) | **Im Mod seit 0.2.0.** Am Ende einer Runde, wo der Kontext eine Schwelle erreicht hat (standardmäßig 50%) und seit der letzten Basis um 200k Tokens gewachsen ist, sagt das Panel, dass sich Komprimieren lohnt; mit einem Schalter, der standardmäßig aus ist, komprimiert es selbst. Ein Nachspielen echter Transcripts bezifferte die Ersparnis bei 50% auf 15–18% der Kosten der Hauptunterhaltungen, vor dem, was eine Komprimierung verliert. |
 | [Delegationshinweise: Modell und Effort für Teilaufgaben](#delegationshinweise-modell-und-effort-für-teilaufgaben) | **Forschung.** Zwei Schritte sind gemessen (November 2026). Das Modell folgt dem Hinweis, wenn es delegiert, delegiert aber selten, und bei Aufgaben mit einem Prompt sparte Delegieren nichts. Bei Suchfragen kam das kleine Modell bei mittlerem Effort mit 3% der Kosten innerhalb unserer Messlatte an das große heran. Nichts ist gebaut. |
 
 ## Optimierung der Wissensbasis
@@ -394,6 +395,77 @@ Eine bezahlte Validierung an einem kleinen Projekt mit einer Falle ($0.76 insges
 ### Was sie nicht tut
 
 Sie ruft kein Modell auf, ändert nichts ohne einen Druck, fasst die Tools einer laufenden Unterhaltung nie an, schreibt keine Datei dafür und stoppt nie einen Agenten. Was sie liest und behält, steht in [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Komprimierung ab einer Schwelle
+
+### Das Problem
+
+Jede Anfrage liest die ganze Unterhaltung aus dem Prompt-Cache. Pro Token ist das günstig, wird aber bei jeder Anfrage erneut bezahlt, sodass eine lange Unterhaltung mit jeder Runde mehr kostet. Eine Komprimierung ersetzt die Unterhaltung durch eine Zusammenfassung, und jede Anfrage danach trägt weniger mit. Claude Code komprimiert selbst nur nahe am Limit des Fensters (bei 93–97% in unseren Transcripts) oder nach etwa einer Stunde Leerlauf. Bei einem 1M-Fenster kann eine Unterhaltung lange vorher mehrere hunderttausend Tokens mittragen.
+
+Auch eine Komprimierung hat ihren Preis: einen Zusammenfassungsaufruf, eine neue Basis, die in den Cache geschrieben wird, eine Wartezeit (83 Sekunden im Median) und Details, die verloren gehen, sodass Claude womöglich Dateien erneut liest. Die Frage war, ob sich früheres Komprimieren lohnt, und ab welchem Punkt.
+
+### Was wir zuerst gemessen haben
+
+Die lokalen Transcripts von Claude Code halten den Verbrauch jeder Anfrage fest, und jede Komprimierung mit den Tokens davor und danach. So ließ sich die Regel kostenlos nachspielen, bevor irgendetwas gebaut wurde:
+
+- **Das Nachspielen:** jede Hauptunterhaltung, Anfrage für Anfrage, mit der Regel am Ende jeder Runde geprüft. Die eigenen Komprimierungen von Claude Code bleiben, wo sie waren, als echte Rücksetzungen.
+- **Der Preis einer eingefügten Komprimierung:** das Lesen des Kontexts zum Lesepreis des Caches, eine Zusammenfassung von der Größe des Medians der echten Komprimierungen (25k Tokens) zum Ausgabepreis und das Schreiben der neuen Basis in den Cache.
+- **Die Basis**, was eine Anfrage direkt nach einer Komprimierung mitträgt (meist die Tools und die Anweisungen): der Median der Basen, die nach echten Komprimierungen zu sehen waren, mindestens die kleinste Anfrage der Sitzung plus die Zusammenfassung. Das ist die vorsichtige Wahl; nur Letzteres zu zählen, änderte das Ergebnis um weniger als einen Prozentpunkt.
+- **Die Ersparnis:** jede spätere Anfrage bezahlt nicht für die Tokens, die die Komprimierung herausnahm, zu dem Preis, den sie tatsächlich für sie bezahlte (Cache-Lesen, Cache-Schreiben oder Eingabe), und die Aufrufe des Advisors ebenso, bis zu ihrer eigenen Eingabe.
+
+**Das Repository, das wir gemessen haben** (60 Tage: 29 Hauptunterhaltungen, 6 362 Anfragen, $961 zu API-Preisen mit dem Advisor; 26 echte Komprimierungen):
+
+| Schwelle | Neue Komprimierungen | Ihr Preis | Ersparnis (Anfragen + Advisor) | **Netto** | Anteil an den Kosten | Zusätzliche Wartezeit |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Alle Projekte auf demselben Rechner** (131 Hauptunterhaltungen, 80 davon auf einem 1M-Fenster, 78 778 Anfragen, $11 811 zu API-Preisen; 252 echte Komprimierungen, 231 davon die eigenen von Claude Code), mit einer Schutzgrenze von 200k Tokens:
+
+| Schwelle | Neue Komprimierungen | **Netto** | Anteil an den Kosten | Zusätzliche Wartezeit |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Wir legten die Entscheidungszahl vor dem Nachspielen fest: die Funktion würde nur gebaut, wenn eine Schwelle zwischen 30% und 60% mehr als 10% der Kosten der Hauptunterhaltungen sparte. Alle taten es. Unter 40% wächst die Ersparnis kaum noch, während die Komprimierungen und das Warten zunehmen; 50% bleibt der Standard.
+
+**Was das Nachspielen nicht sieht:** die nach einer Komprimierung erneut gelesenen Dateien, die verlorenen Details und die Qualität der Antworten. Auch nicht das Warten auf arbeitende Subagenten, das nur die Zahl der Komprimierungen senkt. Die Zahlen sind also eine Obergrenze für das Geld und sagen nichts über die Qualität. Deshalb gibt das Panel standardmäßig nur einen Hinweis und komprimiert selbst nur mit einem Schalter.
+
+### Die Regel
+
+- **Die Schwelle:** ein Anteil des Kontextfensters, standardmäßig 50%, von 20% bis 90% in Schritten von 5, oder aus.
+- **Die Schutzgrenze:** der Kontext muss außerdem seit der letzten Basis um 200k Tokens gewachsen sein. Die Basis lag im Nachspielen bei 67–139k Tokens, 7–14% eines 1M-Fensters, aber 35–70% eines 200k-Fensters, sodass eine niedrige Schwelle ohne die Schutzgrenze ein 200k-Fenster nach jeder Runde komprimieren würde. Mit ihr erfüllt ein 200k-Fenster die Bedingung fast nie, und dort genügt die eigene Komprimierung von Claude Code. Bei einem 1M-Fenster spielt die Schutzgrenze über 30% selten eine Rolle.
+- **Nie über 90%:** dort kommt die eigene Komprimierung von Claude Code zuerst.
+- **Nur am Ende einer Runde, gemessen:** nicht, solange ein Subagent oder ein Workflow-Lauf arbeitet (sein Ergebnis käme in eine schon zusammengefasste Unterhaltung), nicht, solange eine Komprimierung wartet oder läuft, und nicht innerhalb von 10 Minuten nach der letzten.
+- **Standardmäßig ein Hinweis:** das `▾` der Kopfzeile pulsiert, die Seite des Kontexts sagt, was Komprimieren jetzt pro Anfrage spart (die Tokens über der Basis zum Lesepreis des Caches), und ein Ton und ein Toast kommen einmal je Zyklus. Mit eingeschaltetem automatischem Schalter führt der Mod `/compact` selbst aus, ohne Ton oder Toast.
+- **Zwei Profile:** die globalen Optionen oder die eigenen der Sitzung. Eine Sitzung behält bei ihrem Start eine Kopie von beiden, sodass eine Änderung in einer anderen Sitzung nur neue Sitzungen erreicht, und ein `/resume` macht mit dem weiter, was die Sitzung hatte.
+
+### Was die Live-Prüfung zeigte
+
+Eine Live-Prüfung auf einem 1M-Fenster kostete insgesamt etwa $4.70, das meiste davon, um den Kontext zu füllen:
+
+- **Eine frische Sitzung** startete bei 77.8k Tokens (8%), ihre Basis war also 77.8k, und unter etwa 28% (Basis + 200k) konnte kein Hinweis kommen, egal bei welcher Schwelle.
+- **Das Füllen des Kontexts** durch das Lesen von drei großen Quelldateien brachte ihn auf 452k Tokens, für $3.42. Wir hatten etwa 220k Tokens und $2–2.50 geschätzt: das Lese-Tool nummeriert jede Zeile, und der Text der Übersetzungsdateien ist dicht an Tokens, also wurden es 374k.
+- **Der Hinweis** kam am Ende der nächsten Runde, bei 45% mit einer Schwelle von 40%: ein Toast, dass Komprimieren etwa $0.07 pro Anfrage sparte (374k Tokens über der Basis zu $0.20 je Million), der Ton, das pulsierende `▾` und die gelbe Zeile auf der Seite. Die Runde danach wiederholte weder den Toast noch den Ton.
+- **Die Komprimierung von selbst** lief am Ende der nächsten Runde, sobald der Schalter an war: 452 567 Tokens herunter auf 17 005 in 48 Sekunden, für etwa $0.41. Die nächste Anfrage maß die neue Basis, 78.1k.
+
+Vier Dinge, die sie uns lehrte, jedes vor der Veröffentlichung behoben:
+
+- **Der Mod entscheidet nur am Ende einer Runde**, wo eine frische Messung hereinkommt und Claude untätig ist. Das Einschalten des automatischen Modus tat nichts, bis die nächste Antwort endete, was wie ein Fehler aussah. Die Zeile `Nächste` der Seite sagt jetzt, was kommt, sobald der Kontext über dem Punkt ist (`am Rundenende: Komprimierung`, `am Rundenende: Hinweis` oder `erreicht`, sobald der Hinweis kam), nicht nur, wo der Punkt liegt.
+- **Zwischen einer Komprimierung und der nächsten Anfrage** gibt es noch keine Basis. Die Seite sagte `noch keine`, was sich wie ein Fehler las; jetzt sagt sie `wird bei der nächsten Anfrage gemessen`.
+- **Das `~` des Kontexts** (eine Schätzung, bis eine Anfrage ihn misst) ging verloren, als die Kontextzeile auf die Seite wanderte, sodass die Seite die Schätzung als Messung zeigte; es ist zurück.
+- **Der Ton des Hinweises** folgte der globalen Option statt dem geltenden Profil, sodass das eigene Profil einer Sitzung ihn nicht stummschalten konnte; jetzt folgt er dem Profil, wie es der Toast schon tat.
+
+### Was sie nicht tut
+
+Sie liest keine Datei und macht keinen Netzwerkaufruf. Ohne den automatischen Schalter führt sie nichts aus: die Komprimierung bestätigst du. Mit ihm führt sie `/compact` wie getippt aus, nur am Ende einer Runde, und nie, solange ein Agent arbeitet.
 
 ## Delegationshinweise: Modell und Effort für Teilaufgaben
 

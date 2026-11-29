@@ -33,13 +33,14 @@ Az **Agent Tree // Forge** egy mod (plugin) a [Claude Code](https://claude.com/c
 - **Irányítani a panelről:** váltani a munkamenet modelljét, effortját vagy advisorát, megválasztani, mit kapjanak az új subagentek, egy futó agentet másik modellre állítani, üzenetet küldeni egy agentnek, vagy tömöríteni a beszélgetést.
 - **Kicsiben és naprakészen tartani a projekt utasításait:** skillek, amelyek felállítják, felmérik és bővítik azt a tudásbázist, amelyet a Claude Code minden munkamenetbe betölt, saját oldallal a panelen (lásd [Tudásbázis](#tudásbázis)).
 - **Kevesebbet vinni minden kéréssel:** egy oldal, amely megméri, mit tölt be a munkamenet, amit a projekt sosem használ, és gombnyomásra kihagyja a nem használt eszközöket (lásd [Tokendiéta](#tokendiéta)).
+- **Tömöríteni, amikor megéri:** jelzés, amikor a kontextus eléri azt az arányt, ahol egy tömörítés többet spórol, mint amennyibe kerül, vagy egy kapcsolóval maga a tömörítés (lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél)).
 
 **Hol és mivel**
 - Claude Code 2.1.328 vagy újabb, a terminálos felületén, Windowson, macOS-en vagy Linuxon. A Claude Code mods API-ján fut, amely korai hozzáférésű, és kiadásról kiadásra változhat.
 - A panel teljes képernyős módban a csevegés mellé dokkol, ha a terminál elég széles (körülbelül 110 oszlop); egyébként a `/tree` nyitja meg (lásd [Nem jelenik meg a panel?](#nem-jelenik-meg-a-panel-írd-be-tree)).
 - A felülete 24 nyelven beszél. Sci-fi megjelenésben, a Forge HUD-ban, vagy klasszikusban érhető el, opcionális hangokkal és értesítésekkel.
 
-Figyel, és semmit nem változtat, hacsak nem választasz valamit a panelen (a Tokendiéta is csak a gombnyomásodra hagy ki egy eszközt). Saját modellhívást nem indít: a tudásbázis skilljei és a `/compact` a te munkamenetedben futnak, amikor megnyomod őket, vagy – a két, alapból kikapcsolt beállítás egyikével – amikor a mod indít el egy skillt. Egyetlen hálózati hívása a saját frissítésének napi ellenőrzése, amely kikapcsolható (lásd [Frissítések](#frissítések) és [PRIVACY.md](../PRIVACY.md)).
+Figyel, és semmit nem változtat, hacsak nem választasz valamit a panelen (a Tokendiéta is csak a gombnyomásodra hagy ki egy eszközt). Saját modellhívást nem indít: a tudásbázis skilljei és a `/compact` a te munkamenetedben futnak, amikor megnyomod őket, vagy – a három, alapból kikapcsolt beállítás egyikével – amikor a mod indít el egy skillt, vagy tömörít a küszöbnél. Egyetlen hálózati hívása a saját frissítésének napi ellenőrzése, amely kikapcsolható (lásd [Frissítések](#frissítések) és [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Figyel, és semmit nem változtat, hacsak nem választasz valamit a panelen (a T
 - [Frissítések](#frissítések)
 - [Tudásbázis](#tudásbázis)
 - [Tokendiéta](#tokendiéta)
+- [Tömörítés küszöbnél](#tömörítés-küszöbnél)
 - [Tokenoptimalizálás](#tokenoptimalizálás)
 - [Fejlesztés](#fejlesztés)
 - [Kulcsszavak](#kulcsszavak)
@@ -127,14 +129,15 @@ A mod figyel. Csak akkor változtat valamit, ha a panelen kiválasztod:
 - egy üzenetet, amelyet a panelről küldesz egy agentnek, és az effortot, amellyel megy;
 - a mod saját beállításait, a beállítások oldalán (ahogy a `/config` állítja őket);
 - a beszélgetés tömörítését, miután a paneljén megerősítetted (a `/compact` parancsot futtatja, mintha begépelted volna; egy futó kör a végéig visszatartja);
+- egy tömörítést az általad beállított küszöbnél, csak bekapcsolt `Automatika` kapcsolóval (alapból kikapcsolva; lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél));
 - egy tudásbázis-skillt, az oldala `►` gombjáról (a skillt futtatja, mintha begépelted volna);
 - egy projekt tudásbázis-szabályzatának (`AI/README.md`) két beállítását: a tanulási módot és a méretkorlátokat, mindkettőt előbb mentéssel.
 
-Csak két beállítás, mindkettő alapból kikapcsolva, engedi, hogy a mod magától elindítson egy tudásbázis-skillt (lásd [Tudásbázis](#tudásbázis)). Minden más hook változatlanul továbbadja az eseményét, és a mod egy hibája esetén is ez történik.
+Csak három beállítás, mind alapból kikapcsolva, engedi, hogy a mod magától elindítson valamit: kettő egy tudásbázis-skillt (lásd [Tudásbázis](#tudásbázis)), a harmadik egy tömörítést (lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél)). Minden más hook változatlanul továbbadja az eseményét, és a mod egy hibája esetén is ez történik.
 
 ## Megjelenés és hang
 
-Sci-fi megjelenésben érkezik, ez a **Forge HUD**: címsor állapotlámpával, feliratos sínek a csoportok között, LED-sávok, a fő munkamenet lila magként a fa gyökerénél, sarokjelek közé fogott panelek, neon paletta és sötét témán sötétkék alaplap. És mozog: a fa minden vonalán lefut egy üstökös, a mag lüktet, amíg Claude dolgozik, az új naplósorok begépelik magukat, egy új agent neve előtűnik, a befejezett felvillan, a hibás glitchel, a panelek kinyílnak, végigfut egy pásztázó vonal, egy radar pásztázza az üres fát, és a panel az első megnyitáskor elindul. A klasszikus megjelenés egy beállításnyira van, és a Mozgás beállítás mindezt megállítja. **Sci-fi hangokat** is játszhat az eseményekhez: advisor-hívás, egy agent indulása, végzése, hibája vagy várakozása, egy kör vége, vörös riasztás, a panel bekapcsolása. Alapból be vannak kapcsolva, kivéve az advisor hívását és egy új agent indulását; mindegyiknek saját kapcsolója van.
+Sci-fi megjelenésben érkezik, ez a **Forge HUD**: címsor állapotlámpával, feliratos sínek a csoportok között, LED-sávok, a fő munkamenet lila magként a fa gyökerénél, sarokjelek közé fogott panelek, neon paletta és sötét témán sötétkék alaplap. És mozog: a fa minden vonalán lefut egy üstökös, a mag lüktet, amíg Claude dolgozik, az új naplósorok begépelik magukat, egy új agent neve előtűnik, a befejezett felvillan, a hibás glitchel, a panelek kinyílnak, végigfut egy pásztázó vonal, egy radar pásztázza az üres fát, és a panel az első megnyitáskor elindul. A klasszikus megjelenés egy beállításnyira van, és a Mozgás beállítás mindezt megállítja. **Sci-fi hangokat** is játszhat az eseményekhez: advisor-hívás, egy agent indulása, végzése, hibája vagy várakozása, egy kör vége, vörös riasztás, a tömörítés küszöbét elérő kontextus, a panel bekapcsolása. Alapból be vannak kapcsolva, kivéve az advisor hívását és egy új agent indulását; mindegyiknek saját kapcsolója van.
 
 **Értesítéseket** is küld a Claude Code saját értesítési csatornáján, így a terminálon kívül is elérnek: amikor egy agent rád vár, egy agent vagy workflow-futás hibázik, egy workflow-futás végez, elkészül a promptodra adott fő válasz (de nem, ha Esc-pel leállítottad, és nem egy háttérfeladat által ébresztett körnél), vagy vörös riasztás lép fel. Egy fajtából legfeljebb 10 másodpercenként jön egy (az értesítések oldalán a Szünet beállítás: ki, 5, 10, 20, 30 vagy 60 másodperc); ami közben jön, a következőbe olvad. A Claude asztali alkalmazásban egy értesítés csak akkor jelenik meg, ha 20 másodpercen belül (vagy a szünet alatt, ha az rövidebb) nem tértél vissza a munkamenethez; egy terminál azonnal mutatja, ahogy az értesítési csatornája engedi. Ahol a Claude Code-nak nincs csatornája a terminálban (például a Windows Terminalban), Windowson a mod maga mutatja meg Windows-értesítésként (lásd [Értesítések Windowson](#értesítések-windowson)). Alapból be vannak kapcsolva, és mindegyiknek saját kapcsolója van; az értesítések oldala mutatja, mi lett a legutóbbival.
 
@@ -162,13 +165,13 @@ Az értesítések oldala a címe alatt mutatja, mi lett a legutóbbival (`utols�
   - Az `f` megmutatja vagy elrejti a befejezett agenteket.
   - Az `l` megmutatja vagy elrejti a naplót. Az `f` és az `l` állapotát a következő munkamenetekre is megjegyzi.
   - Az `o` megnyitja a beállítások oldalát: a mod minden beállítását, egy nyomásra kapcsolva vagy léptetve (`be`/`ki`, `− 5 +`), és a nyelvet. A választások a Claude Code beállításai közé kerülnek, ahogy a `/config` menti őket, minden munkamenetre. A `Hangesemények ▸` sora megnyitja a hangok oldalát: minden hang mellett egy `►`, hogy most meghallgasd, és egy saját kapcsoló. Az `Értesítés-események ▸` sora megnyitja az értesítések oldalát: minden értesítés mellett egy `►`, hogy most küldj egy próbát (egy felugró üzenet jelzi, hogy kiment-e, és melyik csatornán), és egy saját kapcsoló.
-  - A `t` megnyitja az optimalizálások oldalát, minden tokenspóroló módhoz egy sorral. A `Tudásbázis` a tudásbázis oldalát nyitja meg (lásd [Tudásbázis](#tudásbázis)), a `Kontextus` a tömörítés paneljét. Egy sárga `▲` a `t` mellett azt jelzi, hogy a tudásbázist érdemes megnézni.
-  - A `h` megnyitja a jelmagyarázatot; azt is leírja, hogyan zárható be a panel (`/tree close`), és hogyan nyitható meg újra (`/tree`). Egy oldalon (beállítások, hangok, értesítések, optimalizálások, tudásbázis) a `h` az adott oldal saját súgóját nyitja meg, amely minden sorát és gombját elmagyarázza.
+  - A `t` megnyitja az optimalizálások oldalát, minden tokenspóroló módhoz egy sorral. A `Tudásbázis` a tudásbázis oldalát nyitja meg (lásd [Tudásbázis](#tudásbázis)), a `Kontextus` a kontextus oldalát: azonnali tömörítés, és a küszöb, ahonnan a panel szerint megéri tömöríteni (lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél)). Egy sárga `▲` a `t` mellett azt jelzi, hogy valamelyiküket érdemes megnézni.
+  - A `h` megnyitja a jelmagyarázatot; azt is leírja, hogyan zárható be a panel (`/tree close`), és hogyan nyitható meg újra (`/tree`). Egy oldalon (beállítások, hangok, értesítések, optimalizálások, tudásbázis, kontextus) a `h` az adott oldal saját súgóját nyitja meg, amely minden sorát és gombját elmagyarázza.
   - A panelnél magasabb súgó vagy oldal lapozható: a `j` egy oldalt lefelé lapoz, a `k` egy oldalt felfelé, és a gombsor fölötti `▲  ▼  9–16 / 34` sor ugyanezt teszi. Semmi nem marad ki.
   - Az oldalakon az, ami megnyomható, cián színű: a `►` most futtat valamit, a `●` a használt értéket jelöli, a `○` egy másikat, amelyet egy nyomás kiválaszt.
 - `▾Opus 5.5 · ▾xhigh` a második sorban: nyomd meg a modellt vagy az effortot, hogy a fejléc alatti panelen másikat válassz. A panel helyetted futtatja a `/model` vagy az `/effort` parancsot, így a Claude Code a választást az új munkamenetek alapértelmezéseként is elmenti, ahogy begépeléskor is. Amíg életbe nem lép, a sor függőben lévőként mutatja (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: nyomd meg, hogy kiválaszd az advisort (Fable, Opus, Sonnet), vagy kikapcsold; a panel helyetted futtatja az `/advisor` parancsot.
-- `▾47%` a kontextus sorában: nyomd meg, hogy tömörítsd a beszélgetést. A fejléc alatti panel leírja, mit olvas a tömörítés, és megerősítést kér (`► tömörítés most`); a panel ezután helyetted futtatja a `/compact` parancsot. Amíg Claude dolgozik, kivárja a kör végét (`‖ sorban`), aztán a sor `tömörít` feliratot mutat.
+- `▾47%` a kontextus sorában: nyomd meg, hogy tömörítsd a beszélgetést. A fejléc alatti panel leírja, mit olvas a tömörítés, és megerősítést kér (`► tömörítés most`); a panel ezután helyetted futtatja a `/compact` parancsot. Amíg Claude dolgozik, kivárja a kör végét (`‖ sorban`), aztán a sor `tömörít` feliratot mutat. Ahol a kontextus elérte a tömörítés küszöbét, a `▾` lüktet (lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél)).
 - `agentek  modell: ▾auto   effort: ▾auto`: amit az új subagentek kapnak, csak ebben a munkamenetben. Az itt választott modell akkor is érvényes, ha Claude mást kér (forkokra, folytatott futásokra és workflow-agentekre nem). Az itt választott effort a később induló subagentek minden kérésével megy; a már dolgozó agentek megtartják a magukét. A `/resume` visszahozza a munkamenet választását.
 - `▾Haiku 5.5 · low` egy futó subagent sorában: nyomd meg a modellt, hogy azt az agentet a következő kérésétől másik modellre állítsd (az `auto` visszaadja neki a sajátját). Az új modell a saját árán újraolvassa az agent kontextusát. A sor többi része továbbra is az agent átiratát nyitja meg. Egy futó agent effortja nem váltható: a Claude Code megtartja azt a szintet, amellyel a futása indult.
 - `✎` egy agent sorában: írj üzenetet annak az agentnek. A panel alján egy szegélyes panel nyílik meg, benne az effort, amellyel küldöd (az `auto` az agent sajátját tartja meg), alatta pedig egy háromsoros, görgethető mező (benne a `↑` / `↓` mozog); az `Enter` elküldi, a `Shift+Enter` új sort kezd, a `×` bezárja. A futó agent a következő kérésénél olvassa el; a befejezett ezzel folytatódik. A napló minden elküldött üzenetet feljegyez; egy kézbesítetlen üzenet nyitva hagyja a panelt, és megmondja, miért. Amit begépeltél, megmarad, amíg a panel zárva van.
@@ -189,7 +192,7 @@ Az értesítések oldala a címe alatt mutatja, mi lett a legutóbbival (`utols�
 | `◆2` | egy agent mellett: kétszer kérdezte az advisort |
 | `ctx` | a kontextusablak telítettsége időjárásként, a token-weather skálája szerint: ☀ <25% sárga, ☁ <50% cián, ☂ <75% kék, ☇ <90% bíbor, ↯ 90%+ piros |
 | `643.6k / 1M` | a kontextus sora: a használt tokenek az ablakhoz képest, ahogy a token-weather sávja írja |
-| `▾47%` | a kontextus aránya; nyomd meg a beszélgetés tömörítéséhez (megerősítés után a `/compact` parancsot futtatja) |
+| `▾47%` | a kontextus aránya; nyomd meg a beszélgetés tömörítéséhez (megerősítés után a `/compact` parancsot futtatja); lüktet, ahol megéri tömöríteni (a tömörítés jelzése) |
 | `‖ sorban` / `tömörít` | egy általad kért tömörítés, amely a kör végére vár, aztán fut; egy tudásbázis-skill ugyanígy előbb `‖ sorban`, aztán pörgő jelet mutat |
 | `▲ +23.7k` / `▼` | mennyit nőtt vagy csökkent a kontextus az utolsó fő körben (egy tömörítés csökkenti) |
 | `~` | a kontextus aránya helyi becslés: közvetlenül egy indulás, egy `/resume`, egy `/clear` vagy egy tömörítés után, amíg az első válasz meg nem méri |
@@ -209,7 +212,7 @@ Az értesítések oldala a címe alatt mutatja, mi lett a legutóbbival (`utols�
 | `▲  ▼  9–16 / 34` | egy panelnél magasabb súgó vagy oldal; a `j` és a `k` is lapoz |
 | `►` | egy oldalon: most futtat valamit (egy skillt, egy hangot, egy próbaértesítést, egy tömörítést) |
 | `●` / `○` | egy oldalon: a használt érték / egy másik, amelyet egy nyomás kiválaszt |
-| `▲` a `t` mellett | valamelyik optimalizálási oldalt érdemes megnézni: a tudásbázist (túllépett méretkorlát, munkát kérő ítélet, tömörítés, amiből tanulni lehet) vagy a Tokendiétát (új javaslatok) |
+| `▲` a `t` mellett | valamelyik optimalizálási oldalt érdemes megnézni: a tudásbázist (túllépett méretkorlát, munkát kérő ítélet, tömörítés, amiből tanulni lehet), a Tokendiétát (új javaslatok) vagy a kontextust (a tömörítés jelzése) |
 | `↻3` egy agent mellett | ugyanaz a hiba 3-szor jött vissza az utolsó hívásaiban (a Tokendiéta hurokjele; csak figyel) |
 | `· high` | effort, a munkamenet és minden agent modellje mellett: low, med, high, xhigh, max (keskeny panelen: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Ezeket a panel beállítások oldalán (`o`) vagy a `/config`-ban lehet megadni;
 | Naplósorok | 5 | Hány naplósort mutat a panel (0-tól 20-ig; keskeny nézetben legfeljebb egyet); a 0 elrejti a naplót |
 | Limit: sárga ettől | 60 | Az arány (%), amelytől a munkamenet vagy az összes modell sávja sárga lesz, és a HUD lámpája FIGYELEM jelzést mutat |
 | Limit: piros ettől | 90 | Az arány (%), amelytől piros lesz, és a lámpa KRITIKUS jelzést mutat; a sárga fölött |
-| Hang | be | A panel minden hangja egyszerre; minden eseménynek saját kapcsolója van a hangok oldalán: az agent kész, az agent hiba, az agent vár, a kör vége, a vörös riasztás és az indulás be van kapcsolva, az advisor-hívás és az új agent ki. A macOS maga játssza le őket, a Windows a PowerShellen, a Linux a `paplay` vagy az `aplay` programon keresztül |
+| Hang | be | A panel minden hangja egyszerre; minden eseménynek saját kapcsolója van a hangok oldalán: az agent kész, az agent hiba, az agent vár, a kör vége, a vörös riasztás, a tömörítés és az indulás be van kapcsolva, az advisor-hívás és az új agent ki. A macOS maga játssza le őket, a Windows a PowerShellen, a Linux a `paplay` vagy az `aplay` programon keresztül |
 | Értesítések | be | Minden értesítés egyszerre, a Claude Code értesítési csatornáján (`/config`); minden eseménynek saját kapcsolója van az értesítések oldalán, mind bekapcsolva: agent vár, hiba, workflow kész, kör vége, vörös riasztás; és az ottani Szünet, alapból 10 másodperc, azt adja meg, egy fajta legfeljebb milyen gyakran jöhet. A szöveg megnevezi az agentet, a workflow-futást vagy a promptod elejét. Windowson, ahol a Claude Code-nak nincs csatornája a terminálban, a mod Windows-értesítésként mutatja meg a PowerShellen keresztül (lásd [Értesítések Windowson](#értesítések-windowson)) |
 | Sor a prompt fölött | be | Amíg a panel zárva van, a prompt fölötti sor úgy olvasható, mint a token-weather sora, a panel saját kontextussávjával ott, ahol a token-weather a diagramját rajzolja, utána pedig a dolgozó agentekkel: `☁ Felhős  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k előző kör  ⠹ 2 fut · 1 vár`. Ahol a token-weather saját sora is ott van, ez csak a dolgozó agenteket tartja meg |
 | Automatikus frissítés | be | Naponta egyszer a marketplace-ről telepített példány megnézi a GitHubon, van-e újabb verzió, és telepíti (lásd [Frissítések](#frissítések)) |
@@ -238,6 +241,9 @@ Ezeket a panel beállítások oldalán (`o`) vagy a `/config`-ban lehet megadni;
 | Tokendiéta | be | Méri, mit visz minden kérés, amit ez a projekt sosem használ, a projekt helyi átirataiból; tokenbe nem kerül (lásd [Tokendiéta](#tokendiéta)) |
 | Tokendiéta: Hurokjel | be | `↻n` egy agent mellett, ha ugyanaz a hiba n-szer jött vissza az utolsó 40 hívásában; csak figyel |
 | Tokendiéta: Eszközök kihagyása | be | Javasolja a projektben sosem használt eszközöket és MCP-szervereket; a `► kihagy` kivesz egyet ennek a projektnek a munkameneteiből, a `↺ visszaad` visszahozza. Kikapcsolva: semmit nem javasol és nem hagy ki |
+| Tömörítés: Küszöb | 50 | A kör végén a kontextusablak ezen arányától (%) a panel szerint megéri tömöríteni: a fejléc `▾` jele lüktet, egyszer hang és buborék jön. 20-tól 90-ig, 5-ösével, vagy ki; sosem, mielőtt a kontextus 200k tokennel az utolsó padló fölé nőtt volna (lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél)) |
+| Tömörítés: Automatika | ki | A küszöbnél a mod a kör végén maga futtatja a `/compact` parancsot a jelzés helyett; sosem, amíg egy subagent vagy workflow-futás dolgozik. Egy összefoglaló hívásba kerül, és részletek vesznek el |
+| Tömörítés: Buborék | be | A jelzés buboréka, ciklusonként egyszer; automatikus tömörítéskor nincs. A hangja a hangok oldalán van (`Tömörítés`) |
 
 ### Globális vagy csak ez a munkamenet
 
@@ -256,6 +262,7 @@ Amit a panel beállít, és meddig marad meg:
 | **Csak ez a munkamenet** | az új subagentek modellje és effortja (`agentek  modell: ▾auto   effort: ▾auto`) | a mod saját tárolója, munkamenetenként: a `/resume` visszahozza őket, egy új munkamenet `auto` értékkel indul |
 | | egy másik modellre váltott futó subagent | az az agent, amíg fut |
 | | egy subagentnek küldött üzenet effortja | annak az agentnek a következő kérései |
+| | a tömörítés beállításai, ahol a kontextus oldalán a `Helyi munkamenet` van érvényben | a munkamenet saját adatai: a `/resume` visszahozza őket; egy új munkamenet a globálisakkal indul |
 | | a kinyitott vagy összecsukott workflow-futások, a mutatott nézet (fa, súgó, oldal) | amíg a munkamenet tart |
 
 ## Frissítések
@@ -296,12 +303,24 @@ Minden kérés viszi a munkamenet eszközeit, az igény szerint betölthető esz
 
 Nyomd meg a `t`-t, aztán a `Tokendiéta` sort. Minden róla a [TOKEN_DIET.md](TOKEN_DIET.hu.md) fájlban van.
 
+## Tömörítés küszöbnél
+
+Minden kérés a prompt-cache-ből olvassa az egész beszélgetést. Egy 1M-es ablakon egy beszélgetés több százezer tokenre nőhet, mielőtt a Claude Code magától tömörítené (az ablak határa közelében, vagy körülbelül egy óra tétlenség után), és minden kérés fizet az egészért. A tömörítés helyette egy összefoglalót hagy, így az utána jövő kérések kevesebbet visznek.
+
+- **Alapból jelzés:** a kör végén, ha a kontextus elérte a küszöböt (alapból 50%), a fejléc `▾` jele lüktet, a kontextus oldala megmondja, mennyit spórolna kérésenként egy most indított tömörítés, és egyszer hang és buborék jön. Te döntesz: az oldal `Kontextus` sora megerősítés után tömörít.
+- **Magától, kapcsolóra:** bekapcsolt `Automatika` mellett (alapból kikapcsolva) a mod maga futtatja a `/compact` parancsot annak a körnek a végén, hang és buborék nélkül.
+- **Csak ahol megéri:** sosem, mielőtt a kontextus 200k tokennel az utolsó padló fölé nőtt volna (a padló az, amit egy kérés közvetlenül az utolsó tömörítés után vitt), sosem 90% fölött (ott a Claude Code saját tömörítése jön előbb), nem, amíg egy subagent vagy workflow-futás dolgozik, és nem az utolsó tömörítés utáni 10 percen belül. Egy 200k-s ablakon ez szinte sosem teljesül, és ott elég a Claude Code saját tömörítése.
+- **Globális vagy csak ez a munkamenet:** a beállítások vagy a globálisak (`/config`), vagy ennek a munkamenetnek a sajátjai. Egy munkamenet a kettőt egyformán kezdi, és egy `/resume` után is megtartja őket; egy másik munkamenetben tett változtatás csak az új munkamenetekhez jut el.
+
+Egy tömörítés egy összefoglaló hívásba kerül, és részletek vesznek el: Claude újraolvashat fájlokat. Nyomd meg a `t`-t, aztán a `Kontextus` sort. Hogy valódi átiratokon hogyan áraztuk be, a [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hu.md#tömörítés-küszöbnél) fájlban van.
+
 ## Tokenoptimalizálás
 
 Azon dolgozunk, hogyan lehet kevesebb tokent elhasználni rosszabb válaszok nélkül.
 
 - **A tudásbázis optimalizálása** kicsiben tartja, amit minden munkamenet betölt: egy mag, és témafájlok, amelyeket csak akkor olvas be, ha egy feladatnak kellenek. A felállítás, a felmérés, a tanulás és az optimalizáló a moddal érkezik (lásd [Tudásbázis](#tudásbázis)); a módszer kézzel is működik.
 - **A Tokendiéta** méri, mit visz minden kérés, amit egy projekt sosem használ, és gombnyomásra kihagyja a nem használt eszközöket (lásd [Tokendiéta](#tokendiéta)).
+- **A tömörítés küszöbnél** megmondja, mikor éri meg tömöríteni a beszélgetést, vagy kapcsolóra maga tömörít (lásd [Tömörítés küszöbnél](#tömörítés-küszöbnél)).
 - **A delegálási tippek** még kutatási szakaszban vannak. Ha egy feladat felosztható, a modell részeit subagenteknek adná át, mindegyiket a részhez illő modellen és effort-szinten.
 
 Nyíltan dokumentáljuk: a módszer, a mérések, a költségek és a hibák a [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hu.md) fájlban vannak.

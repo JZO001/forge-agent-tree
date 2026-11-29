@@ -33,13 +33,14 @@ Observabilidad en tiempo real · Gestión interactiva de agentes · Integración
 - **Dirigir desde el panel:** cambiar el modelo, el effort o el advisor de la sesión, elegir qué reciben los subagentes nuevos, pasar un agente en curso a otro modelo, enviar un mensaje a un agente o compactar la conversación.
 - **Mantener pequeñas y al día las instrucciones del proyecto:** skills que configuran, revisan y hacen crecer la base de conocimiento que Claude Code carga en cada sesión, con una página propia en el panel (véase [Base de conocimiento](#base-de-conocimiento)).
 - **Llevar menos en cada petición:** una página que mide lo que la sesión carga y el proyecto nunca usa, y omite con una pulsación las herramientas sin usar (véase [Dieta de tokens](#dieta-de-tokens)).
+- **Compactar cuando compensa:** un aviso cuando el contexto llega a la proporción en la que una compactación ahorra más de lo que cuesta o, con un interruptor, la propia compactación (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)).
 
 **Dónde y con qué**
 - Claude Code 2.1.328 o posterior, en su interfaz de terminal, en Windows, macOS o Linux. Funciona sobre la API de mods de Claude Code, que está en acceso anticipado y puede cambiar entre versiones.
 - El panel se acopla junto al chat en modo de pantalla completa cuando el terminal es lo bastante ancho (unas 110 columnas); si no, `/tree` lo abre (véase [¿No aparece el panel?](#no-aparece-el-panel-escribe-tree)).
 - Su interfaz habla 24 idiomas. Viene con un aspecto sci-fi, el Forge HUD, o uno clásico, con sonidos y notificaciones opcionales.
 
-Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que la Dieta de tokens omite, también, solo con tu pulsación). No hace llamadas a modelos por su cuenta: los skills de la base de conocimiento y `/compact` se ejecutan en tu sesión cuando los pulsas o, con una de dos opciones apagadas por defecto, cuando el mod inicia un skill. Su única llamada de red es una comprobación diaria de su propia actualización, que puedes apagar (véase [Actualizaciones](#actualizaciones) y [PRIVACY.md](../PRIVACY.md)).
+Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que la Dieta de tokens omite, también, solo con tu pulsación). No hace llamadas a modelos por su cuenta: los skills de la base de conocimiento y `/compact` se ejecutan en tu sesión cuando los pulsas o, con una de tres opciones apagadas por defecto, cuando el mod inicia un skill o compacta en el umbral. Su única llamada de red es una comprobación diaria de su propia actualización, que puedes apagar (véase [Actualizaciones](#actualizaciones) y [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que
 - [Actualizaciones](#actualizaciones)
 - [Base de conocimiento](#base-de-conocimiento)
 - [Dieta de tokens](#dieta-de-tokens)
+- [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)
 - [Optimización de tokens](#optimización-de-tokens)
 - [Desarrollo](#desarrollo)
 - [Palabras clave](#palabras-clave)
@@ -127,14 +129,15 @@ El mod observa. Cambia algo solo cuando lo eliges en el panel:
 - un mensaje que envías a un agente desde el panel, y el effort con el que va;
 - las opciones propias del mod, en su página de opciones (como las fija `/config`);
 - una compactación de la conversación, una vez que la confirmas en su panel (ejecuta `/compact`, como si se hubiera escrito; un turno en curso la retiene hasta su final);
+- una compactación en el umbral que fijes, solo con su interruptor `Por sí solo` activo (apagado por defecto; véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral));
 - un skill de la base de conocimiento, desde el `►` de su página (ejecuta el skill, como si se hubiera escrito);
 - los dos ajustes de la política de la base de conocimiento de un proyecto (`AI/README.md`): el modo de aprendizaje y los límites de tamaño, cada uno con una copia de seguridad antes.
 
-Solo dos opciones, ambas apagadas por defecto, dejan que el mod inicie por sí mismo un skill de la base de conocimiento (véase [Base de conocimiento](#base-de-conocimiento)). Cualquier otro hook pasa su evento sin cambios, y lo mismo ocurre con un fallo del mod.
+Solo tres opciones, todas apagadas por defecto, dejan que el mod inicie algo por sí mismo: dos, un skill de la base de conocimiento (véase [Base de conocimiento](#base-de-conocimiento)); una, una compactación (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)). Cualquier otro hook pasa su evento sin cambios, y lo mismo ocurre con un fallo del mod.
 
 ## Aspecto y sonido
 
-Viene con un aspecto sci-fi, el **Forge HUD**: una barra de título con una lámpara de estado, rieles con etiqueta entre los grupos, barras LED, la sesión principal como un núcleo violeta en la raíz del árbol, paneles entre esquinas de corchete, una paleta de neón y una placa azul marino en un tema oscuro. Y se mueve: un cometa recorre cada línea del árbol, el núcleo late mientras Claude trabaja, las filas nuevas del registro se escriben solas, el nombre de un agente nuevo se materializa, uno terminado destella, uno fallido tiene un glitch, los paneles se despliegan, pasa una línea de escaneo, un radar barre un árbol vacío, y el panel arranca la primera vez que se abre. El aspecto clásico está a una opción de distancia, y la opción Movimiento detiene todo esto. También puede reproducir **sonidos sci-fi** para lo que ocurre: una llamada al advisor, un agente que arranca, termina, falla o espera, el final de un turno, una alerta roja, el encendido del panel. Están activos por defecto, salvo el de la llamada al advisor y el del arranque de un agente nuevo; cada uno tiene su propio interruptor.
+Viene con un aspecto sci-fi, el **Forge HUD**: una barra de título con una lámpara de estado, rieles con etiqueta entre los grupos, barras LED, la sesión principal como un núcleo violeta en la raíz del árbol, paneles entre esquinas de corchete, una paleta de neón y una placa azul marino en un tema oscuro. Y se mueve: un cometa recorre cada línea del árbol, el núcleo late mientras Claude trabaja, las filas nuevas del registro se escriben solas, el nombre de un agente nuevo se materializa, uno terminado destella, uno fallido tiene un glitch, los paneles se despliegan, pasa una línea de escaneo, un radar barre un árbol vacío, y el panel arranca la primera vez que se abre. El aspecto clásico está a una opción de distancia, y la opción Movimiento detiene todo esto. También puede reproducir **sonidos sci-fi** para lo que ocurre: una llamada al advisor, un agente que arranca, termina, falla o espera, el final de un turno, una alerta roja, el contexto que llega al umbral de la compactación, el encendido del panel. Están activos por defecto, salvo el de la llamada al advisor y el del arranque de un agente nuevo; cada uno tiene su propio interruptor.
 
 También envía **notificaciones** por el canal de notificaciones propio de Claude Code, para que te lleguen también lejos del terminal: cuando un agente te espera, falla un agente o una ejecución de workflow, termina una ejecución de workflow, está lista la respuesta principal a tu prompt (no cuando la detuviste con Esc, ni para un turno que despertó una tarea en segundo plano) o sube una alerta roja. Un tipo llega como mucho cada 10 segundos (el ajuste Intervalo en la página de notificaciones: apagado, 5, 10, 20, 30 o 60 segundos); lo que llega mientras tanto se funde en la siguiente. En la aplicación de escritorio de Claude una notificación solo se muestra si no has vuelto a la sesión en 20 segundos (o el intervalo, donde sea más corto); un terminal la muestra de inmediato, según lo permita su canal de notificaciones. Donde Claude Code no tiene canal en el terminal (Windows Terminal, por ejemplo), en Windows el mod la muestra él mismo como notificación de Windows (véase [Notificaciones en Windows](#notificaciones-en-windows)). Están activas por defecto, y cada una tiene su propio interruptor; la página de notificaciones muestra qué pasó con la última.
 
@@ -162,13 +165,13 @@ La página de notificaciones muestra qué pasó con la última bajo su título (
   - `f` muestra u oculta los agentes terminados.
   - `l` muestra u oculta el registro. Tanto `f` como `l` se recuerdan para las próximas sesiones.
   - `o` abre la página de opciones: cada opción del mod, conmutada o cambiada por pasos con una pulsación (`activo`/`apagado`, `− 5 +`), y el idioma. Las elecciones van a los ajustes de Claude Code, como las guarda `/config`, para cada sesión. Su fila `Eventos de sonido ▸` abre la página de sonidos: cada sonido con `►` para oírlo ahora y su propio interruptor. Su fila `Eventos de notificación ▸` abre la página de notificaciones: cada notificación con `►` para enviar una prueba ahora (un aviso dice si salió, y por qué canal) y su propio interruptor.
-  - `t` abre la página de optimizaciones, una fila por cada forma de gastar menos tokens. `Base de conocimiento` abre la página de la base de conocimiento (véase [Base de conocimiento](#base-de-conocimiento)), y `Contexto` el panel de la compactación. Un `▲` amarillo junto a `t` dice que la base de conocimiento necesita un vistazo.
-  - `h` abre la leyenda; también dice cómo cerrar el panel (`/tree close`) y abrirlo de nuevo (`/tree`). En una página (opciones, sonidos, notificaciones, optimizaciones, base de conocimiento), `h` abre la ayuda propia de esa página, que explica todas sus filas y botones.
+  - `t` abre la página de optimizaciones, una fila por cada forma de gastar menos tokens. `Base de conocimiento` abre la página de la base de conocimiento (véase [Base de conocimiento](#base-de-conocimiento)), y `Contexto` la página del contexto: compactar ahora, y el umbral a partir del cual el panel dice que compactar compensa (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)). Un `▲` amarillo junto a `t` dice que una de ellas necesita un vistazo.
+  - `h` abre la leyenda; también dice cómo cerrar el panel (`/tree close`) y abrirlo de nuevo (`/tree`). En una página (opciones, sonidos, notificaciones, optimizaciones, base de conocimiento, contexto), `h` abre la ayuda propia de esa página, que explica todas sus filas y botones.
   - Una ayuda o una página más alta que el panel se pagina: `j` baja una página, `k` sube una página, y la fila `▲  ▼  9–16 / 34` sobre las teclas hace lo mismo. No se omite nada.
   - En las páginas, lo que se puede pulsar es cian: `►` ejecuta algo ahora, `●` marca el valor en uso, y `○` otro que una pulsación elige.
 - `▾Opus 5.5 · ▾xhigh` en la segunda fila: pulsa el modelo o el effort para elegir otro en un panel bajo la cabecera. El panel ejecuta `/model` o `/effort` por ti, así que Claude Code también guarda la elección como predeterminada para las sesiones nuevas, como hace cuando los escribes. Hasta que surte efecto, la fila lo muestra pendiente (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: púlsalo para elegir el advisor (Fable, Opus, Sonnet) o apagarlo; el panel ejecuta `/advisor` por ti.
-- `▾47%` en la fila de contexto: púlsalo para compactar la conversación. Un panel bajo la cabecera dice lo que lee la compactación y te pide confirmar (`► compactar ahora`); el panel ejecuta entonces `/compact` por ti. Mientras Claude trabaja espera al final del turno (`‖ en cola`), luego la fila dice `compactando`.
+- `▾47%` en la fila de contexto: púlsalo para compactar la conversación. Un panel bajo la cabecera dice lo que lee la compactación y te pide confirmar (`► compactar ahora`); el panel ejecuta entonces `/compact` por ti. Mientras Claude trabaja espera al final del turno (`‖ en cola`), luego la fila dice `compactando`. Donde el contexto ha llegado al umbral de la compactación, el `▾` late (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)).
 - `agents  model: ▾auto   effort: ▾auto`: lo que reciben los subagentes nuevos, solo esta sesión. Un modelo elegido aquí se aplica incluso donde Claude pide otro (no a forks, ejecuciones reanudadas ni agentes de workflow). Un effort elegido aquí acompaña a cada petición de los subagentes que arranquen después; los agentes que ya trabajan conservan el suyo. Un `/resume` devuelve la elección de la sesión.
 - `▾Haiku 5.5 · low` en la fila de un subagente en curso: pulsa el modelo para pasar a ese agente a otro desde su próxima petición (`auto` le devuelve el suyo). Un modelo nuevo vuelve a leer el contexto del agente a su propio precio. El resto de la fila sigue abriendo la transcripción del agente. El effort de un agente en curso no se puede cambiar: Claude Code conserva el nivel con el que arrancó su ejecución.
 - `✎` en la fila de un agente: escribe un mensaje a ese agente. Se abre un panel enmarcado al pie del panel, con el effort con el que enviarlo (`auto` conserva el propio del agente), y debajo un campo de tres líneas que se desplaza (`↑` / `↓` se mueven en él); `Enter` envía, `Shift+Enter` empieza una línea nueva, `×` cierra. Un agente en curso lo lee en su próxima petición; uno terminado se reanuda con él. El registro anota cada mensaje enviado; uno que no se entregó mantiene el panel abierto y dice por qué. Lo que escribiste se conserva mientras el panel está cerrado.
@@ -189,7 +192,7 @@ La página de notificaciones muestra qué pasó con la última bajo su título (
 | `◆2` | junto a un agente: consultó dos veces al advisor |
 | `ctx` | proporción de la ventana de contexto como clima, la escala de token-weather: ☀ <25 % amarillo, ☁ <50 % cian, ☂ <75 % azul, ☇ <90 % magenta, ↯ 90 %+ rojo |
 | `643.6k / 1M` | la fila de contexto: tokens en uso sobre la ventana, como los escribe la franja de token-weather |
-| `▾47%` | la proporción del contexto; púlsala para compactar la conversación (ejecuta `/compact` una vez que confirmas) |
+| `▾47%` | la proporción del contexto; púlsala para compactar la conversación (ejecuta `/compact` una vez que confirmas); late donde compactar compensa (el aviso de compactación) |
 | `‖ en cola` / `compactando` | una compactación que pediste, esperando al final del turno, y luego ejecutándose; un skill de la base de conocimiento muestra `‖ en cola`, luego un spinner, del mismo modo |
 | `▲ +23.7k` / `▼` | cómo creció o se redujo el contexto durante el último turno principal (una compactación lo reduce) |
 | `~` | la proporción de contexto es una estimación local: justo tras un arranque, un `/resume`, un `/clear` o una compactación, hasta que la primera respuesta la mide |
@@ -209,7 +212,7 @@ La página de notificaciones muestra qué pasó con la última bajo su título (
 | `▲  ▼  9–16 / 34` | una ayuda o una página más alta que el panel; `j` y `k` también pasan la página |
 | `►` | en una página: ejecuta algo ahora (un skill, un sonido, una notificación de prueba, una compactación) |
 | `●` / `○` | en una página: el valor en uso / otro, que elige una pulsación |
-| `▲` junto a `t` | una de las páginas de optimizaciones necesita un vistazo: la base de conocimiento (un límite de tamaño superado, un veredicto que pide trabajo, una compactación de la que aprender) o la Dieta de tokens (propuestas nuevas) |
+| `▲` junto a `t` | una de las páginas de optimizaciones necesita un vistazo: la base de conocimiento (un límite de tamaño superado, un veredicto que pide trabajo, una compactación de la que aprender), la Dieta de tokens (propuestas nuevas) o el contexto (el aviso de compactación) |
 | `↻3` junto a un agente | el mismo error volvió 3 veces en sus últimas llamadas (el signo de bucle de la Dieta de tokens; solo observa) |
 | `· high` | effort, junto al modelo de la sesión y de cada agente: low, med, high, xhigh, max (panel estrecho: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Se fijan en la página de opciones del panel (`o`) o desde `/config`; ambos las 
 | Filas del registro | 5 | Cuántas filas del registro muestra el panel (de 0 a 20; la vista estrecha, como mucho una); 0 oculta el registro |
 | Límites: amarillo desde | 60 | La proporción (%) desde la que la barra de la sesión o de todos los modelos pasa a amarillo, y la lámpara del HUD muestra PRECAUCIÓN |
 | Límites: rojo desde | 90 | La proporción (%) desde la que pasa a rojo, y la lámpara muestra CRÍTICO; por encima del amarillo |
-| Sonido | activo | Todos los sonidos del panel a la vez; cada evento tiene su propio interruptor en la página de sonidos: agente listo, fallo de agente, agente en espera, turno completo, alerta roja y arranque están activos, la llamada al advisor y el agente desplegado están apagados. macOS los reproduce él mismo, Windows mediante PowerShell, Linux mediante `paplay` o `aplay` |
+| Sonido | activo | Todos los sonidos del panel a la vez; cada evento tiene su propio interruptor en la página de sonidos: agente listo, fallo de agente, agente en espera, turno completo, alerta roja, compactación y arranque están activos, la llamada al advisor y el agente desplegado están apagados. macOS los reproduce él mismo, Windows mediante PowerShell, Linux mediante `paplay` o `aplay` |
 | Notificaciones | activo | Todas las notificaciones a la vez, por el canal de notificaciones de Claude Code (`/config`); cada evento tiene su propio interruptor en la página de notificaciones, todos activos: agente en espera, fallo, workflow terminado, turno completo, alerta roja; y el Intervalo de allí, 10 segundos por defecto, es cada cuánto llega como mucho un tipo. El texto nombra el agente, la ejecución de workflow o el comienzo de tu prompt. En Windows, donde Claude Code no tiene canal en el terminal, el mod la muestra como notificación de Windows mediante PowerShell (véase [Notificaciones en Windows](#notificaciones-en-windows)) |
 | Línea sobre el prompt | activo | Mientras el panel está cerrado, una línea sobre el prompt se lee como la de token-weather, con la barra de contexto propia del panel donde token-weather dibuja su gráfico, y los agentes que trabajan a continuación: `☁ Nublado  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k último turno  ⠹ 2 en curso · 1 esperando`. Donde también está la línea propia de token-weather, esta conserva solo los agentes que trabajan |
 | Actualización automática | activo | Una vez al día, una copia instalada desde el marketplace consulta en GitHub si hay una versión más nueva y la instala (véase [Actualizaciones](#actualizaciones)) |
@@ -238,6 +241,9 @@ Se fijan en la página de opciones del panel (`o`) o desde `/config`; ambos las 
 | Dieta de tokens | activo | Mide lo que lleva cada petición y este proyecto nunca usa, a partir de las transcripciones locales del proyecto; sin tokens (véase [Dieta de tokens](#dieta-de-tokens)) |
 | Dieta de tokens: signo de bucle | activo | `↻n` junto a un agente cuando el mismo error volvió n veces en sus últimas 40 llamadas; solo observa |
 | Dieta de tokens: omitir herramientas | activo | Propone las herramientas y los servidores MCP que el proyecto nunca usó; `► omitir` saca uno de las sesiones de este proyecto, `↺ devolver` lo trae de vuelta. Apagado: no se propone ni se omite nada |
+| Compactación: umbral | 50 | Al final de un turno, a partir de esta proporción (%) de la ventana de contexto, el panel dice que compactar compensa: el `▾` de la cabecera late, un sonido y un aviso emergente una vez. De 20 a 90 en pasos de 5, o apagado; nunca antes de que el contexto haya crecido 200k tokens sobre la última base (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)) |
+| Compactación: por sí solo | apagado | En el umbral, el mod ejecuta `/compact` por sí mismo al final del turno, en lugar del aviso; nunca mientras trabaja un subagente o una ejecución de workflow. Cuesta una llamada de resumen, y se pierden detalles |
+| Compactación: aviso emergente | activo | El aviso emergente que acompaña al aviso de compactación, una vez por ciclo; ninguno mientras el mod compacta por sí solo. Su sonido está en la página de sonidos (`Compactación`) |
 
 ### Global o solo esta sesión
 
@@ -256,6 +262,7 @@ Lo que fija el panel, y cuánto dura:
 | **Solo esta sesión** | el modelo y el effort que reciben los subagentes nuevos (`agents  model: ▾auto   effort: ▾auto`) | el almacén propio del mod, por sesión: un `/resume` los devuelve, una sesión nueva empieza en `auto` |
 | | un subagente en curso pasado a otro modelo | ese agente, mientras se ejecuta |
 | | el effort enviado con un mensaje a un subagente | las siguientes peticiones de ese agente |
+| | los ajustes de la compactación, donde rige `Esta sesión` en la página del contexto | el registro de la sesión: un `/resume` los trae de vuelta; una sesión nueva empieza con los globales |
 | | las ejecuciones de workflow abiertas o plegadas, la vista mostrada (árbol, una ayuda, una página) | hasta que termina la sesión |
 
 ## Actualizaciones
@@ -296,12 +303,24 @@ Cada petición lleva las herramientas de la sesión, la lista de las herramienta
 
 Pulsa `t`, luego `Dieta de tokens`. Todo sobre ella está en [TOKEN_DIET.md](TOKEN_DIET.es.md).
 
+## Compactación a partir de un umbral
+
+Cada petición lee toda la conversación desde la caché de prompts. En una ventana de 1M, una conversación puede crecer hasta cientos de miles de tokens antes de que Claude Code la compacte por sí solo (cerca del límite de la ventana, o tras una hora de inactividad aproximadamente), y cada petición paga por todo ello. Una compactación deja en su lugar un resumen, así que las peticiones posteriores llevan menos.
+
+- **Un aviso por defecto:** al final de un turno, donde el contexto ha llegado al umbral (50 % por defecto), el `▾` de la cabecera late, la página del contexto dice lo que compactar ahora ahorra por petición, y llegan una vez un sonido y un aviso emergente. Tú decides: la fila `Contexto` de la página compacta tras una confirmación.
+- **Por sí solo, con un interruptor:** con `Por sí solo` activo (apagado por defecto), el mod ejecuta `/compact` por sí mismo al final de ese turno, sin sonido ni aviso emergente.
+- **Solo donde compensa:** nunca antes de que el contexto haya crecido 200k tokens sobre la última base (lo que llevaba una petición justo después de la última compactación), nunca por encima del 90 % (la propia de Claude Code va primero), no mientras trabaja un subagente o una ejecución de workflow, y no en los 10 minutos siguientes a la última compactación. En una ventana de 200k esto casi nunca se cumple, y allí basta la compactación propia de Claude Code.
+- **Global o esta sesión:** los ajustes son las opciones globales (`/config`), o los propios de esta sesión. Una sesión empieza con ambos iguales y los conserva a través de un `/resume`; un cambio hecho en otra sesión solo llega a las nuevas.
+
+Una compactación cuesta una llamada de resumen, y se pierden detalles: Claude puede volver a leer archivos. Pulsa `t`, luego `Contexto`. Cómo le pusimos precio con transcripciones reales está en [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md#compactación-a-partir-de-un-umbral).
+
 ## Optimización de tokens
 
 Trabajamos en formas de gastar menos tokens sin empeorar las respuestas.
 
 - **La optimización de la base de conocimiento** mantiene pequeño lo que carga cada sesión: un núcleo, y archivos de tema que se leen solo cuando una tarea los necesita. La configuración, la revisión, el aprendizaje y el optimizador vienen con el mod (véase [Base de conocimiento](#base-de-conocimiento)); el método funciona también a mano.
 - **La Dieta de tokens** mide lo que lleva cada petición y un proyecto nunca usa, y omite con una pulsación las herramientas sin usar (véase [Dieta de tokens](#dieta-de-tokens)).
+- **La compactación a partir de un umbral** dice cuándo compensa compactar la conversación, o compacta con un interruptor (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)).
 - **Las pistas de delegación** siguen en fase de investigación. Cuando una tarea se puede dividir, el modelo entregaría partes de ella a subagentes, cada uno con un modelo y un nivel de effort adecuados a la parte.
 
 Lo documentamos abiertamente: el método, las mediciones, los costes y los errores están en [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md).

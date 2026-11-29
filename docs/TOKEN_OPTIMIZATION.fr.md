@@ -12,6 +12,7 @@ Les méthodes sont écrites pour n’importe quel projet. Les chiffres viennent 
 |---|---|
 | [Optimisation de la base de connaissances](#optimisation-de-la-base-de-connaissances) | **Dans le mod depuis la 0.2.0.** Quatre skills et une page du panneau mettent en place la base de connaissances d’un projet, la contrôlent, la tiennent à jour et l’optimisent (voir [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md)). Un test de comportement sur de vraies tâches de codage a trouvé le découpage sûr pour la qualité, alors que son économie dépendait du projet ([Exemple 4](#exemple-4--tests-de-comportement-sur-de-vraies-tâches-de-codage-novembre-2026)) ; l’optimiseur estime donc le bilan avant de découper ([Le bilan de l’optimiseur](#le-bilan-de-loptimiseur)). La méthode ci-dessous marche aussi à la main. Rien de ce qui coûte des tokens ne tourne sans que vous le lanciez, ou que vous activiez l’une de deux options désactivées par défaut. |
 | [Régime de tokens](#régime-de-tokens) | **Dans le mod depuis la 0.2.0.** Une page du panneau mesure ce que chaque requête porte et que les sessions d’un projet n’utilisent jamais, propose d’écarter d’un appui les outils et serveurs MCP inutilisés, et signale un agent qui retombe sans cesse sur la même erreur (voir [TOKEN_DIET.md](TOKEN_DIET.fr.md)). Elle n’appelle aucun modèle et ne coûte aucun token. |
+| [Compactage à partir d’un seuil](#compactage-à-partir-dun-seuil) | **Dans le mod depuis la 0.2.0.** À la fin d’un tour, là où le contexte a atteint un seuil (50% par défaut) et grandi de 200k tokens au-dessus du dernier plancher, le panneau dit que compacter paie ; avec un interrupteur désactivé par défaut, il compacte lui-même. Un rejeu de vraies transcriptions a chiffré l’économie à 15–18% du coût des conversations principales à 50%, avant ce que perd un compactage. |
 | [Conseils de délégation : modèle et effort pour les sous-tâches](#conseils-de-délégation--modèle-et-effort-pour-les-sous-tâches) | **Recherche.** Deux étapes sont mesurées (novembre 2026). Le modèle suit le conseil quand il délègue, mais il délègue rarement, et sur des tâches d’un seul prompt déléguer n’a rien économisé. Sur des questions de recherche, le petit modèle à effort moyen est resté dans notre critère du grand modèle, à 3% du coût. Rien n’est construit. |
 
 ## Optimisation de la base de connaissances
@@ -394,6 +395,77 @@ Une validation payante sur un petit projet avec un piège ($0.76 en tout, novemb
 ### Ce qu’il ne fait pas
 
 Il n’appelle aucun modèle, ne change rien sans un appui, ne touche jamais aux outils d’une conversation en cours, n’écrit aucun fichier pour eux, et n’arrête jamais un agent. Ce qu’il lit et conserve est dans [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Compactage à partir d’un seuil
+
+### Le problème
+
+Chaque requête lit toute la conversation depuis le cache de prompt. Par token, c’est bon marché, mais c’est payé de nouveau à chaque requête, si bien qu’une longue conversation coûte plus cher à chaque tour. Un compactage remplace la conversation par un résumé, et chaque requête qui suit porte moins. Claude Code ne compacte de lui-même que près de la limite de la fenêtre (à 93–97% dans nos transcriptions) ou après environ une heure d’inactivité. Sur une fenêtre de 1M, une conversation peut porter plusieurs centaines de milliers de tokens bien avant.
+
+Un compactage a aussi son prix : un appel de résumé, un nouveau plancher écrit dans le cache, une attente (83 secondes en médiane), et des détails perdus, si bien que Claude peut relire des fichiers. La question était de savoir si compacter plus tôt paie, et à partir de quel point.
+
+### Ce que nous avons mesuré d’abord
+
+Les transcriptions locales de Claude Code consignent la consommation de chaque requête, et chaque compactage avec les tokens d’avant et d’après. La règle pouvait donc être rejouée gratuitement, avant de construire quoi que ce soit :
+
+- **Le rejeu :** chaque conversation principale, requête par requête, avec la règle vérifiée à la fin de chaque tour. Les compactages propres de Claude Code restent où ils étaient, comme de vraies remises à zéro.
+- **Le prix d’un compactage inséré :** la lecture du contexte au prix de lecture du cache, un résumé de la taille médiane des vrais compactages (25k tokens) au prix de sortie, et l’écriture du nouveau plancher dans le cache.
+- **Le plancher**, ce que porte une requête juste après un compactage (surtout les outils et les instructions) : la médiane des planchers observés après de vrais compactages, au moins la plus petite requête de la session plus le résumé. C’est le choix prudent ; ne compter que ce dernier a changé le résultat de moins d’un point de pourcentage.
+- **L’économie :** chaque requête ultérieure ne paie pas les tokens que le compactage a retirés, au prix qu’elle les a réellement payés (lecture du cache, écriture du cache ou entrée), et de même pour les appels à l’advisor, jusqu’à leur propre entrée.
+
+**Le dépôt que nous avons mesuré** (60 jours : 29 conversations principales, 6 362 requêtes, $961 aux prix de l’API avec l’advisor ; 26 vrais compactages) :
+
+| Seuil | Nouveaux compactages | Leur prix | Économie (requêtes + advisor) | **Net** | Part du coût | Attente ajoutée |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Tous les projets sur la même machine** (131 conversations principales, dont 80 sur une fenêtre de 1M, 78 778 requêtes, $11 811 aux prix de l’API ; 252 vrais compactages, dont 231 de Claude Code lui-même), avec un garde-fou de 200k tokens :
+
+| Seuil | Nouveaux compactages | **Net** | Part du coût | Attente ajoutée |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Nous avons fixé le chiffre de décision avant le rejeu : la fonction ne serait construite que si un seuil entre 30% et 60% économisait plus de 10% du coût des conversations principales. Tous l’ont fait. En dessous de 40%, l’économie ne grandit presque plus, tandis que les compactages et l’attente augmentent ; 50% reste la valeur par défaut.
+
+**Ce que le rejeu ne voit pas :** les fichiers relus après un compactage, les détails perdus et la qualité des réponses. Ni les attentes de sous-agents au travail, qui ne font que réduire le nombre de compactages. Les chiffres sont donc une borne supérieure pour l’argent, et ne disent rien de la qualité. C’est pourquoi le panneau ne donne par défaut qu’un conseil, et ne compacte lui-même qu’avec un interrupteur.
+
+### La règle
+
+- **Le seuil :** une part de la fenêtre de contexte, 50% par défaut, de 20% à 90% par pas de 5, ou désactivé.
+- **Le garde-fou :** le contexte doit aussi avoir grandi de 200k tokens au-dessus du dernier plancher. Dans le rejeu, le plancher était de 67–139k tokens, 7–14% d’une fenêtre de 1M, mais 35–70% d’une fenêtre de 200k, si bien que sans le garde-fou un seuil bas compacterait une fenêtre de 200k après chaque tour. Avec lui, une fenêtre de 200k ne remplit presque jamais les conditions, et le compactage propre de Claude Code y suffit. Sur une fenêtre de 1M, le garde-fou compte rarement au-dessus de 30%.
+- **Jamais au-dessus de 90% :** là, le compactage propre de Claude Code passe en premier.
+- **Seulement à la fin d’un tour, mesuré :** pas pendant qu’un sous-agent ou une exécution de workflow travaille (son résultat arriverait dans une conversation déjà résumée), pas pendant qu’un compactage attend ou tourne, et pas dans les 10 minutes qui suivent le dernier.
+- **Par défaut, un conseil :** le `▾` de l’en-tête pulse, la page du contexte dit ce que compacter maintenant économise par requête (les tokens au-dessus du plancher au prix de lecture du cache), et un son et un toast arrivent une fois par cycle. Avec l’interrupteur automatique activé, le mod lance lui-même `/compact`, sans son ni toast.
+- **Deux profils :** les options globales, ou celles propres à la session. Une session garde une copie des deux à son démarrage, si bien qu’un changement fait dans une autre session n’atteint que les nouvelles sessions, et qu’un `/resume` continue avec ce que la session avait.
+
+### Ce que le test en direct a montré
+
+Un test en direct sur une fenêtre de 1M a coûté environ $4.70 en tout, surtout pour remplir le contexte :
+
+- **Une session neuve** a démarré à 77.8k tokens (8%), son plancher était donc de 77.8k, et aucun conseil ne pouvait venir en dessous d’environ 28% (plancher + 200k), quel que soit le seuil.
+- **Remplir le contexte** en lisant trois gros fichiers source l’a porté à 452k tokens pour $3.42. Nous avions estimé environ 220k tokens et $2–2.50 : le lecteur de fichiers numérote chaque ligne, et le texte des fichiers de traduction est dense en tokens, si bien qu’on est arrivé à 374k.
+- **Le conseil** est venu à la fin du tour suivant, à 45% avec un seuil de 40% : un toast disant que compacter économisait environ $0.07 par requête (374k tokens au-dessus du plancher à $0.20 le million), le son, le `▾` qui pulse et la ligne jaune sur la page. Le tour d’après n’a répété ni le toast ni le son.
+- **Le compactage tout seul** a tourné à la fin du tour suivant une fois l’interrupteur activé : de 452 567 tokens à 17 005 en 48 secondes, pour environ $0.41. La requête suivante a mesuré le nouveau plancher, 78.1k.
+
+Quatre choses qu’il nous a apprises, chacune corrigée avant la sortie :
+
+- **Le mod ne décide qu’à la fin d’un tour**, là où arrive une mesure fraîche et où Claude est inactif. Activer le mode automatique ne faisait rien avant la fin de la réponse suivante, ce qui ressemblait à un défaut. La ligne `Suivant` de la page dit maintenant ce qui vient une fois le contexte au-delà du point (`en fin de tour : compactage`, `en fin de tour : conseil`, ou `atteint` une fois le conseil venu), pas seulement où se trouve le point.
+- **Entre un compactage et la requête suivante**, il n’y a pas encore de plancher. La page disait `aucun encore`, ce qui se lisait comme une erreur ; elle dit maintenant `mesuré à la prochaine requête`.
+- **Le `~` du contexte** (une estimation jusqu’à ce qu’une requête le mesure) avait disparu quand la ligne du contexte est passée sur la page, si bien que la page montrait l’estimation comme une mesure ; il est revenu.
+- **Le son du conseil** suivait l’option globale au lieu du profil en vigueur, si bien que le profil propre d’une session ne pouvait pas le faire taire ; il suit maintenant le profil, comme le toast le faisait déjà.
+
+### Ce qu’il ne fait pas
+
+Il ne lit aucun fichier et ne fait aucun appel réseau. Sans l’interrupteur automatique, il ne lance rien : c’est à vous de confirmer le compactage. Avec lui, il lance `/compact` comme si vous le tapiez, seulement à la fin d’un tour, et jamais pendant qu’un agent travaille.
 
 ## Conseils de délégation : modèle et effort pour les sous-tâches
 

@@ -1,5 +1,22 @@
 # Versionshinweise
 
+## 0.2.0 (2026-11-29)
+
+Die Wissensbasis-Skills, die Optimierungsseite, die Token-Diät und das Komprimieren aus dem Panel.
+
+- **Wissensbasis-Skills:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` und `/forge-kb-optimize` richten die Anweisungsdateien ein, die Claude Code in jede Sitzung lädt, prüfen, erweitern und teilen sie (siehe [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md)).
+- **Die Optimierungsseite** (`t`): eine Zeile je Technik, die Wissensbasis, der Kontext und die Token-Diät, jede öffnet ihre eigene Seite.
+- **Die Wissensbasis-Seite:** was jede Sitzung lädt, das Urteil der letzten Prüfung, eine Schaltfläche je Skill, ein geführter Start für eine neue Wissensbasis, die eigenen Größenlimits jedes Projekts und Optionen, von selbst zu prüfen oder zu lernen (standardmäßig aus, da sie Tokens kosten).
+- **Die Token-Diät:** sie misst, was jede Anfrage trägt, das das Projekt nie nutzt, und lässt ungenutzte Tools und MCP-Server auf Knopfdruck weg (`► weglassen`, `↺ zurückholen`). Ein Agent, der immer wieder in denselben Fehler läuft, bekommt ein gelbes `↻` mit der Zahl (siehe [TOKEN_DIET.md](TOKEN_DIET.de.md)).
+- **Belege für Regeln:** das Lernen schreibt zu jeder Regel, die es aufnimmt, einen kleinen Detektor, und die Prüfung meldet die Regeln, denen die jüngsten Sitzungen widersprechen.
+- **Komprimieren aus dem Panel:** das `▾` vor dem Kontextanteil öffnet eine Bestätigung, `► jetzt komprimieren`.
+- **Komprimieren an einer Schwelle:** die Kontextseite zeigt, wann sich das Komprimieren lohnt. Standardmäßig gibt das Panel einen Hinweis (das `▾` pulsiert, einmal ein Ton und ein Toast); mit eingeschaltetem Schalter komprimiert das Mod am Ende einer Runde von selbst. Die Einstellungen können global oder die der jeweiligen Sitzung sein.
+- **Jede Seite hat eine eigene Hilfe,** und jede Hilfe und Seite, die höher ist als das Panel, blättert mit `j` und `k`.
+- **Die Farben der Seiten:** was gedrückt werden kann, ist cyan mit seinem Zeichen; ein Ergebnis hat die Farbe dessen, was es bedeutet.
+- **Das Lauflicht der Balken** ist ein sehr heller Ton der eigenen Farbe des Balkens, leichter zu sehen.
+- **Ein Komprimieren wird erkannt, ohne `session.compact` zu haken,** sodass der Hook eines anderen Plugins auf dieses Ereignis nicht mehr bei jedem Komprimieren eine Meldung bringt.
+- **Die Anleitungen** sind nach `docs/` gezogen und in alle 24 Sprachen des Panels übersetzt, die README auch, mit einer Sprachzeile oben; die Hilfe einer Seite verlinkt ihre Anleitung in der Sprache des Panels.
+
 ## 0.1.1 (2026-11-23)
 
 Korrekturen nach einem Live-Test der ersten Version, dazu eine neue Sprache.

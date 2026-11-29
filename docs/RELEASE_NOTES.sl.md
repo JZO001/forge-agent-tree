@@ -1,5 +1,22 @@
 # Opombe ob izdajah
 
+## 0.2.0 (2026-11-29)
+
+Skilli baze znanja, stran optimizacij, Žetonska dieta in stiskanje s plošče.
+
+- **Skilli baze znanja:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` in `/forge-kb-optimize` postavijo, pregledajo, razširjajo in razdelijo navodilne datoteke, ki jih Claude Code naloži v vsako sejo (glej [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md)).
+- **Stran optimizacij** (`t`): vrstica za vsako tehniko, bazo znanja, kontekst in Žetonsko dieto, vsaka odpre svojo stran.
+- **Stran baze znanja:** kar naloži vsaka seja, razsodba zadnjega pregleda, gumb za vsak skill, voden začetek za novo bazo znanja, lastne omejitve velikosti vsakega projekta ter nastavitvi za samodejni pregled ali učenje (privzeto izklopljeni, saj stanejo žetone).
+- **Žetonska dieta:** izmeri, kaj nosi vsaka zahteva, čeprav projekt tega nikoli ne uporabi, in neuporabljena orodja ter strežnike MCP izpusti na pritisk (`► izpusti`, `↺ vrni`). Agent, ki vedno znova naleti na isto napako, dobi rumeni `↻` in število (glej [TOKEN_DIET.md](TOKEN_DIET.sl.md)).
+- **Dokazi za pravila:** učenje za vsako dodano pravilo napiše majhen detektor, pregled pa poroča pravila, ki jim zadnje seje nasprotujejo.
+- **Stiskanje s plošče:** `▾` pred deležem konteksta odpre potrditev, `► stisni zdaj`.
+- **Stiskanje ob pragu:** stran konteksta kaže, kdaj se stiskanje izplača. Privzeto plošča le namigne (`▾` utripa, enkrat se oglasi zvok in pojavi obvestilo); z vklopljenim stikalom mod stisne sam ob koncu kroga. Nastavitve so lahko globalne ali last te seje.
+- **Vsaka stran ima svojo pomoč,** vsaka pomoč in stran, višja od plošče, pa se lista s `j` in `k`.
+- **Barve strani:** kar je mogoče pritisniti, je cian s svojim znakom; rezultat dobi barvo tega, kar pomeni.
+- **Tekoča svetloba trakov** je zelo svetel odtenek lastne barve traku, laže jo je videti.
+- **Stiskanje se zazna brez kljuke na `session.compact`,** zato kljuka drugega vtičnika na ta dogodek ob vsakem stiskanju ne prinese več obvestila.
+- **Vodniki** so se preselili v `docs/` in so prevedeni v vseh 24 jezikov plošče, tudi README, z vrstico jezikov na vrhu; pomoč strani povezuje vodnik v jeziku plošče.
+
 ## 0.1.1 (2026-11-23)
 
 Popravki po živem preizkusu prve izdaje in nov jezik.

@@ -1,5 +1,22 @@
 # Poznámky k vydaniam
 
+## 0.2.0 (2026-11-29)
+
+Skilly bázy znalostí, stránka optimalizácií, Tokenová diéta a zhustenie z panela.
+
+- **Skilly bázy znalostí:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` a `/forge-kb-optimize` zriaďujú, kontrolujú, rozširujú a delia súbory inštrukcií, ktoré Claude Code načíta do každej relácie (pozri [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sk.md)).
+- **Stránka optimalizácií** (`t`): riadok pre každú techniku, bázu znalostí, kontext a Tokenovú diétu, každý otvára svoju stránku.
+- **Stránka bázy znalostí:** čo načíta každá relácia, verdikt poslednej kontroly, tlačidlo pre každý skill, sprevádzaný začiatok pre novú bázu znalostí, vlastné limity veľkosti každého projektu a nastavenia na samočinnú kontrolu alebo učenie (predvolene vypnuté, lebo stoja tokeny).
+- **Tokenová diéta:** meria, čo každá požiadavka nesie, hoci to projekt nikdy nepoužije, a nepoužívané nástroje a servery MCP vynechá stlačením (`► vynechať`, `↺ vrátiť`). Agent, ktorý stále naráža na tú istú chybu, dostane žltý `↻` a počet (pozri [TOKEN_DIET.md](TOKEN_DIET.sk.md)).
+- **Dôkazy pre pravidlá:** učenie napíše pre každé pridané pravidlo malý detektor a kontrola hlási pravidlá, ktorým posledné relácie odporujú.
+- **Zhustenie z panela:** `▾` pred podielom kontextu otvorí potvrdenie, `► zhustiť teraz`.
+- **Zhustenie pri prahu:** stránka kontextu ukazuje, kedy sa zhustenie oplatí. Predvolene panel len naznačí (`▾` pulzuje, raz zaznie zvuk a objaví sa oznámenie); so zapnutým prepínačom mod zhustí sám na konci kola. Nastavenia môžu byť globálne alebo vlastné tejto relácii.
+- **Každá stránka má vlastného pomocníka** a každý pomocník a stránka vyššie než panel sa listujú klávesmi `j` a `k`.
+- **Farby stránok:** čo sa dá stlačiť, je azúrové so svojím znakom; výsledok má farbu toho, čo znamená.
+- **Bežiace svetlo pruhov** je veľmi svetlý odtieň vlastnej farby pruhu, lepšie viditeľný.
+- **Zhustenie sa zaznamená bez zavesenia sa na `session.compact`,** takže hák iného pluginu na túto udalosť už pri každom zhustení neprinesie oznámenie.
+- **Sprievodcovia** sa presunuli do `docs/` a sú preložení do všetkých 24 jazykov panela, aj README, s riadkom jazykov na jeho vrchu; pomocník stránky odkazuje na sprievodcu v jazyku panela.
+
 ## 0.1.1 (2026-11-23)
 
 Opravy zo živého testu prvého vydania a nový jazyk.

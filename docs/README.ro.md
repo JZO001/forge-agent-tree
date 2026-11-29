@@ -33,13 +33,14 @@ Observabilitate în timp real · Gestionare interactivă a agenților · Integra
 - **Să conduci din panou:** schimbi modelul, effortul sau advisorul sesiunii, alegi ce primesc subagenții noi, muți un agent în curs pe alt model, trimiți unui agent un mesaj sau compactezi conversația.
 - **Să ții instrucțiunile proiectului mici și actuale:** skill-uri care configurează, analizează și dezvoltă baza de cunoștințe pe care Claude Code o încarcă în fiecare sesiune, cu o pagină proprie în panou (vezi [Bază de cunoștințe](#bază-de-cunoștințe)).
 - **Să porți mai puțin la fiecare cerere:** o pagină care măsoară ce încarcă sesiunea și proiectul nu folosește niciodată, și omite instrumentele nefolosite la o apăsare (vezi [Dietă de tokeni](#dietă-de-tokeni)).
+- **Să compactezi când merită:** o sugestie când contextul atinge cota la care o compactare economisește mai mult decât costă sau, cu un comutator, compactarea însăși (vezi [Compactare la un prag](#compactare-la-un-prag)).
 
 **Unde și cu ce**
 - Claude Code 2.1.328 sau mai nou, în interfața lui de terminal, pe Windows, macOS sau Linux. Rulează pe API-ul de moduri al Claude Code, care este în acces timpuriu și se poate schimba între versiuni.
 - Panoul se andochează lângă conversație în modul ecran complet, când terminalul este destul de lat (cam 110 coloane); altfel îl deschide `/tree` (vezi [Nu apare panoul?](#nu-apare-panoul-tastează-tree)).
 - Interfața lui vorbește 24 de limbi. Vine într-un aspect sci-fi, Forge HUD, sau într-unul clasic, cu sunete și notificări opționale.
 
-Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nici un instrument omis de Dieta de tokeni nu este omis fără apăsarea ta). Nu face apeluri proprii către model: skill-urile bazei de cunoștințe și `/compact` rulează în sesiunea ta când le apeși sau, cu una din două opțiuni oprite implicit, când modul pornește singur un skill. Singurul lui apel în rețea este o verificare zilnică a propriei actualizări, pe care o poți opri (vezi [Actualizări](#actualizări) și [PRIVACY.md](../PRIVACY.md)).
+Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nici un instrument omis de Dieta de tokeni nu este omis fără apăsarea ta). Nu face apeluri proprii către model: skill-urile bazei de cunoștințe și `/compact` rulează în sesiunea ta când le apeși sau, cu una din trei opțiuni oprite implicit, când modul pornește singur un skill sau compactează la prag. Singurul lui apel în rețea este o verificare zilnică a propriei actualizări, pe care o poți opri (vezi [Actualizări](#actualizări) și [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nic
 - [Actualizări](#actualizări)
 - [Bază de cunoștințe](#bază-de-cunoștințe)
 - [Dietă de tokeni](#dietă-de-tokeni)
+- [Compactare la un prag](#compactare-la-un-prag)
 - [Optimizarea tokenilor](#optimizarea-tokenilor)
 - [Dezvoltare](#dezvoltare)
 - [Cuvinte-cheie](#cuvinte-cheie)
@@ -127,14 +129,15 @@ Modul urmărește. Schimbă ceva doar când alegi tu în panou:
 - un mesaj trimis unui agent din panou și effortul cu care pleacă;
 - opțiunile proprii ale modului, pe pagina lui de opțiuni (așa cum le setează `/config`);
 - o compactare a conversației, după ce o confirmi în panoul ei (rulează `/compact`, ca și cum l-ai tasta; o tură în curs o ține pe loc până la sfârșitul ei);
+- o compactare la pragul pe care îl setezi, doar cu comutatorul ei `Singur` pornit (oprit implicit; vezi [Compactare la un prag](#compactare-la-un-prag));
 - un skill al bazei de cunoștințe, din `►` de pe pagina lui (rulează skill-ul, ca și cum l-ai tasta);
 - cele două setări ale politicii bazei de cunoștințe a unui proiect (`AI/README.md`): modul de învățare și limitele de dimensiune, fiecare cu o copie de siguranță întâi.
 
-Doar două opțiuni, ambele oprite implicit, lasă modul să pornească singur un skill al bazei de cunoștințe (vezi [Bază de cunoștințe](#bază-de-cunoștințe)). Orice alt hook își trece evenimentul mai departe neschimbat, la fel și o eroare a modului.
+Doar trei opțiuni, toate oprite implicit, lasă modul să pornească singur ceva: două un skill al bazei de cunoștințe (vezi [Bază de cunoștințe](#bază-de-cunoștințe)), a treia o compactare (vezi [Compactare la un prag](#compactare-la-un-prag)). Orice alt hook își trece evenimentul mai departe neschimbat, la fel și o eroare a modului.
 
 ## Aspect și sunet
 
-Vine într-un aspect sci-fi, **Forge HUD**: o bară de titlu cu o lampă de stare, șine etichetate între grupuri, bare cu LED-uri, sesiunea principală ca un nucleu violet la rădăcina arborelui, panouri în paranteze de colț, o paletă neon și o placă bleumarin pe tema întunecată. Și se mișcă: o cometă aleargă pe fiecare linie a arborelui, nucleul bate cât lucrează Claude, rândurile noi ale jurnalului se scriu singure, numele unui agent nou se materializează, unul terminat clipește, unul eșuat are un glitch, panourile se desfășoară, o linie de scanare trece, un radar mătură un arbore gol, iar panoul pornește la prima deschidere. Aspectul clasic este la o opțiune distanță, iar opțiunea Mișcare le oprește pe toate. Poate reda și **sunete sci-fi** pentru ce se întâmplă: un apel advisor, un agent care pornește, termină, eșuează sau așteaptă, sfârșitul unei ture, o alertă roșie, pornirea panoului. Sunt pornite implicit, în afară de apelul advisorului și pornirea unui agent nou; fiecare are comutatorul său.
+Vine într-un aspect sci-fi, **Forge HUD**: o bară de titlu cu o lampă de stare, șine etichetate între grupuri, bare cu LED-uri, sesiunea principală ca un nucleu violet la rădăcina arborelui, panouri în paranteze de colț, o paletă neon și o placă bleumarin pe tema întunecată. Și se mișcă: o cometă aleargă pe fiecare linie a arborelui, nucleul bate cât lucrează Claude, rândurile noi ale jurnalului se scriu singure, numele unui agent nou se materializează, unul terminat clipește, unul eșuat are un glitch, panourile se desfășoară, o linie de scanare trece, un radar mătură un arbore gol, iar panoul pornește la prima deschidere. Aspectul clasic este la o opțiune distanță, iar opțiunea Mișcare le oprește pe toate. Poate reda și **sunete sci-fi** pentru ce se întâmplă: un apel advisor, un agent care pornește, termină, eșuează sau așteaptă, sfârșitul unei ture, o alertă roșie, contextul care atinge pragul compactării, pornirea panoului. Sunt pornite implicit, în afară de apelul advisorului și pornirea unui agent nou; fiecare are comutatorul său.
 
 Trimite și **notificări** prin canalul propriu de notificări al Claude Code, așa că te ajung și când ești departe de terminal: când un agent te așteaptă, un agent sau o rulare de workflow eșuează, o rulare de workflow se termină, răspunsul principal la promptul tău e gata (nu când l-ai oprit cu Esc, nici pentru o tură trezită de o sarcină din fundal) sau se ridică o alertă roșie. Un tip vine cel mult o dată la 10 secunde (setarea Interval de pe pagina notificărilor: oprit, 5, 10, 20, 30 sau 60 de secunde); ce vine între timp se combină în următoarea. În aplicația desktop Claude o notificare apare doar dacă nu te-ai întors în sesiune în 20 de secunde (sau în intervalul setat, unde acesta e mai scurt); un terminal o arată imediat, în măsura în care o permite canalul lui de notificări. Unde Claude Code nu are canal în terminal (Windows Terminal, de exemplu), pe Windows modul o arată el însuși ca notificare Windows (vezi [Notificări pe Windows](#notificări-pe-windows)). Sunt pornite implicit, iar fiecare are comutatorul său; pagina notificărilor arată ce a ieșit din ultima.
 
@@ -162,13 +165,13 @@ Pagina notificărilor arată ce a ieșit din ultima sub titlul ei (`ultima: ✓ 
   - `f` arată sau ascunde agenții terminați.
   - `l` arată sau ascunde jurnalul. Atât `f`, cât și `l` sunt ținute minte pentru sesiunile următoare.
   - `o` deschide pagina de opțiuni: fiecare opțiune a modului, comutată sau mărită pas cu pas la o apăsare (`pornit`/`oprit`, `− 5 +`), și limba. Alegerile intră în setările Claude Code, așa cum le salvează `/config`, pentru fiecare sesiune. Rândul ei `Evenimente sonore ▸` deschide pagina sunetelor: fiecare sunet cu `►` ca să-l auzi acum și cu comutatorul lui. Rândul ei `Evenimente de notificare ▸` deschide pagina notificărilor: fiecare notificare cu `►` ca să trimiți acum un test (un toast spune dacă a plecat și pe ce canal) și cu comutatorul ei.
-  - `t` deschide pagina optimizărilor, un rând pentru fiecare mod de a cheltui mai puțini tokeni. `Bază de cunoștințe` deschide pagina bazei de cunoștințe (vezi [Bază de cunoștințe](#bază-de-cunoștințe)), iar `Context` panoul compactării. Un `▲` galben lângă `t` spune că baza de cunoștințe cere o privire.
-  - `h` deschide legenda; spune și cum se închide panoul (`/tree close`) și cum se deschide din nou (`/tree`). Pe o pagină (opțiuni, sunete, notificări, optimizări, bază de cunoștințe), `h` deschide ajutorul propriu al paginii, care explică fiecare rând și buton al ei.
+  - `t` deschide pagina optimizărilor, un rând pentru fiecare mod de a cheltui mai puțini tokeni. `Bază de cunoștințe` deschide pagina bazei de cunoștințe (vezi [Bază de cunoștințe](#bază-de-cunoștințe)), iar `Context` pagina contextului: compactează acum și pragul de la care panoul spune că merită compactarea (vezi [Compactare la un prag](#compactare-la-un-prag)). Un `▲` galben lângă `t` spune că una dintre ele cere o privire.
+  - `h` deschide legenda; spune și cum se închide panoul (`/tree close`) și cum se deschide din nou (`/tree`). Pe o pagină (opțiuni, sunete, notificări, optimizări, bază de cunoștințe, context), `h` deschide ajutorul propriu al paginii, care explică fiecare rând și buton al ei.
   - Un ajutor sau o pagină mai înaltă decât panoul se răsfoiește: `j` merge o pagină în jos, `k` una în sus, iar rândul `▲  ▼  9–16 / 34` de deasupra tastelor face la fel. Nimic nu este lăsat deoparte.
   - Pe pagini, ce se poate apăsa este cyan: `►` rulează ceva acum, `●` marchează valoarea în uz, iar `○` o alta pe care o alege o apăsare.
 - `▾Opus 5.5 · ▾xhigh` în al doilea rând: apasă modelul sau effortul ca să alegi altul într-un panou sub antet. Panoul rulează pentru tine `/model` sau `/effort`, așa că Claude Code salvează alegerea și ca implicit pentru sesiunile noi, ca atunci când le tastezi. Până intră în vigoare, rândul o arată în așteptare (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: apasă-l ca să alegi advisorul (Fable, Opus, Sonnet) sau să-l oprești; panoul rulează pentru tine `/advisor`.
-- `▾47%` în rândul contextului: apasă-l ca să compactezi conversația. Un panou sub antet spune ce citește compactarea și îți cere confirmarea (`► compactează acum`); apoi panoul rulează pentru tine `/compact`. Cât lucrează Claude, așteaptă sfârșitul turei (`‖ în coadă`), apoi rândul spune `se compactează`.
+- `▾47%` în rândul contextului: apasă-l ca să compactezi conversația. Un panou sub antet spune ce citește compactarea și îți cere confirmarea (`► compactează acum`); apoi panoul rulează pentru tine `/compact`. Cât lucrează Claude, așteaptă sfârșitul turei (`‖ în coadă`), apoi rândul spune `se compactează`. Unde contextul a atins pragul compactării, `▾` pulsează (vezi [Compactare la un prag](#compactare-la-un-prag)).
 - `agenți  model: ▾auto   effort: ▾auto`: ce primesc subagenții noi, doar în această sesiune. Un model ales aici se aplică și unde Claude cere altul (nu pentru fork-uri, rulări reluate sau agenți de workflow). Un effort ales aici merge cu fiecare cerere a subagenților care pornesc după aceea; agenții deja la lucru îl păstrează pe al lor. Un `/resume` readuce alegerea sesiunii.
 - `▾Haiku 5.5 · low` pe rândul unui subagent în curs: apasă modelul ca să muți agentul pe altul de la următoarea lui cerere (`auto` îi dă înapoi modelul propriu). Un model nou citește din nou contextul agentului la prețul lui. Restul rândului deschide în continuare transcrierea agentului. Effortul unui agent în curs nu poate fi schimbat: Claude Code păstrează nivelul cu care a pornit rularea lui.
 - `✎` pe rândul unui agent: scrie-i agentului un mesaj. Se deschide un panou încadrat la baza panoului, cu effortul cu care se trimite (`auto` păstrează effortul propriu al agentului) și, sub el, un câmp de trei rânduri care derulează (`↑` / `↓` se mută în el); `Enter` trimite, `Shift+Enter` începe un rând nou, `×` închide. Un agent în curs îl citește la următoarea lui cerere; unul terminat reia lucrul cu el. Jurnalul notează fiecare mesaj trimis; unul care nu a fost livrat ține panoul deschis și spune de ce. Ce ai scris se păstrează cât timp panoul e închis.
@@ -189,7 +192,7 @@ Pagina notificărilor arată ce a ieșit din ultima sub titlul ei (`ultima: ✓ 
 | `◆2` | lângă un agent: a întrebat advisorul de două ori |
 | `ctx` | cota ferestrei de context ca vreme, scara token-weather: ☀ <25% galben, ☁ <50% cyan, ☂ <75% albastru, ☇ <90% magenta, ↯ 90%+ roșu |
 | `643.6k / 1M` | rândul contextului: tokenii în uz față de fereastră, așa cum îi scrie banda token-weather |
-| `▾47%` | cota contextului; apasă-o ca să compactezi conversația (rulează `/compact` după ce confirmi) |
+| `▾47%` | cota contextului; apasă-o ca să compactezi conversația (rulează `/compact` după ce confirmi); pulsează unde compactarea merită (sugestia compactării) |
 | `‖ în coadă` / `se compactează` | o compactare cerută de tine, care așteaptă sfârșitul turei, apoi rulează; un skill al bazei de cunoștințe arată `‖ în coadă`, apoi un spinner, la fel |
 | `▲ +23.7k` / `▼` | cum a crescut sau a scăzut contextul în ultima tură principală (o compactare îl micșorează) |
 | `~` | cota contextului este o estimare locală: imediat după o pornire, un `/resume`, un `/clear` sau o compactare, până când primul răspuns o măsoară |
@@ -209,7 +212,7 @@ Pagina notificărilor arată ce a ieșit din ultima sub titlul ei (`ultima: ✓ 
 | `▲  ▼  9–16 / 34` | un ajutor sau o pagină mai înaltă decât panoul; `j` și `k` întorc și ele pagina |
 | `►` | pe o pagină: rulează ceva acum (un skill, un sunet, o notificare de test, o compactare) |
 | `●` / `○` | pe o pagină: valoarea în uz / o alta, pe care o alege o apăsare |
-| `▲` lângă `t` | una din paginile optimizărilor cere o privire: baza de cunoștințe (o limită de dimensiune depășită, un verdict care cere muncă, o compactare din care se poate învăța) sau Dieta de tokeni (propuneri noi) |
+| `▲` lângă `t` | una din paginile optimizărilor cere o privire: baza de cunoștințe (o limită de dimensiune depășită, un verdict care cere muncă, o compactare din care se poate învăța), Dieta de tokeni (propuneri noi) sau contextul (sugestia compactării) |
 | `↻3` lângă un agent | aceeași eroare a revenit de 3 ori în ultimele lui apeluri (semnul de buclă al Dietei de tokeni; doar urmărește) |
 | `· high` | effort, lângă modelul sesiunii și al fiecărui agent: low, med, high, xhigh, max (panou îngust: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Se setează pe pagina de opțiuni a panoului (`o`) sau din `/config`; amândouă
 | Rânduri de jurnal | 5 | Câte rânduri de jurnal arată panoul (de la 0 la 20; vederea îngustă cel mult unul); 0 ascunde jurnalul |
 | Limite: galben de la | 60 | Cota (%) de la care bara sesiunii sau a tuturor modelelor devine galbenă, iar lampa HUD arată CAUTION |
 | Limite: roșu de la | 90 | Cota (%) de la care devine roșie, iar lampa arată CRITICAL; peste cea galbenă |
-| Sunet | pornit | Toate sunetele panoului deodată; fiecare eveniment are comutatorul lui pe pagina sunetelor: agent gata, agent eșuat, agent în așteptare, tură încheiată, alertă roșie și pornire sunt pornite, apel advisor și agent pornit sunt oprite. macOS le redă singur, Windows prin PowerShell, Linux prin `paplay` sau `aplay` |
+| Sunet | pornit | Toate sunetele panoului deodată; fiecare eveniment are comutatorul lui pe pagina sunetelor: agent gata, agent eșuat, agent în așteptare, tură încheiată, alertă roșie, compactare și pornire sunt pornite, apel advisor și agent pornit sunt oprite. macOS le redă singur, Windows prin PowerShell, Linux prin `paplay` sau `aplay` |
 | Notificări | pornit | Toate notificările deodată, prin canalul de notificări al Claude Code (`/config`); fiecare eveniment are comutatorul lui pe pagina notificărilor, toate pornite: agent în așteptare, eșec, workflow încheiat, tură încheiată, alertă roșie; iar Intervalul de acolo, 10 secunde implicit, este cât de des vine cel mult un tip. Textul numește agentul, rularea de workflow sau începutul promptului tău. Pe Windows, unde Claude Code nu are canal în terminal, modul o arată ca notificare Windows prin PowerShell (vezi [Notificări pe Windows](#notificări-pe-windows)) |
 | Rând deasupra promptului | pornit | Cât timp panoul e închis, un rând deasupra promptului se citește ca al token-weather, cu bara de context a panoului acolo unde token-weather desenează graficul lui, iar după ea agenții la lucru: `☁ Înnorat  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k tura trecută  ⠹ 2 rulează · 1 așteaptă`. Unde e și rândul propriu al token-weather, acesta păstrează doar agenții la lucru |
 | Actualizare automată | pornit | O dată pe zi, o copie instalată din marketplace verifică pe GitHub o versiune mai nouă și o instalează (vezi [Actualizări](#actualizări)) |
@@ -238,6 +241,9 @@ Se setează pe pagina de opțiuni a panoului (`o`) sau din `/config`; amândouă
 | Dietă de tokeni | pornit | Măsoară ce poartă fiecare cerere și proiectul acesta nu folosește niciodată, din transcrierile locale ale proiectului; fără tokeni (vezi [Dietă de tokeni](#dietă-de-tokeni)) |
 | Dietă de tokeni: semn de buclă | pornit | `↻n` lângă un agent când aceeași eroare a revenit de n ori în ultimele lui 40 de apeluri; doar urmărește |
 | Dietă de tokeni: omite instrumente | pornit | Propune instrumentele și serverele MCP pe care proiectul nu le-a folosit niciodată; `► omite` scoate unul din sesiunile acestui proiect, `↺ readu` îl aduce înapoi. Oprit: nimic propus sau omis |
+| Compactare: prag | 50 | La sfârșitul unei ture, de la această cotă (%) a ferestrei de context, panoul spune că merită compactarea: `▾` din antet pulsează, un sunet și un aviz o dată. De la 20 la 90, cu pasul de 5, sau oprit; niciodată înainte ca contextul să fi crescut cu 200k de tokeni peste ultima bază (vezi [Compactare la un prag](#compactare-la-un-prag)) |
+| Compactare: singur | oprit | La prag, modul rulează singur `/compact` la sfârșitul turei, în locul sugestiei; niciodată cât lucrează un subagent sau o rulare de workflow. Costă un apel de rezumat, iar detaliile se pierd |
+| Compactare: aviz | pornit | Avizul sugestiei, o dată pe ciclu; niciunul cât modul compactează singur. Sunetul lui e pe pagina sunetelor (`Compactare`) |
 
 ### Global sau doar sesiunea aceasta
 
@@ -256,6 +262,7 @@ Ce setează panoul și cât durează:
 | **Doar această sesiune** | modelul și effortul pe care le primesc subagenții noi (`agenți  model: ▾auto   effort: ▾auto`) | depozitul propriu al modului, pe sesiune: un `/resume` le readuce, o sesiune nouă pornește pe `auto` |
 | | un subagent în curs mutat pe alt model | acel agent, cât rulează |
 | | effortul trimis cu un mesaj către un subagent | următoarele cereri ale acelui agent |
+| | setările compactării, acolo unde pe pagina contextului e în vigoare `Această sesiune` | înregistrarea sesiunii: un `/resume` le readuce; o sesiune nouă pornește cu cele globale |
 | | rulările de workflow deschise sau pliate, vederea afișată (arbore, un ajutor, o pagină) | până se termină sesiunea |
 
 ## Actualizări
@@ -296,12 +303,24 @@ Fiecare cerere poartă instrumentele sesiunii, lista instrumentelor pe care le p
 
 Apasă `t`, apoi `Dietă de tokeni`. Totul despre ea se găsește în [TOKEN_DIET.md](TOKEN_DIET.ro.md).
 
+## Compactare la un prag
+
+Fiecare cerere citește întreaga conversație din cache-ul promptului. Pe o fereastră de 1M, o conversație poate crește la sute de mii de tokeni înainte ca Claude Code s-o compacteze singur (aproape de limita ferestrei sau după aproximativ o oră de inactivitate), iar fiecare cerere o plătește în întregime. O compactare lasă în loc un rezumat, așa că cererile de după ea poartă mai puțin.
+
+- **Implicit, o sugestie:** la sfârșitul unei ture, unde contextul a atins pragul (implicit 50%), `▾` din antet pulsează, pagina contextului spune cât economisește pe cerere o compactare acum, iar un sunet și un aviz vin o dată. Tu decizi: rândul `Context` al paginii compactează după o confirmare.
+- **Singur, cu un comutator:** cu `Singur` pornit (oprit implicit), modul rulează singur `/compact` la sfârșitul acelei ture, fără sunet sau aviz.
+- **Doar unde merită:** niciodată înainte ca contextul să fi crescut cu 200k de tokeni peste ultima bază (ce purta o cerere imediat după ultima compactare), niciodată peste 90% (cea a Claude Code vine întâi), nu cât lucrează un subagent sau o rulare de workflow și nu în 10 minute de la ultima compactare. Pe o fereastră de 200k, asta nu se întâmplă aproape niciodată, iar acolo compactarea proprie a Claude Code ajunge.
+- **Global sau această sesiune:** setările sunt opțiunile globale (`/config`) sau cele proprii acestei sesiuni. O sesiune pornește cu amândouă la fel și le păstrează peste un `/resume`; o schimbare făcută în altă sesiune ajunge doar la cele noi.
+
+O compactare costă un apel de rezumat, iar detaliile se pierd: Claude poate citi din nou fișiere. Apasă `t`, apoi `Context`. Cum am făcut calculul pe transcrieri reale se găsește în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md#compactare-la-un-prag).
+
 ## Optimizarea tokenilor
 
 Lucrăm la moduri de a cheltui mai puțini tokeni fără răspunsuri mai proaste.
 
 - **Optimizarea bazei de cunoștințe** ține mic ce încarcă fiecare sesiune: un nucleu și fișiere tematice citite doar când o sarcină are nevoie de ele. Configurarea, analiza, învățarea și optimizatorul vin cu modul (vezi [Bază de cunoștințe](#bază-de-cunoștințe)); metoda funcționează și manual.
 - **Dieta de tokeni** măsoară ce poartă fiecare cerere și un proiect nu folosește niciodată, și omite instrumentele nefolosite la o apăsare (vezi [Dietă de tokeni](#dietă-de-tokeni)).
+- **Compactarea la un prag** spune când merită compactată conversația sau compactează cu un comutator (vezi [Compactare la un prag](#compactare-la-un-prag)).
 - **Indiciile de delegare** sunt încă în stadiul de cercetare. Când o sarcină poate fi împărțită, modelul ar da părți din ea unor subagenți, fiecare pe un model și un nivel de effort potrivite părții.
 
 Documentăm totul deschis: metoda, măsurătorile, costurile și greșelile se găsesc în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md).

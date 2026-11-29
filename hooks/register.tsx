@@ -31,6 +31,8 @@ import type { DietOut, KbFacts, KbSkill, Lang, TreeDiet, TreeKb, TreeLimit, Tree
 import { EFFORT_LEVELS, LIMIT_THRESHOLDS, TITLE_TEXT, effortLevel, modelEffort } from './format'
 import type { LimitThresholds } from './format'
 import { ADVISOR_OFFER, BAND_GAP, DEFAULT_SETTINGS, KB_WAYS, OPTION_FIELDS, agentOffer, aliasOf, bandLine, fieldKey, hasLiveCell, isButton, layout, runOpen, themeKind } from './layout'
+import { COMPACT_AT, COMPACT_CEILING, compactDue, compactSaving, compactValues, profilesOf, withCompactValue } from './compact'
+import type { CompactField } from './compact'
 import type { Press, Row, Seg, Settings, ThemeKind } from './layout'
 import { SOUND_BEEPS, SOUND_OPTION, heardChanges, heardOf, nextSound, soundEventsOf, soundFile } from './sounds'
 import { NOTICE_GAP_S, NOTICE_OPTION, nextNotices, noticeDelay, noticeText, noticesOf, testSaid, toastScript } from './notices'
@@ -43,8 +45,11 @@ import {
   asked,
   carriedOver,
   askedCompact,
+  compactAutoDropped,
+  compactHinted,
   compactOver,
   compactPending,
+  compactUnhinted,
   compacted,
   messagesShrank,
   windowEmptied,
@@ -790,7 +795,11 @@ function listen($: EngineInterface, now: number): void {
   if (!before || !interactive) return
   // One hearing for both: what changed sounds, and is notified.
   const changes = heardChanges(before, mem, thresholds)
-  const next = nextSound(soundQueue, soundEventsOf(changes), e => soundOn(current, e), lastSounds, now)
+  // The compaction's hint sounds as the ruling profile says (plan 34 §12): the session's own, or its snapshot of the
+  // global one, not the /config value another session may have changed since.
+  const state = mem
+  const on = (e: SoundEvent): boolean => (e === 'compact' ? flagOf(current, 'sound') && compactValues(state, settingsOf(current).values, lockedOptions).sound : soundOn(current, e))
+  const next = nextSound(soundQueue, soundEventsOf(changes), on, lastSounds, now)
   soundQueue = next.queue
   const event = next.play
   if (event) {
@@ -996,6 +1005,7 @@ function settingsOf(options: Options, locked: readonly string[] = lockedOptions)
       soundWaiting: flag('soundWaiting'),
       soundTurn: flag('soundTurn'),
       soundAlert: flag('soundAlert'),
+      soundCompact: flag('soundCompact'),
       soundBoot: flag('soundBoot'),
       notify: flag('notify'),
       notifyWaiting: flag('notifyWaiting'),
@@ -1013,6 +1023,9 @@ function settingsOf(options: Options, locked: readonly string[] = lockedOptions)
       tokenDiet: flag('tokenDiet'),
       dietLoops: flag('dietLoops'),
       dietTools: flag('dietTools'),
+      compactAt: compactAtOf(options),
+      compactAuto: flag('compactAuto'),
+      compactToast: flag('compactToast'),
     },
     locked: OPTION_FIELDS.filter(f => locked.includes(f)),
   }
@@ -1099,6 +1112,8 @@ async function boot($: EngineInterface, isInteractive: boolean, options: Options
 
   lang = await readLang($)
   await restorePrefs($)
+  // A hint the options no longer back (plan 34): the threshold off or raised, or the mod compacting on its own.
+  if (compactHintStale(mem)) change(compactUnhinted)
   // What the session already holds when the mod starts sounds nothing.
   heard = heardOf(mem, thresholdsOf(options), now)
 
@@ -1285,7 +1300,7 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
     case 'optimize': {
       // The optimizations page (plan 22): from the tree, and back; from the knowledge base page, back to it. Its facts read first.
       const was = (await read($, uiState)).view
-      const to = was === 'knowledge' || was === 'diet' ? 'optimize' : was === 'optimize' ? 'tree' : 'optimize'
+      const to = was === 'knowledge' || was === 'diet' || was === 'compact' ? 'optimize' : was === 'optimize' ? 'tree' : 'optimize'
       if (to === 'optimize') await readKb($)
       await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: to, picker: undefined, pickerFor: undefined, pageAt: undefined }))
       return
@@ -1306,6 +1321,20 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
         await dietSeen($).catch(() => undefined)
         void measureDiet($).catch(() => undefined)
       }
+      return
+    }
+    case 'compactPage': {
+      // The compaction's settings page (plan 34): from the optimizations page, and back.
+      await readOptionLocks($).catch(() => undefined)
+      await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, view: u.view === 'compact' ? 'optimize' : 'compact', picker: undefined, pickerFor: undefined, pageAt: undefined }))
+      return
+    }
+    case 'compactProfile': {
+      await chooseCompactProfile($, press.value)
+      return
+    }
+    case 'compactSet': {
+      await setCompact($, press.field, press.value)
       return
     }
     case 'dietTool': {
@@ -1336,6 +1365,12 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
     case 'option': {
       // As the /config menu would: the engine writes it, and the plugin reloads with it.
       // What the tree holds goes into $.state first: the reload starts from there.
+      // The hint's sound from the sounds page (plan 34 §12): this session's global profile follows the person's own change.
+      if (press.field === 'soundCompact' && typeof press.value === 'boolean') {
+        const sound = press.value
+        change(s => withChoices(s, { compact: withCompactValue(s.choices?.compact ?? profilesOf(settingsOf(current).values), 'global', 'soundCompact', sound) }))
+        await saveRecord($)
+      }
       await flush($, await $.clock.now(), true)
       const key = optionKeys[press.field] ?? `${PLUGIN}.${press.field}`
       const result = await $.config.set({ key, value: press.value }).catch((err: unknown) => ({ deny: String(err) }))
@@ -1399,16 +1434,90 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
   }
 }
 
+/** The compaction's threshold (plan 34): 50% by default; 0 is off; above 90% Claude Code compacts on its own. */
+function compactAtOf(options: Options): number {
+  return whole(options.compactAt, COMPACT_AT, 0, COMPACT_CEILING)
+}
+
+/**
+ * The end of a main turn, its context read (plan 34 §2): where the context reached its point, the mod compacts on its
+ * own (`compactAuto`, or this session's choice), or gives the hint once a cycle (the header's `▾` pulses, the
+ * optimizations page says what it saves, a sound and a toast, each with its own switch). Only in an interactive session.
+ */
+async function compactCheck($: EngineInterface): Promise<void> {
+  if (!mem || !interactive) return
+  const now = await $.clock.now()
+  const cv = compactValues(mem, settingsOf(current).values, lockedOptions)
+  const at = cv.at
+  if (!compactDue(mem, at, now, compactPending(mem, now))) return
+  if (cv.auto) {
+    await askCompact($, Math.round(mem.main.contextPercent ?? at))
+    return
+  }
+  if (mem.main.compactHint !== undefined) return
+  // The sound comes from the hearing (sounds.ts), as every sound; the toast here.
+  change(s => compactHinted(s, now))
+  await flush($, now, true)
+  if (cv.toast) {
+    const saving = compactSaving(mem)
+    $.ui.toast(wordsFor(lang).compact.toast(Math.round(mem.main.contextPercent ?? at), saving !== undefined ? `$${saving.toFixed(2)}` : '?'))
+  }
+}
+
+/**
+ * The hint no longer holds where the options changed under it (plan 34): the threshold off or raised past the context,
+ * or the mod compacting on its own. An options change reloads the plugin, so the start checks it.
+ */
+function compactHintStale(s: TreeState): boolean {
+  if (s.main.compactHint === undefined) return false
+  const cv = compactValues(s, settingsOf(current).values, lockedOptions)
+  return !(cv.at > 0) || cv.auto || (s.main.contextPercent ?? 0) < cv.at
+}
+
+/** Which compaction settings rule in this session (plan 34 §12): the global ones, or its own; kept with the session. */
+async function chooseCompactProfile($: EngineInterface, value: 'global' | 'local'): Promise<void> {
+  if (!mem) return
+  const values = settingsOf(current).values
+  change(s => {
+    const next = withChoices(s, { compact: { ...(s.choices?.compact ?? profilesOf(values)), active: value } })
+    return compactHintStale(next) ? compactUnhinted(next) : next
+  })
+  await saveRecord($)
+  await flush($, await $.clock.now(), true)
+}
+
+/**
+ * A compaction setting pressed on its page (plan 34 §12): the ruling profile's value. The session's own stays with
+ * the session; the global one goes into /config as well, for new sessions (the plugin reloads with it, and this
+ * session goes on with the value it just took).
+ */
+async function setCompact($: EngineInterface, field: CompactField, value: boolean | number): Promise<void> {
+  if (!mem) return
+  const values = settingsOf(current).values
+  const profiles = mem.choices?.compact ?? profilesOf(values)
+  change(s => {
+    const next = withChoices(s, { compact: withCompactValue(profiles, profiles.active, field, value) })
+    return compactHintStale(next) ? compactUnhinted(next) : next
+  })
+  await saveRecord($)
+  await flush($, await $.clock.now(), true)
+  if (profiles.active === 'local') return
+  const key = optionKeys[field] ?? `${PLUGIN}.${field}`
+  const result = await $.config.set({ key, value }).catch((err: unknown) => ({ deny: String(err) }))
+  const deny = (result as { deny?: string }).deny
+  if (deny) $.ui.toast(`${NAME}: ${deny}`)
+}
+
 /**
  * The person asked for a compaction in its panel (plan 26): `/compact` runs as if typed (`$.command.run`), queued
  * while a turn runs. The header and the optimizations page say it waits, then runs, until the compaction is seen
  * (`compacted`) or the command answers with no turn holding it; one asked while another waits or runs is not sent.
  */
-async function askCompact($: EngineInterface): Promise<void> {
-  await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, picker: undefined }))
+async function askCompact($: EngineInterface, auto?: number): Promise<void> {
+  if (auto === undefined) await update($, uiState, (u: TreeUi): TreeUi => ({ ...u, picker: undefined }))
   const now = await $.clock.now()
   if (!mem || compactPending(mem, now)) return
-  change(s => askedCompact(s, now))
+  change(s => askedCompact(s, now, auto))
   await flush($, now, true)
   const failed = await $.command.run({ command: 'compact' }).then(
     () => undefined,
@@ -1416,6 +1525,7 @@ async function askCompact($: EngineInterface): Promise<void> {
   )
   // Answered: over, unless a turn still holds it queued (then its compaction, seen, ends it).
   if (failed !== undefined || !mem?.main.isBusy) change(compactOver)
+  if (failed !== undefined) change(compactAutoDropped)
   if (failed !== undefined) $.ui.toast(afterStop(failed) ? wordsFor(lang).stoppedHint : wordsFor(lang).compact.failed(failed))
   await flush($, await $.clock.now(), true)
 }
@@ -1532,11 +1642,11 @@ async function saveRecord($: EngineInterface): Promise<void> {
   if (!mem || id === undefined) return
   const c = mem.choices ?? {}
   const at = await $.clock.now()
-  if (c.agentModel === undefined && c.agentEffort === undefined) {
+  if (c.agentModel === undefined && c.agentEffort === undefined && c.compact === undefined) {
     await $.store.delete(`${RECORD_PREFIX}${id}`).catch(() => undefined)
     return
   }
-  await $.store.set(`${RECORD_PREFIX}${id}`, { agentModel: c.agentModel, agentEffort: c.agentEffort, at }).catch(() => undefined)
+  await $.store.set(`${RECORD_PREFIX}${id}`, { agentModel: c.agentModel, agentEffort: c.agentEffort, compact: c.compact, at }).catch(() => undefined)
 }
 
 /**
@@ -1554,9 +1664,13 @@ async function restoreRecord($: EngineInterface): Promise<void> {
     withChoices(s, {
       agentModel: record?.agentModel,
       agentEffort: record?.agentEffort,
+      // The compaction's profiles (plan 34 §12): a resume goes on with what the session had; a new session takes both
+      // from the options as they stand, kept at once, so a change made elsewhere later never reaches it.
+      compact: record?.compact ?? s.choices?.compact ?? profilesOf(settingsOf(current).values),
       exempt: [...new Set([...(s.choices?.exempt ?? []), ...working])],
     }),
   )
+  if (!record?.compact) await saveRecord($)
 }
 
 /** Session records older than a month, or past the newest hundred, are let go. */
@@ -2168,7 +2282,8 @@ export const register: Register = (on, options: Options) => {
   on('turn.complete', ($, e, next) => {
     note($, (s, now) => turnCompleted(s, { agentId: e.agentId, reason: e.reason }, now), e.agentId !== undefined)
     // A main turn that reached the API: read the context against the turn before.
-    if (e.agentId === undefined && e.usage !== undefined) void recordTurn($).catch(() => undefined)
+    // Then the compaction at a threshold (plan 34): the hint, or the mod's own compaction, at the turn's end.
+    if (e.agentId === undefined && e.usage !== undefined) void recordTurn($).then(() => compactCheck($)).catch(() => undefined)
     // The knowledge base page: a run over, the automation's read, the learning after a compaction (plan 22 §5).
     if (e.agentId === undefined) void kbTurnEnded($).catch(() => undefined)
     return next(e)

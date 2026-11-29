@@ -1,5 +1,22 @@
 # Sürüm notları
 
+## 0.2.0 (2026-11-29)
+
+Bilgi tabanı skill'leri, optimizasyonlar sayfası, Token Diyeti ve panelden sıkıştırma.
+
+- **Bilgi tabanı skill'leri:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` ve `/forge-kb-optimize`, Claude Code'un her oturuma yüklediği talimat dosyalarını kurar, denetler, büyütür ve böler (bkz. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md)).
+- **Optimizasyonlar sayfası** (`t`): her teknik için bir satır; bilgi tabanı, bağlam ve Token Diyeti, her biri kendi sayfasını açar.
+- **Bilgi tabanı sayfası:** her oturumun yüklediği, son denetimin kararı, her skill için bir düğme, yeni bir bilgi tabanı için yönlendirmeli başlangıç, her projenin kendi boyut sınırları ve denetimi ya da öğrenmeyi kendiliğinden çalıştıran seçenekler (token harcadıkları için varsayılan olarak kapalı).
+- **Token Diyeti:** her isteğin taşıdığı ama projenin hiç kullanmadığı yükü ölçer; kullanılmayan araçları ve MCP sunucularını tek basışta çıkarır (`► çıkar`, `↺ geri getir`). Aynı hataya tekrar tekrar düşen bir ajan sarı bir `↻` ve sayıyı alır (bkz. [TOKEN_DIET.md](TOKEN_DIET.tr.md)).
+- **Kural kanıtı:** öğrenme eklediği her kural için küçük bir algılayıcı yazar; denetim de son oturumların çiğnediği kuralları bildirir.
+- **Panelden sıkıştırma:** bağlam payının önündeki `▾` bir onay açar, `► şimdi sıkıştır`.
+- **Eşikte sıkıştırma:** bağlam sayfası sıkıştırmanın ne zaman karlı olduğunu gösterir. Varsayılan olarak panel bir ipucu verir (`▾` atar, bir kez ses ve toast); bir anahtar açıksa mod, turun sonunda kendiliğinden sıkıştırır. Ayarlar genel ya da bu oturuma özel olabilir.
+- **Her sayfanın kendi yardımı vardır;** panelden uzun her yardım ve sayfa `j` ve `k` ile sayfalanır.
+- **Sayfaların renkleri:** basılabilen şey işaretiyle birlikte camgöbeğidir; bir sonuç, ne anlama geldiğinin rengini alır.
+- **Çubukların akan ışığı,** çubuğun kendi renginin çok açık bir tonudur; daha kolay görülür.
+- **Sıkıştırma `session.compact` yakalanmadan fark edilir;** böylece başka bir eklentinin o olaydaki kancası artık her sıkıştırmada bir bildirim getirmez.
+- **Kılavuzlar** `docs/` klasörüne taşındı ve panelin 24 dilinin hepsine çevrildi; README de, en üstünde bir dil satırıyla; bir sayfanın yardımı kılavuzuna panelin dilinde bağlanır.
+
 ## 0.1.1 (2026-11-23)
 
 İlk sürümün canlı testinden çıkan düzeltmeler ve yeni bir dil.

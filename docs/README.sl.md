@@ -33,13 +33,14 @@ Opazovanje v realnem času · Interaktivno upravljanje agentov · Izvorna integr
 - **Za upravljanje s plošče:** zamenjate model, effort ali advisorja seje, izberete, kaj dobijo novi podagenti, tekočega agenta prestavite na drug model, agentu pošljete sporočilo ali stisnete pogovor.
 - **Za ohranjanje navodil projekta majhnih in ažurnih:** skilli, ki postavijo, pregledajo in razširjajo bazo znanja, ki jo Claude Code naloži v vsako sejo, imajo na plošči svojo stran (glej [Baza znanja](#baza-znanja)).
 - **Za manj bremena pri vsaki zahtevi:** stran, ki izmeri, kaj seja naloži, projekt pa tega nikoli ne uporabi, in na pritisk izpusti neuporabljena orodja (glej [Žetonska dieta](#žetonska-dieta)).
+- **Za stiskanje, ko se izplača:** namig, ko kontekst doseže delež, pri katerem stiskanje prihrani več, kot stane, ali pa, ob vklopljenem stikalu, samo stiskanje (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)).
 
 **Kje in s čim**
 - Claude Code 2.1.328 ali novejši, v terminalskem vmesniku, na Windows, macOS ali Linuxu. Teče na API-ju modov Claude Code, ki je v zgodnjem dostopu in se lahko med izdajami spremeni.
 - Plošča se zasidra ob pogovor v celozaslonskem načinu, kadar je terminal dovolj širok (okoli 110 stolpcev); sicer jo odpre `/tree` (glej [Plošča se ne pokaže?](#plošča-se-ne-pokaže-vnesite-tree)).
 - Vmesnik govori 24 jezikov. Na voljo je v znanstvenofantastičnem videzu, Forge HUD, ali v klasičnem, z neobveznimi zvoki in obvestili.
 
-Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje, ki ga Žetonska dieta izpusti, le na vaš pritisk). Sam ne kliče nobenega modela: skilli baze znanja in `/compact` tečejo v vaši seji, ko jih pritisnete, ali pa, pri eni od dveh nastavitev, ki sta privzeto izklopljeni, ko mod sam zažene skill. Njegov edini omrežni klic je dnevno preverjanje lastne posodobitve, ki ga lahko izklopite (glej [Posodobitve](#posodobitve) in [PRIVACY.md](../PRIVACY.md)).
+Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje, ki ga Žetonska dieta izpusti, le na vaš pritisk). Sam ne kliče nobenega modela: skilli baze znanja in `/compact` tečejo v vaši seji, ko jih pritisnete, ali pa, pri eni od treh nastavitev, ki so privzeto izklopljene, ko mod sam zažene skill ali stisne pogovor pri pragu. Njegov edini omrežni klic je dnevno preverjanje lastne posodobitve, ki ga lahko izklopite (glej [Posodobitve](#posodobitve) in [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje
 - [Posodobitve](#posodobitve)
 - [Baza znanja](#baza-znanja)
 - [Žetonska dieta](#žetonska-dieta)
+- [Stiskanje pri pragu](#stiskanje-pri-pragu)
 - [Optimizacija žetonov](#optimizacija-žetonov)
 - [Razvoj](#razvoj)
 - [Ključne besede](#ključne-besede)
@@ -127,14 +129,15 @@ Mod opazuje. Nekaj spremeni le, če to izberete na plošči:
 - sporočilo, ki ga s plošče pošljete agentu, in effort, s katerim gre;
 - lastne nastavitve moda, na njegovi strani nastavitev (kot jih nastavi `/config`);
 - stiskanje pogovora, ko ga potrdite v njegovi plošči (zažene `/compact`, kot da bi ga vtipkali; tekoči krog ga zadrži do svojega konca);
+- stiskanje pri pragu, ki ga nastavite, le z vklopljenim stikalom `Samodejno` (privzeto izklopljeno; glej [Stiskanje pri pragu](#stiskanje-pri-pragu));
 - skill baze znanja, s `►` na njegovi strani (zažene skill, kot da bi ga vtipkali);
 - obe nastavitvi pravilnika baze znanja projekta (`AI/README.md`): način učenja in omejitve velikosti, vsako s predhodno varnostno kopijo.
 
-Le dve nastavitvi, obe privzeto izklopljeni, dovolita, da mod sam zažene skill baze znanja (glej [Baza znanja](#baza-znanja)). Vsak drug hook svoj dogodek preda naprej nespremenjen, in enako velja za napako v modu.
+Le tri nastavitve, vse privzeto izklopljene, dovolijo, da mod sam kaj zažene: dve skill baze znanja (glej [Baza znanja](#baza-znanja)), ena stiskanje (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)). Vsak drug hook svoj dogodek preda naprej nespremenjen, in enako velja za napako v modu.
 
 ## Videz in zvok
 
-Na voljo je v znanstvenofantastičnem videzu, **Forge HUD**: naslovna vrstica s stanjsko lučko, označene tirnice med skupinami, LED trakovi, glavna seja kot vijoličasto jedro v korenu drevesa, plošče v kotnih oklepajih, neonska paleta in mornarsko modra podlaga na temni temi. In giblje se: komet teče po vsaki črti drevesa, jedro utripa, medtem ko Claude dela, nove vrstice dnevnika se natipkajo, ime novega agenta se materializira, končani zasveti, odpovedani zaštruca, plošče se razgrnejo, preleti jih skenirna črta, radar kroži po praznem drevesu, plošča pa se ob prvem odprtju zažene. Klasični videz je oddaljen eno nastavitev, nastavitev Gibanje pa umiri vse. Za dogajanje lahko predvaja tudi **znanstvenofantastične zvoke**: klic advisorja, agent, ki se zažene, konča, odpove ali čaka, konec kroga, rdeči alarm, zagon plošče. Privzeto so vklopljeni, razen za klic advisorja in zagon novega agenta; vsak ima svoje stikalo.
+Na voljo je v znanstvenofantastičnem videzu, **Forge HUD**: naslovna vrstica s stanjsko lučko, označene tirnice med skupinami, LED trakovi, glavna seja kot vijoličasto jedro v korenu drevesa, plošče v kotnih oklepajih, neonska paleta in mornarsko modra podlaga na temni temi. In giblje se: komet teče po vsaki črti drevesa, jedro utripa, medtem ko Claude dela, nove vrstice dnevnika se natipkajo, ime novega agenta se materializira, končani zasveti, odpovedani zaštruca, plošče se razgrnejo, preleti jih skenirna črta, radar kroži po praznem drevesu, plošča pa se ob prvem odprtju zažene. Klasični videz je oddaljen eno nastavitev, nastavitev Gibanje pa umiri vse. Za dogajanje lahko predvaja tudi **znanstvenofantastične zvoke**: klic advisorja, agent, ki se zažene, konča, odpove ali čaka, konec kroga, rdeči alarm, kontekst, ki doseže prag stiskanja, zagon plošče. Privzeto so vklopljeni, razen za klic advisorja in zagon novega agenta; vsak ima svoje stikalo.
 
 Pošilja tudi **obvestila** prek Claude Codovega lastnega kanala za obvestila, tako da vas dosežejo tudi stran od terminala: ko agent čaka na vas, agent ali zagon workflowa odpove, zagon workflowa konča, je glavni odgovor na vaš poziv pripravljen (ne, če ste ga ustavili z Esc, niti za krog, ki ga je prebudilo opravilo v ozadju), ali se sproži rdeči alarm. Ena vrsta pride največ vsakih 10 sekund (nastavitev Presledek na strani obvestil: izklop, 5, 10, 20, 30 ali 60 sekund); kar pride vmes, se združi v naslednje. V namizni aplikaciji Claude se obvestilo pokaže le, če se v 20 sekundah niste vrnili v sejo (ali v presledku, kjer je krajši); terminal ga pokaže takoj, kot dopušča njegov kanal za obvestila. Kjer Claude Code v terminalu nima kanala (na primer Windows Terminal), ga mod v sistemu Windows pokaže sam kot obvestilo Windows (glej [Obvestila v sistemu Windows](#obvestila-v-sistemu-windows)). Privzeto so vklopljena in vsako ima svoje stikalo; stran obvestil kaže, kaj je bilo z zadnjim.
 
@@ -162,13 +165,13 @@ Stran obvestil pod svojim naslovom kaže, kaj je bilo z zadnjim (`zadnje: ✓ po
   - `f` pokaže ali skrije končane agente.
   - `l` pokaže ali skrije dnevnik. `f` in `l` si zapomnita za naslednje seje.
   - `o` odpre stran nastavitev: vse nastavitve moda, preklopljene ali premaknjene s pritiskom (`on`/`off`, `− 5 +`), in jezik. Izbire gredo v nastavitve Claude Code, kot jih shrani `/config`, za vsako sejo. Njena vrstica `Zvočni dogodki ▸` odpre stran zvokov: vsak zvok s `►`, da ga zdaj slišite, in svojim stikalom. Njena vrstica `Dogodki obvestil ▸` odpre stran obvestil: vsako obvestilo s `►`, da zdaj pošlje preizkus (toast pove, ali je šlo ven in prek katerega kanala), in svojim stikalom.
-  - `t` odpre stran optimizacij, vrstico za vsak način, kako porabiti manj žetonov. `Baza znanja` odpre stran baze znanja (glej [Baza znanja](#baza-znanja)), `Kontekst` pa ploščo stiskanja. Rumeni `▲` ob `t` pove, da je treba bazo znanja pogledati.
-  - `h` odpre legendo; pove tudi, kako zapreti ploščo (`/tree close`) in jo spet odpreti (`/tree`). Na strani (nastavitve, zvoki, obvestila, optimizacije, baza znanja) `h` odpre pomoč te strani, ki razloži vsako njeno vrstico in gumb.
+  - `t` odpre stran optimizacij, vrstico za vsak način, kako porabiti manj žetonov. `Baza znanja` odpre stran baze znanja (glej [Baza znanja](#baza-znanja)), `Kontekst` pa stran konteksta: stisni zdaj in prag, pri katerem plošča pove, da se stiskanje izplača (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)). Rumeni `▲` ob `t` pove, da je treba eno od njiju pogledati.
+  - `h` odpre legendo; pove tudi, kako zapreti ploščo (`/tree close`) in jo spet odpreti (`/tree`). Na strani (nastavitve, zvoki, obvestila, optimizacije, baza znanja, kontekst) `h` odpre pomoč te strani, ki razloži vsako njeno vrstico in gumb.
   - Pomoč ali stran, višja od plošče, se lista: `j` gre eno stran naprej, `k` eno nazaj, in vrstica `▲  ▼  9–16 / 34` nad tipkami dela isto. Nič ni izpuščeno.
   - Na straneh je tisto, kar je mogoče pritisniti, cianasto: `►` zdaj nekaj požene, `●` označuje vrednost v uporabi, `○` pa drugo, ki jo izbere pritisk.
 - `▾Opus 5.5 · ▾xhigh` v drugi vrstici: pritisnite model ali effort, da v plošči pod glavo izberete drugega. Plošča namesto vas zažene `/model` ali `/effort`, zato Claude Code izbiro shrani tudi kot privzeto za nove seje, kot ko ju vtipkate. Dokler ne začne veljati, jo vrstica kaže kot čakajočo (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: pritisnite, da izberete advisorja (Fable, Opus, Sonnet) ali ga izklopite; plošča namesto vas zažene `/advisor`.
-- `▾47%` v vrstici konteksta: pritisnite, da stisnete pogovor. Plošča pod glavo pove, kaj stiskanje prebere, in vas prosi za potrditev (`► stisni zdaj`); plošča nato namesto vas zažene `/compact`. Medtem ko Claude dela, počaka na konec kroga (`‖ v vrsti`), nato vrstica pravi `stiskanje`.
+- `▾47%` v vrstici konteksta: pritisnite, da stisnete pogovor. Plošča pod glavo pove, kaj stiskanje prebere, in vas prosi za potrditev (`► stisni zdaj`); plošča nato namesto vas zažene `/compact`. Medtem ko Claude dela, počaka na konec kroga (`‖ v vrsti`), nato vrstica pravi `stiskanje`. Kjer je kontekst dosegel prag stiskanja, `▾` utripa (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)).
 - `agenti  model: ▾auto   effort: ▾auto`: kaj dobijo novi podagenti, samo ta seja. Model, izbran tu, velja tudi tam, kjer Claude zahteva drugega (ne za forke, nadaljevane zagone ali agente workflowa). Effort, izbran tu, gre z vsako zahtevo podagentov, ki se zaženejo potem; agenti, ki že delajo, obdržijo svojega. `/resume` vrne izbiro seje.
 - `▾Haiku 5.5 · low` v vrstici tekočega podagenta: pritisnite model, da agenta od naslednje zahteve naprej preklopite na drugega (`auto` mu vrne njegovega). Novi model znova prebere agentov kontekst po svoji ceni. Preostanek vrstice še vedno odpre agentov prepis. Effort tekočega agenta ni mogoče preklopiti: Claude Code obdrži raven, s katero se je njegov zagon začel.
 - `✎` v agentovi vrstici: napišite temu agentu sporočilo. Na dnu plošče se odpre okvirjena plošča z effortom, s katerim ga poslati (`auto` obdrži agentovega), pod njim pa polje s tremi vrsticami, ki se pomika (`↑` / `↓` se premikata po njem); `Enter` pošlje, `Shift+Enter` začne novo vrstico, `×` zapre. Tekoči agent ga prebere ob naslednji zahtevi; končani se z njim nadaljuje. Dnevnik zabeleži vsako poslano sporočilo; tisto, ki ni bilo dostavljeno, ohrani ploščo odprto in pove zakaj. Kar ste vtipkali, se ohrani, medtem ko je plošča zaprta.
@@ -189,7 +192,7 @@ Stran obvestil pod svojim naslovom kaže, kaj je bilo z zadnjim (`zadnje: ✓ po
 | `◆2` | ob agentu: dvakrat je vprašal advisorja |
 | `ctx` | delež kontekstnega okna kot vreme, lestvica token-weather: ☀ <25% rumeno, ☁ <50% cian, ☂ <75% modro, ☇ <90% magenta, ↯ 90%+ rdeče |
 | `643.6k / 1M` | vrstica konteksta: porabljeni žetoni nad oknom, kot jih zapiše trak token-weather |
-| `▾47%` | delež konteksta; pritisnite, da stisnete pogovor (zažene `/compact`, ko potrdite) |
+| `▾47%` | delež konteksta; pritisnite, da stisnete pogovor (zažene `/compact`, ko potrdite); utripa, kjer se stiskanje izplača (namig stiskanja) |
 | `‖ v vrsti` / `stiskanje` | stiskanje, ki ste ga zahtevali, čaka na konec kroga, nato teče; skill baze znanja pokaže `‖ v vrsti`, nato vrtavko, na enak način |
 | `▲ +23.7k` / `▼` | kako je kontekst zrasel ali upadel v zadnjem glavnem krogu (stiskanje ga skrči) |
 | `~` | delež konteksta je lokalna ocena: takoj po zagonu, `/resume`, `/clear` ali stiskanju, dokler je prvi odgovor ne izmeri |
@@ -209,7 +212,7 @@ Stran obvestil pod svojim naslovom kaže, kaj je bilo z zadnjim (`zadnje: ✓ po
 | `▲  ▼  9–16 / 34` | pomoč ali stran, višja od plošče; `j` in `k` tudi obračata stran |
 | `►` | na strani: zdaj nekaj požene (skill, zvok, preizkusno obvestilo, stiskanje) |
 | `●` / `○` | na strani: vrednost v uporabi / druga, ki jo izbere pritisk |
-| `▲` ob `t` | ena od strani optimizacij je vredna pogleda: baza znanja (presežena omejitev velikosti, ocena, ki zahteva delo, stiskanje, iz katerega se je vredno učiti) ali Žetonska dieta (novi predlogi) |
+| `▲` ob `t` | ena od strani optimizacij je vredna pogleda: baza znanja (presežena omejitev velikosti, ocena, ki zahteva delo, stiskanje, iz katerega se je vredno učiti), Žetonska dieta (novi predlogi) ali kontekst (namig stiskanja) |
 | `↻3` ob agentu | ista napaka se je v njegovih zadnjih klicih vrnila 3-krat (znak zanke Žetonske diete; samo opazuje) |
 | `· high` | effort, ob modelu seje in vsakega agenta: low, med, high, xhigh, max (ozka plošča: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Nastavljajo se na strani nastavitev plošče (`o`) ali iz `/config`; obe jih shr
 | Vrstice dnevnika | 5 | Koliko vrstic dnevnika plošča kaže (0 do 20; ozki pogled največ eno); 0 skrije dnevnik |
 | Omejitve: rumena od | 60 | Delež (%), od katerega trak seje ali vseh modelov postane rumen in lučka HUD kaže POZOR |
 | Omejitve: rdeča od | 90 | Delež (%), od katerega postane rdeč in lučka kaže KRITIČNO; nad rumeno |
-| Zvok | on | Vsi zvoki plošče naenkrat; vsak dogodek ima svoje stikalo na strani zvokov: agent končan, napaka agenta, agent čaka, konec kroga, rdeči alarm in zagon so vklopljeni, klic advisorja in nov agent sta izklopljena. macOS jih predvaja sam, Windows prek PowerShell, Linux prek `paplay` ali `aplay` |
+| Zvok | on | Vsi zvoki plošče naenkrat; vsak dogodek ima svoje stikalo na strani zvokov: agent končan, napaka agenta, agent čaka, konec kroga, rdeči alarm, stiskanje in zagon so vklopljeni, klic advisorja in nov agent sta izklopljena. macOS jih predvaja sam, Windows prek PowerShell, Linux prek `paplay` ali `aplay` |
 | Obvestila | on | Vsa obvestila naenkrat, prek Claude Codovega kanala za obvestila (`/config`); vsak dogodek ima svoje stikalo na strani obvestil, vsa vklopljena: agent čaka, napaka, workflow končan, konec kroga, rdeči alarm; in Presledek tam, privzeto 10 sekund, je, kako pogosto največ pride ena vrsta. Besedilo imenuje agenta, zagon workflowa ali začetek vašega poziva. V sistemu Windows, kjer Claude Code v terminalu nima kanala, mod obvestilo pokaže kot obvestilo Windows prek PowerShell (glej [Obvestila v sistemu Windows](#obvestila-v-sistemu-windows)) |
 | Vrstica nad pozivom | on | Medtem ko je plošča zaprta, vrstica nad pozivom bere kot token-weatherjeva, z lastnim trakom konteksta plošče tam, kjer token-weather riše svoj graf, in agenti pri delu za njo: `☁ Oblačno  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k prejšnji krog  ⠹ 2 teče · 1 čaka`. Kjer je tam tudi token-weatherjeva vrstica, ta obdrži le agente pri delu |
 | Samodejna posodobitev | on | Enkrat na dan kopija, nameščena iz marketplacea, na GitHubu preveri novejšo različico in jo namesti (glej [Posodobitve](#posodobitve)) |
@@ -238,6 +241,9 @@ Nastavljajo se na strani nastavitev plošče (`o`) ali iz `/config`; obe jih shr
 | Žetonska dieta | on | Iz lokalnih prepisov projekta izmeri, kaj nosi vsaka zahteva, a ta projekt tega nikoli ne uporabi; brez žetonov (glej [Žetonska dieta](#žetonska-dieta)) |
 | Žetonska dieta: znak zanke | on | `↻n` ob agentu, ko se je ista napaka vrnila n-krat v njegovih zadnjih 40 klicih; samo opazuje |
 | Žetonska dieta: izpusti orodja | on | Predlaga orodja in strežnike MCP, ki jih projekt ni nikoli uporabil; `► izpusti` enega vzame iz sej tega projekta, `↺ vrni` ga vrne. Izklop: nič se ne predlaga ali izpusti |
+| Stiskanje: prag | 50 | Ob koncu kroga, od tega deleža (%) kontekstnega okna, plošča pove, da se stiskanje izplača: `▾` v glavi utripa, enkrat se oglasita zvok in toast. Od 20 do 90 v korakih po 5 ali izklop; nikoli, preden kontekst nad zadnjim dnom zraste za 200k žetonov (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)) |
+| Stiskanje: samodejno | off | Pri pragu mod ob koncu kroga sam zažene `/compact`, namesto namiga; nikoli, medtem ko dela podagent ali zagon workflowa. Stane en klic povzetka, podrobnosti pa se izgubijo |
+| Stiskanje: toast | on | Toast namiga, enkrat na cikel; nobenega, ko mod stiska sam. Njegov zvok je na strani zvokov (`Stiskanje`) |
 
 ### Globalno ali samo ta seja
 
@@ -256,6 +262,7 @@ Kaj plošča nastavi in kako dolgo traja:
 | **Samo ta seja** | model in effort, ki ju dobijo novi podagenti (`agenti  model: ▾auto   effort: ▾auto`) | lastna shramba moda, po seji: `/resume` ju vrne, nova seja začne na `auto` |
 | | tekoči podagent, preklopljen na drug model | ta agent, dokler teče |
 | | effort, poslan s sporočilom podagentu | naslednje zahteve tega agenta |
+| | nastavitve stiskanja, kjer na strani konteksta velja `Ta seja` | zapis seje: `/resume` jih vrne; nova seja začne z globalnimi |
 | | odprti ali zloženi zagoni workflowov, prikazani pogled (drevo, pomoč, stran) | do konca seje |
 
 ## Posodobitve
@@ -296,12 +303,24 @@ Vsaka zahteva nosi orodja seje, seznam orodij, ki jih lahko naloži po potrebi, 
 
 Pritisnite `t`, nato `Žetonska dieta`. Vse o njej je v [TOKEN_DIET.md](TOKEN_DIET.sl.md).
 
+## Stiskanje pri pragu
+
+Vsaka zahteva prebere ves pogovor iz predpomnilnika poizvedb. Na oknu 1M lahko pogovor zraste na več sto tisoč žetonov, preden ga Claude Code stisne sam (blizu meje okna ali po približno uri mirovanja), in vsaka zahteva plača za vse to. Stiskanje namesto njega pusti povzetek, zato zahteve za njim nosijo manj.
+
+- **Privzeto namig:** ob koncu kroga, kjer je kontekst dosegel prag (privzeto 50%), `▾` v glavi utripa, stran konteksta pove, koliko stiskanje zdaj prihrani na zahtevo, enkrat pa se oglasita zvok in toast. Odločite vi: vrstica `Kontekst` na tej strani stisne po potrditvi.
+- **Samodejno, ob stikalu:** z vklopljenim `Samodejno` (privzeto izklopljeno) mod ob koncu tega kroga sam zažene `/compact`, brez zvoka ali toasta.
+- **Le kjer se izplača:** nikoli, preden kontekst nad zadnjim dnom zraste za 200k žetonov (dno je to, kar je zahteva nosila takoj po zadnjem stiskanju), nikoli nad 90% (najprej pride lastno stiskanje Claude Code), ne medtem ko dela podagent ali zagon workflowa, in ne v 10 minutah po zadnjem stiskanju. Na oknu 200k to skoraj nikoli ne drži in tam zadošča lastno stiskanje Claude Code.
+- **Globalno ali ta seja:** veljajo globalne nastavitve (`/config`) ali lastne nastavitve te seje. Seja začne z obojimi enakimi in jih obdrži prek `/resume`; sprememba v drugi seji doseže le nove.
+
+Stiskanje stane en klic povzetka, podrobnosti pa se izgubijo: Claude bo morda znova bral datoteke. Pritisnite `t`, nato `Kontekst`. Kako smo ga ovrednotili na pravih prepisih, je v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md#stiskanje-pri-pragu).
+
 ## Optimizacija žetonov
 
 Delamo na načinih, kako porabiti manj žetonov, ne da bi bili odgovori slabši.
 
 - **Optimizacija baze znanja** ohranja majhno, kar naloži vsaka seja: jedro in datoteke tem, ki se preberejo le, ko jih naloga potrebuje. Postavitev, pregled, učenje in optimizator so del moda (glej [Baza znanja](#baza-znanja)); metoda deluje tudi ročno.
 - **Žetonska dieta** izmeri, kaj nosi vsaka zahteva, projekt pa tega nikoli ne uporabi, in na pritisk izpusti neuporabljena orodja (glej [Žetonska dieta](#žetonska-dieta)).
+- **Stiskanje pri pragu** pove, kdaj se stiskanje pogovora izplača, ali ob stikalu stisne samo (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)).
 - **Namigi za delegiranje** so še v fazi raziskave. Kadar je nalogo mogoče razdeliti, bi model dele predal podagentom, vsakega na modelu in ravni effort, ki ustreza delu.
 
 Dokumentiramo odprto: metoda, meritve, stroški in napake so v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md).

@@ -12,6 +12,7 @@ I metodi sono scritti per qualsiasi progetto. Le cifre vengono dai progetti che 
 |---|---|
 | [Ottimizzazione della base di conoscenza](#ottimizzazione-della-base-di-conoscenza) | **Nel mod dalla 0.2.0.** Quattro skill e una pagina del pannello configurano la base di conoscenza di un progetto, la verificano, la tengono aggiornata e la ottimizzano (vedi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md)). Un test di comportamento su attività di codifica reali ha trovato la divisione sicura per la qualità, mentre il suo risparmio dipendeva dal progetto ([Esempio 4](#esempio-4-test-di-comportamento-su-attività-di-codifica-reali-novembre-2026)), perciò l'ottimizzatore stima il bilancio prima di dividere ([Il bilancio dell'ottimizzatore](#il-bilancio-dellottimizzatore)). Il metodo qui sotto funziona anche a mano. Nulla che costi token parte se non lo avvii tu, o se attivi una delle due opzioni che sono disattivate per impostazione predefinita. |
 | [Dieta dei token](#dieta-dei-token) | **Nel mod dalla 0.2.0.** Una pagina del pannello misura ciò che ogni richiesta porta e che le sessioni di un progetto non usano mai, propone con una pressione di escludere gli strumenti e i server MCP inutilizzati, e segnala un agente che continua a incappare nello stesso errore (vedi [TOKEN_DIET.md](TOKEN_DIET.it.md)). Non chiama alcun modello e non costa token. |
+| [Compattazione a una soglia](#compattazione-a-una-soglia) | **Nel mod dalla 0.2.0.** A fine turno, dove il contesto ha raggiunto una soglia (50% per impostazione predefinita) ed è cresciuto di 200k token sopra l'ultima base, il pannello dice che compattare conviene; con un interruttore disattivato per impostazione predefinita, compatta da sé. Un replay di trascrizioni reali ha stimato il risparmio al 15–18% del costo delle conversazioni principali al 50%, prima di ciò che una compattazione fa perdere. |
 | [Suggerimenti di delega: modello ed effort per i sotto-compiti](#suggerimenti-di-delega-modello-ed-effort-per-i-sotto-compiti) | **Ricerca.** Due passi sono misurati (novembre 2026). Il modello segue il suggerimento quando delega, ma delega di rado, e sulle attività da un solo prompt delegare non ha fatto risparmiare nulla. Sulle domande di ricerca, il modello piccolo a effort medium è rimasto entro la nostra soglia rispetto a quello grande al 3% del costo. Non è stato costruito nulla. |
 
 ## Ottimizzazione della base di conoscenza
@@ -394,6 +395,77 @@ Una validazione a pagamento su un piccolo progetto con una trappola ($0.76 in tu
 ### Cosa non fa
 
 Non chiama alcun modello, non cambia nulla senza una pressione, non tocca mai gli strumenti di una conversazione in corso, non scrive alcun file per essi e non ferma mai un agente. Ciò che legge e conserva è in [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Compattazione a una soglia
+
+### Il problema
+
+Ogni richiesta legge l'intera conversazione dalla cache dei prompt. Per token è economico, ma si paga di nuovo a ogni richiesta, così una conversazione lunga costa di più a ogni turno. Una compattazione sostituisce la conversazione con un riassunto, e ogni richiesta successiva porta meno. Claude Code compatta da solo soltanto vicino al limite della finestra (al 93–97% nelle nostre trascrizioni) o dopo circa un'ora di inattività. Su una finestra da 1M una conversazione può portare diverse centinaia di migliaia di token molto prima.
+
+Anche una compattazione ha il suo prezzo: una chiamata di riassunto, una nuova base scritta nella cache, un'attesa (83 secondi di mediana), e dettagli che vanno persi, così Claude potrebbe rileggere dei file. La domanda era se compattare prima convenga, e da quale punto.
+
+### Cosa abbiamo misurato per primo
+
+Le trascrizioni locali di Claude Code registrano l'uso di ogni richiesta, e ogni compattazione con i token prima e dopo. Così la regola si poteva rigiocare gratis, prima di costruire qualsiasi cosa:
+
+- **Il replay:** ogni conversazione principale, richiesta per richiesta, con la regola verificata alla fine di ogni turno. Le compattazioni proprie di Claude Code restano dove erano, come veri azzeramenti.
+- **Il prezzo di una compattazione inserita:** la lettura del contesto al prezzo di lettura della cache, un riassunto grande quanto la mediana delle compattazioni reali (25k token) al prezzo di output, e la scrittura della nuova base nella cache.
+- **La base**, ciò che una richiesta porta subito dopo una compattazione (per lo più gli strumenti e le istruzioni): la mediana delle basi viste dopo le compattazioni reali, almeno la richiesta più piccola della sessione più il riassunto. È la scelta prudente; contare solo quest'ultimo valore ha cambiato il risultato di meno di un punto percentuale.
+- **Il risparmio:** ogni richiesta successiva non paga i token che la compattazione ha tolto, al prezzo a cui li ha effettivamente pagati (lettura della cache, scrittura della cache o input), e lo stesso vale per le chiamate dell'advisor, fino al loro stesso input.
+
+**Il repository che abbiamo misurato** (60 giorni: 29 conversazioni principali, 6 362 richieste, $961 a prezzi API con l'advisor; 26 compattazioni reali):
+
+| Soglia | Nuove compattazioni | Il loro prezzo | Risparmio (richieste + advisor) | **Netto** | Quota del costo | Attesa aggiunta |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Tutti i progetti sulla stessa macchina** (131 conversazioni principali, 80 delle quali su una finestra da 1M, 78 778 richieste, $11 811 a prezzi API; 252 compattazioni reali, 231 delle quali di Claude Code stesso), con una guardia di 200k token:
+
+| Soglia | Nuove compattazioni | **Netto** | Quota del costo | Attesa aggiunta |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Abbiamo fissato il numero di decisione prima del replay: la funzione sarebbe stata costruita solo se una soglia tra il 30% e il 60% avesse fatto risparmiare più del 10% del costo delle conversazioni principali. Tutte l'hanno fatto. Sotto il 40% il risparmio cresce appena, mentre le compattazioni e l'attesa sì; il 50% resta il valore predefinito.
+
+**Cosa il replay non vede:** i file riletti dopo una compattazione, i dettagli persi e la qualità delle risposte. Né le attese per i subagenti al lavoro, che abbassano soltanto il numero di compattazioni. Quindi le cifre sono un limite superiore per i soldi, e non dicono nulla sulla qualità. Per questo il pannello per impostazione predefinita dà solo un suggerimento, e compatta da sé solo con un interruttore.
+
+### La regola
+
+- **La soglia:** una quota della finestra di contesto, 50% per impostazione predefinita, dal 20% al 90% a passi di 5, o disattivata.
+- **La guardia:** il contesto deve anche essere cresciuto di 200k token sopra l'ultima base. Nel replay la base era di 67–139k token, il 7–14% di una finestra da 1M, ma il 35–70% di una da 200k, così senza la guardia una soglia bassa compatterebbe una finestra da 200k dopo ogni turno. Con essa, una finestra da 200k non si qualifica quasi mai, e lì basta la compattazione di Claude Code. Su una finestra da 1M la guardia conta di rado sopra il 30%.
+- **Mai sopra il 90%:** lì viene prima la compattazione di Claude Code.
+- **Solo a fine turno, a misurazione avvenuta:** non mentre lavora un subagente o un'esecuzione di workflow (il suo risultato arriverebbe in una conversazione già riassunta), non mentre una compattazione attende o è in corso, e non entro 10 minuti dall'ultima.
+- **Per impostazione predefinita un suggerimento:** il `▾` dell'intestazione pulsa, la pagina del contesto dice quanto fa risparmiare a una richiesta compattare ora (i token sopra la base al prezzo di lettura della cache), e un suono e un avviso arrivano una volta per ciclo. Con l'interruttore automatico attivo, il mod esegue da sé `/compact`, senza suono né avviso.
+- **Due profili:** le opzioni globali, o quelle proprie della sessione. Una sessione tiene una copia di entrambi al suo avvio, così una modifica fatta in un'altra sessione raggiunge solo le nuove sessioni, e un `/resume` prosegue con ciò che la sessione aveva.
+
+### Cosa ha mostrato la verifica dal vivo
+
+Una verifica dal vivo su una finestra da 1M è costata circa $4.70 in tutto, per lo più per riempire il contesto:
+
+- **Una sessione nuova** è partita a 77.8k token (8%), quindi la sua base era 77.8k, e nessun suggerimento poteva arrivare sotto il 28% circa (base + 200k), qualunque fosse la soglia.
+- **Riempire il contesto** leggendo tre grandi file sorgente lo ha portato a 452k token per $3.42. Avevamo stimato circa 220k token e $2–2.50: il lettore di file numera ogni riga, e il testo dei file di traduzione è denso di token, così la lettura è arrivata a 374k.
+- **Il suggerimento** è arrivato alla fine del turno successivo, al 45% con una soglia del 40%: un avviso che compattare faceva risparmiare circa $0.07 a richiesta (374k token sopra la base a $0.20 al milione), il suono, il `▾` che pulsa, e la riga gialla nella pagina. Il turno dopo non ha ripetuto né l'avviso né il suono.
+- **La compattazione automatica** è partita alla fine del turno successivo, una volta attivato l'interruttore: da 452 567 token a 17 005 in 48 secondi, per circa $0.41. La richiesta successiva ha misurato la nuova base, 78.1k.
+
+Quattro cose che ci ha insegnato, ognuna corretta prima del rilascio:
+
+- **Il mod decide solo a fine turno**, dove arriva una misurazione fresca e Claude è inattivo. Attivare la modalità automatica non faceva nulla finché la risposta successiva non finiva, e sembrava un guasto. La riga `Prossima` della pagina ora dice cosa arriva una volta che il contesto ha superato il punto (`a fine turno: compattazione`, `a fine turno: suggerimento`, o `raggiunto` una volta arrivato il suggerimento), non solo dove si trova il punto.
+- **Tra una compattazione e la richiesta successiva** non c'è ancora una base. La pagina diceva `ancora nessuna`, che sembrava un errore; ora dice `misurata alla prossima richiesta`.
+- **Il `~` del contesto** (una stima finché una richiesta non lo misura) si era perso quando la riga del contesto è passata alla pagina, così la pagina mostrava la stima come una misurazione; è tornato.
+- **Il suono del suggerimento** seguiva l'opzione globale invece del profilo in vigore, così il profilo proprio di una sessione non poteva silenziarlo; ora segue il profilo, come già faceva l'avviso.
+
+### Cosa non fa
+
+Non legge alcun file e non fa chiamate di rete. Senza l'interruttore automatico non esegue nulla: la compattazione la confermi tu. Con esso, esegue `/compact` come se digitato, solo a fine turno, e mai mentre lavora un agente.
 
 ## Suggerimenti di delega: modello ed effort per i sotto-compiti
 

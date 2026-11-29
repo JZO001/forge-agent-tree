@@ -12,6 +12,7 @@ Metode so napisane za vsak projekt. Številke izhajajo iz projektov, ki smo jih 
 |---|---|
 | [Optimizacija baze znanja](#optimizacija-baze-znanja) | **V modu od 0.2.0.** Štirje skilli in stran na plošči postavijo bazo znanja projekta, jo pregledajo, ohranjajo ažurno in optimizirajo (glej [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md)). Preizkus obnašanja na pravih programerskih nalogah je pokazal, da je razdelitev varna za kakovost, njen prihranek pa je bil odvisen od projekta ([Primer 4](#primer-4-preizkusi-obnašanja-na-pravih-programerskih-nalogah-november-2026)), zato optimizator pred razdelitvijo oceni ravnotežje ([Ravnotežje optimizatorja](#ravnotežje-optimizatorja)). Spodnja metoda deluje tudi ročno. Nič, kar stane žetone, ne teče, razen če to zaženete ali vklopite eno od dveh nastavitev, ki sta privzeto izklopljeni. |
 | [Žetonska dieta](#žetonska-dieta) | **V modu od 0.2.0.** Stran na plošči izmeri, kaj nosi vsaka zahteva, seje projekta pa tega nikoli ne uporabijo, ponudi, da neuporabljena orodja in strežnike MCP na pritisk izpusti, in označi agenta, ki vedno znova naleti na isto napako (glej [TOKEN_DIET.md](TOKEN_DIET.sl.md)). Ne kliče nobenega modela in ne stane žetonov. |
+| [Stiskanje pri pragu](#stiskanje-pri-pragu) | **V modu od 0.2.0.** Ob koncu kroga, kjer je kontekst dosegel prag (privzeto 50%) in nad zadnjim dnom zrasel za 200k žetonov, plošča pove, da se stiskanje izplača; ob stikalu, ki je privzeto izklopljeno, stisne sama. Ponovitev pravih prepisov je prihranek ocenila na 15–18% stroška glavnih pogovorov pri 50%, pred tem, kar stiskanje izgubi. |
 | [Namigi za delegiranje: model in effort za podnaloge](#namigi-za-delegiranje-model-in-effort-za-podnaloge) | **Raziskava.** Izmerjena sta dva koraka (november 2026). Model sledi namigu, ko delegira, a delegira redko, in pri nalogah z enim pozivom delegiranje ni prihranilo ničesar. Pri iskalnih vprašanjih je mali model pri srednjem effortu dosegel našo mejo velikega za 3% stroška. Nič ni zgrajeno. |
 
 ## Optimizacija baze znanja
@@ -394,6 +395,77 @@ Plačana validacija na majhnem projektu s pastjo ($0.76 skupaj, november 2026): 
 ### Česa ne naredi
 
 Ne kliče modela, ničesar ne spremeni brez pritiska, se nikoli ne dotakne orodij tekočega pogovora, zanje ne zapiše datoteke in nikoli ne ustavi agenta. Kaj bere in hrani, je v [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Stiskanje pri pragu
+
+### Težava
+
+Vsaka zahteva prebere ves pogovor iz predpomnilnika poizvedb. Na žeton je to poceni, a se plača znova pri vsaki zahtevi, zato dolg pogovor z vsakim krogom stane več. Stiskanje pogovor nadomesti s povzetkom in vsaka zahteva za njim nosi manj. Claude Code sam stisne le blizu meje okna (v naših prepisih pri 93–97%) ali po približno uri mirovanja. Na oknu 1M lahko pogovor že dolgo pred tem nosi več sto tisoč žetonov.
+
+Tudi stiskanje ima svojo ceno: klic povzetka, novo dno, zapisano v predpomnilnik, čakanje (83 sekund v mediani) in podrobnosti, ki se izgubijo, zato bo Claude morda znova bral datoteke. Vprašanje je bilo, ali se zgodnejše stiskanje izplača, in od katere točke.
+
+### Kaj smo izmerili najprej
+
+Claude Codovi lokalni prepisi beležijo porabo vsake zahteve in vsako stiskanje z žetoni pred njim in po njem. Pravilo je bilo torej mogoče brezplačno ponoviti, preden smo karkoli zgradili:
+
+- **Ponovitev:** vsak glavni pogovor, zahteva za zahtevo, s pravilom, preverjenim ob koncu vsakega kroga. Lastna stiskanja Claude Code ostanejo, kjer so bila, kot prave ponastavitve.
+- **Cena vstavljenega stiskanja:** branje konteksta po ceni branja iz predpomnilnika, povzetek v velikosti mediane pravih stiskanj (25k žetonov) po ceni izhoda in zapis novega dna v predpomnilnik.
+- **Dno**, to, kar zahteva nosi takoj po stiskanju (večinoma orodja in navodila): mediana den, opaženih po pravih stiskanjih, vsaj najmanjša zahteva seje plus povzetek. To je previdna izbira; če smo šteli le slednje, se je rezultat spremenil za manj kot eno odstotno točko.
+- **Prihranek:** vsaka poznejša zahteva ne plača za žetone, ki jih je stiskanje odstranilo, po ceni, ki jo je zanje dejansko plačala (branje iz predpomnilnika, zapis v predpomnilnik ali vhod), enako pa klici advisorja, do njihovega lastnega vhoda.
+
+**Repozitorij, ki smo ga merili** (60 dni: 29 glavnih pogovorov, 6 362 zahtev, $961 po cenah API z advisorjem; 26 pravih stiskanj):
+
+| Prag | Nova stiskanja | Njihova cena | Prihranek (zahteve + advisor) | **Neto** | Delež stroška | Dodano čakanje |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Vsi projekti na istem računalniku** (131 glavnih pogovorov, 80 od njih na oknu 1M, 78 778 zahtev, $11 811 po cenah API; 252 pravih stiskanj, od tega 231 lastnih stiskanj Claude Code), z varovalom 200k žetonov:
+
+| Prag | Nova stiskanja | **Neto** | Delež stroška | Dodano čakanje |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Številko za odločitev smo določili pred ponovitvijo: funkcija bi bila zgrajena le, če bi prag med 30% in 60% prihranil več kot 10% stroška glavnih pogovorov. Vsi so ga. Pod 40% prihranek skoraj ne raste, stiskanja in čakanje pa rastejo; 50% ostane privzeto.
+
+**Česa ponovitev ne vidi:** datotek, prebranih znova po stiskanju, izgubljenih podrobnosti in kakovosti odgovorov. Prav tako ne čakanja na podagente pri delu, ki le zmanjša število stiskanj. Številke so torej zgornja meja za denar in o kakovosti ne povedo ničesar. Zato plošča privzeto le da namig, sama pa stisne le ob stikalu.
+
+### Pravilo
+
+- **Prag:** delež kontekstnega okna, privzeto 50%, od 20% do 90% v korakih po 5, ali izklop.
+- **Varovalo:** kontekst mora poleg tega nad zadnjim dnom zrasti za 200k žetonov. Dno je bilo v ponovitvi 67–139k žetonov, 7–14% okna 1M, a 35–70% okna 200k, zato bi brez varovala nizek prag okno 200k stiskal po vsakem krogu. Z njim okno 200k skoraj nikoli ne izpolni pogoja in tam zadošča lastno stiskanje Claude Code. Na oknu 1M je varovalo nad 30% redko pomembno.
+- **Nikoli nad 90%:** tam ima prednost lastno stiskanje Claude Code.
+- **Le ob koncu kroga, izmerjeno:** ne medtem ko dela podagent ali zagon workflowa (njegov rezultat bi prišel v pogovor, ki je že povzet), ne medtem ko stiskanje čaka ali teče, in ne v 10 minutah po zadnjem.
+- **Privzeto namig:** `▾` v glavi utripa, stran konteksta pove, koliko stiskanje zdaj prihrani na zahtevo (žetoni nad dnom po ceni branja iz predpomnilnika), zvok in toast pa se oglasita enkrat na cikel. Z vklopljenim samodejnim stikalom mod sam zažene `/compact`, brez zvoka ali toasta.
+- **Dva profila:** globalne nastavitve ali lastne nastavitve seje. Seja ob zagonu obdrži kopijo obojih, zato sprememba v drugi seji doseže le nove seje, `/resume` pa nadaljuje s tem, kar je seja imela.
+
+### Kaj je pokazal preizkus v živo
+
+Preizkus v živo na oknu 1M je skupaj stal okoli $4.70, večinoma za polnjenje konteksta:
+
+- **Sveža seja** je začela pri 77.8k žetonih (8%), zato je bilo njeno dno 77.8k in noben namig ni mogel priti pod približno 28% (dno + 200k), ne glede na prag.
+- **Polnjenje konteksta** z branjem treh velikih izvornih datotek ga je pripeljalo na 452k žetonov za $3.42. Ocenili smo okoli 220k žetonov in $2–2.50: bralnik datotek oštevilči vsako vrstico, besedilo prevodnih datotek pa je gosto z žetoni, zato so datoteke nanesle 374k.
+- **Namig** je prišel ob koncu naslednjega kroga, pri 45% s pragom 40%: toast, da stiskanje prihrani okoli $0.07 na zahtevo (374k žetonov nad dnom po $0.20 na milijon), zvok, utripajoči `▾` in rumena vrstica na strani. Krog za njim ni ponovil ne toasta ne zvoka.
+- **Samodejno stiskanje** je steklo ob koncu naslednjega kroga, ko je bilo stikalo vklopljeno: 452 567 žetonov navzdol na 17 005 v 48 sekundah, za okoli $0.41. Naslednja zahteva je izmerila novo dno, 78.1k.
+
+Štiri stvari, ki nas jih je naučil, vsaka popravljena pred izdajo:
+
+- **Mod odloča le ob koncu kroga**, kjer pride sveža meritev in Claude miruje. Vklop samodejnega načina ni naredil ničesar, dokler se naslednji odgovor ni končal, kar je bilo videti kot napaka. Vrstica `Naslednje` na strani zdaj pove, kaj pride, ko je kontekst čez točko (`ob koncu kroga: stiskanje`, `ob koncu kroga: namig` ali `doseženo`, ko je namig prišel), ne le, kje točka leži.
+- **Med stiskanjem in naslednjo zahtevo** dna še ni. Stran je kazala `še nobenega`, kar se je bralo kot napaka; zdaj kaže `izmeri se ob naslednji zahtevi`.
+- **`~` konteksta** (ocena, dokler je zahteva ne izmeri) se je izgubil, ko se je vrstica konteksta preselila na stran, zato je stran oceno kazala kot meritev; spet je tu.
+- **Zvok namiga** je sledil globalni nastavitvi namesto veljavnemu profilu, zato ga lastni profil seje ni mogel utišati; zdaj sledi profilu, kot je toast.
+
+### Česa ne naredi
+
+Ne bere nobene datoteke in ne opravi nobenega omrežnega klica. Brez samodejnega stikala ne zažene ničesar: stiskanje potrdite vi. Z njim zažene `/compact`, kot da bi ga vtipkali, le ob koncu kroga in nikoli, medtem ko dela agent.
 
 ## Namigi za delegiranje: model in effort za podnaloge
 

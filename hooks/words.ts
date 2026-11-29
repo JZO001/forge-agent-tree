@@ -65,7 +65,7 @@ export type Words = {
    * The compaction the pane runs (plan 26): its panel's title, its button, the note with the tokens it reads, its row
    * on the optimizations page and the line about it, its word while it runs, the toast when it did not run.
    */
-  compact: { title: string; now: string; note: (tokens: string) => string; row: string; about: string; running: string; failed: (reason: string) => string }
+  compact: CompactWords
   /** The Token Diet (plan 33): its row on the optimizations page, its page and its option. */
   diet: DietWords
   session: string
@@ -134,6 +134,7 @@ export type Words = {
     calledBy: (who: string) => string
     context: (percent: number) => string
     compacted: string
+    compactedAuto: (percent: number) => string
     waiting: string
     done: (tools: number) => string
     interrupted: string
@@ -250,6 +251,7 @@ export type OptionField =
   | 'soundWaiting'
   | 'soundTurn'
   | 'soundAlert'
+  | 'soundCompact'
   | 'soundBoot'
   | 'notify'
   | 'notifyWaiting'
@@ -261,6 +263,7 @@ export type OptionField =
   | 'autoUpdate'
   | KbOption
   | DietOption
+  | CompactOption
 
 /** The knowledge base page's options (plan 22 §4): at the page's foot, and in /config. */
 export type KbOption = 'kbCheck' | 'kbAuto' | 'kbAutoMinutes' | 'kbAutoModel' | 'kbAutoLearn'
@@ -268,8 +271,11 @@ export type KbOption = 'kbCheck' | 'kbAuto' | 'kbAutoMinutes' | 'kbAutoModel' | 
 /** The Token Diet's options (plan 33): the switch for the whole of it; the Token Diet page shows them. */
 export type DietOption = 'tokenDiet' | 'dietLoops' | 'dietTools'
 
+/** The compaction's options (plan 34): its settings page shows them; its sound is the sounds page's `soundCompact`. */
+export type CompactOption = 'compactAt' | 'compactAuto' | 'compactToast'
+
 /** The options the options page and the sounds and notifications pages list. */
-export type PageOption = Exclude<OptionField, KbOption | DietOption>
+export type PageOption = Exclude<OptionField, KbOption | DietOption | CompactOption>
 
 /** How the knowledge base check counts (`kbCheck`): the skill's Node script, the model, or no live numbers at all. */
 export type KbCheckWay = 'script' | 'model' | 'off'
@@ -461,6 +467,54 @@ export type DietWords = {
   toolsAbout: string
 }
 
+/**
+ * The compaction the pane runs (plan 26): its panel's title, its button, the note with the tokens it reads, its row on
+ * the optimizations page and the line about it, its word while it runs, the toast when it did not run. Then the
+ * compaction at a threshold (plan 34): the Context row's hint and the toast, the settings' row and page.
+ */
+export type CompactWords = {
+  title: string
+  now: string
+  note: (tokens: string) => string
+  row: string
+  about: string
+  running: string
+  failed: (reason: string) => string
+  /** The hint (plan 34 §2.2): the Context row's line under it (`▲` before it), and the toast, once a cycle. */
+  worth: (saving: string) => string
+  toast: (percent: number, saving: string) => string
+  /** The line about the context's row on the optimizations page (it opens the page titled `row`), its state's words. */
+  settingsAbout: string
+  hint: string
+  auto: string
+  /** The page's state rows: the floor, where the next can come, the last compaction. */
+  floor: string
+  /** The floor not yet measured (a session's start, or a compaction since): the next request's measurement sets it. */
+  floorDue: string
+  next: string
+  nextAt: (tokens: string) => string
+  nextOwn: string
+  /** Already at the point: at the turn's end the compaction (on its own, or the one asked), or the hint; reached once the hint came. */
+  nextCompact: string
+  nextHint: string
+  nextReached: string
+  last: string
+  none: string
+  /** Which settings rule (plan 34 §12): the row's label, the two profiles, the optimizations row's mark for the session's. */
+  profile: string
+  profileGlobal: string
+  profileLocal: string
+  localMark: string
+  /** The page's options, each with the line about it. */
+  threshold: string
+  thresholdAbout: string
+  autoOption: string
+  autoAbout: string
+  toastOption: string
+  toastAbout: string
+  pageNote: string
+}
+
 export type HelpWords = {
   /** The help's heading: `Help · Knowledge base`. */
   title: (page: string) => string
@@ -470,7 +524,9 @@ export type HelpWords = {
   /** Every help's line on paging (plan 27): `j k`, and the `▲ ▼` above the keys. */
   paging: string
   /** `context`: the compaction's row (plan 26); `notSetUp`: the knowledge base's row before its frame (plan 30). */
-  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; notSetUp: string; context: string; diet: string; note: string }
+  optimize: { intro: string; row: string; size: string; verdict: string; when: string; over: (kb: number) => string; notSetUp: string; compactSettings: string; diet: string; note: string }
+  /** The compaction settings page's help (plan 34): every row, and what the hint does. */
+  compact: { intro: string; context: string; worth: string; floor: string; next: string; last: string; profile: string; threshold: string; auto: string; sound: string; toast: string; hint: string; waits: string; cost: string }
   /** The Token Diet page's help (plan 33): what each of its rows and signs means. */
   diet: {
     intro: string
@@ -562,6 +618,32 @@ const EN: Words = {
     about: 'compacts the conversation: a summary call',
     running: 'compacting',
     failed: reason => `${NAME}: /compact did not run: ${reason}`,
+    worth: saving => `worth compacting: ~${saving} a request less`,
+    toast: (percent, saving) => `Context ${percent}%: compacting now saves ~${saving} a request · ▾ in the header`,
+    settingsAbout: 'the conversation’s context: compact it now, or let the pane say when it pays',
+    hint: 'hint',
+    auto: 'on its own',
+    floor: 'Floor',
+    floorDue: 'measured at the next request',
+    next: 'Next',
+    nextAt: tokens => `from ~${tokens}`,
+    nextOwn: 'Claude Code’s own, near the limit',
+    nextCompact: 'at the turn’s end: compaction',
+    nextHint: 'at the turn’s end: hint',
+    nextReached: 'reached',
+    last: 'Last compaction',
+    none: 'none yet',
+    profile: 'Settings',
+    profileGlobal: 'Global',
+    profileLocal: 'This session',
+    localMark: 'this session',
+    threshold: 'Threshold',
+    thresholdAbout: 'the context’s share from which compacting pays; 20–90%, or off',
+    autoOption: 'On its own',
+    autoAbout: 'runs /compact at a turn’s end at the threshold; costs a summary call',
+    toastOption: 'Toast',
+    toastAbout: 'a toast at the threshold, once a cycle; none while it compacts on its own',
+    pageNote: 'Claude Code also compacts on its own near the window’s limit and after about an hour’s pause. A compaction keeps a summary; the details are gone.',
   },
   diet: {
     row: 'Token Diet',
@@ -661,6 +743,7 @@ const EN: Words = {
     calledBy: who => `called by ${who}`,
     context: p => `context ${p}%`,
     compacted: 'context compacted',
+    compactedAuto: percent => `context compacted (auto · ${percent}%)`,
     waiting: 'waiting',
     done: tools => `done · ${plural(tools, 'tool', 'tools')}`,
     interrupted: 'interrupted',
@@ -695,8 +778,8 @@ const EN: Words = {
     title: 'Options',
     note: 'Saved in Claude Code\'s settings (/config), every session',
     language: 'Language',
-    labels: { openOnStart: 'Open on start', animate: 'Motion', columns: 'Width', logRows: 'Log rows', limitWarnAt: 'Limits: yellow from', limitAlertAt: 'Limits: red from', bandLine: 'Line above the prompt', advisorSound: 'Advisor call', autoUpdate: 'Auto-update', hud: 'Forge HUD', sound: 'Sound', soundSpawn: 'Agent deployed', soundDone: 'Agent done', soundFailed: 'Agent failed', soundWaiting: 'Agent waiting', soundTurn: 'Turn complete', soundAlert: 'Red alert', soundBoot: 'Power-up', notify: 'Notifications', notifyWaiting: 'Agent waiting', notifyFailed: 'Failure', notifyRun: 'Workflow done', notifyTurn: 'Turn complete', notifyAlert: 'Red alert', noticeGap: 'Gap' },
-    about: { openOnStart: 'open the pane when an interactive session starts', animate: 'the spinner, the bars\' light, the pulse on the tree', columns: 'the docked pane\'s columns, from its next opening', logRows: '0 hides the log', limitWarnAt: 'a limit bar turns yellow from this share', limitAlertAt: 'and red from this one', bandLine: 'while the pane is closed', advisorSound: 'uplink chirp at each advisor call', autoUpdate: 'daily, from GitHub; marketplace installs only', hud: 'the sci-fi look; off: the classic one', sound: 'every sound of the pane; each one on the sounds page', soundSpawn: 'rising bloop when a subagent starts', soundDone: 'two rising chimes when one finishes', soundFailed: 'falling tones when one fails', soundWaiting: 'sonar ping when one waits for you', soundTurn: 'bell arpeggio when the main answer is done', soundAlert: 'klaxon at 90% context or a red limit', soundBoot: 'when the pane first opens', notify: 'every notification; each on the notifications page', notifyWaiting: 'when an agent waits for you', notifyFailed: 'when an agent or a workflow run fails', notifyRun: 'when a workflow run finishes well', notifyTurn: 'when the main answer is done', notifyAlert: 'at 90% context or a red limit', noticeGap: 'one of a kind at most this often; the rest merged' },
+    labels: { openOnStart: 'Open on start', animate: 'Motion', columns: 'Width', logRows: 'Log rows', limitWarnAt: 'Limits: yellow from', limitAlertAt: 'Limits: red from', bandLine: 'Line above the prompt', advisorSound: 'Advisor call', autoUpdate: 'Auto-update', hud: 'Forge HUD', sound: 'Sound', soundSpawn: 'Agent deployed', soundDone: 'Agent done', soundFailed: 'Agent failed', soundWaiting: 'Agent waiting', soundTurn: 'Turn complete', soundAlert: 'Red alert', soundCompact: 'Compaction', soundBoot: 'Power-up', notify: 'Notifications', notifyWaiting: 'Agent waiting', notifyFailed: 'Failure', notifyRun: 'Workflow done', notifyTurn: 'Turn complete', notifyAlert: 'Red alert', noticeGap: 'Gap' },
+    about: { openOnStart: 'open the pane when an interactive session starts', animate: 'the spinner, the bars\' light, the pulse on the tree', columns: 'the docked pane\'s columns, from its next opening', logRows: '0 hides the log', limitWarnAt: 'a limit bar turns yellow from this share', limitAlertAt: 'and red from this one', bandLine: 'while the pane is closed', advisorSound: 'uplink chirp at each advisor call', autoUpdate: 'daily, from GitHub; marketplace installs only', hud: 'the sci-fi look; off: the classic one', sound: 'every sound of the pane; each one on the sounds page', soundSpawn: 'rising bloop when a subagent starts', soundDone: 'two rising chimes when one finishes', soundFailed: 'falling tones when one fails', soundWaiting: 'sonar ping when one waits for you', soundTurn: 'bell arpeggio when the main answer is done', soundAlert: 'klaxon at 90% context or a red limit', soundCompact: 'falling chime at the compaction threshold, once a cycle', soundBoot: 'when the pane first opens', notify: 'every notification; each on the notifications page', notifyWaiting: 'when an agent waits for you', notifyFailed: 'when an agent or a workflow run fails', notifyRun: 'when a workflow run finishes well', notifyTurn: 'when the main answer is done', notifyAlert: 'at 90% context or a red limit', noticeGap: 'one of a kind at most this often; the rest merged' },
   },
   sounds: { title: 'Sounds', open: 'Sound events', note: '► plays it now' },
   notices: { title: 'Notifications', open: 'Notification events', note: '► sends a test now', test: 'test', sent: channel => `${NAME}: test notification sent (${channel})`, lastSent: channel => `sent (${channel})`, viaWindows: 'sent as a Windows notification', notShown: 'no notification was shown', noChannel: 'Claude Code has no notification channel in this terminal', offInClaude: 'notifications are off in Claude Code' },
@@ -808,9 +891,25 @@ const EN: Words = {
       when: 'when that check ran',
       over: kb => `over its ${kb} KB size limit`,
       notSetUp: 'no knowledge base yet: the row opens its page, which starts there',
-      context: 'the conversation’s context; ▾ compacts it after a confirmation; ▲ from 75%',
+      compactSettings: 'the conversation’s context: its page compacts it now, and holds the threshold, the hint and compacting on its own; ▲ with the hint',
       diet: 'what every request carries that this project never uses: unused tools, MCP servers, skills',
       note: 'Nothing that costs tokens runs on its own unless an option of its page says so.',
+    },
+    compact: {
+      intro: 'At a turn’s end, once the context reaches the threshold, the pane says compacting pays, or compacts on its own.',
+      context: 'the context now: its share and tokens over the window; the row opens the compaction’s confirmation (► compact now); ▲ from 75% or at the threshold',
+      worth: 'the context reached the threshold: compacting now saves this much a request',
+      floor: 'what a request carried after the last compaction (tools, instructions, the summary); no compaction goes below it',
+      next: 'where the next hint or compaction can come: the threshold, but at least 200k tokens over the floor; above 90% Claude Code compacts on its own; once there: at the turn’s end a hint or a compaction; reached once the hint came',
+      last: 'when the conversation was last compacted, by anyone',
+      profile: 'which settings rule here: Global, the same in every session (as in /config), or This session, its own, kept on a resume; a session starts on Global, both alike, and keeps what it started with: a change made in another session reaches only new ones',
+      threshold: '− and + walk 20–90% by 5, then off; the default is 50%',
+      auto: 'on: at a turn’s end the pane runs /compact, as ► compact now does; no sound or toast then',
+      sound: 'the hint’s sound, once a cycle; on the sounds page too, under Sound',
+      toast: 'the hint’s toast, once a cycle',
+      hint: 'the hint, on by default: the header’s ▾ pulses, the Context row says what compacting saves, a sound and a toast once; it ends with a compaction; the threshold off turns it off',
+      waits: 'it waits while a subagent or a workflow run works, while a compaction runs, and for 10 minutes after one',
+      cost: 'a compaction costs a summary call (about $1 on a 1M window) and loses details: Claude may read files again',
     },
     diet: {
       intro: 'What every request carries that this project’s sessions never used: every request pays for it, from the cache.',
@@ -931,6 +1030,32 @@ const HU: Words = {
     about: 'tömöríti a beszélgetést: egy összefoglaló hívás',
     running: 'tömörít',
     failed: reason => `${NAME}: a /compact nem futott le: ${reason}`,
+    worth: saving => `érdemes tömöríteni: ~${saving} megtakarítás kérésenként`,
+    toast: (percent, saving) => `Kontextus ${percent}%: tömörítéssel most ~${saving} a megtakarítás kérésenként · ▾ a fejlécben`,
+    settingsAbout: 'a beszélgetés kontextusa: tömörítsd most, vagy hagyd, hogy a panel szóljon, mikor éri meg',
+    hint: 'jelzés',
+    auto: 'automatika',
+    floor: 'Padló',
+    floorDue: 'a következő kérés méri',
+    next: 'Következő',
+    nextAt: tokens => `~${tokens} fölött`,
+    nextOwn: 'a Claude Code sajátja, a határ közelében',
+    nextCompact: 'a kör végén: tömörítés',
+    nextHint: 'a kör végén: jelzés',
+    nextReached: 'elérve',
+    last: 'Utolsó tömörítés',
+    none: 'még nem volt',
+    profile: 'Beállítások',
+    profileGlobal: 'Globális',
+    profileLocal: 'Helyi munkamenet',
+    localMark: 'helyi',
+    threshold: 'Küszöb',
+    thresholdAbout: 'a kontextus aránya, ahonnan megéri tömöríteni; 20–90%, vagy ki',
+    autoOption: 'Automatika',
+    autoAbout: 'a kör végén lefuttatja a /compact-ot a küszöbnél; egy összefoglaló hívásba kerül',
+    toastOption: 'Buborék',
+    toastAbout: 'buborék a küszöbnél, ciklusonként egyszer; automatikus tömörítéskor nincs',
+    pageNote: 'A Claude Code maga is tömörít az ablak határa közelében és kb. egy óra szünet után. A tömörítés összefoglalót hagy, a részletek elvesznek.',
   },
   diet: {
     row: 'Tokendiéta',
@@ -1030,6 +1155,7 @@ const HU: Words = {
     calledBy: who => `hívta: ${who}`,
     context: p => `kontextus ${p}%`,
     compacted: 'kontextus tömörítve',
+    compactedAuto: percent => `tömörítve (automatika · ${percent}%)`,
     waiting: 'vár',
     done: tools => `kész · ${tools} eszköz`,
     interrupted: 'megszakítva',
@@ -1064,8 +1190,8 @@ const HU: Words = {
     title: 'Beállítások',
     note: 'A Claude Code beállításai közé kerül (/config), minden sessionre',
     language: 'Nyelv',
-    labels: { openOnStart: 'Megnyitás induláskor', animate: 'Mozgás', columns: 'Szélesség', logRows: 'Naplósorok', limitWarnAt: 'Limit: sárga ettől', limitAlertAt: 'Limit: piros ettől', bandLine: 'Sor a prompt fölött', advisorSound: 'Advisor-hívás', autoUpdate: 'Automatikus frissítés', hud: 'Forge HUD', sound: 'Hang', soundSpawn: 'Új agent', soundDone: 'Agent kész', soundFailed: 'Agent hiba', soundWaiting: 'Agent vár', soundTurn: 'Kör vége', soundAlert: 'Vörös riasztás', soundBoot: 'Indulás', notify: 'Értesítések', notifyWaiting: 'Agent vár', notifyFailed: 'Hiba', notifyRun: 'Workflow kész', notifyTurn: 'Kör vége', notifyAlert: 'Vörös riasztás', noticeGap: 'Szünet' },
-    about: { openOnStart: 'interaktív session indulásakor megnyílik a panel', animate: 'a pörgő jel, a sávok fénye, a fa fénye', columns: 'a dokkolt panel szélessége, a következő megnyitástól', logRows: '0 elrejti a naplót', limitWarnAt: 'ettől a résztől sárga a limit sávja', limitAlertAt: 'ettől pedig piros', bandLine: 'amíg a panel zárva van', advisorSound: 'uplink-csippanás minden advisor-hívásnál', autoUpdate: 'naponta, a GitHubról; csak telepített példányon', hud: 'a sci-fi megjelenés; ki: a klasszikus', sound: 'a panel minden hangja; egyenként a hangok oldalán', soundSpawn: 'emelkedő hang, amikor egy subagent indul', soundDone: 'két emelkedő csengés, amikor egy végez', soundFailed: 'ereszkedő hangok, amikor egy hibával áll le', soundWaiting: 'szonárcsippanás, amikor egy téged vár', soundTurn: 'harangjáték, amikor a main válasza kész', soundAlert: 'sziréna 90% kontextusnál vagy piros limitnél', soundBoot: 'a panel első megnyitásakor', notify: 'minden értesítés; egyenként az értesítések oldalán', notifyWaiting: 'ha egy agent rád vár', notifyFailed: 'ha egy agent vagy workflow-futás hibázik', notifyRun: 'ha egy workflow-futás jól végződik', notifyTurn: 'ha elkészült a main válasza', notifyAlert: '90% kontextusnál vagy piros limitnél', noticeGap: 'egy fajtából legfeljebb ilyen gyakran; a többi összevonva' },
+    labels: { openOnStart: 'Megnyitás induláskor', animate: 'Mozgás', columns: 'Szélesség', logRows: 'Naplósorok', limitWarnAt: 'Limit: sárga ettől', limitAlertAt: 'Limit: piros ettől', bandLine: 'Sor a prompt fölött', advisorSound: 'Advisor-hívás', autoUpdate: 'Automatikus frissítés', hud: 'Forge HUD', sound: 'Hang', soundSpawn: 'Új agent', soundDone: 'Agent kész', soundFailed: 'Agent hiba', soundWaiting: 'Agent vár', soundTurn: 'Kör vége', soundAlert: 'Vörös riasztás', soundCompact: 'Tömörítés', soundBoot: 'Indulás', notify: 'Értesítések', notifyWaiting: 'Agent vár', notifyFailed: 'Hiba', notifyRun: 'Workflow kész', notifyTurn: 'Kör vége', notifyAlert: 'Vörös riasztás', noticeGap: 'Szünet' },
+    about: { openOnStart: 'interaktív session indulásakor megnyílik a panel', animate: 'a pörgő jel, a sávok fénye, a fa fénye', columns: 'a dokkolt panel szélessége, a következő megnyitástól', logRows: '0 elrejti a naplót', limitWarnAt: 'ettől a résztől sárga a limit sávja', limitAlertAt: 'ettől pedig piros', bandLine: 'amíg a panel zárva van', advisorSound: 'uplink-csippanás minden advisor-hívásnál', autoUpdate: 'naponta, a GitHubról; csak telepített példányon', hud: 'a sci-fi megjelenés; ki: a klasszikus', sound: 'a panel minden hangja; egyenként a hangok oldalán', soundSpawn: 'emelkedő hang, amikor egy subagent indul', soundDone: 'két emelkedő csengés, amikor egy végez', soundFailed: 'ereszkedő hangok, amikor egy hibával áll le', soundWaiting: 'szonárcsippanás, amikor egy téged vár', soundTurn: 'harangjáték, amikor a main válasza kész', soundAlert: 'sziréna 90% kontextusnál vagy piros limitnél', soundCompact: 'ereszkedő csengés a tömörítés küszöbénél, ciklusonként egyszer', soundBoot: 'a panel első megnyitásakor', notify: 'minden értesítés; egyenként az értesítések oldalán', notifyWaiting: 'ha egy agent rád vár', notifyFailed: 'ha egy agent vagy workflow-futás hibázik', notifyRun: 'ha egy workflow-futás jól végződik', notifyTurn: 'ha elkészült a main válasza', notifyAlert: '90% kontextusnál vagy piros limitnél', noticeGap: 'egy fajtából legfeljebb ilyen gyakran; a többi összevonva' },
   },
   sounds: { title: 'Hangok', open: 'Hangesemények', note: '► most lejátssza' },
   notices: { title: 'Értesítések', open: 'Értesítés-események', note: '► most küld egy próbát', test: 'próba', sent: channel => `${NAME}: próbaértesítés elküldve (${channel})`, lastSent: channel => `elküldve (${channel})`, viaWindows: 'Windows-értesítésként elküldve', notShown: 'nem jelent meg értesítés', noChannel: 'a Claude Code-nak nincs értesítési csatornája ebben a terminálban', offInClaude: 'az értesítések ki vannak kapcsolva a Claude Code-ban' },
@@ -1177,9 +1303,25 @@ const HU: Words = {
       when: 'mikor futott az a felmérés',
       over: kb => `a ${kb} KB-os méretkorlát fölött`,
       notSetUp: 'még nincs tudásbázis: a sor megnyitja az oldalát, ott kezdődik',
-      context: 'a beszélgetés kontextusa; a ▾ megerősítés után tömöríti; 75%-tól ▲',
+      compactSettings: 'a beszélgetés kontextusa: az oldala most tömöríti, és ott a küszöb, a jelzés és az automatikus tömörítés; ▲ a jelzéssel',
       diet: 'amit minden kérés visz, de a projekt sosem használ: nem használt eszközök, MCP-szerverek, skillek',
       note: 'Ami tokenbe kerül, magától nem fut, hacsak az oldala egy opciója nem kéri.',
+    },
+    compact: {
+      intro: 'A kör végén, ha a kontextus elérte a küszöböt, a panel szól, hogy megéri tömöríteni, vagy automatikusan tömörít.',
+      context: 'a kontextus most: az aránya és a tokenjei az ablakhoz képest; a sor megnyitja a tömörítés megerősítését (► tömörítés most); ▲ 75%-tól vagy a küszöbnél',
+      worth: 'a kontextus elérte a küszöböt: egy tömörítés most ennyit spórol kérésenként',
+      floor: 'amit egy kérés az utolsó tömörítés után vitt (eszközök, utasítások, az összefoglaló); egyik tömörítés sem megy ez alá',
+      next: 'ahonnan a következő jelzés vagy tömörítés jöhet: a küszöb, de legalább 200k tokennel a padló fölött; 90% fölött a Claude Code maga tömörít; ha már ott van: a kör végén jelzés vagy tömörítés; elérve, ha a jelzés megvolt',
+      last: 'mikor tömörült utoljára a beszélgetés, bárki indította',
+      profile: 'melyik beállítás él itt: Globális, minden munkamenetben ugyanaz (ahogy a /config-ban), vagy Helyi munkamenet, csak ennek a sajátja, resume után is; egy munkamenet a Globálissal indul, a kettő kezdetben egyforma, és azt viszi tovább, amivel indult: egy másik munkamenetben tett változtatás csak az új munkamenetekben jelenik meg',
+      threshold: 'a − és a + 5-ösével lépked 20 és 90% között, aztán ki; alapból 50%',
+      auto: 'be: a kör végén a panel lefuttatja a /compact-ot, ahogy a ► tömörítés most; ilyenkor nincs hang és buborék',
+      sound: 'a jelzés hangja, ciklusonként egyszer; a hangok oldalán is, a Hang alatt',
+      toast: 'a jelzés buboréka, ciklusonként egyszer',
+      hint: 'a jelzés, alapból bekapcsolva: lüktet a fejléc ▾ jele, a Kontextus sor megmondja, mennyit spórol a tömörítés, egyszer hang és buborék; egy tömörítéssel véget ér; a küszöb „ki” állása kikapcsolja',
+      waits: 'vár, amíg egy subagent vagy workflow-futás dolgozik, amíg tömörítés fut, és utána 10 percig',
+      cost: 'egy tömörítés egy összefoglaló hívásba kerül (1M-s ablakon kb. $1), és részletek vesznek el: Claude újraolvashat fájlokat',
     },
     diet: {
       intro: 'Amit minden kérés visz, de a projekt munkamenetei sosem használtak: minden kérés fizet érte, a cache-ből.',

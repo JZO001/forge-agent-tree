@@ -1,5 +1,22 @@
 # Informacje o wydaniach
 
+## 0.2.0 (2026-11-29)
+
+Skille bazy wiedzy, strona optymalizacji, Dieta tokenowa i kompaktowanie z panelu.
+
+- **Skille bazy wiedzy:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` i `/forge-kb-optimize` zakładają, sprawdzają, rozbudowują i dzielą pliki instrukcji, które Claude Code wczytuje do każdej sesji (zob. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md)).
+- **Strona optymalizacji** (`t`): wiersz dla każdej techniki, bazy wiedzy, kontekstu i Diety tokenowej, każdy otwiera własną stronę.
+- **Strona bazy wiedzy:** co wczytuje każda sesja, werdykt ostatniego sprawdzenia, przycisk dla każdego skilla, prowadzony start nowej bazy wiedzy, własne limity rozmiaru każdego projektu oraz opcje samodzielnego sprawdzania lub uczenia się (domyślnie wyłączone, bo kosztują tokeny).
+- **Dieta tokenowa:** mierzy, co niesie każde żądanie, a czego projekt nigdy nie używa, i jednym naciśnięciem pomija nieużywane narzędzia i serwery MCP (`► pomiń`, `↺ przywróć`). Agent, który ciągle trafia na ten sam błąd, dostaje żółte `↻` i licznik (zob. [TOKEN_DIET.md](TOKEN_DIET.pl.md)).
+- **Dowód reguły:** uczenie się pisze mały detektor dla każdej dodanej reguły, a sprawdzenie zgłasza reguły, którym przeczą ostatnie sesje.
+- **Kompaktowanie z panelu:** `▾` przed udziałem kontekstu otwiera potwierdzenie, `► kompaktuj teraz`.
+- **Kompaktowanie przy progu:** strona kontekstu pokazuje, kiedy kompaktowanie się opłaca. Domyślnie panel daje wskazówkę (`▾` pulsuje, jeden dźwięk i jedno powiadomienie); po włączeniu przełącznika mod kompaktuje sam na końcu tury. Ustawienia mogą być globalne albo własne dla tej sesji.
+- **Każda strona ma własną pomoc,** a każda pomoc i strona wyższa niż panel przewija się klawiszami `j` i `k`.
+- **Kolory stron:** to, co można nacisnąć, jest cyjanowe ze swoim znakiem; wynik dostaje kolor tego, co znaczy.
+- **Biegnące światło pasków** jest bardzo jasnym odcieniem własnego koloru paska, łatwiejszym do zauważenia.
+- **Kompaktowanie jest widoczne bez podpinania się pod `session.compact`,** więc hak innej wtyczki na to zdarzenie nie wywołuje już powiadomienia przy każdym kompaktowaniu.
+- **Przewodniki** przeniesiono do `docs/` i przetłumaczono na wszystkie 24 języki panelu, README także, z wierszem języków na górze; pomoc strony linkuje przewodnik w języku panelu.
+
 ## 0.1.1 (2026-11-23)
 
 Poprawki po teście na żywo pierwszego wydania oraz nowy język.

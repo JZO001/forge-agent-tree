@@ -33,13 +33,14 @@ Gerçek zamanlı gözlemlenebilirlik · Etkileşimli ajan yönetimi · Yerel ter
 - **Panelden yönlendirmek:** oturumun modelini, effort'unu ya da advisor'ını değiştirmek, yeni alt ajanların neyi alacağını seçmek, çalışan bir ajanı başka bir modele taşımak, bir ajana mesaj göndermek ya da konuşmayı sıkıştırmak.
 - **Projenin talimatlarını küçük ve güncel tutmak:** Claude Code'un her oturuma yüklediği bilgi tabanını kuran, denetleyen ve büyüten skill'ler; panelde kendi sayfalarıyla (bkz. [Bilgi tabanı](#bilgi-tabanı)).
 - **Her istekte daha az taşımak:** oturumun yüklediği ve projenin hiç kullanmadığı şeyi ölçen ve kullanılmayan araçları bir basışla çıkaran bir sayfa (bkz. [Token Diyeti](#token-diyeti)).
+- **Karlı olduğunda sıkıştırmak:** bağlam, bir sıkıştırmanın maliyetinden fazlasını kazandırdığı paya ulaştığında bir ipucu ya da, bir anahtarla, sıkıştırmanın kendisi (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)).
 
 **Nerede ve neyle**
 - Claude Code 2.1.328 ya da daha yeni, terminal arayüzünde, Windows, macOS veya Linux üzerinde. Claude Code'un mods API'si üzerinde çalışır; bu API erken erişimdedir ve sürümler arasında değişebilir.
 - Terminal yeterince genişse (yaklaşık 110 sütun) panel, tam ekran modunda sohbetin yanına yerleşir; aksi halde `/tree` onu açar (bkz. [Panel görünmüyor mu?](#panel-görünmüyor-mu-tree-yaz)).
 - Arayüzü 24 dil konuşur. Bilimkurgu görünümlü Forge HUD ya da klasik bir görünümle, isteğe bağlı seslerle ve bildirimlerle gelir.
 
-Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (Token Diyetinin çıkardığı bir araç da yalnızca senin basışınla). Kendi başına hiçbir model çağrısı yapmaz: bilgi tabanı skill'leri ve `/compact`, onlara bastığında oturumunda çalışır ya da varsayılan olarak kapalı iki seçenekten biriyle mod bir skill'i başlattığında. Tek ağ çağrısı kendi güncellemesi için günlük bir denetimdir ve bunu kapatabilirsin (bkz. [Güncellemeler](#güncellemeler) ve [PRIVACY.md](../PRIVACY.md)).
+Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (Token Diyetinin çıkardığı bir araç da yalnızca senin basışınla). Kendi başına hiçbir model çağrısı yapmaz: bilgi tabanı skill'leri ve `/compact`, onlara bastığında oturumunda çalışır ya da varsayılan olarak kapalı üç seçenekten biriyle mod bir skill'i başlattığında ya da eşikte sıkıştırdığında. Tek ağ çağrısı kendi güncellemesi için günlük bir denetimdir ve bunu kapatabilirsin (bkz. [Güncellemeler](#güncellemeler) ve [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (To
 - [Güncellemeler](#güncellemeler)
 - [Bilgi tabanı](#bilgi-tabanı)
 - [Token Diyeti](#token-diyeti)
+- [Eşikte sıkıştırma](#eşikte-sıkıştırma)
 - [Token optimizasyonu](#token-optimizasyonu)
 - [Geliştirme](#geliştirme)
 - [Anahtar sözcükler](#anahtar-sözcükler)
@@ -127,14 +129,15 @@ Mod izler. Bir şeyi yalnızca panelde seçtiğinde değiştirir:
 - panelden bir ajana gönderdiğin mesaj ve onunla giden effort;
 - modun kendi seçenekleri, seçenekler sayfasında (`/config`'in ayarladığı gibi);
 - konuşmanın bir sıkıştırması, panelinde onayladığında (`/compact` çalıştırır, sanki yazılmış gibi; süren bir tur onu bitişine dek tutar);
+- belirlediğin eşikte bir sıkıştırma, yalnızca `Kendiliğinden` anahtarı açıkken (varsayılan olarak kapalı; bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma));
 - bir bilgi tabanı skill'i, sayfasının `►` düğmesinden (skill'i çalıştırır, sanki yazılmış gibi);
 - bir projenin bilgi tabanı politikasının (`AI/README.md`) iki ayarı: öğrenme modu ve boyut sınırları, her biri önce bir yedekle.
 
-Yalnızca ikisi, ikisi de varsayılan olarak kapalı, modun bir bilgi tabanı skill'ini kendiliğinden başlatmasına izin verir (bkz. [Bilgi tabanı](#bilgi-tabanı)). Diğer her hook olayını değiştirmeden iletir ve modun bir hatası da öyle.
+Yalnızca üç seçenek, hepsi varsayılan olarak kapalı, modun bir şeyi kendiliğinden başlatmasına izin verir: ikisi bir bilgi tabanı skill'ini (bkz. [Bilgi tabanı](#bilgi-tabanı)), biri bir sıkıştırmayı (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)). Diğer her hook olayını değiştirmeden iletir ve modun bir hatası da öyle.
 
 ## Görünüm ve ses
 
-Bilimkurgu görünümlü **Forge HUD** ile gelir: bir durum lambalı başlık çubuğu, gruplar arasında etiketli raylar, LED çubuklar, ağacın kökünde mor bir çekirdek olarak ana oturum, köşe parantezli paneller, bir neon palet ve koyu temada lacivert bir plaka. Ve hareket eder: ağacın her çizgisi boyunca bir kuyruklu yıldız koşar, Claude çalışırken çekirdek atar, yeni günlük satırları kendilerini yazar, yeni bir ajanın adı belirir, biten biri parlar, başarısız olan biri bozulur, paneller açılır, bir tarama çizgisi geçer, boş bir ağacı bir radar tarar ve panel ilk açıldığında açılır. Klasik görünüm bir seçenek uzaklığındadır ve Hareket seçeneği hepsini durdurur. Olanlar için **bilimkurgu sesleri** de çalabilir: bir advisor çağrısı, bir ajanın başlaması, bitmesi, başarısız olması ya da beklemesi, bir turun sonu, kırmızı bir alarm, panelin çalışmaya başlaması. Advisor çağrısı ve yeni bir ajanın başlaması dışında varsayılan olarak açıktırlar; her birinin kendi anahtarı vardır.
+Bilimkurgu görünümlü **Forge HUD** ile gelir: bir durum lambalı başlık çubuğu, gruplar arasında etiketli raylar, LED çubuklar, ağacın kökünde mor bir çekirdek olarak ana oturum, köşe parantezli paneller, bir neon palet ve koyu temada lacivert bir plaka. Ve hareket eder: ağacın her çizgisi boyunca bir kuyruklu yıldız koşar, Claude çalışırken çekirdek atar, yeni günlük satırları kendilerini yazar, yeni bir ajanın adı belirir, biten biri parlar, başarısız olan biri bozulur, paneller açılır, bir tarama çizgisi geçer, boş bir ağacı bir radar tarar ve panel ilk açıldığında açılır. Klasik görünüm bir seçenek uzaklığındadır ve Hareket seçeneği hepsini durdurur. Olanlar için **bilimkurgu sesleri** de çalabilir: bir advisor çağrısı, bir ajanın başlaması, bitmesi, başarısız olması ya da beklemesi, bir turun sonu, kırmızı bir alarm, bağlamın sıkıştırma eşiğine ulaşması, panelin çalışmaya başlaması. Advisor çağrısı ve yeni bir ajanın başlaması dışında varsayılan olarak açıktırlar; her birinin kendi anahtarı vardır.
 
 Ayrıca Claude Code'un kendi bildirim kanalı üzerinden **bildirimler** gönderir, böylece terminalden uzakta da sana ulaşırlar: bir ajan seni beklediğinde, bir ajan ya da workflow çalışması başarısız olduğunda, bir workflow çalışması bittiğinde, isteminin ana yanıtı hazır olduğunda (sen Esc ile durdurduğunda ya da bir arka plan görevinin uyandırdığı bir tur için değil) ya da kırmızı bir alarm yükseldiğinde. Bir tür en çok her 10 saniyede bir gelir (bildirimler sayfasındaki Aralık ayarı: kapalı, 5, 10, 20, 30 ya da 60 saniye); bu arada gelenler bir sonrakine birleştirilir. Claude masaüstü uygulamasında bir bildirim yalnızca 20 saniye içinde oturuma dönmediysen görünür (ya da aralık daha kısaysa aralık); bir terminal, bildirim kanalının izin verdiği gibi onu hemen gösterir. Claude Code'un terminalde kanalı olmadığı yerde (örneğin Windows Terminal), Windows'ta mod onu kendisi bir Windows bildirimi olarak gösterir (bkz. [Windows'ta bildirimler](#windowsta-bildirimler)). Varsayılan olarak açıktırlar ve her birinin kendi anahtarı vardır; bildirimler sayfası sonuncusunun akıbetini gösterir.
 
@@ -162,13 +165,13 @@ Bildirimler sayfası, sonuncusunun akıbetini başlığının altında gösterir
   - `f` biten ajanları gösterir ya da gizler.
   - `l` günlüğü gösterir ya da gizler. `f` ve `l`'nin ikisi de sonraki oturumlar için hatırlanır.
   - `o` seçenekler sayfasını açar: modun her seçeneği, bir basışla çevrilir ya da adımlanır (`açık`/`kapalı`, `− 5 +`) ve dil. Seçimler, `/config`'in kaydettiği gibi, her oturum için Claude Code'un ayarlarına gider. Onun `Ses olayları ▸` satırı sesler sayfasını açar: her ses, şimdi duymak için `►` ve kendi anahtarıyla. Onun `Bildirim olayları ▸` satırı bildirimler sayfasını açar: her bildirim, şimdi bir test göndermek için `►` (bir toast bunun gidip gitmediğini ve hangi kanaldan gittiğini söyler) ve kendi anahtarıyla.
-  - `t` optimizasyonlar sayfasını açar; daha az token harcamanın her yolu için bir satır. `Bilgi tabanı` bilgi tabanı sayfasını açar (bkz. [Bilgi tabanı](#bilgi-tabanı)) ve `Bağlam` sıkıştırmanın panelini. `t` yanındaki sarı bir `▲`, bilgi tabanının bir bakışa ihtiyacı olduğunu söyler.
-  - `h` açıklamayı açar; ayrıca paneli nasıl kapatacağını (`/tree close`) ve yeniden açacağını (`/tree`) söyler. Bir sayfada (seçenekler, sesler, bildirimler, optimizasyonlar, bilgi tabanı) `h`, o sayfanın her satırını ve düğmesini açıklayan kendi yardımını açar.
+  - `t` optimizasyonlar sayfasını açar; daha az token harcamanın her yolu için bir satır. `Bilgi tabanı` bilgi tabanı sayfasını açar (bkz. [Bilgi tabanı](#bilgi-tabanı)) ve `Bağlam` bağlamın sayfasını: şimdi sıkıştır ve panelin sıkıştırmanın karlı olduğunu söylediği eşik (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)). `t` yanındaki sarı bir `▲`, bunlardan birinin bir bakışa ihtiyacı olduğunu söyler.
+  - `h` açıklamayı açar; ayrıca paneli nasıl kapatacağını (`/tree close`) ve yeniden açacağını (`/tree`) söyler. Bir sayfada (seçenekler, sesler, bildirimler, optimizasyonlar, bilgi tabanı, bağlam) `h`, o sayfanın her satırını ve düğmesini açıklayan kendi yardımını açar.
   - Panelden uzun bir yardım ya da sayfa sayfalanır: `j` bir sayfa aşağı, `k` bir sayfa yukarı gider ve tuşların üstündeki `▲  ▼  9–16 / 34` satırı aynısını yapar. Hiçbir şey dışarıda bırakılmaz.
   - Sayfalarda basılabilen şey camgöbeğidir: `►` şimdi bir şey çalıştırır, `●` kullanılan değeri işaretler ve `○` bir basışın seçtiği başka bir değeri.
 - İkinci satırdaki `▾Opus 5.5 · ▾xhigh`: başlığın altındaki bir panelde başka birini seçmek için modele ya da effort'a bas. Panel senin için `/model` ya da `/effort` çalıştırır; böylece Claude Code, onları yazdığında yaptığı gibi, seçimi yeni oturumlar için varsayılan olarak da kaydeder. Etkili olana dek satır onu bekliyor olarak gösterir (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: advisor'ı seçmek (Fable, Opus, Sonnet) ya da kapatmak için bas; panel senin için `/advisor` çalıştırır.
-- Bağlam satırındaki `▾47%`: konuşmayı sıkıştırmak için bas. Başlığın altındaki bir panel, sıkıştırmanın neyi okuduğunu söyler ve onaylamanı ister (`► şimdi sıkıştır`); panel sonra senin için `/compact` çalıştırır. Claude çalışırken turun bitişini bekler (`‖ sırada`), sonra satır `sıkıştırılıyor` der.
+- Bağlam satırındaki `▾47%`: konuşmayı sıkıştırmak için bas. Başlığın altındaki bir panel, sıkıştırmanın neyi okuduğunu söyler ve onaylamanı ister (`► şimdi sıkıştır`); panel sonra senin için `/compact` çalıştırır. Claude çalışırken turun bitişini bekler (`‖ sırada`), sonra satır `sıkıştırılıyor` der. Bağlamın sıkıştırma eşiğine ulaştığı yerde `▾` nabız gibi atar (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)).
 - `ajanlar  model: ▾auto   effort: ▾auto`: yeni alt ajanların aldığı, yalnızca bu oturum. Burada seçilen bir model, Claude başka birini istediği yerde bile geçerlidir (fork'lara, sürdürülen çalışmalara ya da workflow ajanlarına değil). Burada seçilen bir effort, sonradan başlayan alt ajanların her isteğiyle gider; zaten iş başındaki ajanlar kendininkini tutar. Bir `/resume` oturumun seçimini geri getirir.
 - Çalışan bir alt ajanın satırındaki `▾Haiku 5.5 · low`: o ajanı bir sonraki isteğinden itibaren başka bir modele geçirmek için modele bas (`auto` ona kendi modelini geri verir). Yeni bir model ajanın bağlamını kendi fiyatıyla yeniden okur. Satırın geri kalanı hâlâ ajanın dökümünü açar. Çalışan bir ajanın effort'u değiştirilemez: Claude Code çalışmasının başladığı düzeyi korur.
 - Bir ajanın satırındaki `✎`: o ajana bir mesaj yaz. Panelin dibinde çerçeveli bir panel açılır; mesajın gönderileceği effort ile (`auto` ajanın kendi düzeyini korur) ve altında üç satırlık, kayan bir alan (`↑` / `↓` onun içinde gezinir); `Enter` gönderir, `Shift+Enter` yeni bir satır başlatır, `×` kapatır. Çalışan bir ajan onu bir sonraki isteğinde okur; biten bir ajan onunla sürdürülür. Günlük gönderilen her mesajı not eder; iletilmeyen bir mesaj paneli açık tutar ve nedenini söyler. Yazdığın, panel kapalıyken korunur.
@@ -189,7 +192,7 @@ Bildirimler sayfası, sonuncusunun akıbetini başlığının altında gösterir
 | `◆2` | bir ajanın yanında: advisor'a iki kez sordu |
 | `ctx` | bağlam penceresinin payı, hava olarak, token-weather ölçeği: ☀ <%25 sarı, ☁ <%50 camgöbeği, ☂ <%75 mavi, ☇ <%90 macenta, ↯ %90+ kırmızı |
 | `643.6k / 1M` | bağlam satırı: kullanımdaki token'lar pencerenin üzerinde, token-weather bandının yazdığı gibi |
-| `▾47%` | bağlamın payı; konuşmayı sıkıştırmak için bas (onayladığında `/compact` çalıştırır) |
+| `▾47%` | bağlamın payı; konuşmayı sıkıştırmak için bas (onayladığında `/compact` çalıştırır); sıkıştırmanın karlı olduğu yerde nabız gibi atar (sıkıştırmanın ipucu) |
 | `‖ sırada` / `sıkıştırılıyor` | istediğin bir sıkıştırma, turun bitişini bekler, sonra çalışır; bir bilgi tabanı skill'i `‖ sırada`, sonra bir döner işaret gösterir, aynı şekilde |
 | `▲ +23.7k` / `▼` | bağlamın son ana tur boyunca nasıl büyüdüğü ya da küçüldüğü (bir sıkıştırma onu küçültür) |
 | `~` | bağlam payı yerel bir tahmindir: bir başlangıçtan, bir `/resume`, bir `/clear` ya da bir sıkıştırmadan hemen sonra, ilk yanıt onu ölçene dek |
@@ -209,7 +212,7 @@ Bildirimler sayfası, sonuncusunun akıbetini başlığının altında gösterir
 | `▲  ▼  9–16 / 34` | panelden uzun bir yardım ya da sayfa; `j` ve `k` de sayfayı çevirir |
 | `►` | bir sayfada: şimdi bir şey çalıştırır (bir skill, bir ses, bir test bildirimi, bir sıkıştırma) |
 | `●` / `○` | bir sayfada: kullanılan değer / bir basışın seçtiği başka bir değer |
-| `t` yanında `▲` | optimizasyon sayfalarından birinin bir bakışa ihtiyacı var: bilgi tabanı (aşılan bir boyut sınırı, iş isteyen bir karar, öğrenilecek bir sıkıştırma) ya da Token Diyeti (yeni öneriler) |
+| `t` yanında `▲` | optimizasyon sayfalarından birinin bir bakışa ihtiyacı var: bilgi tabanı (aşılan bir boyut sınırı, iş isteyen bir karar, öğrenilecek bir sıkıştırma), Token Diyeti (yeni öneriler) ya da bağlam (sıkıştırmanın ipucu) |
 | bir ajanın yanında `↻3` | aynı başarısızlık son çağrılarında 3 kez geri geldi (Token Diyetinin döngü işareti; yalnızca izler) |
 | `· high` | effort, oturumun ve her ajanın modelinin yanında: low, med, high, xhigh, max (dar panel: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Bunlar panelin seçenekler sayfasında (`o`) ya da `/config` üzerinden ayarlan�
 | Günlük satırları | 5 | Panelin gösterdiği günlük satırı sayısı (0 ila 20; dar görünümde en çok bir); 0 günlüğü gizler |
 | Limitler: sarı eşiği | 60 | Oturum ya da tüm modeller çubuğunun sarıya döndüğü ve HUD'un lambasının CAUTION gösterdiği pay (%) |
 | Limitler: kırmızı eşiği | 90 | Kırmızıya döndüğü ve lambanın CRITICAL gösterdiği pay (%); sarıdan yüksek |
-| Ses | açık | Panelin her sesi bir arada; her olayın sesler sayfasında kendi anahtarı vardır: ajan bitti, ajan hatası, ajan bekliyor, tur bitti, kırmızı alarm ve açılış açık; advisor çağrısı ve ajan başladı kapalı. macOS onları kendisi çalar, Windows PowerShell üzerinden, Linux `paplay` ya da `aplay` üzerinden |
+| Ses | açık | Panelin her sesi bir arada; her olayın sesler sayfasında kendi anahtarı vardır: ajan bitti, ajan hatası, ajan bekliyor, tur bitti, kırmızı alarm, sıkıştırma ve açılış açık; advisor çağrısı ve ajan başladı kapalı. macOS onları kendisi çalar, Windows PowerShell üzerinden, Linux `paplay` ya da `aplay` üzerinden |
 | Bildirimler | açık | Her bildirim bir arada, Claude Code'un bildirim kanalı üzerinden (`/config`); her olayın bildirimler sayfasında kendi anahtarı vardır, hepsi açık: ajan bekliyor, hata, workflow bitti, tur bitti, kırmızı alarm; ve oradaki Aralık, varsayılan olarak 10 saniye, bir türün en çok ne sıklıkla geleceğidir. Metin ajanın, workflow çalışmasının ya da isteminin başlangıcının adını verir. Windows'ta, Claude Code'un terminalde kanalı olmadığı yerde, mod onu PowerShell üzerinden bir Windows bildirimi olarak gösterir (bkz. [Windows'ta bildirimler](#windowsta-bildirimler)) |
 | İstemin üstündeki satır | açık | Panel kapalıyken, istemin üstündeki bir satır token-weather'ınki gibi okunur; token-weather'ın grafiğini çizdiği yerde panelin kendi bağlam çubuğuyla ve ardından iş başındaki ajanlarla: `☁ Bulutlu  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k son tur  ⠹ 2 çalışıyor · 1 bekliyor`. token-weather'ın kendi satırının da orada olduğu yerde, bu yalnızca iş başındaki ajanları tutar |
 | Otomatik güncelleme | açık | Günde bir kez, marketplace'ten kurulmuş bir kopya GitHub'da daha yeni bir sürüm olup olmadığına bakar ve onu kurar (bkz. [Güncellemeler](#güncellemeler)) |
@@ -238,6 +241,9 @@ Bunlar panelin seçenekler sayfasında (`o`) ya da `/config` üzerinden ayarlan�
 | Token Diyeti | açık | Her isteğin taşıdığı, bu projenin hiç kullanmadığı şeyi, projenin yerel dökümlerinden ölçer; token yok (bkz. [Token Diyeti](#token-diyeti)) |
 | Token Diyeti: Döngü işareti | açık | Aynı başarısızlık son 40 çağrısında n kez geri geldiğinde bir ajanın yanında `↻n`; yalnızca izler |
 | Token Diyeti: Araçları çıkar | açık | Projenin hiç kullanmadığı araçları ve MCP sunucularını önerir; `► çıkar` birini bu projenin oturumlarından çıkarır, `↺ geri getir` geri getirir. Kapalı: hiçbir şey önerilmez ya da çıkarılmaz |
+| Sıkıştırma: Eşik | 50 | Bir turun sonunda, bağlam penceresinin bu payından (%) itibaren panel sıkıştırmanın karlı olduğunu söyler: başlıktaki `▾` nabız gibi atar, bir kez bir ses ve bir toast gelir. 5'lik adımlarla 20 ila 90 ya da kapalı; bağlam son tabanın üzerine 200k token büyümeden asla (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)) |
+| Sıkıştırma: Kendiliğinden | kapalı | Eşikte mod, ipucu yerine turun sonunda `/compact`'ı kendisi çalıştırır; bir alt ajan ya da workflow çalışması iş başındayken asla. Bir özet çağrısına mal olur ve ayrıntılar kaybolur |
+| Sıkıştırma: Toast | açık | İpucunun toast'u, döngüde bir kez; mod kendiliğinden sıkıştırırken yok. Sesi sesler sayfasındadır (`Sıkıştırma`) |
 
 ### Genel ya da yalnızca bu oturum
 
@@ -256,6 +262,7 @@ Panelin ayarladığı ve ne kadar sürdüğü:
 | **Yalnızca bu oturum** | yeni alt ajanların aldığı model ve effort (`ajanlar  model: ▾auto   effort: ▾auto`) | modun kendi deposu, oturuma göre: bir `/resume` onları geri getirir, yeni bir oturum `auto` ile başlar |
 | | başka bir modele geçirilen çalışan bir alt ajan | o ajan, çalıştığı sürece |
 | | bir alt ajana bir mesajla gönderilen effort | o ajanın sonraki istekleri |
+| | sıkıştırmanın ayarları, bağlam sayfasında `Bu oturum` geçerli olduğunda | oturumun kaydı: bir `/resume` onları geri getirir; yeni bir oturum genel olanlarla başlar |
 | | açılan ya da katlanan workflow çalışmaları, gösterilen görünüm (ağaç, bir yardım, bir sayfa) | oturum bitene dek |
 
 ## Güncellemeler
@@ -296,12 +303,24 @@ Her istek, iş bunları kullansın ya da kullanmasın, oturumun araçlarını, i
 
 `t`'ye, sonra `Token Diyeti`'ne bas. Onunla ilgili her şey [TOKEN_DIET.md](TOKEN_DIET.tr.md) dosyasındadır.
 
+## Eşikte sıkıştırma
+
+Her istek tüm konuşmayı istem önbelleğinden okur. 1M'lik bir pencerede bir konuşma, Claude Code onu kendiliğinden sıkıştırmadan önce (pencerenin sınırına yakın ya da yaklaşık bir saat boşta kaldıktan sonra) yüz binlerce token'a büyüyebilir ve her istek bunun tamamı için ödeme yapar. Bir sıkıştırma onun yerine bir özet bırakır, böylece ondan sonraki istekler daha az taşır.
+
+- **Varsayılan olarak bir ipucu:** bir turun sonunda, bağlamın eşiğe (varsayılan olarak %50) ulaştığı yerde başlıktaki `▾` nabız gibi atar, bağlamın sayfası şimdi sıkıştırmanın istek başına ne kazandıracağını söyler ve bir kez bir ses ve bir toast gelir. Kararı sen verirsin: sayfanın `Bağlam` satırı bir onaydan sonra sıkıştırır.
+- **Bir anahtarla kendiliğinden:** `Kendiliğinden` açıkken (varsayılan olarak kapalı) mod o turun sonunda `/compact`'ı kendisi çalıştırır, ses ya da toast olmadan.
+- **Yalnızca karlı olduğu yerde:** bağlam son tabanın (son sıkıştırmadan hemen sonra bir isteğin taşıdığı) üzerine 200k token büyümeden asla, %90'ın üstünde asla (önce Claude Code'un kendi sıkıştırması gelir), bir alt ajan ya da workflow çalışması iş başındayken değil ve son sıkıştırmadan sonraki 10 dakika içinde değil. 200k'lık bir pencerede bu neredeyse hiç gerçekleşmez ve orada Claude Code'un kendi sıkıştırması yeterlidir.
+- **Genel ya da bu oturum:** ayarlar genel seçeneklerdir (`/config`) ya da bu oturumun kendi ayarları. Bir oturum ikisi aynıyken başlar ve onları bir `/resume` boyunca korur; başka bir oturumda yapılan bir değişiklik yalnızca yenilere ulaşır.
+
+Bir sıkıştırma bir özet çağrısına mal olur ve ayrıntılar kaybolur: Claude dosyaları yeniden okuyabilir. `t`'ye, sonra `Bağlam`'a bas. Onu gerçek dökümler üzerinde nasıl fiyatlandırdığımız [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md#eşikte-sıkıştırma) dosyasındadır.
+
 ## Token optimizasyonu
 
 Daha kötü yanıtlar almadan daha az token harcamanın yolları üzerinde çalışıyoruz.
 
 - **Bilgi tabanı optimizasyonu** her oturumun yüklediğini küçük tutar: bir çekirdek ve yalnızca bir görev gerektirdiğinde okunan konu dosyaları. Kurulum, denetim, öğrenme ve optimize edici modla birlikte gelir (bkz. [Bilgi tabanı](#bilgi-tabanı)); yöntem elle de işler.
 - **Token Diyeti** her isteğin taşıdığı, bir projenin hiç kullanmadığı şeyi ölçer ve kullanılmayan araçları bir basışla çıkarır (bkz. [Token Diyeti](#token-diyeti)).
+- **Eşikte sıkıştırma**, konuşmayı sıkıştırmanın ne zaman karlı olduğunu söyler ya da bir anahtarla sıkıştırır (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)).
 - **Delegasyon ipuçları** hâlâ araştırma aşamasındadır. Bir görev bölünebildiğinde model, parçalarını her biri parçaya uyan bir model ve effort düzeyinde alt ajanlara devredecekti.
 
 Bunu açıkça belgeliyoruz: yöntem, ölçümler, maliyetler ve hatalar [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md) dosyasındadır.

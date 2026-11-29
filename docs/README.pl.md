@@ -33,13 +33,14 @@ Obserwowalność w czasie rzeczywistym · Interaktywne zarządzanie agentami · 
 - **Sterować z panelu:** przełączyć model, effort lub advisora sesji, wybrać, co dostają nowi subagenci, przenieść działającego agenta na inny model, wysłać agentowi wiadomość albo skompaktować rozmowę.
 - **Utrzymywać instrukcje projektu małe i aktualne:** skille, które zakładają, sprawdzają i rozbudowują bazę wiedzy wczytywaną przez Claude Code do każdej sesji, z własną stroną w panelu (zobacz [Baza wiedzy](#baza-wiedzy)).
 - **Nosić mniej w każdym zapytaniu:** strona, która mierzy, co sesja wczytuje, a projekt nigdy tego nie używa, i pomija nieużywane narzędzia po naciśnięciu (zobacz [Dieta tokenowa](#dieta-tokenowa)).
+- **Kompaktować, gdy to się opłaca:** podpowiedź, gdy kontekst osiągnie udział, przy którym kompaktowanie oszczędza więcej, niż kosztuje, albo, po włączeniu przełącznika, samo kompaktowanie (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)).
 
 **Gdzie i na czym**
 - Claude Code 2.1.328 lub nowszy, w interfejsie terminalowym, w Windows, macOS lub Linux. Działa na API modów Claude Code, które jest we wczesnym dostępie i może się zmieniać między wydaniami.
 - Panel dokuje się obok czatu w trybie pełnoekranowym, gdy terminal jest wystarczająco szeroki (około 110 kolumn); w przeciwnym razie otwiera go `/tree` (zobacz [Panel się nie pokazuje?](#panel-się-nie-pokazuje-wpisz-tree)).
 - Jego interfejs mówi w 24 językach. Występuje w wyglądzie sci-fi, Forge HUD, lub klasycznym, z opcjonalnymi dźwiękami i powiadomieniami.
 
-Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzędzie, które Dieta tokenowa pomija, także tylko po twoim naciśnięciu). Nie wykonuje własnych wywołań modelu: skille bazy wiedzy i `/compact` działają w twojej sesji, gdy je naciśniesz, albo, przy jednej z dwóch opcji domyślnie wyłączonych, gdy mod sam uruchomi skill. Jego jedynym wywołaniem sieciowym jest codzienne sprawdzenie własnej aktualizacji, które możesz wyłączyć (zobacz [Aktualizacje](#aktualizacje) i [PRIVACY.md](../PRIVACY.md)).
+Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzędzie, które Dieta tokenowa pomija, także tylko po twoim naciśnięciu). Nie wykonuje własnych wywołań modelu: skille bazy wiedzy i `/compact` działają w twojej sesji, gdy je naciśniesz, albo, przy jednej z trzech opcji domyślnie wyłączonych, gdy mod sam uruchomi skill lub skompaktuje rozmowę przy progu. Jego jedynym wywołaniem sieciowym jest codzienne sprawdzenie własnej aktualizacji, które możesz wyłączyć (zobacz [Aktualizacje](#aktualizacje) i [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzę
 - [Aktualizacje](#aktualizacje)
 - [Baza wiedzy](#baza-wiedzy)
 - [Dieta tokenowa](#dieta-tokenowa)
+- [Kompaktowanie przy progu](#kompaktowanie-przy-progu)
 - [Optymalizacja tokenów](#optymalizacja-tokenów)
 - [Rozwój](#rozwój)
 - [Słowa kluczowe](#słowa-kluczowe)
@@ -127,14 +129,15 @@ Mod obserwuje. Zmienia coś tylko wtedy, gdy wybierzesz to w panelu:
 - wiadomość, którą wysyłasz agentowi z panelu, i effort, z którym idzie;
 - własne opcje moda, na jego stronie opcji (tak jak ustawia je `/config`);
 - kompaktowanie rozmowy, gdy potwierdzisz je w jego panelu (uruchamia `/compact`, jakby wpisane; trwająca tura wstrzymuje je do swojego końca);
+- kompaktowanie przy progu, który ustawisz, tylko z włączonym przełącznikiem `Samo` (domyślnie wyłączonym; zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu));
 - skill bazy wiedzy, z `►` na jego stronie (uruchamia skill, jakby wpisany);
 - dwa ustawienia zasad bazy wiedzy projektu (`AI/README.md`): tryb nauki i limity rozmiaru, każde najpierw z kopią zapasową.
 
-Tylko dwie opcje, obie domyślnie wyłączone, pozwalają modowi samemu uruchomić skill bazy wiedzy (zobacz [Baza wiedzy](#baza-wiedzy)). Każdy inny hook przekazuje swoje zdarzenie dalej bez zmian, tak samo jak usterka w modzie.
+Tylko trzy opcje, wszystkie domyślnie wyłączone, pozwalają modowi samemu coś uruchomić: dwie skill bazy wiedzy (zobacz [Baza wiedzy](#baza-wiedzy)), jedna kompaktowanie (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)). Każdy inny hook przekazuje swoje zdarzenie dalej bez zmian, tak samo jak usterka w modzie.
 
 ## Wygląd i dźwięk
 
-Występuje w wyglądzie sci-fi, **Forge HUD**: pasek tytułu z lampką stanu, opisane szyny między grupami, paski LED, główna sesja jako fioletowy rdzeń u korzenia drzewa, panele w narożnych nawiasach, neonowa paleta i granatowa płyta w ciemnym motywie. I się rusza: kometa biegnie po każdej linii drzewa, rdzeń bije, gdy Claude pracuje, nowe wiersze logu same się wpisują, nazwa nowego agenta się materializuje, zakończony błyska, zawiedziony się zakłóca, panele się rozwijają, przechodzi linia skanowania, radar omiata puste drzewo, a panel uruchamia się przy pierwszym otwarciu. Klasyczny wygląd jest o jedną opcję dalej, a opcja Ruch wygasza to wszystko. Może też odtwarzać **dźwięki sci-fi** dla tego, co się dzieje: wywołanie advisora, start, koniec, awaria lub oczekiwanie agenta, koniec tury, czerwony alarm, uruchomienie panelu. Są domyślnie włączone, z wyjątkiem wywołania advisora i startu nowego agenta; każdy ma własny przełącznik.
+Występuje w wyglądzie sci-fi, **Forge HUD**: pasek tytułu z lampką stanu, opisane szyny między grupami, paski LED, główna sesja jako fioletowy rdzeń u korzenia drzewa, panele w narożnych nawiasach, neonowa paleta i granatowa płyta w ciemnym motywie. I się rusza: kometa biegnie po każdej linii drzewa, rdzeń bije, gdy Claude pracuje, nowe wiersze logu same się wpisują, nazwa nowego agenta się materializuje, zakończony błyska, zawiedziony się zakłóca, panele się rozwijają, przechodzi linia skanowania, radar omiata puste drzewo, a panel uruchamia się przy pierwszym otwarciu. Klasyczny wygląd jest o jedną opcję dalej, a opcja Ruch wygasza to wszystko. Może też odtwarzać **dźwięki sci-fi** dla tego, co się dzieje: wywołanie advisora, start, koniec, awaria lub oczekiwanie agenta, koniec tury, czerwony alarm, kontekst, który osiągnął próg kompaktowania, uruchomienie panelu. Są domyślnie włączone, z wyjątkiem wywołania advisora i startu nowego agenta; każdy ma własny przełącznik.
 
 Wysyła też **powiadomienia** przez własny kanał powiadomień Claude Code, więc docierają do ciebie także poza terminalem: gdy agent na ciebie czeka, agent lub przebieg workflow zawiedzie, przebieg workflow się skończy, główna odpowiedź na twój prompt jest gotowa (nie gdy zatrzymałeś ją Esc ani dla tury, którą obudziło zadanie w tle) albo wzrośnie czerwony alarm. Powiadomienie danego rodzaju przychodzi najwyżej co 10 sekund (ustawienie Odstęp na stronie powiadomień: wył., 5, 10, 20, 30 lub 60 sekund); to, co przychodzi w międzyczasie, jest scalane w następne. W aplikacji Claude na pulpit powiadomienie pokazuje się tylko wtedy, gdy nie wróciłeś do sesji w ciągu 20 sekund (albo odstępu, gdy jest krótszy); terminal pokazuje je od razu, jak pozwala jego kanał powiadomień. Tam, gdzie Claude Code nie ma kanału w terminalu (na przykład Windows Terminal), w Windows mod sam pokazuje je jako powiadomienie Windows (zobacz [Powiadomienia w Windows](#powiadomienia-w-windows)). Są domyślnie włączone, a każde ma własny przełącznik; strona powiadomień pokazuje, co wyszło z ostatniego.
 
@@ -162,13 +165,13 @@ Strona powiadomień pokazuje, co wyszło z ostatniego, pod swoim nagłówkiem (`
   - `f` pokazuje lub ukrywa zakończonych agentów.
   - `l` pokazuje lub ukrywa log. Zarówno `f`, jak i `l` są zapamiętywane na następne sesje.
   - `o` otwiera stronę opcji: każdą opcję moda, przełączaną lub krokowaną naciśnięciem (`wł.`/`wył.`, `− 5 +`), i język. Wybory trafiają do ustawień Claude Code, tak jak zapisuje je `/config`, dla każdej sesji. Jej wiersz `Zdarzenia dźwiękowe ▸` otwiera stronę dźwięków: każdy dźwięk z `►`, by go posłuchać od razu, i własnym przełącznikiem. Jej wiersz `Zdarzenia powiadomień ▸` otwiera stronę powiadomień: każde powiadomienie z `►`, by wysłać test od razu (toast mówi, czy wyszedł i którym kanałem), i własnym przełącznikiem.
-  - `t` otwiera stronę optymalizacji, wiersz na każdy sposób, by zużyć mniej tokenów. `Baza wiedzy` otwiera stronę bazy wiedzy (zobacz [Baza wiedzy](#baza-wiedzy)), a `Kontekst` panel kompaktowania. Żółte `▲` obok `t` mówi, że baza wiedzy wymaga spojrzenia.
-  - `h` otwiera legendę; mówi też, jak zamknąć panel (`/tree close`) i otworzyć go ponownie (`/tree`). Na stronie (opcje, dźwięki, powiadomienia, optymalizacje, baza wiedzy) `h` otwiera pomoc tej strony, która objaśnia każdy jej wiersz i przycisk.
+  - `t` otwiera stronę optymalizacji, wiersz na każdy sposób, by zużyć mniej tokenów. `Baza wiedzy` otwiera stronę bazy wiedzy (zobacz [Baza wiedzy](#baza-wiedzy)), a `Kontekst` stronę kontekstu: kompaktuj teraz oraz próg, od którego panel mówi, że kompaktowanie się opłaca (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)). Żółte `▲` obok `t` mówi, że któraś z nich wymaga spojrzenia.
+  - `h` otwiera legendę; mówi też, jak zamknąć panel (`/tree close`) i otworzyć go ponownie (`/tree`). Na stronie (opcje, dźwięki, powiadomienia, optymalizacje, baza wiedzy, kontekst) `h` otwiera pomoc tej strony, która objaśnia każdy jej wiersz i przycisk.
   - Pomoc lub strona wyższa niż panel jest stronicowana: `j` przechodzi o stronę w dół, `k` o stronę w górę, a wiersz `▲  ▼  9–16 / 34` nad klawiszami robi to samo. Nic nie jest pomijane.
   - Na stronach to, co można nacisnąć, jest cyjanowe: `►` uruchamia coś od razu, `●` oznacza używaną wartość, a `○` inną, którą wybiera naciśnięcie.
 - `▾Opus 5.5 · ▾xhigh` w drugim wierszu: naciśnij model lub effort, by wybrać inny w panelu pod nagłówkiem. Panel uruchamia za ciebie `/model` lub `/effort`, więc Claude Code zapisuje wybór także jako domyślny dla nowych sesji, tak jak przy ich wpisaniu. Dopóki nie zacznie działać, wiersz pokazuje go jako oczekujący (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: naciśnij, by wybrać advisora (Fable, Opus, Sonnet) albo go wyłączyć; panel uruchamia za ciebie `/advisor`.
-- `▾47%` w wierszu kontekstu: naciśnij, by skompaktować rozmowę. Panel pod nagłówkiem mówi, co kompaktowanie czyta, i prosi o potwierdzenie (`► kompaktuj teraz`); panel uruchamia wtedy za ciebie `/compact`. Gdy Claude pracuje, czeka na koniec tury (`‖ w kolejce`), potem wiersz mówi `kompaktowanie`.
+- `▾47%` w wierszu kontekstu: naciśnij, by skompaktować rozmowę. Panel pod nagłówkiem mówi, co kompaktowanie czyta, i prosi o potwierdzenie (`► kompaktuj teraz`); panel uruchamia wtedy za ciebie `/compact`. Gdy Claude pracuje, czeka na koniec tury (`‖ w kolejce`), potem wiersz mówi `kompaktowanie`. Gdy kontekst osiągnął próg kompaktowania, `▾` pulsuje (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)).
 - `agenci  model: ▾auto   effort: ▾auto`: co dostają nowi subagenci, tylko w tej sesji. Model wybrany tutaj obowiązuje nawet tam, gdzie Claude prosi o inny (nie dla forków, wznowionych przebiegów ani agentów workflow). Effort wybrany tutaj idzie z każdym zapytaniem subagentów, którzy wystartują potem; agenci już przy pracy zachowują swój. `/resume` przywraca wybór sesji.
 - `▾Haiku 5.5 · low` w wierszu działającego subagenta: naciśnij model, by przełączyć tego agenta na inny od jego następnego zapytania (`auto` oddaje mu jego własny). Nowy model czyta kontekst agenta ponownie po swojej cenie. Reszta wiersza wciąż otwiera transkrypt agenta. Effort działającego agenta nie może być przełączony: Claude Code zachowuje poziom, z którym jego przebieg wystartował.
 - `✎` w wierszu agenta: napisz do tego agenta wiadomość. Ramkowy panel otwiera się na dole panelu, z effort, z którym ją wysłać (`auto` zachowuje własny agenta), a pod nim pole o trzech wierszach, które się przewija (`↑` / `↓` poruszają się w nim); `Enter` wysyła, `Shift+Enter` zaczyna nowy wiersz, `×` zamyka. Działający agent czyta ją przy następnym zapytaniu; zakończony jest nią wznawiany. Log odnotowuje każdą wysłaną wiadomość; ta, która nie dotarła, zostawia panel otwarty i mówi dlaczego. To, co wpisałeś, jest zachowane, gdy panel jest zamknięty.
@@ -189,7 +192,7 @@ Strona powiadomień pokazuje, co wyszło z ostatniego, pod swoim nagłówkiem (`
 | `◆2` | przy agencie: dwa razy zapytał advisora |
 | `ctx` | udział okna kontekstu jako pogoda, skala token-weather: ☀ <25% żółty, ☁ <50% cyjan, ☂ <75% niebieski, ☇ <90% magenta, ↯ 90%+ czerwony |
 | `643.6k / 1M` | wiersz kontekstu: tokeny w użyciu nad oknem, tak jak zapisuje je pasmo token-weather |
-| `▾47%` | udział kontekstu; naciśnij, by skompaktować rozmowę (uruchamia `/compact` po potwierdzeniu) |
+| `▾47%` | udział kontekstu; naciśnij, by skompaktować rozmowę (uruchamia `/compact` po potwierdzeniu); pulsuje tam, gdzie kompaktowanie się opłaca (podpowiedź kompaktowania) |
 | `‖ w kolejce` / `kompaktowanie` | kompaktowanie, o które poprosiłeś, czekające na koniec tury, potem działające; skill bazy wiedzy pokazuje `‖ w kolejce`, potem spinner, tak samo |
 | `▲ +23.7k` / `▼` | jak kontekst urósł lub zmalał w ostatniej turze głównej (kompaktowanie go zmniejsza) |
 | `~` | udział kontekstu to lokalny szacunek: zaraz po starcie, `/resume`, `/clear` lub kompaktowaniu, dopóki pierwsza odpowiedź go nie zmierzy |
@@ -209,7 +212,7 @@ Strona powiadomień pokazuje, co wyszło z ostatniego, pod swoim nagłówkiem (`
 | `▲  ▼  9–16 / 34` | pomoc lub strona wyższa niż panel; `j` i `k` też przewracają stronę |
 | `►` | na stronie: uruchamia coś od razu (skill, dźwięk, powiadomienie testowe, kompaktowanie) |
 | `●` / `○` | na stronie: używana wartość / inna, którą wybiera naciśnięcie |
-| `▲` obok `t` | jedna ze stron optymalizacji wymaga spojrzenia: baza wiedzy (przekroczony limit rozmiaru, ocena wymagająca pracy, kompaktowanie, z którego można się uczyć) lub Dieta tokenowa (nowe propozycje) |
+| `▲` obok `t` | jedna ze stron optymalizacji wymaga spojrzenia: baza wiedzy (przekroczony limit rozmiaru, ocena wymagająca pracy, kompaktowanie, z którego można się uczyć), Dieta tokenowa (nowe propozycje) lub kontekst (podpowiedź kompaktowania) |
 | `↻3` obok agenta | ten sam błąd wrócił 3 razy w jego ostatnich wywołaniach (znak pętli Diety tokenowej; tylko obserwuje) |
 | `· high` | effort, obok modelu sesji i każdego agenta: low, med, high, xhigh, max (wąski panel: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Ustawia się je na stronie opcji panelu (`o`) albo z `/config`; oba zapisują je
 | Wiersze logu | 5 | Ile wierszy logu pokazuje panel (od 0 do 20; wąski widok najwyżej jeden); 0 ukrywa log |
 | Limity: żółty od | 60 | Udział (%), od którego pasek sesji lub wszystkich modeli robi się żółty, a lampka HUD pokazuje CAUTION |
 | Limity: czerwony od | 90 | Udział (%), od którego robi się czerwony, a lampka pokazuje CRITICAL; powyżej żółtego |
-| Dźwięk | wł. | Każdy dźwięk panelu naraz; każde zdarzenie ma własny przełącznik na stronie dźwięków: agent gotowy, błąd agenta, agent czeka, koniec tury, czerwony alarm i uruchomienie są włączone, wywołanie advisora i nowy agent wyłączone. macOS odtwarza je sam, Windows przez PowerShell, Linux przez `paplay` lub `aplay` |
+| Dźwięk | wł. | Każdy dźwięk panelu naraz; każde zdarzenie ma własny przełącznik na stronie dźwięków: agent gotowy, błąd agenta, agent czeka, koniec tury, czerwony alarm, kompaktowanie i uruchomienie są włączone, wywołanie advisora i nowy agent wyłączone. macOS odtwarza je sam, Windows przez PowerShell, Linux przez `paplay` lub `aplay` |
 | Powiadomienia | wł. | Każde powiadomienie naraz, przez kanał powiadomień Claude Code (`/config`); każde zdarzenie ma własny przełącznik na stronie powiadomień, wszystkie włączone: agent czeka, niepowodzenie, workflow ukończony, koniec tury, czerwony alarm; a Odstęp tam, domyślnie 10 sekund, mówi, jak często najwyżej przychodzi jeden rodzaj. Tekst nazywa agenta, przebieg workflow lub początek twojego promptu. W Windows, gdzie Claude Code nie ma kanału w terminalu, mod pokazuje je jako powiadomienie Windows przez PowerShell (zobacz [Powiadomienia w Windows](#powiadomienia-w-windows)) |
 | Wiersz nad promptem | wł. | Gdy panel jest zamknięty, wiersz nad promptem czyta się jak wiersz token-weather, z własnym paskiem kontekstu panelu tam, gdzie token-weather rysuje swój wykres, a po nim agenci przy pracy: `☁ Pochmurno  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k ostatnia tura  ⠹ 2 działa · 1 czeka`. Gdzie jest też wiersz samego token-weather, ten zachowuje tylko agentów przy pracy |
 | Automatyczna aktualizacja | wł. | Raz dziennie kopia zainstalowana z marketplace sprawdza w GitHubie nowszą wersję i ją instaluje (zobacz [Aktualizacje](#aktualizacje)) |
@@ -238,6 +241,9 @@ Ustawia się je na stronie opcji panelu (`o`) albo z `/config`; oba zapisują je
 | Dieta tokenowa | wł. | Mierzy, co każde zapytanie niesie, a ten projekt nigdy tego nie używa, z lokalnych transkryptów projektu; bez tokenów (zobacz [Dieta tokenowa](#dieta-tokenowa)) |
 | Dieta tokenowa: znak pętli | wł. | `↻n` obok agenta, gdy ten sam błąd wrócił n razy w jego ostatnich 40 wywołaniach; tylko obserwuje |
 | Dieta tokenowa: pomijanie narzędzi | wł. | Proponuje narzędzia i serwery MCP, których projekt nigdy nie użył; `► pomiń` usuwa jedno z sesji tego projektu, `↺ przywróć` je przywraca. Wył.: nic nie jest proponowane ani pomijane |
+| Kompaktowanie: próg | 50 | Na końcu tury, od tego udziału (%) okna kontekstu, panel mówi, że kompaktowanie się opłaca: `▾` w nagłówku pulsuje, raz dźwięk i toast. Od 20 do 90 co 5 albo wył.; nigdy, zanim kontekst urośnie o 200k tokenów ponad ostatnią podstawę (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)) |
+| Kompaktowanie: samo | wył. | Przy progu mod sam uruchamia `/compact` na końcu tury, zamiast podpowiedzi; nigdy, gdy pracuje subagent lub przebieg workflow. Kosztuje wywołanie podsumowania, a szczegóły przepadają |
+| Kompaktowanie: toast | wł. | Toast podpowiedzi, raz na cykl; żadnego, gdy mod kompaktuje sam. Jego dźwięk jest na stronie dźwięków (`Kompaktowanie`) |
 
 ### Globalnie czy tylko ta sesja
 
@@ -256,6 +262,7 @@ Co ustawia panel i jak długo to trwa:
 | **Tylko ta sesja** | model i effort, które dostają nowi subagenci (`agenci  model: ▾auto   effort: ▾auto`) | własny magazyn moda, według sesji: `/resume` je przywraca, nowa sesja startuje na `auto` |
 | | działający subagent przełączony na inny model | ten agent, dopóki działa |
 | | effort wysłany z wiadomością do subagenta | następne zapytania tego agenta |
+| | ustawienia kompaktowania, gdy na stronie kontekstu obowiązuje `Ta sesja` | zapis sesji: `/resume` je przywraca; nowa sesja startuje z globalnymi |
 | | przebiegi workflow otwarte lub zwinięte, pokazany widok (drzewo, pomoc, strona) | do końca sesji |
 
 ## Aktualizacje
@@ -296,12 +303,24 @@ Każde zapytanie niesie narzędzia sesji, listę narzędzi, które może wczyta�
 
 Naciśnij `t`, potem `Dieta tokenowa`. Wszystko o niej jest w [TOKEN_DIET.md](TOKEN_DIET.pl.md).
 
+## Kompaktowanie przy progu
+
+Każde zapytanie czyta całą rozmowę z cache promptów. W oknie 1M rozmowa może urosnąć do setek tysięcy tokenów, zanim Claude Code sam ją skompaktuje (blisko limitu okna albo po mniej więcej godzinie bezczynności), a każde zapytanie płaci za całość. Kompaktowanie zostawia zamiast niej podsumowanie, więc zapytania po nim niosą mniej.
+
+- **Domyślnie podpowiedź:** na końcu tury, gdy kontekst osiągnął próg (domyślnie 50%), `▾` w nagłówku pulsuje, strona kontekstu mówi, ile kompaktowanie teraz oszczędza na zapytaniu, a dźwięk i toast przychodzą raz. Decydujesz ty: wiersz `Kontekst` na stronie kompaktuje po potwierdzeniu.
+- **Samo, po włączeniu przełącznika:** z włączonym `Samo` (domyślnie wyłączonym) mod sam uruchamia `/compact` na końcu tej tury, bez dźwięku i toastu.
+- **Tylko tam, gdzie się opłaca:** nigdy, zanim kontekst urośnie o 200k tokenów ponad ostatnią podstawę (to, co zapytanie niosło zaraz po ostatnim kompaktowaniu), nigdy powyżej 90% (pierwsze jest własne kompaktowanie Claude Code), nie wtedy, gdy pracuje subagent lub przebieg workflow, i nie w ciągu 10 minut od ostatniego kompaktowania. W oknie 200k prawie nigdy się to nie zdarza i tam wystarcza własne kompaktowanie Claude Code.
+- **Globalnie albo ta sesja:** ustawienia to opcje globalne (`/config`) albo własne ustawienia tej sesji. Sesja startuje z obydwoma jednakowymi i zachowuje je po `/resume`; zmiana zrobiona w innej sesji dociera tylko do nowych.
+
+Kompaktowanie kosztuje wywołanie podsumowania, a szczegóły przepadają: Claude może ponownie czytać pliki. Naciśnij `t`, potem `Kontekst`. Jak wyceniliśmy je na prawdziwych transkryptach, jest w [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md#kompaktowanie-przy-progu).
+
 ## Optymalizacja tokenów
 
 Pracujemy nad sposobami, by zużywać mniej tokenów bez pogarszania odpowiedzi.
 
 - **Optymalizacja bazy wiedzy** utrzymuje małe to, co wczytuje każda sesja: rdzeń i pliki tematów czytane tylko wtedy, gdy zadanie ich potrzebuje. Konfiguracja, przegląd, nauka i optymalizator przychodzą z modem (zobacz [Baza wiedzy](#baza-wiedzy)); metoda działa też ręcznie.
 - **Dieta tokenowa** mierzy, co każde zapytanie niesie, a projekt nigdy tego nie używa, i pomija nieużywane narzędzia po naciśnięciu (zobacz [Dieta tokenowa](#dieta-tokenowa)).
+- **Kompaktowanie przy progu** mówi, kiedy kompaktowanie rozmowy się opłaca, albo kompaktuje po włączeniu przełącznika (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)).
 - **Wskazówki delegowania** są wciąż na etapie badań. Gdy zadanie da się podzielić, model przekazywałby jego części subagentom, każdy na modelu i poziomie effort pasującym do tej części.
 
 Dokumentujemy to otwarcie: metoda, pomiary, koszty i błędy są w [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md).

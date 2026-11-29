@@ -1,7 +1,7 @@
 {
   "name": "forge-agent-tree",
   "displayName": "Agent Tree // Forge",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Side pane that shows the session's agents as a live tree: models, status, activity, context, advisor calls and a short event log. Switch the session's model, effort and advisor from the pane, choose what new subagents get, and switch a running one; skills that set up, check, grow and optimize a project's knowledge base; and a Token Diet page that measures what every request carries unused and leaves out unused tools on a press; in 24 languages.",
   "author": {
     "name": "Zoltan Juhasz"
@@ -113,6 +113,12 @@
       "description": "A klaxon when the context reaches 90% or a limit its red mark (with Sound on)",
       "default": true
     },
+    "soundCompact": {
+      "type": "boolean",
+      "title": "Sound: compaction",
+      "description": "A falling chime when the context reaches the compaction threshold, once a cycle; none while the mod compacts on its own (with Sound on)",
+      "default": true
+    },
     "soundBoot": {
       "type": "boolean",
       "title": "Sound: power-up",
@@ -214,6 +220,24 @@
       "type": "boolean",
       "title": "Token Diet: leave out tools",
       "description": "Proposes the tools and MCP servers this project never used (10 sessions over 14 days at least); ► leave out on its page takes one out of this project's sessions from the next session or compaction, ↺ give back brings it back. Writes no file. Off: nothing proposed or left out. Waits on Token Diet",
+      "default": true
+    },
+    "compactAt": {
+      "type": "number",
+      "title": "Compaction: threshold",
+      "description": "At a turn's end, from this share of the context window (and 200k tokens over what a request carried after the last compaction), the pane says compacting pays: the header's ▾ pulses, a sound and a toast once. 20 to 90; 0 is off",
+      "default": 50
+    },
+    "compactAuto": {
+      "type": "boolean",
+      "title": "Compaction: on its own",
+      "description": "At the threshold the mod runs /compact itself at a turn's end, as the panel's ► compact now does; never while a subagent or a workflow run works. Costs a summary call; details are lost",
+      "default": false
+    },
+    "compactToast": {
+      "type": "boolean",
+      "title": "Compaction: toast",
+      "description": "A toast when the context reaches the compaction threshold, once a cycle; none while the mod compacts on its own",
       "default": true
     }
   }

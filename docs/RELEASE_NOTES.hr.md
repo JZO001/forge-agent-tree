@@ -1,5 +1,22 @@
 # Bilješke o izdanjima
 
+## 0.2.0 (2026-11-29)
+
+Skillovi baze znanja, stranica optimizacija, tokenska dijeta i sažimanje iz panela.
+
+- **Skillovi baze znanja:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` i `/forge-kb-optimize` postavljaju, provjeravaju, šire i dijele datoteke s uputama koje Claude Code učitava u svaku sesiju (vidi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md)).
+- **Stranica optimizacija** (`t`): redak za svaku tehniku, bazu znanja, kontekst i tokensku dijetu, a svaki otvara svoju stranicu.
+- **Stranica baze znanja:** što svaka sesija učitava, presuda zadnje provjere, gumb za svaki skill, vođeni početak za novu bazu znanja, ograničenja veličine svakog projekta i opcije da sama provjerava ili uči (po zadanome isključene, jer troše tokene).
+- **Tokenska dijeta:** mjeri što svaki zahtjev nosi, a projekt to ne koristi, te jednim pritiskom izostavlja neiskorištene alate i MCP poslužitelje (`► izostavi`, `↺ vrati`). Agent koji stalno nailazi na istu grešku dobiva žuti `↻` i broj (vidi [TOKEN_DIET.md](TOKEN_DIET.hr.md)).
+- **Dokazi za pravila:** učenje piše mali detektor za svako pravilo koje doda, a provjera javlja pravila koja nedavne sesije proturječe.
+- **Sažimanje iz panela:** `▾` ispred udjela konteksta otvara potvrdu, `► sažmi sada`.
+- **Sažimanje na pragu:** stranica konteksta pokazuje kada se sažimanje isplati. Po zadanome panel daje savjet (`▾` pulsira, jednom se oglasi zvuk i obavijest); kad je prekidač uključen, mod sažima sam na kraju kruga. Postavke mogu biti globalne ili vlastite za ovu sesiju.
+- **Svaka stranica ima vlastitu pomoć,** a svaka pomoć ili stranica viša od panela listaju se tipkama `j` i `k`.
+- **Boje stranica:** ono što se može pritisnuti cijan je sa svojim znakom; rezultat poprima boju onoga što znači.
+- **Svjetlo koje trči po trakama** vrlo je svijetla nijansa boje same trake, pa se lakše vidi.
+- **Sažimanje se prepoznaje bez kvačenja na `session.compact`,** pa kvačica drugog dodatka na taj događaj više ne donosi obavijest pri svakom sažimanju.
+- **Vodiči** su preseljeni u `docs/` i prevedeni na svih 24 jezika panela, a tako i README, s retkom jezika na vrhu; pomoć stranice povezuje svoj vodič na jeziku panela.
+
 ## 0.1.1 (2026-11-23)
 
 Ispravci nakon probe uživo prvog izdanja, uz novi jezik.

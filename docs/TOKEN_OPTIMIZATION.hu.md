@@ -12,6 +12,7 @@ A módszerek bármely projektre szólnak. A számok az általunk mért projektek
 |---|---|
 | [A tudásbázis optimalizálása](#a-tudásbázis-optimalizálása) | **A modban a 0.2.0 óta.** Négy skill és egy oldal a panelen felállítja egy projekt tudásbázisát, felméri, naprakészen tartja és optimalizálja (lásd [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md)). Egy viselkedési teszt valódi kódolási feladatokon a felosztást a minőség szempontjából biztonságosnak találta, a megtakarítása viszont a projekttől függött ([4. példa](#4-példa-viselkedési-tesztek-valódi-kódolási-feladatokon-2026-november)), ezért az optimalizáló a felosztás előtt megbecsüli a mérleget ([Az optimalizáló mérlege](#az-optimalizáló-mérlege)). Az alábbi módszer kézzel is működik. Semmi, ami tokenbe kerül, nem fut, hacsak el nem indítod, vagy be nem kapcsolod a két, alapból kikapcsolt beállítás egyikét. |
 | [Tokendiéta](#tokendiéta) | **A modban a 0.2.0 óta.** Egy oldal a panelen megméri, mit visz minden kérés, amit egy projekt munkamenetei sosem használnak, gombnyomásra felajánlja a nem használt eszközök és MCP-szerverek kihagyását, és megjelöli azt az agentet, amely újra és újra ugyanabba a hibába fut (lásd [TOKEN_DIET.md](TOKEN_DIET.hu.md)). Modellt nem hív, és tokenbe sem kerül. |
+| [Tömörítés küszöbnél](#tömörítés-küszöbnél) | **A modban a 0.2.0 óta.** A kör végén, ha a kontextus elérte a küszöböt (alapból 50%), és 200k tokennel az utolsó padló fölé nőtt, a panel szól, hogy megéri tömöríteni; egy alapból kikapcsolt kapcsolóval maga tömörít. Valódi átiratok visszajátszása 50%-nál a fő beszélgetések költségének 15–18%-ára tette a megtakarítást, nem számolva azt, amit egy tömörítés elveszít. |
 | [Delegálási tippek: modell és effort a részfeladatokhoz](#delegálási-tippek-modell-és-effort-a-részfeladatokhoz) | **Kutatás.** Két lépést mértünk meg (2026. november). A modell követi a tippet, amikor delegál, de ritkán delegál, és az egypromptos feladatokon a delegálás semmit nem spórolt. Keresési kérdéseken a kis modell medium efforttal a mércénken belül maradt a nagyhoz képest, a költség 3%-áért. Semmi nem készült el. |
 
 ## A tudásbázis optimalizálása
@@ -394,6 +395,77 @@ Egy fizetős validálás egy csapdát tartalmazó kis projekten (összesen $0.76
 ### Amit nem tesz
 
 Modellt nem hív, gombnyomás nélkül semmit nem változtat, sosem nyúl egy futó beszélgetés eszközeihez, nem ír miattuk fájlt, és sosem állít le agentet. Hogy mit olvas és mit őriz, a [PRIVACY.md](../PRIVACY.md#the-token-diet) írja le.
+
+## Tömörítés küszöbnél
+
+### A probléma
+
+Minden kérés a prompt-cache-ből olvassa az egész beszélgetést. Tokenenként ez olcsó, de minden kérés újra megfizeti, így egy hosszú beszélgetés minden körrel többe kerül. A tömörítés egy összefoglalóra cseréli a beszélgetést, és minden utána jövő kérés kevesebbet visz. A Claude Code magától csak az ablak határa közelében tömörít (az átirataink szerint 93–97%-nál), vagy körülbelül egy óra tétlenség után. Egy 1M-es ablakon egy beszélgetés jóval előtte több százezer tokent vihet.
+
+A tömörítésnek is ára van: egy összefoglaló hívás, egy új padló, amely a cache-be íródik, várakozás (medián 83 másodperc), és részletek, amelyek elvesznek, így Claude újraolvashat fájlokat. A kérdés az volt, megéri-e korábban tömöríteni, és ha igen, honnan.
+
+### Amit először mértünk
+
+A Claude Code helyi átiratai minden kérés használati adatait rögzítik, és minden tömörítést az előtte és utána mért tokenekkel. Így a szabály ingyen visszajátszható volt, mielőtt bármi elkészült volna:
+
+- **A visszajátszás:** minden fő beszélgetés, kérésről kérésre, a szabályt minden kör végén ellenőrizve. A Claude Code saját tömörítései a helyükön maradnak, valódi visszaállításként.
+- **Egy beillesztett tömörítés ára:** a kontextus olvasása a cache olvasási árán, egy a valódi tömörítések mediánjával (25k token) egyező méretű összefoglaló a kimeneti áron, és az új padló beírása a cache-be.
+- **A padló**, amit egy kérés közvetlenül egy tömörítés után visz (többnyire az eszközök és az utasítások): a valódi tömörítések után látott padlók mediánja, de legalább a munkamenet legkisebb kérése plusz az összefoglaló. Ez az óvatos választás; ha csak az utóbbit számoltuk, az eredmény kevesebb mint egy százalékponttal változott.
+- **A megtakarítás:** minden későbbi kérés megspórolja azokat a tokeneket, amelyeket a tömörítés kivett, azon az áron, amelyet valójában fizetett értük (cache-olvasás, cache-írás vagy bemenet), és ugyanígy az advisor hívásai is, a saját bemenetük erejéig.
+
+**Az általunk mért repó** (60 nap: 29 fő beszélgetés, 6 362 kérés, $961 API-árakon, az advisorral együtt; 26 valódi tömörítés):
+
+| Küszöb | Új tömörítések | Áruk | Megtakarítás (kérések + advisor) | **Nettó** | A költség aránya | Hozzáadott várakozás |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 perc |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 perc |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 perc |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 perc** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 perc |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 perc |
+
+**Ugyanazon a gépen minden projekt** (131 fő beszélgetés, ebből 80 1M-es ablakon, 78 778 kérés, $11 811 API-árakon; 252 valódi tömörítés, ebből 231 a Claude Code sajátja), 200k tokenes védőfeltétellel:
+
+| Küszöb | Új tömörítések | **Nettó** | A költség aránya | Hozzáadott várakozás |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 perc |
+| 40% | 347 | $2 481 | 21.0% | 463 perc |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 perc** |
+| 60% | 176 | $1 762 | 14.9% | 235 perc |
+| 75% | 129 | $1 024 | 8.7% | 172 perc |
+
+A döntési számot a visszajátszás előtt rögzítettük: a funkció csak akkor készül el, ha egy 30% és 60% közötti küszöb a fő beszélgetések költségének több mint 10%-át megspórolja. Mindegyik megspórolta. 40% alatt a megtakarítás alig nő, a tömörítések és a várakozás viszont igen; az alapérték 50% marad.
+
+**Amit a visszajátszás nem lát:** a tömörítés után újraolvasott fájlokat, az elveszett részleteket és a válaszok minőségét. A dolgozó subagentekre való várakozást sem, amely csak csökkenti a tömörítések számát. A számok tehát felső határt adnak a pénzre, a minőségről pedig semmit nem mondanak. Ezért a panel alapból csak jelez, és magától csak kapcsolóra tömörít.
+
+### A szabály
+
+- **A küszöb:** a kontextusablak egy aránya, alapból 50%, 20%-tól 90%-ig, 5-ösével, vagy ki.
+- **A védőfeltétel:** a kontextusnak 200k tokennel az utolsó padló fölé is kell nőnie. A padló a visszajátszásban 67–139k token volt, egy 1M-es ablak 7–14%-a, de egy 200k-s ablak 35–70%-a, így a védőfeltétel nélkül egy alacsony küszöb egy 200k-s ablakot minden kör után tömörítene. Vele egy 200k-s ablak szinte sosem teljesíti a feltételt, és ott elég a Claude Code saját tömörítése. Egy 1M-es ablakon 30% fölött a védőfeltétel ritkán számít.
+- **Sosem 90% fölött:** ott a Claude Code saját tömörítése jön előbb.
+- **Csak a kör végén, mérés után:** nem, amíg egy subagent vagy workflow-futás dolgozik (az eredménye egy már összefoglalt beszélgetésbe érkezne), nem, amíg egy tömörítés vár vagy fut, és nem az előző utáni 10 percen belül.
+- **Alapból jelzés:** a fejléc `▾` jele lüktet, a kontextus oldala megmondja, mennyit spórol kérésenként egy most indított tömörítés (a padló fölötti tokenek a cache olvasási árán), és ciklusonként egyszer hang és buborék jön. Bekapcsolt automatikával a mod maga futtatja a `/compact` parancsot, hang és buborék nélkül.
+- **Két profil:** a globális beállítások, vagy a munkamenet sajátjai. Egy munkamenet az indulásakor mindkettőről másolatot őriz, így egy másik munkamenetben tett változtatás csak az új munkamenetekhez jut el, és egy `/resume` azzal folytatja, ami a munkamenetnek volt.
+
+### Amit az élő próba mutatott
+
+Egy élő próba egy 1M-es ablakon összesen körülbelül $4.70-be került, nagyrészt a kontextus feltöltése miatt:
+
+- **Egy friss munkamenet** 77.8k tokennel (8%) indult, így a padlója 77.8k volt, és körülbelül 28% (padló + 200k) alatt nem jöhetett jelzés, akármi volt a küszöb.
+- **A kontextus feltöltése** három nagy forrásfájl elolvasásával 452k tokenre vitte, $3.42-ért. Körülbelül 220k tokenre és $2–2.50-re számítottunk: a fájlolvasó minden sort megszámoz, a fordítási fájlok szövege pedig tokenben sűrű, így 374k lett belőle.
+- **A jelzés** a következő kör végén jött, 45%-nál, 40%-os küszöbbel: egy buborék, hogy a tömörítés kérésenként körülbelül $0.07-et spórol (374k token a padló fölött, milliónként $0.20-os áron), a hang, a lüktető `▾` és a sárga sor az oldalon. Az utána következő kör sem a buborékot, sem a hangot nem ismételte meg.
+- **Az automatikus tömörítés**, miután bekapcsoltuk a kapcsolót, a következő kör végén lefutott: 452 567 tokenről 17 005-re, 48 másodperc alatt, körülbelül $0.41-ért. A következő kérés megmérte az új padlót: 78.1k.
+
+Négy dolgot tanított, mindegyiket a kiadás előtt javítottuk:
+
+- **A mod csak a kör végén dönt**, ahol friss mérés érkezik, és Claude tétlen. Az automatikus mód bekapcsolása a következő válasz végéig semmit nem csinált, ami hibának tűnt. Az oldal `Következő` sora most azt is megmondja, mi jön, ha a kontextus már túl van a ponton (`a kör végén: tömörítés`, `a kör végén: jelzés`, vagy `elérve`, ha a jelzés megvolt), nem csak azt, hol van a pont.
+- **Egy tömörítés és a következő kérés között** még nincs padló. Az oldal ilyenkor `még nem volt` feliratot mutatott, ami hibának hatott; most ezt írja: `a következő kérés méri`.
+- **A kontextus `~` jele** (becslés, amíg egy kérés meg nem méri) elveszett, amikor a kontextus sora átkerült az oldalra, így az oldal a becslést mérésként mutatta; most visszakerült.
+- **A jelzés hangja** a globális beállítást követte az érvényben lévő profil helyett, így egy munkamenet saját profilja nem tudta elnémítani; most a profilt követi, ahogy a buborék is.
+
+### Amit nem tesz
+
+Nem olvas fájlt, és nem indít hálózati hívást. Az automatikus kapcsoló nélkül semmit nem futtat: a tömörítést neked kell megerősítened. Vele a `/compact` parancsot futtatja, mintha begépelted volna, csak a kör végén, és sosem, amíg egy agent dolgozik.
 
 ## Delegálási tippek: modell és effort a részfeladatokhoz
 

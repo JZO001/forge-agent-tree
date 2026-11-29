@@ -12,6 +12,7 @@ De methoden zijn voor elk project geschreven. De cijfers komen van de projecten 
 |---|---|
 | [Kennisbankoptimalisatie](#kennisbankoptimalisatie) | **Sinds 0.2.0 in de mod.** Vier skills en een pagina in het paneel zetten de kennisbank van een project op, controleren haar, houden haar actueel en optimaliseren haar (zie [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md)). Een gedragstest op echte codeertaken vond de splitsing veilig voor de kwaliteit, terwijl de besparing van het project afhing ([Voorbeeld 4](#voorbeeld-4-gedragstests-op-echte-codeertaken-november-2026)), dus de optimalisator schat de balans voordat hij splitst ([De balans van de optimalisator](#de-balans-van-de-optimalisator)). De methode hieronder werkt ook met de hand. Niets wat tokens kost draait tenzij je het start, of een van twee opties aanzet die standaard uit staan. |
 | [Tokendieet](#tokendieet) | **Sinds 0.2.0 in de mod.** Een pagina in het paneel meet wat elk verzoek meedraagt dat de sessies van een project nooit gebruiken, biedt aan de ongebruikte tools en MCP-servers met een druk op de knop weg te laten, en markeert een agent die steeds tegen dezelfde fout aanloopt (zie [TOKEN_DIET.md](TOKEN_DIET.nl.md)). Het roept geen model aan en kost geen tokens. |
+| [Compressie vanaf een drempel](#compressie-vanaf-een-drempel) | **Sinds 0.2.0 in de mod.** Aan het eind van een beurt, waar de context een drempel heeft bereikt (standaard 50%) en 200k tokens boven de laatste basis is gegroeid, zegt het paneel dat comprimeren loont; met een schakelaar die standaard uit staat, comprimeert het zelf. Een replay van echte transcripten schatte de besparing bij 50% op 15–18% van de kosten van de hoofdgesprekken, vóór wat een compressie verliest. |
 | [Delegatiehints: model en effort voor deeltaken](#delegatiehints-model-en-effort-voor-deeltaken) | **Onderzoek.** Twee stappen zijn gemeten (november 2026). Het model volgt de hint als het delegeert, maar het delegeert zelden, en bij taken van één prompt bespaarde delegeren niets. Bij zoekvragen kwam het kleine model op gemiddelde effort binnen onze lat van het grote, tegen 3% van de kosten. Er is niets gebouwd. |
 
 ## Kennisbankoptimalisatie
@@ -394,6 +395,77 @@ Een betaalde validatie op een klein project met een valkuil ($0.76 in totaal, no
 ### Wat het niet doet
 
 Het roept geen model aan, verandert niets zonder een druk, raakt de tools van een lopend gesprek nooit aan, schrijft er geen bestand voor, en stopt nooit een agent. Wat het leest en bewaart, staat in [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Compressie vanaf een drempel
+
+### Het probleem
+
+Elk verzoek leest het hele gesprek uit de promptcache. Per token is dat goedkoop, maar het wordt bij elk verzoek opnieuw betaald, dus een lang gesprek kost met elke beurt meer. Een compressie vervangt het gesprek door een samenvatting, en elk verzoek daarna draagt minder mee. Claude Code comprimeert zelf alleen vlak bij de limiet van het venster (bij 93–97% in onze transcripten) of na ongeveer een uur inactiviteit. Bij een venster van 1M kan een gesprek lang daarvoor al honderdduizenden tokens meedragen.
+
+Ook een compressie heeft haar prijs: een samenvattingsaanroep, een nieuwe basis die in de cache wordt geschreven, wachttijd (83 seconden in de mediaan) en details die verloren gaan, zodat Claude misschien bestanden opnieuw leest. De vraag was of eerder comprimeren loont, en vanaf welk punt.
+
+### Wat we eerst maten
+
+De lokale transcripten van Claude Code leggen het verbruik van elk verzoek vast, en elke compressie met de tokens ervoor en erna. De regel kon dus gratis worden nagespeeld, voordat er iets werd gebouwd:
+
+- **De replay:** elk hoofdgesprek, verzoek voor verzoek, met de regel gecontroleerd aan het eind van elke beurt. De eigen compressies van Claude Code blijven waar ze waren, als echte resets.
+- **De prijs van een ingevoegde compressie:** het lezen van de context tegen de leesprijs van de cache, een samenvatting ter grootte van de mediaan van de echte compressies (25k tokens) tegen de outputprijs, en het schrijven van de nieuwe basis naar de cache.
+- **De basis**, wat een verzoek direct na een compressie meedraagt (vooral de tools en de instructies): de mediaan van de bases die na echte compressies te zien waren, minstens het kleinste verzoek van de sessie plus de samenvatting. Dit is de voorzichtige keuze; alleen het laatste tellen veranderde het resultaat met minder dan één procentpunt.
+- **De besparing:** elk later verzoek betaalt niet voor de tokens die de compressie eruit haalde, tegen de prijs die het er werkelijk voor betaalde (cache lezen, cache schrijven of input), en de aanroepen van de advisor evenzo, tot hun eigen input.
+
+**De repository die we maten** (60 dagen: 29 hoofdgesprekken, 6 362 verzoeken, $961 tegen API-prijzen met de advisor; 26 echte compressies):
+
+| Drempel | Nieuwe compressies | Hun prijs | Besparing (verzoeken + advisor) | **Netto** | Aandeel van de kosten | Extra wachttijd |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Alle projecten op dezelfde machine** (131 hoofdgesprekken, waarvan 80 op een venster van 1M, 78 778 verzoeken, $11 811 tegen API-prijzen; 252 echte compressies, waarvan 231 van Claude Code zelf), met een ondergrens van 200k tokens groei:
+
+| Drempel | Nieuwe compressies | **Netto** | Aandeel van de kosten | Extra wachttijd |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+We legden het beslisgetal vóór de replay vast: de functie zou alleen worden gebouwd als een drempel tussen 30% en 60% meer dan 10% van de kosten van de hoofdgesprekken bespaarde. Dat deden ze allemaal. Onder 40% groeit de besparing nauwelijks nog, terwijl de compressies en het wachten wel toenemen; 50% blijft de standaard.
+
+**Wat de replay niet ziet:** de bestanden die na een compressie opnieuw worden gelezen, de verloren details en de kwaliteit van de antwoorden. Ook niet het wachten op subagents die bezig zijn, wat alleen het aantal compressies verlaagt. De cijfers zijn dus een bovengrens voor het geld, en zeggen niets over de kwaliteit. Daarom geeft het paneel standaard alleen een tip, en comprimeert het alleen zelf met een schakelaar.
+
+### De regel
+
+- **De drempel:** een aandeel van het contextvenster, standaard 50%, van 20% tot 90% in stappen van 5, of uit.
+- **De ondergrens:** de context moet ook 200k tokens boven de laatste basis zijn gegroeid. De basis lag in de replay op 67–139k tokens, 7–14% van een venster van 1M, maar 35–70% van een venster van 200k, dus zonder de ondergrens zou een lage drempel een venster van 200k na elke beurt comprimeren. Met de ondergrens komt een venster van 200k bijna nooit in aanmerking, en daar volstaat de eigen compressie van Claude Code. Bij een venster van 1M doet de ondergrens boven 30% zelden ter zake.
+- **Nooit boven 90%:** daar komt de eigen compressie van Claude Code eerst.
+- **Alleen aan het eind van een beurt, gemeten:** niet terwijl een subagent of een workflow-run bezig is (zijn resultaat zou in een al samengevat gesprek terechtkomen), niet terwijl een compressie wacht of loopt, en niet binnen 10 minuten na de laatste.
+- **Standaard een tip:** de `▾` van de header pulseert, de contextpagina zegt wat nu comprimeren per verzoek bespaart (de tokens boven de basis tegen de leesprijs van de cache), en een geluid en een toast komen één keer per cyclus. Met de automatische schakelaar aan voert de mod zelf `/compact` uit, zonder geluid of toast.
+- **Twee profielen:** de globale opties, of de eigen instellingen van de sessie. Een sessie houdt bij haar start een kopie van beide, dus een wijziging in een andere sessie bereikt alleen nieuwe sessies, en een `/resume` gaat verder met wat de sessie had.
+
+### Wat de livecontrole toonde
+
+Een livecontrole op een venster van 1M kostte in totaal ongeveer $4.70, het meeste om de context te vullen:
+
+- **Een verse sessie** startte op 77.8k tokens (8%), dus haar basis was 77.8k, en onder ongeveer 28% (basis + 200k) kon geen tip komen, welke drempel ook.
+- **De context vullen** door drie grote bronbestanden te lezen bracht hem op 452k tokens, voor $3.42. We hadden ongeveer 220k tokens en $2–2.50 geschat: de bestandslezer nummert elke regel, en de tekst van de vertaalbestanden is dicht in tokens, dus het werd 374k.
+- **De tip** kwam aan het eind van de volgende beurt, bij 45% met een drempel van 40%: een toast dat comprimeren ongeveer $0.07 per verzoek bespaarde (374k tokens boven de basis tegen $0.20 per miljoen), het geluid, de pulserende `▾` en de gele regel op de pagina. De beurt daarna herhaalde de toast noch het geluid.
+- **De compressie uit zichzelf** liep aan het eind van de volgende beurt zodra de schakelaar aan stond: 452 567 tokens omlaag naar 17 005 in 48 seconden, voor ongeveer $0.41. Het volgende verzoek mat de nieuwe basis, 78.1k.
+
+Vier dingen die het ons leerde, elk vóór de release opgelost:
+
+- **De mod beslist alleen aan het eind van een beurt**, waar een verse meting binnenkomt en Claude inactief is. De automatische modus aanzetten deed niets tot het volgende antwoord eindigde, wat op een fout leek. De rij `Volgende` van de pagina zegt nu wat er komt zodra de context voorbij het punt is (`einde beurt: compressie`, `einde beurt: tip`, of `bereikt` zodra de tip kwam), niet alleen waar het punt ligt.
+- **Tussen een compressie en het volgende verzoek** is er nog geen basis. De pagina zei `nog geen`, wat als een fout las; nu zegt ze `gemeten bij het volgende verzoek`.
+- **De `~` van de context** (een schatting tot een verzoek hem meet) ging verloren toen de contextrij naar de pagina verhuisde, zodat de pagina de schatting als meting toonde; hij is terug.
+- **Het geluid van de tip** volgde de globale optie in plaats van het geldende profiel, zodat het eigen profiel van een sessie het niet kon dempen; nu volgt het het profiel, zoals de toast al deed.
+
+### Wat het niet doet
+
+Het leest geen bestand en doet geen netwerkaanroep. Zonder de automatische schakelaar voert het niets uit: de compressie bevestig je zelf. Met de schakelaar voert het `/compact` uit alsof getypt, alleen aan het eind van een beurt, en nooit terwijl een agent bezig is.
 
 ## Delegatiehints: model en effort voor deeltaken
 

@@ -1,5 +1,22 @@
 # Versionsanteckningar
 
+## 0.2.0 (2026-11-29)
+
+Kunskapsbasens skills, optimeringssidan, Tokendiet och komprimering från panelen.
+
+- **Kunskapsbasens skills:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` och `/forge-kb-optimize` sätter upp, kontrollerar, utökar och delar de instruktionsfiler som Claude Code läser in i varje session (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md)).
+- **Optimeringssidan** (`t`): en rad för varje teknik, kunskapsbasen, kontexten och Tokendiet, och var och en öppnar sin egen sida.
+- **Kunskapsbassidan:** vad varje session läser in, den senaste kontrollens utlåtande, en knapp för varje skill, en guidad start för en ny kunskapsbas, varje projekts egna storleksgränser samt alternativ för att kontrollera eller lära på egen hand (av som standard, eftersom de kostar tokens).
+- **Tokendiet:** den mäter vad varje förfrågan bär på som projektet aldrig använder, och utelämnar oanvända verktyg och MCP-servrar med ett tryck (`► utelämna`, `↺ återställ`). En agent som gång på gång stöter på samma fel får ett gult `↻` och antalet (se [TOKEN_DIET.md](TOKEN_DIET.sv.md)).
+- **Regelbelägg:** inlärningen skriver en liten detektor för varje regel den lägger till, och kontrollen rapporterar de regler som de senaste sessionerna motsäger.
+- **Komprimering från panelen:** `▾` före kontextandelen öppnar en bekräftelse, `► komprimera nu`.
+- **Komprimering vid en tröskel:** kontextsidan visar när det lönar sig att komprimera. Som standard ger panelen en pekpinne (`▾` pulserar, ett ljud och en toast en gång); med en brytare på komprimerar modden själv vid slutet av en tur. Inställningarna kan vara globala eller bara den här sessionens egna.
+- **Varje sida har en egen hjälp,** och varje hjälp och sida som är högre än panelen bläddras med `j` och `k`.
+- **Sidornas färger:** det som går att trycka på är cyan med sitt tecken; ett resultat får färgen av vad det betyder.
+- **Stapelns löpande ljus** är en mycket ljus nyans av stapelns egen färg, lättare att se.
+- **En komprimering upptäcks utan att haka i `session.compact`,** så en annan plugins hook på den händelsen ger inte längre en avisering vid varje komprimering.
+- **Guiderna** flyttades till `docs/` och är översatta till alla panelens 24 språk, README också, med en rad med språk överst; en sidas hjälp länkar sin guide på panelens språk.
+
 ## 0.1.1 (2026-11-23)
 
 Rättningar efter ett livetest av den första versionen, plus ett nytt språk.

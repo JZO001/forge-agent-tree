@@ -12,6 +12,7 @@ Metode su pisane za bilo koji projekat. Brojke potiču iz projekata koje smo mer
 |---|---|
 | [Optimizacija baze znanja](#optimizacija-baze-znanja) | **U modu od 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju bazu znanja projekta, proveravaju je, održavaju ažurnom i optimizuju (pogledajte [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sr.md)). Probni rad na pravim zadacima kodiranja našao je da je podela bezbedna za kvalitet, dok je njena ušteda zavisila od projekta ([Primer 4](#primer-4-probe-ponašanja-na-pravim-zadacima-kodiranja-novembar-2026)), pa optimizator procenjuje ravnotežu pre podele ([Ravnoteža optimizatora](#ravnoteža-optimizatora)). Metod ispod radi i ručno. Ništa što troši tokene ne radi osim ako ga pokrenete ili uključite jednu od dve opcije koje su podrazumevano isključene. |
 | [Tokenska dijeta](#tokenska-dijeta) | **U modu od 0.2.0.** Stranica u panelu meri ono što svaki zahtev nosi, a sesije projekta nikad ne koriste, jednim pritiskom nudi izostavljanje neiskorišćenih alata i MCP servera i označava agenta koji stalno upada u istu grešku (pogledajte [TOKEN_DIET.md](TOKEN_DIET.sr.md)). Ne poziva nijedan model i ne troši tokene. |
+| [Sažimanje na pragu](#sažimanje-na-pragu) | **U modu od 0.2.0.** Na kraju kruga, gde je kontekst dostigao prag (podrazumevano 50%) i porastao 200k tokena iznad poslednje osnove, panel kaže da se sažimanje isplati; uz prekidač koji je podrazumevano isključen, sažima sam. Reprodukcija pravih zapisa procenila je uštedu na 15–18% troška glavnih razgovora pri 50%, pre onoga što sažimanje izgubi. |
 | [Saveti za delegiranje: model i effort za podzadatke](#saveti-za-delegiranje-model-i-effort-za-podzadatke) | **Istraživanje.** Izmerena su dva koraka (novembar 2026). Model sledi savet kad delegira, ali retko delegira, a na zadacima od jednog prompta delegiranje nije ništa uštedelo. Na pitanjima pretrage mali model na srednjem effortu stigao je u okvir naše mere velikog modela uz 3% cene. Ništa nije napravljeno. |
 
 ## Optimizacija baze znanja
@@ -394,6 +395,77 @@ Plaćena validacija na malom projektu sa zamkom ($0.76 ukupno, novembar 2026): d
 ### Šta ne radi
 
 Ne poziva model, ne menja ništa bez pritiska, nikad ne dira alate razgovora koji traje, ne upisuje datoteku za njih i nikad ne zaustavlja agenta. Šta čita i čuva nalazi se u [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Sažimanje na pragu
+
+### Problem
+
+Svaki zahtev čita ceo razgovor iz keša prompta. Po tokenu je to jeftino, ali se plaća iznova pri svakom zahtevu, pa dug razgovor košta više sa svakim krugom. Sažimanje zamenjuje razgovor sažetkom i svaki zahtev posle njega nosi manje. Claude Code sam sažima samo blizu granice prozora (na 93–97% u našim zapisima) ili posle otprilike sat vremena neaktivnosti. Na prozoru od 1M razgovor može da nosi nekoliko stotina hiljada tokena mnogo pre toga.
+
+I sažimanje ima svoju cenu: poziv za sažetak, novu osnovu upisanu u keš, čekanje (83 sekunde u medijani) i detalje koji se gube, pa će Claude možda ponovo čitati datoteke. Pitanje je bilo da li se ranije sažimanje isplati, i od koje tačke.
+
+### Šta smo prvo izmerili
+
+Lokalni zapisi Claude Code-a beleže potrošnju svakog zahteva i svako sažimanje sa tokenima pre i posle njega. Pravilo je, dakle, moglo da se reprodukuje besplatno, pre nego što išta napravimo:
+
+- **Reprodukcija:** svaki glavni razgovor, zahtev po zahtev, sa pravilom proverenim na kraju svakog kruga. Sopstvena sažimanja Claude Code-a ostaju gde su bila, kao pravi reseti.
+- **Cena umetnutog sažimanja:** čitanje konteksta po ceni čitanja iz keša, sažetak veličine medijane pravih sažimanja (25k tokena) po ceni izlaza i upis nove osnove u keš.
+- **Osnova**, ono što zahtev nosi odmah posle sažimanja (uglavnom alati i uputstva): medijana osnova viđenih posle pravih sažimanja, najmanje najmanji zahtev sesije plus sažetak. Ovo je oprezan izbor; kada smo brojali samo ovo drugo, rezultat se promenio za manje od jednog procentnog poena.
+- **Ušteda:** svaki kasniji zahtev ne plaća tokene koje je sažimanje izbacilo, po ceni koju je za njih zaista platio (čitanje iz keša, upis u keš ili ulaz), a isto i pozivi advisora, do njihovog sopstvenog ulaza.
+
+**Repozitorijum koji smo merili** (60 dana: 29 glavnih razgovora, 6 362 zahteva, $961 po cenama API sa advisorom; 26 pravih sažimanja):
+
+| Prag | Nova sažimanja | Njihova cena | Ušteda (zahtevi + advisor) | **Neto** | Udeo troška | Dodato čekanje |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Svi projekti na istom računaru** (131 glavni razgovor, od toga 80 na prozoru od 1M, 78 778 zahteva, $11 811 po cenama API; 252 prava sažimanja, od toga 231 sopstveno sažimanje Claude Code-a), sa zaštitom od 200k tokena:
+
+| Prag | Nova sažimanja | **Neto** | Udeo troška | Dodato čekanje |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Broj za odluku utvrdili smo pre reprodukcije: funkcija bi se napravila samo ako bi prag između 30% i 60% uštedeo više od 10% troška glavnih razgovora. Svi su uštedeli. Ispod 40% ušteda jedva raste, dok sažimanja i čekanje rastu; 50% ostaje podrazumevana vrednost.
+
+**Šta reprodukcija ne vidi:** datoteke ponovo pročitane posle sažimanja, izgubljene detalje i kvalitet odgovora. Ni čekanja na podagente koji rade, koja samo smanjuju broj sažimanja. Brojke su, dakle, gornja granica za novac i ne govore ništa o kvalitetu. Zato panel podrazumevano samo daje savet, a sam sažima samo uz prekidač.
+
+### Pravilo
+
+- **Prag:** udeo kontekstnog prozora, podrazumevano 50%, od 20% do 90% u koracima od 5, ili isključeno.
+- **Zaštita:** kontekst mora i da poraste 200k tokena iznad poslednje osnove. Osnova je u reprodukciji bila 67–139k tokena, 7–14% prozora od 1M, ali 35–70% prozora od 200k, pa bi bez zaštite nizak prag sažimao prozor od 200k posle svakog kruga. Sa njom prozor od 200k skoro nikad ne ispunjava uslov, a sopstveno sažimanje Claude Code-a tamo je dovoljno. Na prozoru od 1M zaštita retko ima značaja iznad 30%.
+- **Nikad iznad 90%:** tamo prvo dolazi sopstveno sažimanje Claude Code-a.
+- **Samo na kraju kruga, izmereno:** ne dok radi podagent ili pokretanje workflow-a (njegov rezultat stigao bi u razgovor koji je već sažet), ne dok sažimanje čeka ili radi, i ne u roku od 10 minuta od poslednjeg.
+- **Podrazumevano savet:** `▾` u zaglavlju pulsira, stranica konteksta kaže koliko sažimanje sada štedi po zahtevu (tokeni iznad osnove po ceni čitanja iz keša), a zvuk i toast stižu jednom po ciklusu. Sa uključenim automatskim prekidačem mod sam pokreće `/compact`, bez zvuka i toasta.
+- **Dva profila:** globalne opcije ili sopstvene opcije sesije. Sesija na početku čuva kopiju oba, pa promena napravljena u drugoj sesiji stiže samo do novih sesija, a `/resume` nastavlja sa onim što je sesija imala.
+
+### Šta je pokazala provera uživo
+
+Provera uživo na prozoru od 1M koštala je ukupno oko $4.70, najviše za punjenje konteksta:
+
+- **Nova sesija** počela je na 77.8k tokena (8%), pa joj je osnova bila 77.8k i nijedan savet nije mogao da stigne ispod otprilike 28% (osnova + 200k), bez obzira na prag.
+- **Punjenje konteksta** čitanjem tri velike izvorne datoteke dovelo ga je do 452k tokena za $3.42. Procenili smo oko 220k tokena i $2–2.50: čitač datoteka numeriše svaki red, a tekst datoteka prevoda gust je u tokenima, pa je izašlo 374k.
+- **Savet** je stigao na kraju sledećeg kruga, na 45% sa pragom od 40%: toast da sažimanje štedi oko $0.07 po zahtevu (374k tokena iznad osnove po $0.20 za milion), zvuk, `▾` koji pulsira i žuti red na stranici. Krug posle njega nije ponovio ni toast ni zvuk.
+- **Samostalno sažimanje** pokrenulo se na kraju sledećeg kruga kada je prekidač bio uključen: 452 567 tokena dole na 17 005 za 48 sekundi, za oko $0.41. Sledeći zahtev izmerio je novu osnovu, 78.1k.
+
+Četiri stvari koje nas je naučila, svaka ispravljena pre izdanja:
+
+- **Mod odlučuje samo na kraju kruga**, gde stiže sveže merenje, a Claude je neaktivan. Uključivanje automatskog režima nije činilo ništa dok se sledeći odgovor nije završio, što je izgledalo kao greška. Red `Sledeće` na stranici sada kaže šta dolazi kada je kontekst prešao tačku (`na kraju kruga: sažimanje`, `na kraju kruga: savet` ili `dostignuto` kada je savet stigao), a ne samo gde je tačka.
+- **Između sažimanja i sledećeg zahteva** osnove još nema. Stranica je govorila `još nijedno`, što se čitalo kao greška; sada kaže `meri se pri sledećem zahtevu`.
+- **`~` konteksta** (procena, dok je zahtev ne izmeri) izgubio se kada se red konteksta preselio na stranicu, pa je stranica prikazivala procenu kao merenje; vraćen je.
+- **Zvuk saveta** pratio je globalnu opciju umesto profila koji važi, pa sopstveni profil sesije nije mogao da ga utiša; sada prati profil, kao što je toast činio.
+
+### Šta ne radi
+
+Ne čita nijednu datoteku i ne upućuje nijedan mrežni poziv. Bez automatskog prekidača ne pokreće ništa: sažimanje potvrđujete vi. Sa njim pokreće `/compact` kao da je ukucan, samo na kraju kruga i nikad dok neki agent radi.
 
 ## Saveti za delegiranje: model i effort za podzadatke
 

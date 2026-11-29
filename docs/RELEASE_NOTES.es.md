@@ -1,5 +1,22 @@
 # Notas de la versión
 
+## 0.2.0 (2026-11-29)
+
+Los skills de la base de conocimiento, la página de optimizaciones, la dieta de tokens y la compactación desde el panel.
+
+- **Skills de la base de conocimiento:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` y `/forge-kb-optimize` crean, revisan, hacen crecer y dividen los archivos de instrucciones que Claude Code carga en cada sesión (véase [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md)).
+- **La página de optimizaciones** (`t`): una fila por técnica, la base de conocimiento, el contexto y la dieta de tokens, cada una con su propia página.
+- **La página de la base de conocimiento:** lo que carga cada sesión, el veredicto de la última revisión, un botón por skill, un inicio guiado para una base de conocimiento nueva, los límites de tamaño propios de cada proyecto y opciones para revisar o aprender por su cuenta (desactivadas por defecto, porque gastan tokens).
+- **La dieta de tokens:** mide lo que lleva cada petición sin que el proyecto lo use, y omite las herramientas y los servidores MCP sin usar con una pulsación (`► omitir`, `↺ devolver`). Un agente que choca una y otra vez con el mismo error recibe un `↻` amarillo y la cuenta (véase [TOKEN_DIET.md](TOKEN_DIET.es.md)).
+- **Evidencia de las reglas:** el aprendizaje escribe un pequeño detector por cada regla que añade, y la revisión informa de las reglas que las sesiones recientes contradicen.
+- **Compactación desde el panel:** el `▾` antes de la proporción de contexto abre una confirmación, `► compactar ahora`.
+- **Compactación según un umbral:** la página del contexto muestra cuándo compensa compactar. Por defecto el panel da un aviso (el `▾` pulsa, suena un sonido y sale un aviso una vez); con un interruptor activado, el mod compacta por sí solo al final de un turno. Los ajustes pueden ser globales o propios de esta sesión.
+- **Cada página tiene su propia ayuda,** y toda ayuda o página más alta que el panel se pagina con `j` y `k`.
+- **Los colores de las páginas:** lo que se puede pulsar es cian con su signo; un resultado toma el color de lo que significa.
+- **La luz en movimiento de las barras** es un tono muy claro del color de la propia barra, más fácil de ver.
+- **Una compactación se detecta sin enganchar `session.compact`,** así que el hook de otro plugin sobre ese evento ya no provoca un aviso en cada compactación.
+- **Las guías** pasaron a `docs/` y están traducidas a los 24 idiomas del panel, el README también, con una línea de idiomas arriba; la ayuda de una página enlaza su guía en el idioma del panel.
+
 ## 0.1.1 (2026-11-23)
 
 Correcciones tras una prueba en vivo de la primera versión, y un idioma nuevo.

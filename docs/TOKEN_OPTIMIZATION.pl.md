@@ -12,6 +12,7 @@ Metody są pisane dla dowolnego projektu. Liczby pochodzą z projektów, które 
 |---|---|
 | [Optymalizacja bazy wiedzy](#optymalizacja-bazy-wiedzy) | **W modzie od 0.2.0.** Cztery skille i strona w panelu zakładają bazę wiedzy projektu, sprawdzają ją, utrzymują na bieżąco i optymalizują (zobacz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md)). Test zachowania na prawdziwych zadaniach programistycznych wykazał, że podział jest bezpieczny dla jakości, a jego oszczędność zależała od projektu ([Przykład 4](#przykład-4-testy-zachowania-na-prawdziwych-zadaniach-programistycznych-listopad-2026)), więc optymalizator szacuje bilans, zanim podzieli ([Bilans optymalizatora](#bilans-optymalizatora)). Opisana niżej metoda działa też ręcznie. Nic, co kosztuje tokeny, nie rusza, dopóki go nie uruchomisz albo nie włączysz jednej z dwóch opcji, które są domyślnie wyłączone. |
 | [Dieta tokenowa](#dieta-tokenowa) | **W modzie od 0.2.0.** Strona w panelu mierzy, co każde zapytanie niesie, a sesje projektu nigdy tego nie używają, proponuje pominięcie nieużywanych narzędzi i serwerów MCP po naciśnięciu i oznacza agenta, który wciąż wpada w ten sam błąd (zobacz [TOKEN_DIET.md](TOKEN_DIET.pl.md)). Nie wywołuje żadnego modelu i nie kosztuje tokenów. |
+| [Kompaktowanie przy progu](#kompaktowanie-przy-progu) | **W modzie od 0.2.0.** Na końcu tury, gdy kontekst osiągnął próg (domyślnie 50%) i urósł o 200k tokenów ponad ostatnią podstawę, panel mówi, że kompaktowanie się opłaca; po włączeniu przełącznika, domyślnie wyłączonego, kompaktuje sam. Odtworzenie prawdziwych transkryptów oszacowało oszczędność przy 50% na 15–18% kosztu głównych rozmów, przed tym, co kompaktowanie traci. |
 | [Wskazówki delegowania: model i effort dla podzadań](#wskazówki-delegowania-model-i-effort-dla-podzadań) | **Badania.** Zmierzono dwa kroki (listopad 2026). Model stosuje się do wskazówki, gdy deleguje, ale rzadko deleguje, a przy zadaniach z jednego promptu delegowanie nic nie oszczędziło. Przy pytaniach wyszukiwawczych mały model na średnim effort zmieścił się w naszej poprzeczce wobec dużego przy 3% kosztu. Nic nie jest zbudowane. |
 
 ## Optymalizacja bazy wiedzy
@@ -394,6 +395,77 @@ Płatna walidacja na małym projekcie z pułapką ($0.76 łącznie, listopad 202
 ### Czego nie robi
 
 Nie wywołuje modelu, niczego nie zmienia bez naciśnięcia, nigdy nie dotyka narzędzi trwającej rozmowy, nie zapisuje dla nich pliku i nigdy nie zatrzymuje agenta. Co czyta i co zachowuje, opisuje [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Kompaktowanie przy progu
+
+### Problem
+
+Każde zapytanie czyta całą rozmowę z cache promptów. Za token to tanie, ale płaci się to ponownie przy każdym zapytaniu, więc długa rozmowa kosztuje więcej z każdą turą. Kompaktowanie zastępuje rozmowę podsumowaniem i każde zapytanie po nim niesie mniej. Claude Code kompaktuje sam tylko blisko limitu okna (w naszych transkryptach przy 93–97%) albo po mniej więcej godzinie bezczynności. W oknie 1M rozmowa może nieść kilkaset tysięcy tokenów na długo przedtem.
+
+Kompaktowanie też ma swoją cenę: wywołanie podsumowania, nową podstawę zapisaną do cache, czekanie (83 sekundy w medianie) i szczegóły, które przepadają, więc Claude może ponownie czytać pliki. Pytanie brzmiało, czy wcześniejsze kompaktowanie się opłaca, i od jakiego punktu.
+
+### Co zmierzyliśmy najpierw
+
+Lokalne transkrypty Claude Code zapisują użycie każdego zapytania i każde kompaktowanie z tokenami przed nim i po nim. Regułę można więc było odtworzyć za darmo, zanim cokolwiek zbudowano:
+
+- **Odtworzenie:** każda główna rozmowa, zapytanie po zapytaniu, z regułą sprawdzaną na końcu każdej tury. Własne kompaktowania Claude Code zostają tam, gdzie były, jako prawdziwe resety.
+- **Cena wstawionego kompaktowania:** odczyt kontekstu po cenie odczytu z cache, podsumowanie wielkości mediany prawdziwych kompaktowań (25k tokenów) po cenie wyjścia i zapis nowej podstawy do cache.
+- **Podstawa**, czyli to, co zapytanie niesie zaraz po kompaktowaniu (głównie narzędzia i instrukcje): mediana podstaw widzianych po prawdziwych kompaktowaniach, co najmniej najmniejsze zapytanie sesji plus podsumowanie. To ostrożny wybór; liczenie tylko tego drugiego zmieniło wynik o mniej niż jeden punkt procentowy.
+- **Oszczędność:** każde późniejsze zapytanie nie płaci za tokeny, które kompaktowanie usunęło, po cenie, jaką faktycznie za nie płaciło (odczyt z cache, zapis do cache lub wejście), a wywołania advisora tak samo, do wysokości ich własnego wejścia.
+
+**Mierzone repozytorium** (60 dni: 29 głównych rozmów, 6 362 zapytań, $961 w cenach API z advisorem; 26 prawdziwych kompaktowań):
+
+| Próg | Nowe kompaktowania | Ich cena | Oszczędność (zapytania + advisor) | **Netto** | Udział w koszcie | Dodane czekanie |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Wszystkie projekty na tym samym komputerze** (131 głównych rozmów, w tym 80 w oknie 1M, 78 778 zapytań, $11 811 w cenach API; 252 prawdziwe kompaktowania, w tym 231 własnych kompaktowań Claude Code), z zabezpieczeniem 200k tokenów:
+
+| Próg | Nowe kompaktowania | **Netto** | Udział w koszcie | Dodane czekanie |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Liczbę decyzyjną ustaliliśmy przed odtworzeniem: funkcja zostanie zbudowana tylko wtedy, gdy próg między 30% a 60% oszczędzi ponad 10% kosztu głównych rozmów. Spełniły to wszystkie. Poniżej 40% oszczędność prawie nie rośnie, a kompaktowania i czekanie tak; domyślnym progiem zostaje 50%.
+
+**Czego odtworzenie nie widzi:** plików czytanych ponownie po kompaktowaniu, utraconych szczegółów i jakości odpowiedzi. Ani czekania na subagentów przy pracy, które tylko zmniejsza liczbę kompaktowań. Liczby są więc górną granicą dla pieniędzy i nic nie mówią o jakości. Dlatego panel domyślnie daje tylko podpowiedź, a sam kompaktuje tylko po włączeniu przełącznika.
+
+### Reguła
+
+- **Próg:** udział okna kontekstu, domyślnie 50%, od 20% do 90% co 5, albo wyłączony.
+- **Zabezpieczenie:** kontekst musi też urosnąć o 200k tokenów ponad ostatnią podstawę. Podstawa w odtworzeniu wynosiła 67–139k tokenów, 7–14% okna 1M, ale 35–70% okna 200k, więc bez zabezpieczenia niski próg kompaktowałby okno 200k po każdej turze. Z nim okno 200k prawie nigdy nie spełnia warunku, a tam wystarcza własne kompaktowanie Claude Code. W oknie 1M zabezpieczenie powyżej 30% rzadko ma znaczenie.
+- **Nigdy powyżej 90%:** tam pierwsze jest własne kompaktowanie Claude Code.
+- **Tylko na końcu tury, po pomiarze:** nie wtedy, gdy pracuje subagent lub przebieg workflow (jego wynik trafiłby do rozmowy już podsumowanej), nie wtedy, gdy kompaktowanie czeka lub trwa, i nie w ciągu 10 minut od ostatniego.
+- **Domyślnie podpowiedź:** `▾` w nagłówku pulsuje, strona kontekstu mówi, ile kompaktowanie teraz oszczędza na zapytaniu (tokeny ponad podstawą po cenie odczytu z cache), a dźwięk i toast przychodzą raz na cykl. Z włączonym automatycznym przełącznikiem mod sam uruchamia `/compact`, bez dźwięku i toastu.
+- **Dwa profile:** opcje globalne albo własne ustawienia sesji. Sesja zachowuje przy starcie kopię obu, więc zmiana zrobiona w innej sesji dociera tylko do nowych sesji, a `/resume` kontynuuje z tym, co sesja miała.
+
+### Co pokazał test na żywo
+
+Test na żywo w oknie 1M kosztował łącznie około $4.70, głównie za zapełnienie kontekstu:
+
+- **Świeża sesja** wystartowała przy 77.8k tokenów (8%), więc jej podstawa wynosiła 77.8k i żadna podpowiedź nie mogła przyjść poniżej około 28% (podstawa + 200k), niezależnie od progu.
+- **Zapełnienie kontekstu** przez przeczytanie trzech dużych plików źródłowych doprowadziło go do 452k tokenów za $3.42. Szacowaliśmy około 220k tokenów i $2–2.50: czytnik plików numeruje każdy wiersz, a tekst plików językowych jest gęsty w tokeny, więc wyszło 374k.
+- **Podpowiedź** przyszła na końcu następnej tury, przy 45% z progiem 40%: toast, że kompaktowanie oszczędza około $0.07 na zapytaniu (374k tokenów ponad podstawą po $0.20 za milion), dźwięk, pulsujące `▾` i żółty wiersz na stronie. Tura po niej nie powtórzyła ani toastu, ani dźwięku.
+- **Kompaktowanie samo** ruszyło na końcu następnej tury, gdy przełącznik był włączony: z 452 567 tokenów do 17 005 w 48 sekund, za około $0.41. Następne zapytanie zmierzyło nową podstawę, 78.1k.
+
+Cztery rzeczy, których nas nauczył, każda poprawiona przed wydaniem:
+
+- **Mod decyduje tylko na końcu tury**, gdy przychodzi świeży pomiar, a Claude jest bezczynny. Włączenie trybu automatycznego nic nie dawało, dopóki nie skończyła się następna odpowiedź, co wyglądało na usterkę. Wiersz `Następne` na stronie mówi teraz, co nastąpi, gdy kontekst przekroczy punkt (`na końcu tury: kompaktowanie`, `na końcu tury: podpowiedź` lub `osiągnięto`, gdy podpowiedź przyszła), a nie tylko, gdzie ten punkt leży.
+- **Między kompaktowaniem a następnym zapytaniem** nie ma jeszcze podstawy. Strona mówiła `jeszcze żadnego`, co czytało się jak błąd; teraz mówi `mierzona przy następnym żądaniu`.
+- **`~` kontekstu** (szacunek, dopóki zapytanie go nie zmierzy) zgubiło się, gdy wiersz kontekstu przeniósł się na stronę, więc strona pokazywała szacunek jako pomiar; wróciło.
+- **Dźwięk podpowiedzi** szedł za opcją globalną zamiast za obowiązującym profilem, więc własny profil sesji nie mógł go wyciszyć; teraz idzie za profilem, tak jak toast.
+
+### Czego nie robi
+
+Nie czyta żadnego pliku i nie wykonuje wywołań sieciowych. Bez automatycznego przełącznika niczego nie uruchamia: kompaktowanie potwierdzasz ty. Z nim uruchamia `/compact`, jakby wpisane, tylko na końcu tury i nigdy, gdy pracuje agent.
 
 ## Wskazówki delegowania: model i effort dla podzadań
 

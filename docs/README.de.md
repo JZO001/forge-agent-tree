@@ -33,13 +33,14 @@ Echtzeit-Beobachtbarkeit · Interaktive Agentenverwaltung · Native Terminal-Int
 - **Vom Panel aus steuern:** das Modell, den Effort oder den Advisor der Sitzung wechseln, wählen, was neue Subagenten bekommen, einen laufenden Agenten auf ein anderes Modell umstellen, einem Agenten eine Nachricht senden oder die Unterhaltung komprimieren.
 - **Die Anweisungen des Projekts klein und aktuell halten:** Skills, die die Wissensbasis einrichten, prüfen und erweitern, die Claude Code in jede Sitzung lädt, mit einer eigenen Seite im Panel (siehe [Wissensbasis](#wissensbasis)).
 - **Bei jeder Anfrage weniger mittragen:** eine Seite, die misst, was die Sitzung lädt und das Projekt nie nutzt, und die ungenutzten Tools auf einen Druck weglässt (siehe [Token-Diät](#token-diät)).
+- **Komprimieren, wenn es sich lohnt:** ein Hinweis, wenn der Kontext den Anteil erreicht, ab dem eine Komprimierung mehr spart, als sie kostet, oder, mit einem Schalter, die Komprimierung selbst (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)).
 
 **Wo und womit**
 - Claude Code 2.1.328 oder neuer, in seiner Terminal-Oberfläche, unter Windows, macOS oder Linux. Es läuft auf der Mods-API von Claude Code, die ein früher Zugang ist und sich zwischen Versionen ändern kann.
 - Das Panel dockt im Vollbildmodus neben dem Chat an, wenn das Terminal breit genug ist (etwa 110 Spalten); sonst öffnet es `/tree` (siehe [Das Panel erscheint nicht?](#das-panel-erscheint-nicht-tippe-tree)).
 - Seine Oberfläche spricht 24 Sprachen. Es gibt sie im Sci-Fi-Look, dem Forge HUD, oder in einem klassischen, mit optionalen Tönen und Benachrichtigungen.
 
-Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ein Tool, das die Token-Diät weglässt, ebenfalls nur auf deinen Druck). Es macht keine eigenen Modellaufrufe: die Skills der Wissensbasis und `/compact` laufen in deiner Sitzung, wenn du sie drückst, oder, mit einer von zwei Optionen, die standardmäßig aus sind, wenn der Mod einen Skill startet. Sein einziger Netzwerkaufruf ist eine tägliche Prüfung auf sein eigenes Update, die du abschalten kannst (siehe [Updates](#updates) und [PRIVACY.md](../PRIVACY.md)).
+Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ein Tool, das die Token-Diät weglässt, ebenfalls nur auf deinen Druck). Es macht keine eigenen Modellaufrufe: die Skills der Wissensbasis und `/compact` laufen in deiner Sitzung, wenn du sie drückst, oder, mit einer von drei Optionen, die standardmäßig aus sind, wenn der Mod einen Skill startet oder an der Schwelle komprimiert. Sein einziger Netzwerkaufruf ist eine tägliche Prüfung auf sein eigenes Update, die du abschalten kannst (siehe [Updates](#updates) und [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ei
 - [Updates](#updates)
 - [Wissensbasis](#wissensbasis)
 - [Token-Diät](#token-diät)
+- [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)
 - [Token-Optimierung](#token-optimierung)
 - [Entwickeln](#entwickeln)
 - [Schlüsselwörter](#schlüsselwörter)
@@ -127,14 +129,15 @@ Der Mod beobachtet. Er ändert nur etwas, wenn du es im Panel wählst:
 - eine Nachricht, die du aus dem Panel an einen Agenten sendest, und den Effort, mit dem sie geht;
 - die eigenen Optionen des Mods, auf seiner Optionsseite (so, wie `/config` sie setzt);
 - eine Komprimierung der Unterhaltung, sobald du sie in ihrem Panel bestätigst (er führt `/compact` aus, als getippt; eine laufende Runde hält sie bis zu ihrem Ende zurück);
+- eine Komprimierung an der Schwelle, die du setzt, nur mit eingeschaltetem Schalter `Selbst` (standardmäßig aus; siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle));
 - ein Skill der Wissensbasis, über das `►` seiner Seite (er führt den Skill aus, als getippt);
 - die zwei Einstellungen der Richtlinie der Wissensbasis eines Projekts (`AI/README.md`): der Lernmodus und die Größenlimits, jeweils mit einer Sicherung zuvor.
 
-Nur zwei Optionen, beide standardmäßig aus, lassen den Mod einen Skill der Wissensbasis selbst starten (siehe [Wissensbasis](#wissensbasis)). Jeder andere Hook reicht sein Ereignis unverändert weiter, ebenso ein Fehler im Mod.
+Nur drei Optionen, alle standardmäßig aus, lassen den Mod etwas selbst starten: zwei einen Skill der Wissensbasis (siehe [Wissensbasis](#wissensbasis)), eine eine Komprimierung (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)). Jeder andere Hook reicht sein Ereignis unverändert weiter, ebenso ein Fehler im Mod.
 
 ## Aussehen und Ton
 
-Es gibt es im Sci-Fi-Look, dem **Forge HUD**: eine Titelleiste mit einer Statuslampe, beschriftete Schienen zwischen den Gruppen, LED-Balken, die Hauptsitzung als violetter Kern an der Wurzel des Baums, Panels in Eckklammern, eine Neonpalette und eine marineblaue Platte bei dunklem Thema. Und es bewegt sich: ein Komet läuft jede Linie des Baums hinunter, der Kern schlägt, solange Claude arbeitet, neue Log-Zeilen tippen sich selbst ein, der Name eines neuen Agenten materialisiert sich, ein fertiger blitzt auf, ein fehlgeschlagener glitcht, Panels entfalten sich, eine Scan-Linie zieht vorbei, ein Radar kreist über einem leeren Baum, und das Panel fährt beim ersten Öffnen hoch. Der klassische Look ist eine Option entfernt, und die Option Bewegung stellt alles ruhig. Es kann auch **Sci-Fi-Töne** für das Geschehen abspielen: ein Advisor-Aufruf, ein Agent, der startet, fertig wird, fehlschlägt oder wartet, das Ende einer Runde, ein roter Alarm, das Hochfahren des Panels. Sie sind standardmäßig an, bis auf den Advisor-Aufruf und den Start eines neuen Agenten; jeder hat seinen eigenen Schalter.
+Es gibt es im Sci-Fi-Look, dem **Forge HUD**: eine Titelleiste mit einer Statuslampe, beschriftete Schienen zwischen den Gruppen, LED-Balken, die Hauptsitzung als violetter Kern an der Wurzel des Baums, Panels in Eckklammern, eine Neonpalette und eine marineblaue Platte bei dunklem Thema. Und es bewegt sich: ein Komet läuft jede Linie des Baums hinunter, der Kern schlägt, solange Claude arbeitet, neue Log-Zeilen tippen sich selbst ein, der Name eines neuen Agenten materialisiert sich, ein fertiger blitzt auf, ein fehlgeschlagener glitcht, Panels entfalten sich, eine Scan-Linie zieht vorbei, ein Radar kreist über einem leeren Baum, und das Panel fährt beim ersten Öffnen hoch. Der klassische Look ist eine Option entfernt, und die Option Bewegung stellt alles ruhig. Es kann auch **Sci-Fi-Töne** für das Geschehen abspielen: ein Advisor-Aufruf, ein Agent, der startet, fertig wird, fehlschlägt oder wartet, das Ende einer Runde, ein roter Alarm, der Kontext, der die Schwelle der Komprimierung erreicht, das Hochfahren des Panels. Sie sind standardmäßig an, bis auf den Advisor-Aufruf und den Start eines neuen Agenten; jeder hat seinen eigenen Schalter.
 
 Es sendet auch **Benachrichtigungen** über den eigenen Benachrichtigungskanal von Claude Code, sodass sie dich auch abseits des Terminals erreichen: wenn ein Agent auf dich wartet, ein Agent oder ein Workflow-Lauf fehlschlägt, ein Workflow-Lauf fertig wird, die Hauptantwort auf deinen Prompt fertig ist (nicht, wenn du sie mit Esc gestoppt hast, und nicht bei einer Runde, die eine Hintergrundaufgabe geweckt hat) oder ein roter Alarm aufkommt. Eine Art kommt höchstens alle 10 Sekunden (die Einstellung Abstand auf der Benachrichtigungsseite: aus, 5, 10, 20, 30 oder 60 Sekunden); was in der Zwischenzeit kommt, wird in die nächste zusammengeführt. In der Claude-Desktop-App erscheint eine Benachrichtigung nur, wenn du nicht innerhalb von 20 Sekunden zur Sitzung zurückgekehrt bist (oder dem Abstand, wo der kürzer ist); ein Terminal zeigt sie sofort, soweit sein Benachrichtigungskanal es erlaubt. Wo Claude Code im Terminal keinen Kanal hat (etwa Windows Terminal), zeigt der Mod sie unter Windows selbst als Windows-Benachrichtigung (siehe [Benachrichtigungen unter Windows](#benachrichtigungen-unter-windows)). Sie sind standardmäßig an, und jede hat ihren eigenen Schalter; die Benachrichtigungsseite zeigt, was aus der letzten wurde.
 
@@ -162,13 +165,13 @@ Die Benachrichtigungsseite zeigt unter ihrer Überschrift, was aus der letzten w
   - `f` zeigt oder verbirgt beendete Agenten.
   - `l` zeigt oder verbirgt das Log. `f` und `l` werden für die nächsten Sitzungen gemerkt.
   - `o` öffnet die Optionsseite: jede Option des Mods, mit einem Druck umgeschaltet oder gestuft (`an`/`aus`, `− 5 +`), und die Sprache. Die Auswahl landet in den Einstellungen von Claude Code, wie `/config` sie speichert, für jede Sitzung. Ihre Zeile `Ton-Ereignisse ▸` öffnet die Tonseite: jeder Ton mit `►`, um ihn jetzt zu hören, und seinem eigenen Schalter. Ihre Zeile `Benachrichtigungs-Ereignisse ▸` öffnet die Benachrichtigungsseite: jede Benachrichtigung mit `►`, um jetzt einen Test zu senden (ein Toast sagt, ob er hinausging und über welchen Kanal), und ihrem eigenen Schalter.
-  - `t` öffnet die Optimierungsseite, eine Zeile für jeden Weg, weniger Tokens auszugeben. `Wissensbasis` öffnet die Seite der Wissensbasis (siehe [Wissensbasis](#wissensbasis)) und `Kontext` das Panel der Komprimierung. Ein gelbes `▲` neben `t` sagt, dass die Wissensbasis einen Blick braucht.
-  - `h` öffnet die Legende; sie sagt auch, wie man das Panel schließt (`/tree close`) und wieder öffnet (`/tree`). Auf einer Seite (Optionen, Töne, Benachrichtigungen, Optimierungen, Wissensbasis) öffnet `h` die eigene Hilfe dieser Seite, die jede ihrer Zeilen und Schaltflächen erklärt.
+  - `t` öffnet die Optimierungsseite, eine Zeile für jeden Weg, weniger Tokens auszugeben. `Wissensbasis` öffnet die Seite der Wissensbasis (siehe [Wissensbasis](#wissensbasis)) und `Kontext` die Seite des Kontexts: jetzt komprimieren, und die Schwelle, ab der das Panel sagt, dass sich Komprimieren lohnt (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)). Ein gelbes `▲` neben `t` sagt, dass eine von ihnen einen Blick braucht.
+  - `h` öffnet die Legende; sie sagt auch, wie man das Panel schließt (`/tree close`) und wieder öffnet (`/tree`). Auf einer Seite (Optionen, Töne, Benachrichtigungen, Optimierungen, Wissensbasis, Kontext) öffnet `h` die eigene Hilfe dieser Seite, die jede ihrer Zeilen und Schaltflächen erklärt.
   - Eine Hilfe oder Seite, die höher ist als das Panel, wird geblättert: `j` geht eine Seite nach unten, `k` eine nach oben, und die Zeile `▲  ▼  9–16 / 34` über den Tasten tut dasselbe. Nichts wird ausgelassen.
   - Auf den Seiten ist, was gedrückt werden kann, cyan: `►` führt jetzt etwas aus, `●` markiert den genutzten Wert, und `○` einen anderen, den ein Druck wählt.
 - `▾Opus 5.5 · ▾xhigh` in der zweiten Zeile: drücke das Modell oder den Effort, um in einem Panel unter der Kopfzeile ein anderes zu wählen. Das Panel führt `/model` oder `/effort` für dich aus, sodass Claude Code die Wahl auch als Standard für neue Sitzungen speichert, wie wenn du sie tippst. Bis sie wirkt, zeigt die Zeile sie als ausstehend (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: drücke es, um den Advisor zu wählen (Fable, Opus, Sonnet) oder auszuschalten; das Panel führt `/advisor` für dich aus.
-- `▾47%` in der Kontextzeile: drücke es, um die Unterhaltung zu komprimieren. Ein Panel unter der Kopfzeile sagt, was die Komprimierung liest, und bittet dich um Bestätigung (`► jetzt komprimieren`); das Panel führt dann `/compact` für dich aus. Solange Claude arbeitet, wartet es auf das Ende der Runde (`‖ eingereiht`), dann sagt die Zeile `komprimiert`.
+- `▾47%` in der Kontextzeile: drücke es, um die Unterhaltung zu komprimieren. Ein Panel unter der Kopfzeile sagt, was die Komprimierung liest, und bittet dich um Bestätigung (`► jetzt komprimieren`); das Panel führt dann `/compact` für dich aus. Solange Claude arbeitet, wartet es auf das Ende der Runde (`‖ eingereiht`), dann sagt die Zeile `komprimiert`. Wo der Kontext die Schwelle der Komprimierung erreicht hat, pulsiert das `▾` (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)).
 - `Agenten  Modell: ▾auto   Effort: ▾auto`: was neue Subagenten bekommen, nur diese Sitzung. Ein hier gewähltes Modell gilt auch dort, wo Claude ein anderes verlangt (nicht für Forks, fortgesetzte Läufe oder Workflow-Agenten). Ein hier gewählter Effort geht mit jeder Anfrage der Subagenten, die danach starten; Agenten, die schon arbeiten, behalten ihren. Ein `/resume` bringt die Wahl der Sitzung zurück.
 - `▾Haiku 5.5 · low` in der Zeile eines laufenden Subagenten: drücke das Modell, um diesen Agenten ab seiner nächsten Anfrage auf ein anderes umzustellen (`auto` gibt ihm sein eigenes zurück). Ein neues Modell liest den Kontext des Agenten zu seinem eigenen Preis erneut. Der Rest der Zeile öffnet weiterhin das Transcript des Agenten. Der Effort eines laufenden Agenten lässt sich nicht umstellen: Claude Code behält die Stufe, mit der sein Lauf begann.
 - `✎` in der Zeile eines Agenten: schreibe diesem Agenten eine Nachricht. Ein umrahmtes Panel öffnet sich am Fuß des Panels, mit dem Effort, mit dem sie gesendet wird (`auto` behält den eigenen des Agenten), und darunter einem Feld von drei Zeilen, das scrollt (`↑` / `↓` bewegen darin); `Enter` sendet, `Shift+Enter` beginnt eine neue Zeile, `×` schließt. Ein laufender Agent liest sie bei seiner nächsten Anfrage; ein fertiger wird mit ihr fortgesetzt. Das Log vermerkt jede gesendete Nachricht; eine, die nicht zugestellt wurde, hält das Panel offen und sagt, warum. Was du getippt hast, bleibt erhalten, während das Panel geschlossen ist.
@@ -189,7 +192,7 @@ Die Benachrichtigungsseite zeigt unter ihrer Überschrift, was aus der letzten w
 | `◆2` | neben einem Agenten: er fragte den Advisor zweimal |
 | `ctx` | Anteil am Kontextfenster als Wetter, die Skala von token-weather: ☀ <25% gelb, ☁ <50% cyan, ☂ <75% blau, ☇ <90% magenta, ↯ 90%+ rot |
 | `643.6k / 1M` | die Kontextzeile: genutzte Tokens über dem Fenster, wie das Band von token-weather sie schreibt |
-| `▾47%` | der Anteil des Kontexts; drücke es, um die Unterhaltung zu komprimieren (führt `/compact` aus, sobald du bestätigst) |
+| `▾47%` | der Anteil des Kontexts; drücke es, um die Unterhaltung zu komprimieren (führt `/compact` aus, sobald du bestätigst); es pulsiert, wo sich Komprimieren lohnt (der Hinweis der Komprimierung) |
 | `‖ eingereiht` / `komprimiert` | eine von dir verlangte Komprimierung, die auf das Ende der Runde wartet, dann läuft; ein Skill der Wissensbasis zeigt `‖ eingereiht`, dann einen Spinner, auf dieselbe Weise |
 | `▲ +23.7k` / `▼` | wie der Kontext in der letzten Hauptrunde wuchs oder schrumpfte (eine Komprimierung lässt ihn schrumpfen) |
 | `~` | der Kontextanteil ist eine lokale Schätzung: direkt nach einem Start, einem `/resume`, einem `/clear` oder einer Komprimierung, bis die erste Antwort ihn misst |
@@ -209,7 +212,7 @@ Die Benachrichtigungsseite zeigt unter ihrer Überschrift, was aus der letzten w
 | `▲  ▼  9–16 / 34` | eine Hilfe oder Seite, die höher ist als das Panel; `j` und `k` blättern ebenfalls um |
 | `►` | auf einer Seite: führt jetzt etwas aus (einen Skill, einen Ton, eine Testbenachrichtigung, eine Komprimierung) |
 | `●` / `○` | auf einer Seite: der genutzte Wert / ein anderer, den ein Druck wählt |
-| `▲` neben `t` | eine der Optimierungsseiten braucht einen Blick: die Wissensbasis (ein überschrittenes Größenlimit, ein Urteil, das Arbeit verlangt, eine Komprimierung, aus der zu lernen ist) oder die Token-Diät (neue Vorschläge) |
+| `▲` neben `t` | eine der Optimierungsseiten braucht einen Blick: die Wissensbasis (ein überschrittenes Größenlimit, ein Urteil, das Arbeit verlangt, eine Komprimierung, aus der zu lernen ist), die Token-Diät (neue Vorschläge) oder der Kontext (der Hinweis der Komprimierung) |
 | `↻3` neben einem Agenten | derselbe Fehler kam in seinen letzten Aufrufen 3-mal wieder (das Schleifenzeichen der Token-Diät; es beobachtet nur) |
 | `· high` | Effort, neben dem Modell der Sitzung und jedes Agenten: low, med, high, xhigh, max (schmales Panel: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Sie werden auf der Optionsseite des Panels (`o`) oder über `/config` gesetzt; b
 | Log-Zeilen | 5 | Wie viele Log-Zeilen das Panel zeigt (0 bis 20; die schmale Ansicht höchstens eine); 0 blendet das Log aus |
 | Limits: gelb ab | 60 | Der Anteil (%), ab dem der Balken der Sitzung oder aller Modelle gelb wird und die Lampe des HUD ACHTUNG zeigt |
 | Limits: rot ab | 90 | Der Anteil (%), ab dem er rot wird und die Lampe KRITISCH zeigt; über dem gelben |
-| Ton | an | Jeder Ton des Panels auf einmal; jedes Ereignis hat auf der Tonseite seinen eigenen Schalter: Agent fertig, Agent-Fehler, Agent wartet, Runde fertig, roter Alarm und Hochfahren sind an, Advisor-Aufruf und Agent gestartet sind aus. macOS spielt sie selbst, Windows über PowerShell, Linux über `paplay` oder `aplay` |
+| Ton | an | Jeder Ton des Panels auf einmal; jedes Ereignis hat auf der Tonseite seinen eigenen Schalter: Agent fertig, Agent-Fehler, Agent wartet, Runde fertig, roter Alarm, Komprimierung und Hochfahren sind an, Advisor-Aufruf und Agent gestartet sind aus. macOS spielt sie selbst, Windows über PowerShell, Linux über `paplay` oder `aplay` |
 | Benachrichtigungen | an | Jede Benachrichtigung auf einmal, über den Benachrichtigungskanal von Claude Code (`/config`); jedes Ereignis hat auf der Benachrichtigungsseite seinen eigenen Schalter, alle an: Agent wartet, Fehlschlag, Workflow fertig, Runde fertig, roter Alarm; und der Abstand dort, standardmäßig 10 Sekunden, ist, wie oft eine Art höchstens kommt. Der Text nennt den Agenten, den Workflow-Lauf oder den Anfang deines Prompts. Unter Windows, wo Claude Code im Terminal keinen Kanal hat, zeigt der Mod sie über PowerShell als Windows-Benachrichtigung (siehe [Benachrichtigungen unter Windows](#benachrichtigungen-unter-windows)) |
 | Zeile über dem Prompt | an | Solange das Panel geschlossen ist, liest sich eine Zeile über dem Prompt wie die von token-weather, mit dem eigenen Kontextbalken des Panels, wo token-weather sein Diagramm zeichnet, und danach den arbeitenden Agenten: `☁ Bewölkt  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k letzte Runde  ⠹ 2 laufen · 1 warten`. Wo auch die eigene Zeile von token-weather da ist, behält diese nur die arbeitenden Agenten |
 | Automatisch aktualisieren | an | Einmal am Tag prüft eine aus dem Marketplace installierte Kopie GitHub auf eine neuere Version und installiert sie (siehe [Updates](#updates)) |
@@ -238,6 +241,9 @@ Sie werden auf der Optionsseite des Panels (`o`) oder über `/config` gesetzt; b
 | Token-Diät | an | Misst, was jede Anfrage mitträgt, das dieses Projekt nie nutzt, aus den lokalen Transcripts des Projekts; keine Tokens (siehe [Token-Diät](#token-diät)) |
 | Token-Diät: Schleifenzeichen | an | `↻n` neben einem Agenten, wenn derselbe Fehler in seinen letzten 40 Aufrufen n-mal wiederkam; es beobachtet nur |
 | Token-Diät: Tools weglassen | an | Schlägt die Tools und MCP-Server vor, die das Projekt nie nutzte; `► weglassen` nimmt eines aus den Sitzungen dieses Projekts, `↺ zurückholen` bringt es zurück. Aus: nichts vorgeschlagen oder weggelassen |
+| Komprimierung: Schwelle | 50 | Am Ende einer Runde, ab diesem Anteil (%) des Kontextfensters, sagt das Panel, dass sich Komprimieren lohnt: das `▾` der Kopfzeile pulsiert, ein Ton und ein Toast einmal. 20 bis 90 in Schritten von 5, oder aus; nie, bevor der Kontext seit der letzten Basis um 200k Tokens gewachsen ist (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)) |
+| Komprimierung: Selbst | aus | An der Schwelle führt der Mod am Ende der Runde `/compact` selbst aus, statt des Hinweises; nie, solange ein Subagent oder ein Workflow-Lauf arbeitet. Es kostet einen Zusammenfassungsaufruf, und Details gehen verloren |
+| Komprimierung: Toast | an | Der Toast des Hinweises, einmal je Zyklus; keiner, während der Mod selbst komprimiert. Sein Ton ist auf der Tonseite (`Komprimierung`) |
 
 ### Global oder nur diese Sitzung
 
@@ -256,6 +262,7 @@ Was das Panel setzt und wie lange es gilt:
 | **Nur diese Sitzung** | das Modell und der Effort, die neue Subagenten bekommen (`Agenten  Modell: ▾auto   Effort: ▾auto`) | der eigene Speicher des Mods, nach Sitzung: ein `/resume` bringt sie zurück, eine neue Sitzung startet auf `auto` |
 | | ein laufender Subagent, auf ein anderes Modell umgestellt | dieser Agent, solange er läuft |
 | | der Effort, der mit einer Nachricht an einen Subagenten gesendet wird | die nächsten Anfragen dieses Agenten |
+| | die Einstellungen der Komprimierung, wo auf der Seite des Kontexts `Diese Sitzung` gilt | die Aufzeichnung der Sitzung: ein `/resume` bringt sie zurück; eine neue Sitzung startet mit den globalen |
 | | die geöffneten oder eingeklappten Workflow-Läufe, die gezeigte Ansicht (Baum, eine Hilfe, eine Seite) | bis die Sitzung endet |
 
 ## Updates
@@ -296,12 +303,24 @@ Jede Anfrage trägt die Tools der Sitzung, die Liste der Tools, die sie bei Beda
 
 Drücke `t`, dann `Token-Diät`. Alles dazu steht in [TOKEN_DIET.md](TOKEN_DIET.de.md).
 
+## Komprimierung ab einer Schwelle
+
+Jede Anfrage liest die ganze Unterhaltung aus dem Prompt-Cache. Bei einem 1M-Fenster kann eine Unterhaltung auf Hunderttausende Tokens wachsen, bevor Claude Code sie selbst komprimiert (nahe am Limit des Fensters oder nach etwa einer Stunde Leerlauf), und jede Anfrage bezahlt für alles davon. Eine Komprimierung hinterlässt stattdessen eine Zusammenfassung, sodass die Anfragen danach weniger mittragen.
+
+- **Standardmäßig ein Hinweis:** am Ende einer Runde, wo der Kontext die Schwelle erreicht hat (standardmäßig 50%), pulsiert das `▾` der Kopfzeile, die Seite des Kontexts sagt, was Komprimieren jetzt pro Anfrage spart, und ein Ton und ein Toast kommen einmal. Du entscheidest: die Zeile `Kontext` der Seite komprimiert nach einer Bestätigung.
+- **Selbst, mit einem Schalter:** mit eingeschaltetem `Selbst` (standardmäßig aus) führt der Mod `/compact` am Ende dieser Runde selbst aus, ohne Ton oder Toast.
+- **Nur, wo es sich lohnt:** nie, bevor der Kontext seit der letzten Basis um 200k Tokens gewachsen ist (was eine Anfrage direkt nach der letzten Komprimierung mittrug), nie über 90% (die eigene von Claude Code kommt zuerst), nicht, solange ein Subagent oder ein Workflow-Lauf arbeitet, und nicht innerhalb von 10 Minuten nach der letzten Komprimierung. Bei einem 200k-Fenster trifft das fast nie zu, und dort genügt die eigene Komprimierung von Claude Code.
+- **Global oder diese Sitzung:** die Einstellungen sind die globalen Optionen (`/config`) oder die eigenen dieser Sitzung. Eine Sitzung startet mit beiden gleich und behält sie über ein `/resume`; eine Änderung in einer anderen Sitzung erreicht nur neue.
+
+Eine Komprimierung kostet einen Zusammenfassungsaufruf, und Details gehen verloren: Claude liest womöglich Dateien erneut. Drücke `t`, dann `Kontext`. Wie wir sie an echten Transcripts bewertet haben, steht in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md#komprimierung-ab-einer-schwelle).
+
 ## Token-Optimierung
 
 Wir arbeiten an Wegen, weniger Tokens auszugeben, ohne schlechtere Antworten zu bekommen.
 
 - **Die Optimierung der Wissensbasis** hält klein, was jede Sitzung lädt: einen Kern und Themendateien, die nur gelesen werden, wenn eine Aufgabe sie braucht. Die Einrichtung, die Prüfung, das Lernen und der Optimierer kommen mit dem Mod (siehe [Wissensbasis](#wissensbasis)); die Methode funktioniert auch von Hand.
 - **Die Token-Diät** misst, was jede Anfrage mitträgt, das ein Projekt nie nutzt, und lässt die ungenutzten Tools auf einen Druck weg (siehe [Token-Diät](#token-diät)).
+- **Die Komprimierung ab einer Schwelle** sagt, wann sich das Komprimieren der Unterhaltung lohnt, oder komprimiert mit einem Schalter (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)).
 - **Delegationshinweise** sind noch im Forschungsstadium. Wenn sich eine Aufgabe aufteilen lässt, würde das Modell Teile davon an Subagenten übergeben, jeden auf einem Modell und einer Effort-Stufe, die zum Teil passen.
 
 Wir dokumentieren es offen: die Methode, die Messungen, die Kosten und die Fehler stehen in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md).

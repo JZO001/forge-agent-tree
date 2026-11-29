@@ -1,5 +1,22 @@
 # Utgivelsesnotater
 
+## 0.2.0 (2026-11-29)
+
+Kunnskapsbase-skillene, optimeringssiden, Tokendiett og komprimering fra panelet.
+
+- **Kunnskapsbase-skills:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` og `/forge-kb-optimize` setter opp, sjekker, utvider og deler instruksjonsfilene som Claude Code laster inn i hver økt (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.no.md)).
+- **Optimeringssiden** (`t`): en rad for hver teknikk, kunnskapsbasen, konteksten og Tokendietten, og hver åpner sin egen side.
+- **Kunnskapsbasesiden:** det hver økt laster inn, den siste sjekkens dom, en knapp for hver skill, en veiledet start for en ny kunnskapsbase, hvert prosjekts egne størrelsesgrenser og innstillinger for å sjekke eller lære på egen hånd (av som standard, siden de koster tokens).
+- **Tokendietten:** den måler hva hver forespørsel bærer med seg som prosjektet aldri bruker, og utelater ubrukte verktøy og MCP-servere med ett trykk (`► utelat`, `↺ gjenopprett`). En agent som stadig støter på samme feil, får en gul `↻` og antallet (se [TOKEN_DIET.md](TOKEN_DIET.no.md)).
+- **Regelbevis:** læringen skriver en liten detektor for hver regel den legger til, og sjekken melder reglene som nylige økter motsier.
+- **Komprimering fra panelet:** `▾` foran kontekstandelen åpner en bekreftelse, `► komprimer nå`.
+- **Komprimering ved en terskel:** kontekstsiden viser når komprimering lønner seg. Som standard gir panelet et hint (`▾` pulserer, én lyd og ett varsel); med en bryter på komprimerer modden selv ved slutten av en runde. Innstillingene kan være globale eller egne for denne økten.
+- **Hver side har sin egen hjelp,** og hver hjelp og side som er høyere enn panelet, blas med `j` og `k`.
+- **Sidenes farger:** det som kan trykkes, er cyan med sitt tegn; et resultat får fargen til det det betyr.
+- **Stolpenes løpende lys** er en svært lys nyanse av stolpens egen farge, lettere å se.
+- **En komprimering oppdages uten å hooke `session.compact`,** så en annen plugins hook på den hendelsen gir ikke lenger et varsel ved hver komprimering.
+- **Veiledningene** flyttet til `docs/` og er oversatt til alle panelets 24 språk, README også, med en språklinje øverst; en sides hjelp lenker til veiledningen på panelets språk.
+
 ## 0.1.1 (2026-11-23)
 
 Rettelser fra en live-test av den første utgivelsen, pluss et nytt språk.

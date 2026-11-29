@@ -1,5 +1,22 @@
 # Note di rilascio
 
+## 0.2.0 (2026-11-29)
+
+Le skill della base di conoscenza, la pagina delle ottimizzazioni, la dieta dei token e la compattazione dal pannello.
+
+- **Skill della base di conoscenza:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` e `/forge-kb-optimize` impostano, verificano, fanno crescere e dividono i file di istruzioni che Claude Code carica in ogni sessione (vedi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md)).
+- **La pagina delle ottimizzazioni** (`t`): una riga per ogni tecnica, la base di conoscenza, il contesto e la dieta dei token, ognuna con la propria pagina.
+- **La pagina della base di conoscenza:** ciò che ogni sessione carica, il verdetto dell'ultima verifica, un pulsante per ogni skill, un avvio guidato per una nuova base di conoscenza, i limiti di dimensione propri di ogni progetto e opzioni per verificare o imparare da sola (disattivate di default, perché costano token).
+- **La dieta dei token:** misura ciò che ogni richiesta porta senza che il progetto lo usi, ed esclude con una pressione gli strumenti e i server MCP inutilizzati (`► escludi`, `↺ ripristina`). Un agente che continua a incappare nello stesso errore riceve un `↻` giallo e il conteggio (vedi [TOKEN_DIET.md](TOKEN_DIET.it.md)).
+- **Prove per le regole:** l'apprendimento scrive un piccolo rilevatore per ogni regola che aggiunge, e la verifica segnala le regole che le sessioni recenti contraddicono.
+- **Compattazione dal pannello:** il `▾` prima della quota di contesto apre una conferma, `► compatta ora`.
+- **Compattazione a una soglia:** la pagina del contesto mostra quando conviene compattare. Di default il pannello dà un suggerimento (il `▾` pulsa, un suono e una notifica una sola volta); con un interruttore attivo, il mod compatta da solo alla fine di un turno. Le impostazioni possono essere globali o proprie di questa sessione.
+- **Ogni pagina ha un aiuto proprio,** e ogni aiuto o pagina più alta del pannello si sfoglia con `j` e `k`.
+- **I colori delle pagine:** ciò che si può premere è ciano con il suo segno; un risultato prende il colore di ciò che significa.
+- **La luce in corsa delle barre** è una tinta molto chiara del colore della barra stessa, più facile da vedere.
+- **Una compattazione viene rilevata senza agganciare `session.compact`,** così l'hook di un altro plugin su quell'evento non porta più una notifica a ogni compattazione.
+- **Le guide** sono passate in `docs/` e sono tradotte in tutte le 24 lingue del pannello, il README compreso, con una riga di lingue in cima; l'aiuto di una pagina rimanda alla sua guida nella lingua del pannello.
+
 ## 0.1.1 (2026-11-23)
 
 Correzioni emerse da un test dal vivo della prima versione, più una nuova lingua.

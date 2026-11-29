@@ -40,6 +40,8 @@ type World = {
   model: string
   /** The status line's share: absent until a response of the window measured it. */
   percent?: number
+  /** The context window's size: 200k when not given (plan 34's tests use a 1M one). */
+  window?: number
   /** What a local breakdown estimates the window holds. */
   estimate?: number
   /** The settings as the engine merged them. */
@@ -96,7 +98,7 @@ type World = {
   noLimits?: boolean
   /** `claude` starts only through cmd.exe (an npm install's `claude.cmd` on Windows): run by itself it cannot start. */
   claudeViaCmd?: boolean
-  /** The version the mod's own manifest states (0.1.0 when not given); `null`: the manifest cannot be read. */
+  /** The version the mod's own manifest states (0.2.0 when not given); `null`: the manifest cannot be read. */
   manifest?: string | null
   /** How the person's notification channel answers: sent through `client` when not given. */
   notifyResult?: { isSent: true; channel: 'client' | 'terminal_bell' | 'iterm2' } | { isSent: false; reason: 'disabled' | 'no-channel' | 'no-surface' | 'refused' }
@@ -114,7 +116,7 @@ const MODEL_IDS: Readonly<Record<string, string>> = { opus: 'claude-opus-5-5', s
 function usageOf(world: World, args: SessionUsageArgs | undefined): SessionUsage {
   const usage: SessionUsage = {
     startedAt: T0,
-    context: { window: 200_000, percent: world.percent, tokens: world.percent === undefined ? undefined : world.percent * 2000 },
+    context: { window: world.window ?? 200_000, percent: world.percent, tokens: world.percent === undefined ? undefined : (world.percent * (world.window ?? 200_000)) / 100 },
     rateLimits: world.noLimits ? [] : [{ kind: 'five_hour', percentUsed: 23, resetsAt: new Date(T0 + 3 * 3_600_000).toISOString() }],
     cost: { usd: 0.42 },
   }
@@ -231,7 +233,7 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
     if (path.endsWith('/.claude-plugin/plugin.json')) {
       root = path.slice(0, -'/.claude-plugin/plugin.json'.length)
       if (world.manifest === null) throw new Error(`ENOENT: ${e.path}`)
-      return { value: JSON.stringify({ name: 'forge-agent-tree', version: world.manifest ?? '0.1.0' }) }
+      return { value: JSON.stringify({ name: 'forge-agent-tree', version: world.manifest ?? '0.2.0' }) }
     }
     const text = files[path]
     if (text === undefined) throw new Error(`ENOENT: ${e.path}`)
@@ -441,7 +443,7 @@ test('the help key opens the legend and goes back', async ($, on) => {
   // the repository, as a link a click opens
   expect(JSON.stringify(await ui.drawn())).toMatch(/"type":"Link","props":\{"href":"https:\/\/github\.com\/JZO001\/forge-agent-tree"/)
   // the mod's own version, read from its manifest (the user's request of 2026-11-20)
-  expect(await ui.find({ text: /^Version +0\.1\.0$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Version +0\.2\.0$/ })).toBeDefined()
   await ui.press({ key: 'key-help' })
   expect(await ui.find({ text: /Legend/ })).toBeUndefined()
   expect(await ui.find({ text: /Find auth handlers/ })).toBeDefined()
@@ -1187,7 +1189,7 @@ test('with Sound off nothing sounds, but the sounds page plays each one to hear 
   await ui.press({ key: 'key-options' })
   // the options page: the switch for them all, and the row to the sounds page with how many are on
   expect(await ui.find({ text: /^Sound +○ off$/ })).toBeDefined()
-  expect(await ui.find({ text: /^Sound events +6\/8 ▸$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Sound events +7\/9 ▸$/ })).toBeDefined()
   await ui.press({ key: 'sounds' })
   expect(await ui.find({ text: /^Sounds$/ })).toBeDefined()
   expect(await ui.find({ text: /^Turn complete +► +● on$/ })).toBeDefined()
@@ -1293,7 +1295,7 @@ test('o opens the options page; a press sets the option as /config would; a lock
   const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
   await ui.press({ key: 'key-options' })
   // its heading, the mod's version at its right (read from its manifest; the user's choice of 2026-11-20)
-  expect(await ui.find({ text: /^Options +v0\.1\.0$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Options +v0\.2\.0$/ })).toBeDefined()
   expect(await ui.find({ text: /^Sound +● on$/ })).toBeDefined()
   await ui.press({ key: 'option:sound' })
   await ui.press({ key: 'option:logRows:up' })
@@ -1360,46 +1362,46 @@ const MANIFEST = 'https://raw.githubusercontent.com/JZO001/forge-agent-tree/main
 const UPDATE = 'claude plugin update forge-agent-tree@forge-agent-tree --scope user'
 
 test('an installed copy finds a newer version on GitHub at the start and updates itself', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', update: { installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', update: { installed: '0.2.0', latest: '0.2.1' } }
   const { updates, fetched, toasts, stored } = await session($, on, [], world)
-  await until(() => toasts.some(t => t.includes('0.1.1')))
+  await until(() => toasts.some(t => t.includes('0.2.1')))
   expect(updates).toEqual(['claude plugin list --json', UPDATE, 'claude plugin list --json'])
   expect(fetched).toEqual([MANIFEST])
-  expect(toasts).toContain('Agent Tree // Forge: updated to 0.1.1; /reload-plugins or a restart loads it')
+  expect(toasts).toContain('Agent Tree // Forge: updated to 0.2.1; /reload-plugins or a restart loads it')
   expect(stored.get('update')).toEqual({ checkedAt: T0 })
 })
 
 test('an update that fails says so with the command to run, and keeps that version from being tried again', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', update: { installed: '0.1.0', latest: '0.1.1', exit: 1 } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', update: { installed: '0.2.0', latest: '0.2.1', exit: 1 } }
   const { toasts, stored } = await session($, on, [], world)
-  await until(() => toasts.some(t => t.includes('0.1.1')))
-  expect(toasts).toContain(`Agent Tree // Forge: could not update to 0.1.1; by hand: ${UPDATE}`)
-  expect(stored.get('update')).toEqual({ checkedAt: T0, failed: '0.1.1' })
+  await until(() => toasts.some(t => t.includes('0.2.1')))
+  expect(toasts).toContain(`Agent Tree // Forge: could not update to 0.2.1; by hand: ${UPDATE}`)
+  expect(stored.get('update')).toEqual({ checkedAt: T0, failed: '0.2.1' })
 })
 
 test('the toasts speak the pane language', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', store: { language: 'hu' }, update: { installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', store: { language: 'hu' }, update: { installed: '0.2.0', latest: '0.2.1' } }
   const { toasts } = await session($, on, [], world)
-  await until(() => toasts.some(t => t.includes('0.1.1')))
-  expect(toasts).toContain('Agent Tree // Forge: frissítve erre: 0.1.1; a /reload-plugins vagy egy újraindítás tölti be')
+  await until(() => toasts.some(t => t.includes('0.2.1')))
+  expect(toasts).toContain('Agent Tree // Forge: frissítve erre: 0.2.1; a /reload-plugins vagy egy újraindítás tölti be')
 })
 
 test('with the Auto-update option off, nothing is run or fetched', { options: { autoUpdate: false } }, async ($, on) => {
-  const { updates, fetched } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', update: { installed: '0.1.0', latest: '0.1.1' } })
+  const { updates, fetched } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', update: { installed: '0.2.0', latest: '0.2.1' } })
   await until(() => false, 150)
   expect(updates).toEqual([])
   expect(fetched).toEqual([])
 })
 
 test('a switch that turns updates off keeps the check from running', async ($, on) => {
-  const { updates, fetched } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', env: { DISABLE_AUTOUPDATER: '1' }, update: { installed: '0.1.0', latest: '0.1.1' } })
+  const { updates, fetched } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', env: { DISABLE_AUTOUPDATER: '1' }, update: { installed: '0.2.0', latest: '0.2.1' } })
   await until(() => false, 150)
   expect(updates).toEqual([])
   expect(fetched).toEqual([])
 })
 
 test('a check within the day runs nothing', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', store: { language: 'en', update: { checkedAt: T0 - 3_600_000 } }, update: { installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', store: { language: 'en', update: { checkedAt: T0 - 3_600_000 } }, update: { installed: '0.2.0', latest: '0.2.1' } }
   const { updates, fetched } = await session($, on, [], world)
   await until(() => false, 150)
   expect(updates).toEqual([])
@@ -1407,7 +1409,7 @@ test('a check within the day runs nothing', async ($, on) => {
 })
 
 test('a copy run from its folder (--plugin-dir) asks GitHub nothing', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', update: { id: 'forge-agent-tree@inline', installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', update: { id: 'forge-agent-tree@inline', installed: '0.2.0', latest: '0.2.1' } }
   const { updates, fetched, stored } = await session($, on, [], world)
   await until(() => updates.length > 0)
   await until(() => false, 100)
@@ -1729,7 +1731,7 @@ test('the options page holds the switch for them all and the row to the notifica
 // ── found in the review of 2026-11-20 ───────────────────────────────────
 
 test('a `claude -p` run: no pane, no sound, no notification, no update check', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', interactive: false, sysname: 'Darwin', update: { installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', interactive: false, sysname: 'Darwin', update: { installed: '0.2.0', latest: '0.2.1' } }
   const { clock, sounds, opens, updates, fetched, notified } = await session($, on, [], world)
   // an agent fails, a turn ends: an interactive session would sound them
   await $.turn.complete({ answer: '', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'error' })
@@ -1890,7 +1892,7 @@ test('the look is read every second, idle too: a /theme or reduced motion reache
 
 for (const name of ['DO_NOT_TRACK', 'DISABLE_AUTOUPDATER', 'DISABLE_UPDATES', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC']) {
   test(`${name} keeps the update check from running`, async ($, on) => {
-    const { updates, fetched } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', env: { [name]: '1' }, update: { installed: '0.1.0', latest: '0.1.1' } })
+    const { updates, fetched } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', env: { [name]: '1' }, update: { installed: '0.2.0', latest: '0.2.1' } })
     await until(() => false, 150)
     expect(updates).toEqual([])
     expect(fetched).toEqual([])
@@ -2218,31 +2220,31 @@ test('a message with auto gives a new agent its own level back, over the effort 
 })
 
 test('an npm install on Windows: claude starts through cmd.exe, the update too (the user’s choice of 2026-11-20)', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', sysname: 'Windows_NT', claudeViaCmd: true, update: { installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', sysname: 'Windows_NT', claudeViaCmd: true, update: { installed: '0.2.0', latest: '0.2.1' } }
   const { updates, toasts } = await session($, on, [], world)
-  await until(() => toasts.some(t => t.includes('0.1.1')))
+  await until(() => toasts.some(t => t.includes('0.2.1')))
   const cmd = 'cmd.exe /d /c '
   expect(updates).toEqual(['claude plugin list --json', `${cmd}claude plugin list --json`, `${cmd}${UPDATE}`, `${cmd}claude plugin list --json`])
-  expect(toasts).toContain('Agent Tree // Forge: updated to 0.1.1; /reload-plugins or a restart loads it')
+  expect(toasts).toContain('Agent Tree // Forge: updated to 0.2.1; /reload-plugins or a restart loads it')
 })
 
 test('elsewhere a claude that cannot start is no install: no cmd.exe, nothing more', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', sysname: 'Linux', claudeViaCmd: true, update: { installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', sysname: 'Linux', claudeViaCmd: true, update: { installed: '0.2.0', latest: '0.2.1' } }
   const { updates, fetched, toasts } = await session($, on, [], world)
   await until(() => updates.length > 0)
   await until(() => false, 100)
   expect(updates).toEqual(['claude plugin list --json'])
   expect(fetched).toEqual([])
-  expect(toasts.some(t => t.includes('0.1.1'))).toBe(false)
+  expect(toasts.some(t => t.includes('0.2.1'))).toBe(false)
 })
 
 test('through cmd.exe a marketplace name cmd.exe would read as a command is never run', async ($, on) => {
-  const world: World = { id: 's1', model: 'claude-opus-5-5', sysname: 'Windows_NT', claudeViaCmd: true, update: { id: 'forge-agent-tree@evil&calc', installed: '0.1.0', latest: '0.1.1' } }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', sysname: 'Windows_NT', claudeViaCmd: true, update: { id: 'forge-agent-tree@evil&calc', installed: '0.2.0', latest: '0.2.1' } }
   const { updates, toasts } = await session($, on, [], world)
-  await until(() => toasts.some(t => t.includes('0.1.1')))
+  await until(() => toasts.some(t => t.includes('0.2.1')))
   // listed through cmd.exe, but the update itself not run
   expect(updates.some(u => u.includes(' update '))).toBe(false)
-  expect(toasts.some(t => t.includes('could not update to 0.1.1'))).toBe(true)
+  expect(toasts.some(t => t.includes('could not update to 0.2.1'))).toBe(true)
 })
 
 test('with Motion off the countdown still moves, once a minute', { options: { animate: false } }, async ($, on) => {
@@ -2797,5 +2799,149 @@ test('the Token Diet’s tools off: the session keeps every tool (plan 33 §5)',
   const cwd = [...stored.keys()].find(k => k.startsWith('diet:'))?.slice('diet:'.length)
   stored.set(`diet-tools:${cwd}`, { out: [{ name: 'CronCreate', group: 'builtin', tokens: 9 }], kept: [], seen: [] })
   expect(await toolNames($, toasts)).toEqual(['Bash', 'CronCreate'])
+  await ui.unmount()
+})
+
+// ── the compaction at a threshold (plan 34) ─────────────────────────────
+
+/** A main turn's end that reached the API: the mod reads the context against the turn before, then decides. */
+async function turnEnds($: Engine, turnId: string): Promise<void> {
+  const usage = { model: 'claude-opus-5-5', input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+  await $.turn.complete({ answer: 'done', durationMs: 900, isAborted: false, turnId, reason: 'answer', usage })
+}
+
+test('the compaction’s hint at a turn’s end: under the point nothing; at it the toast once, no /compact; the page says what it saves; a compaction starts a new cycle (plan 34)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
+  const { clock, commands, toasts, sounds } = await session($, on, [], world)
+  // the session's explorer ends first: nothing compacts while an agent works
+  await $.turn.complete({ answer: 'found', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'answer' })
+  // the first reading is the floor: 80k
+  await clock.advance(1500)
+  const hints = () => toasts.filter(t => t.startsWith('Context '))
+  world.percent = 40
+  await turnEnds($, 't1')
+  await clock.advance(500)
+  expect(hints()).toEqual([])
+  world.percent = 55
+  await turnEnds($, 't2')
+  await clock.advance(500)
+  // 550k over the 80k floor at Opus 5.5's cache read price: ~$0.09 a request
+  expect(hints()).toEqual(['Context 55%: compacting now saves ~$0.09 a request · ▾ in the header'])
+  // its chime: the ticker hears it, within a second
+  await clock.advance(1500)
+  expect(sounds.filter(x => x.includes('compact.wav'))).toHaveLength(1)
+  expect(commands.filter(c => c.command === 'compact')).toEqual([])
+  // once a cycle: the next turn's end says nothing more
+  await turnEnds($, 't3')
+  await clock.advance(2000)
+  expect(hints()).toHaveLength(1)
+  expect(sounds.filter(x => x.includes('compact.wav'))).toHaveLength(1)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  // the optimizations page's Context row: the hint's share first
+  expect(await ui.find({ text: /^Context +▲ 55% · 50% · hint ▸$/ })).toBeDefined()
+  // the context page: its Context row first, the hint's line, the state, the settings
+  await ui.press({ key: 'compactPage' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /▲ worth compacting: ~\$0\.09 a request less/ })).toBeDefined()
+  expect(await ui.find({ text: /^Threshold +− 50% \+$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Floor +80\.0k$/ })).toBeDefined()
+  // a compaction (the person's): the hint goes, and the next cycle may hint again
+  world.percent = undefined
+  await clock.advance(1500)
+  expect(await ui.find({ text: /worth compacting/ })).toBeUndefined()
+  // t goes back to the optimizations page
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  expect(await ui.find({ key: 'compactPage' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('on its own: at the threshold the mod runs /compact at the turn’s end, with no toast; the log says it was its own (plan 34)', { options: { compactAuto: true } }, async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
+  const { clock, commands, toasts } = await session($, on, [], world)
+  await $.turn.complete({ answer: 'found', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'answer' })
+  await clock.advance(1500)
+  world.percent = 55
+  await turnEnds($, 't1')
+  await clock.advance(500)
+  expect(commands.filter(c => c.command === 'compact')).toEqual([{ command: 'compact', args: '' }])
+  expect(toasts.filter(t => t.startsWith('Context '))).toEqual([])
+  // the engine compacts: seen, and logged as the mod's own, at its share
+  world.percent = undefined
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  expect(await ui.find({ text: /context compacted \(auto · 55%\)/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the hint sounds as the ruling profile says: the session’s own with its sound off, no chime, the toast still; nothing into /config (plan 34 §12)', async ($, on) => {
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
+  const { clock, toasts, sounds, configSets } = await session($, on, [], world)
+  await $.turn.complete({ answer: 'found', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'answer' })
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'compactPage' })
+  await clock.advance(300)
+  await ui.press({ key: 'compact:profile:local' })
+  await clock.advance(300)
+  await ui.press({ key: 'option:soundCompact' })
+  await clock.advance(300)
+  expect(await ui.find({ text: /^Sound +○ off$/ })).toBeDefined()
+  expect(configSets).toEqual([])
+  world.percent = 55
+  await turnEnds($, 't1')
+  // long enough for the ticker to hear it (the chime comes within a second where it is on)
+  await clock.advance(2000)
+  expect(toasts.filter(t => t.startsWith('Context '))).toHaveLength(1)
+  expect(sounds.filter(x => x.includes('compact.wav'))).toEqual([])
+  await ui.unmount()
+})
+
+test('the session’s own profile (plan 34 §12): both kept at the session’s start; switched to, its values set; never while an agent works', async ($, on) => {
+  const a1: AgentInfo = {
+    id: 'a1',
+    description: 'Find auth handlers',
+    type: 'Explore',
+    status: 'running',
+    kind: 'local_agent',
+    taskStatus: 'running',
+    label: 'Searching',
+    startTime: T0,
+    cwd: '/',
+    model: 'claude-haiku-5-5',
+    tokenCount: 21_000,
+    tokenSamples: [5_000, 21_000],
+    hasRow: true,
+  }
+  const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
+  const { clock, commands, toasts, stored, configSets } = await session($, on, [a1], world)
+  await clock.advance(1500)
+  const ui = await $.ui.mount({ ...pane(56), surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'compactPage' })
+  await clock.advance(300)
+  // the session's start kept both profiles at once, alike, the global one ruling
+  const both = { at: 50, auto: false, sound: true, toast: true }
+  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'global', global: both, local: both } })
+  // switch to the session's own, and turn compacting on its own on there: nothing goes into /config
+  await ui.press({ key: 'compact:profile:local' })
+  await clock.advance(300)
+  await ui.press({ key: 'option:compactAuto' })
+  await clock.advance(300)
+  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'local', global: both, local: { ...both, auto: true } } })
+  expect(configSets).toEqual([])
+  expect(await ui.find({ text: /^Settings +○ Global  ● This session$/ })).toBeDefined()
+  expect(await ui.find({ text: /^On its own +● on$/ })).toBeDefined()
+  // the agent still works: neither a compaction nor a hint
+  world.percent = 55
+  await turnEnds($, 't1')
+  await clock.advance(500)
+  expect(commands.filter(c => c.command === 'compact')).toEqual([])
+  expect(toasts.filter(t => t.startsWith('Context '))).toEqual([])
   await ui.unmount()
 })

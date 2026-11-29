@@ -1,5 +1,22 @@
 # Julkaisutiedot
 
+## 0.2.0 (2026-11-29)
+
+Tietämyskannan skillit, optimointisivu, Tokenidieetti ja tiivistys paneelista.
+
+- **Tietämyskannan skillit:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` ja `/forge-kb-optimize` perustavat, tarkistavat, kasvattavat ja jakavat ohjetiedostot, jotka Claude Code lataa jokaiseen istuntoon (ks. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)).
+- **Optimointisivu** (`t`): rivi jokaiselle tekniikalle, tietämyskannalle, kontekstille ja Tokenidieetille, ja kukin avaa oman sivunsa.
+- **Tietämyskantasivu:** mitä jokainen istunto lataa, viimeisen tarkistuksen tuomio, painike kullekin skillille, ohjattu aloitus uudelle tietämyskannalle, kunkin projektin omat kokorajat sekä asetukset, joilla tarkistus tai oppiminen ajetaan itsestään (oletuksena pois päältä, koska ne maksavat tokeneita).
+- **Tokenidieetti:** se mittaa, mitä jokainen pyyntö kuljettaa ja mitä projekti ei koskaan käytä, ja jättää käyttämättömät työkalut ja MCP-palvelimet pois yhdellä painalluksella (`► jätä pois`, `↺ palauta`). Agentti, joka osuu yhä uudelleen samaan virheeseen, saa keltaisen `↻`-merkin ja lukumäärän (ks. [TOKEN_DIET.md](TOKEN_DIET.fi.md)).
+- **Sääntöjen näyttö:** oppiminen kirjoittaa pienen tunnistimen jokaiselle lisäämälleen säännölle, ja tarkistus raportoi säännöt, joita viimeaikaiset istunnot rikkovat.
+- **Tiivistys paneelista:** kontekstin osuuden edessä oleva `▾` avaa vahvistuksen, `► tiivistä nyt`.
+- **Tiivistys kynnyksellä:** kontekstisivu näyttää, milloin tiivistys kannattaa. Oletuksena paneeli antaa vihjeen (`▾` sykkii, kerran ääni ja toast); kun kytkin on päällä, mod tiivistää itse vuoron lopussa. Asetukset voivat olla yleisiä tai vain tämän istunnon omia.
+- **Jokaisella sivulla on oma ohjeensa,** ja jokainen ohje ja sivu, joka on paneelia korkeampi, sivuttuu näppäimillä `j` ja `k`.
+- **Sivujen värit:** painettava on syaania ja sen merkki mukana; tulos saa värin sen mukaan, mitä se tarkoittaa.
+- **Palkkien kulkeva valo** on palkin oman värin hyvin vaalea sävy, joten se erottuu paremmin.
+- **Tiivistys havaitaan ilman `session.compact`-koukkua,** joten toisen lisäosan koukku tuohon tapahtumaan ei enää tuo ilmoitusta jokaisesta tiivistyksestä.
+- **Oppaat** siirtyivät hakemistoon `docs/` ja on käännetty kaikille paneelin 24 kielelle, samoin README, jonka alussa on kielirivi; sivun ohje linkittää oppaansa paneelin kielellä.
+
 ## 0.1.1 (2026-11-23)
 
 Korjauksia ensimmäisen julkaisun live-testistä sekä uusi kieli.

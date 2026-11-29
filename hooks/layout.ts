@@ -44,8 +44,10 @@ import {
 import { anyActive, compactPending, compactable, isActive, isEnded, isMember, runEnded, runFailed, runOf, runTally, stepModel, whoOf } from './model'
 import type { LimitThresholds, ThemeKind } from './format'
 import { LANGS, wordsFor } from './words'
-import type { KbCheckWay, KbOption, OptionField, PageOption, Words } from './words'
+import type { CompactOption, KbCheckWay, KbOption, OptionField, PageOption, Words } from './words'
 import { SOUND_EVENTS, SOUND_OPTION } from './sounds'
+import { COMPACT_AT, COMPACT_CEILING, COMPACT_STEPS, compactHinting, compactLocal, compactPoint, compactSaving, compactValues } from './compact'
+import type { CompactField } from './compact'
 import type { SoundEvent } from './sounds'
 import { NOTICE_EVENTS, NOTICE_GAPS, NOTICE_GAP_S, NOTICE_OPTION } from './notices'
 import type { NoticeEvent } from './notices'
@@ -173,6 +175,12 @@ export type Press =
    * (never proposed again), `back` gives one left out back.
    */
   | { kind: 'dietTool'; act: 'out' | 'keep' | 'back'; name?: string }
+  /** Opens the compaction's settings page from the optimizations page (plan 34), or goes back to it. */
+  | { kind: 'compactPage' }
+  /** Which compaction settings rule in this session (plan 34 §12): the global ones, or the session's own. */
+  | { kind: 'compactProfile'; value: 'global' | 'local' }
+  /** Sets the ruling compaction profile's value (plan 34 §12); the global one's goes into /config too. */
+  | { kind: 'compactSet'; field: CompactField; value: boolean | number }
   /** Starts a knowledge-base skill (plan 22 §2.4), with its arguments: `thorough`, `propose`, `write`. */
   | { kind: 'kbRun'; skill: KbSkill; args: string }
   /** Switches the project's learning mode in its policy (plan 22 §2.5). */
@@ -270,6 +278,8 @@ export const DEFAULT_SETTINGS: Settings['values'] = {
   soundWaiting: true,
   soundTurn: true,
   soundAlert: true,
+  // The compaction's hint (plan 34; the user's request of 2026-11-29: a sound, on by default).
+  soundCompact: true,
   soundBoot: true,
   // The notifications (plan 12; the user's defaults of 2026-11-20): on together, every event on.
   notify: true,
@@ -293,7 +303,15 @@ export const DEFAULT_SETTINGS: Settings['values'] = {
   tokenDiet: true,
   dietLoops: true,
   dietTools: true,
+  // The compaction at a threshold (plan 34, the user's decisions of 2026-11-29): the hint at 50%, its toast on; the
+  // mod compacts on its own only where the person turns it on.
+  compactAt: COMPACT_AT,
+  compactAuto: false,
+  compactToast: true,
 }
+
+/** The compaction settings page's options (plan 34), in its order; its sound is the sounds page's `soundCompact`. */
+export const COMPACT_OPTIONS: readonly CompactOption[] = ['compactAt', 'compactAuto', 'compactToast']
 
 /** The knowledge base page's options, in its order (plan 22 §4). */
 export const KB_OPTIONS: readonly KbOption[] = ['kbCheck', 'kbAuto', 'kbAutoMinutes', 'kbAutoModel', 'kbAutoLearn']
@@ -306,7 +324,7 @@ export const KB_MINUTES: readonly number[] = [0, 5, 10, 30]
 export const OPTION_ORDER: readonly PageOption[] = ['openOnStart', 'animate', 'hud', 'columns', 'logRows', 'limitWarnAt', 'limitAlertAt', 'bandLine', 'sound', 'notify', 'autoUpdate']
 
 /** Every option of the mod: the options page's, the sounds page's and the notifications page's (its events, then the gap). */
-export const OPTION_FIELDS: readonly OptionField[] = [...OPTION_ORDER, ...SOUND_EVENTS.map(e => SOUND_OPTION[e]), ...NOTICE_EVENTS.map(e => NOTICE_OPTION[e]), 'noticeGap', ...KB_OPTIONS, 'tokenDiet', 'dietLoops', 'dietTools']
+export const OPTION_FIELDS: readonly OptionField[] = [...OPTION_ORDER, ...SOUND_EVENTS.map(e => SOUND_OPTION[e]), ...NOTICE_EVENTS.map(e => NOTICE_OPTION[e]), 'noticeGap', ...KB_OPTIONS, 'tokenDiet', 'dietLoops', 'dietTools', ...COMPACT_OPTIONS]
 
 export const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const
 /** The mod's repository, shown in the help view. */
@@ -492,11 +510,15 @@ function contextRow(s: TreeState, mode: Mode, cols: number, motion: number | und
   // waits or runs, it stays, dim, and opens nothing. The shares' column has a cell for it (`gaugeOf`).
   const pending = compactPending(s, now)
   const share = percent(p, guess).trim()
+  // The compaction's hint (plan 34 §2.2): the `▾` pulses, as the next step's pulse does, until a compaction; its words
+  // are the optimizations page's Context row and the toast.
+  const lit = compactHinting(s, pending) && motion !== undefined && Math.floor(motion / 4) % 2 === 0
+  const hintLook: Partial<Part> = compactHinting(s, pending) ? { bold: true, ...(motion !== undefined ? { live: true as const } : {}) } : {}
   const sign: Part[] = !compactable(s)
     ? []
     : pending
       ? [{ text: '▾', dim: true }]
-      : [{ text: '▾', color: TITLE_COLOR, press: { kind: 'picker', id: 'compact' }, key: 'picker:compact' }]
+      : [{ text: '▾', color: lit ? (theme === 'light' ? 'blue' : PULSE_COLOR) : TITLE_COLOR, ...hintLook, press: { kind: 'picker', id: 'compact' }, key: 'picker:compact' }]
   const shareParts: Part[] =
     sign.length > 0
       ? [{ text: ' '.repeat(Math.max(1, (gauge.share ?? share.length + 2) - share.length - 1)) }, ...sign, { text: share, color, bold: true, ...(pending ? {} : { press: sign[0]!.press, key: sign[0]!.key }) }]
@@ -1570,6 +1592,8 @@ function logText(entry: LogEntry, w: Words): string {
       return t.calledBy(String(say.value ?? ''))
     case 'context':
       return t.context(Number(say.value ?? 0))
+    case 'compactedAuto':
+      return t.compactedAuto(Number(say.value ?? 0))
     case 'done':
       return t.done(Number(say.value ?? 0))
     case 'messaged':
@@ -1618,13 +1642,13 @@ function logRows(s: TreeState, mode: Mode, cols: number, n: number, w: Words): R
 function keysRow(mode: Mode, cols: number, view: TreeView, w: Words, flag = false, from?: HelpPage): Row {
   const k = w.keys
   const options: KeyButton = { key: 'key-options', hotkey: 'o', label: view === 'options' || view === 'sounds' || view === 'notices' ? k.back : k.options, press: { kind: 'options' } }
-  const optimize: KeyButton = { key: 'key-optimize', hotkey: 't', label: view === 'optimize' || view === 'knowledge' || view === 'diet' ? k.back : w.kb.key, press: { kind: 'optimize' } }
+  const optimize: KeyButton = { key: 'key-optimize', hotkey: 't', label: view === 'optimize' || view === 'knowledge' || view === 'diet' || view === 'compact' ? k.back : w.kb.key, press: { kind: 'optimize' } }
   const help: KeyButton = { key: 'key-help', hotkey: 'h', label: view === 'help' ? k.back : k.help, press: { kind: 'help' } }
   const mark: KeyItem[] = flag && view === 'tree' ? [{ text: '▲', color: 'warning' }] : []
   const row = (t: KeyButton): KeyItem[] =>
     view === 'tree'
       ? [{ key: 'key-finished', hotkey: 'f', label: k.finished, press: { kind: 'finished' } }, { key: 'key-log', hotkey: 'l', label: k.log, press: { kind: 'log' } }, t, ...mark, options, help]
-      : view === 'optimize' || view === 'knowledge' || view === 'diet'
+      : view === 'optimize' || view === 'knowledge' || view === 'diet' || view === 'compact'
         ? [t, help]
         : view === 'help' && from !== undefined && from !== 'tree'
           ? [help]
@@ -1902,8 +1926,8 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
           // Before the frame is set up (plan 30).
           { label: [{ text: t.start.notSetUp, color: INFO_COLOR }], said: k.notSetUp },
         ],
-        // The compaction's row (plan 26).
-        [{ label: label(w.compact.row), said: k.context }],
+        // The context's row (plan 34 §13): its page compacts and holds the threshold.
+        [{ label: label(w.compact.row), said: k.compactSettings }],
         // The Token Diet's row (plan 33), and its new proposals.
         [
           { label: label(w.diet.row), said: k.diet },
@@ -1911,6 +1935,36 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
         ],
       ]
       note = k.note
+      break
+    }
+    case 'compact': {
+      // The compaction's settings page (plan 34): each row as the page draws it, and what the hint does.
+      const k = h.compact
+      const c = w.compact
+      name = c.row
+      intro = k.intro
+      parts = [
+        [
+          { label: label(c.row), said: k.context },
+          { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: '~$0.08', color: 'warning' }], said: k.worth },
+          { label: label(c.floor), said: k.floor },
+          { label: label(c.next), said: k.next },
+          { label: label(c.last), said: k.last },
+        ],
+        [
+          { label: label(c.profile), said: k.profile },
+          { label: label(c.threshold), said: k.threshold },
+          { label: label(c.autoOption), said: k.auto },
+          { label: label(w.options.labels.sound), said: k.sound },
+          { label: label(c.toastOption), said: k.toast },
+        ],
+        [
+          { label: [{ text: '▾', color: TITLE_COLOR, bold: true }], said: k.hint },
+          { label: [{ text: '‖', color: 'warning' }], said: k.waits },
+          { label: [{ text: '≈$', color: INFO_COLOR }], said: k.cost },
+        ],
+      ]
+      note = c.pageNote
       break
     }
     case 'diet': {
@@ -2101,7 +2155,7 @@ function aboutRows(cols: number, w: Words, version: string | undefined, guide?: 
  * stays above yellow). `steps`: the values it walks instead of a step; `seconds`:
  * a time, drawn as one (0 as off).
  */
-type NumberSpec = { min: number; max: number; step: number; percent?: true; steps?: readonly number[]; seconds?: true; minutes?: true }
+type NumberSpec = { min: number; max: number; step: number; percent?: true; steps?: readonly number[]; seconds?: true; minutes?: true; offAtZero?: true }
 
 function numberSpec(field: OptionField, v: Settings['values']): NumberSpec | undefined {
   switch (field) {
@@ -2109,6 +2163,8 @@ function numberSpec(field: OptionField, v: Settings['values']): NumberSpec | und
       return { min: 0, max: 60, step: 0, steps: NOTICE_GAPS, seconds: true }
     case 'kbAutoMinutes':
       return { min: 0, max: 30, step: 0, steps: KB_MINUTES, minutes: true }
+    case 'compactAt':
+      return { min: 0, max: 90, step: 0, steps: COMPACT_STEPS, percent: true, offAtZero: true }
     case 'columns':
       return { min: 36, max: 120, step: 4 }
     case 'logRows':
@@ -2144,7 +2200,9 @@ function optionValue(field: OptionField, value: boolean | number | string, v: Se
     ? value > 0
       ? { text: spec.minutes ? `${value}${w.units.m}` : duration(value * 1000, w.lang), color: TIME_COLOR }
       : { text: w.off.replace(/^\s*·\s*/, ''), ...(dim ? { dim: true } : {}) }
-    : { text: `${value}${spec?.percent ? '%' : ''}` }
+    : spec?.offAtZero && value === 0
+      ? { text: w.off.replace(/^\s*·\s*/, ''), ...(dim ? { dim: true } : {}) }
+      : { text: `${value}${spec?.percent ? '%' : ''}` }
   if (locked || !spec) return [shown]
   // The next value down and up: a step, or the next of the values it walks.
   const down = spec.steps ? ([...spec.steps].reverse().find(x => x < value) ?? value) : Math.max(spec.min, value - spec.step)
@@ -2452,17 +2510,16 @@ function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: T
     : [[...join(size, verdict, when), ...arrow], [...join(size, verdict), ...arrow], [...join(size, verdict.slice(0, 1)), ...arrow], [...join(size), ...arrow], [arrow[1]!]]
   const right = firstFit(name, candidates, cols)
   const row: Row = { kind: 'press', key: 'knowledge', press: { kind: 'knowledge' }, segs: fit([{ ...name[0]!, flex: true }], right, cols, true) }
-  // The compaction's row (plan 26) and its line about it; its panel, when open, under the title, as the options
-  // page's language panel: it shows whatever page the rows are on (plan 27).
-  const context = compactRow(s, cols, w, o)
-  const panel = context && ui.picker === 'compact' ? panelRows('compact', s, ui, cols, w) : []
-  const head: Row[] = [titleRow(cols), ...panel, text(fit([{ text: t.optimize.title, bold: true, part: 'heading' }], [], cols)), sep(cols)]
+  const head: Row[] = [titleRow(cols), text(fit([{ text: t.optimize.title, bold: true, part: 'heading' }], [], cols)), sep(cols)]
   // A line about a row, wrapped, never cut (plan 27): the Token Diet's is longer than the others.
   const aboutOf = (said: string): Row[] => (mode === 'narrow' ? [] : wrapText(said, Math.max(10, cols - 2)).map(l => text(fit([{ text: `  ${l}`, dim: true, flex: true }], [], cols))))
   const note: Row[] = [sep(cols, { close: true }), text(fit([{ text: t.optimize.note, dim: true, flex: true }], [], cols))]
   // One thing pulses at a time (plan 33 §2): the knowledge base's start before the Token Diet's news.
   const diet = dietRow(cols, w, o, fresh)
-  const body: Row[] = [row, ...aboutOf(t.optimize.about), ...(context ? [context, ...aboutOf(w.compact.about)] : []), diet, ...aboutOf(w.diet.about), ...note]
+  // The context's row (plan 34 §13, the user's request of 2026-11-29): it opens the context's page, where the
+  // compaction runs now (plan 26) and its threshold is set.
+  const settings: Row[] = [compactSettingsRow(s, cols, w, o), ...aboutOf(w.compact.settingsAbout)]
+  const body: Row[] = [row, ...aboutOf(t.optimize.about), ...settings, diet, ...aboutOf(w.diet.about), ...note]
   // Taller than the pane, it pages (plan 27): nothing left out.
   return pagedRows(head, body, keysRow(mode, cols, 'optimize', w), o.rows, ui.pageAt, cols)
 }
@@ -2475,14 +2532,17 @@ function optimizeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: T
 function compactRow(s: TreeState, cols: number, w: Words, o: LayoutOptions): Row | undefined {
   const p = s.main.contextPercent
   if (p === undefined) return undefined
-  const high = p >= 75
   const motion = o.animate ? o.frame : undefined
   const pending = compactPending(s, o.now)
+  // From 75%, or where the compaction's hint stands (plan 34): `▲` and a yellow share.
+  const high = p >= 75 || compactHinting(s, pending)
   const open = compactable(s) && !pending
   const used = s.main.contextTokens
   const window = s.main.contextWindow
-  const share: Part[] = high ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: `${Math.round(p)}%`, color: 'warning' }] : [{ text: `${Math.round(p)}%`, color: INFO_COLOR }]
-  const amount: Part[] = used !== undefined && window ? [{ text: ' · ' }, { text: `${tokensFine(used)} / ${windowSize(window)}`, color: INFO_COLOR }] : []
+  // An estimate (a session's start, a compaction since) with its `~`, as the header's (the live check of 2026-11-29).
+  const est = s.main.contextEstimated ? '~' : ''
+  const share: Part[] = high ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: `${est}${Math.round(p)}%`, color: 'warning' }] : [{ text: `${est}${Math.round(p)}%`, color: INFO_COLOR }]
+  const amount: Part[] = used !== undefined && window ? [{ text: ' · ' }, { text: `${est}${tokensFine(used)} / ${windowSize(window)}`, color: INFO_COLOR }] : []
   const state: Part[] = pending
     ? s.main.isBusy
       ? [{ text: '‖', color: 'warning' }, { text: ` ${w.kb.queued}`, color: INFO_COLOR }]
@@ -2638,6 +2698,104 @@ function dietRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: s
   const top: Row[] = [titleRow(cols), text(fit([{ text: d.row, bold: true, part: 'heading' }], [], cols)), sep(cols)]
   // Taller than the pane, it pages (plan 27): nothing left out.
   return pagedRows(top, lines, keysRow(mode, cols, 'diet', w), o.rows, at, cols)
+}
+
+/**
+ * The compaction's settings page (plan 34 §2.5, §12; the user's requests of 2026-11-29): the state first (the context,
+ * the floor, where the next can come, the last compaction), then which settings rule (`● Global  ○ This session`), and
+ * the ruling profile's four, each with the line about it: the threshold, compacting on its own, the hint's sound and
+ * toast; a note. A press sets the ruling profile's value. Taller than the pane, it pages (plan 27).
+ */
+function compactRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, s: TreeState, ui: TreeUi): Row[] {
+  const c = w.compact
+  const v = o.settings?.values ?? DEFAULT_SETTINGS
+  const locked = new Set(o.settings?.locked ?? [])
+  const lines: Row[] = []
+  const add = (...rows: Row[]): void => {
+    for (const row of rows) lines.push(row)
+  }
+  const wrapped = (said: string, indent = ''): Row[] => wrapText(said, Math.max(10, cols - width(indent))).map(l => text(fit([{ text: `${indent}${l}`, dim: true, flex: true }], [], cols)))
+  const about = (said: string): void => {
+    if (mode !== 'narrow') add(...wrapped(said, '  '))
+  }
+  const info = (said: string): Part => ({ text: said, color: INFO_COLOR })
+  const m = s.main
+  const cv = compactValues(s, v, [...locked])
+  const threshold = cv.at
+  // The Context row first (plan 34 §13, the user's request of 2026-11-29; plan 26): the share and the tokens, the whole
+  // row opening the compaction's confirmation (`► compact now`); the hint's line under it; the line about it.
+  const context = compactRow(s, cols, w, o)
+  add(context ?? text(fit([{ text: c.row, flex: true }], [info(c.none)], cols, true)))
+  const saving = compactHinting(s, compactPending(s, o.now)) ? compactSaving(s) : undefined
+  if (saving !== undefined) add(...wrapText(c.worth(dollars(saving)), Math.max(10, cols - 4)).map((l, i) => text(fit([{ text: i === 0 ? '  ▲ ' : '    ', color: 'warning' }, { text: l, color: 'warning', flex: true }], [], cols))))
+  about(c.about)
+  // Then the state: the floor, the next point, the last compaction.
+  // Not yet measured (a session's start, or a compaction since; the live check of 2026-11-29): the next request sets it.
+  add(...valueRows(c.floor, [info(m.compactFloor !== undefined ? tokensFine(m.compactFloor) : c.floorDue)], cols))
+  const point = compactPoint(s, threshold)
+  // Already at the point (the live check of 2026-11-29, the user's request): when it comes, not where. At the turn's
+  // end the compaction (on its own, or the one asked) or the hint; reached once the hint came this cycle; past 90%
+  // Claude Code's own.
+  const over = point !== undefined && !m.contextEstimated && m.contextTokens !== undefined && m.contextTokens >= point
+  const when = compactPending(s, o.now) || cv.auto ? c.nextCompact : m.compactHint !== undefined ? c.nextReached : c.nextHint
+  const next: Part[] = !(threshold > 0)
+    ? [{ text: w.off.replace(/^\s*·\s*/, ''), dim: true }]
+    : point === undefined || (over && (m.contextPercent ?? 0) > COMPACT_CEILING)
+      ? [info(c.nextOwn)]
+      : over
+        ? [info(when)]
+        : [info(c.nextAt(tokensFine(Math.round(point))))]
+  add(...valueRows(c.next, next, cols))
+  add(...valueRows(c.last, m.lastCompactAt !== undefined ? [{ text: age(o.now - m.lastCompactAt, w.lang), color: TIME_COLOR }] : [info(c.none)], cols))
+  add(sep(cols))
+  // Which settings rule (plan 34 §12): the global ones, or this session's own; the one in force lit, the other a button.
+  const local = compactLocal(s)
+  const pick = (value: 'global' | 'local', said: string): Part[] =>
+    (value === 'local') === local
+      ? [{ text: `● ${said}`, color: PICKED_COLOR, bold: true }]
+      : [{ text: `○ ${said}`, color: TITLE_COLOR, press: { kind: 'compactProfile', value }, key: `compact:profile:${value}` }]
+  add(...valueRows(c.profile, [...pick('global', c.profileGlobal), { text: '  ' }, ...pick('local', c.profileLocal)], cols))
+  // The ruling profile's four: a press sets its value (the global one's goes into /config too).
+  const set = (parts: Part[]): Part[] => parts.map(x => (x.press?.kind === 'option' ? { ...x, press: { kind: 'compactSet', field: x.press.field as CompactField, value: x.press.value as boolean | number } } : x))
+  add(...valueRows(c.threshold, set(optionValue('compactAt', threshold, v, locked.has('compactAt'), w)), cols))
+  about(c.thresholdAbout)
+  // With the threshold off the rest waits on it; compacting on its own, the hint's sound and toast wait: dim, each
+  // with its own value (the live check of 2026-11-29: `off` read as switched off).
+  const off = !(threshold > 0)
+  add(...valueRows(c.autoOption, set(optionValue('compactAuto', cv.auto, v, locked.has('compactAuto') || off, w, off)), cols))
+  about(c.autoAbout)
+  const quiet = off || cv.auto
+  // On this page it is the hint's sound: `Sound`; the sounds page names the event (`Compaction`).
+  add(...valueRows(w.options.labels.sound, set(optionValue('soundCompact', cv.sound, v, locked.has('soundCompact') || quiet, w, quiet)), cols))
+  about(w.options.about.soundCompact)
+  add(...valueRows(c.toastOption, set(optionValue('compactToast', cv.toast, v, locked.has('compactToast') || quiet, w, quiet)), cols))
+  about(c.toastAbout)
+  add(sep(cols, { close: true }), ...wrapped(c.pageNote))
+  // The compaction's panel, when open, under the title (plan 26), as the options page's language panel.
+  const panel = context && ui.picker === 'compact' ? panelRows('compact', s, ui, cols, w) : []
+  const top: Row[] = [titleRow(cols), ...panel, text(fit([{ text: c.row, bold: true, part: 'heading' }], [], cols)), sep(cols)]
+  return pagedRows(top, lines, keysRow(mode, cols, 'compact', w), o.rows, ui.pageAt, cols)
+}
+
+/**
+ * The optimizations page's row to the context's page (plan 34 §2.5, §13): `Context` in cyan, the threshold and what
+ * happens there (`50% · hint`, `50% · on its own`), or off; with the hint, the share yellow and its ▲ first; `▸`. The
+ * whole row opens the page.
+ */
+function compactSettingsRow(s: TreeState, cols: number, w: Words, o: LayoutOptions): Row {
+  const c = w.compact
+  const v = o.settings?.values ?? DEFAULT_SETTINGS
+  const cv = compactValues(s, v, [...(o.settings?.locked ?? [])])
+  // The ruling profile's threshold and what comes there; `· local` where the session's own rules (plan 34 §12).
+  const mark = compactLocal(s) ? ` · ${c.localMark}` : ''
+  const state: Part[] = cv.at > 0 ? [{ text: `${cv.at}% · ${cv.auto ? c.auto : c.hint}${mark}`, color: INFO_COLOR }] : [{ text: `${w.off.replace(/^\s*·\s*/, '')}${mark}`, dim: true }]
+  // The hint (plan 34 §2.2): the share yellow with its ▲ before the state, as the page's Context row shows it.
+  const p = s.main.contextPercent
+  const hint: Part[] = compactHinting(s, compactPending(s, o.now)) && p !== undefined ? [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: `${Math.round(p)}%`, color: 'warning' }, { text: ' · ' }] : []
+  const arrow: Part[] = [{ text: ' ' }, { text: '▸', color: TITLE_COLOR }]
+  const name: Part = { text: c.row, color: TITLE_COLOR, flex: true }
+  const right = firstFit([name], [[...hint, ...state, ...arrow], [...hint.slice(0, 3), ...arrow], arrow], cols)
+  return { kind: 'press', key: 'compactPage', press: { kind: 'compactPage' }, segs: fit([name], right, cols, true) }
 }
 
 /**
@@ -3334,11 +3492,12 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
   if (ui.view === 'optimize') return optimizeRows(mode, cols, w, o, s, ui)
   if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt)
   if (ui.view === 'diet') return dietRows(mode, cols, w, o, s.main.model, ui.pageAt)
+  if (ui.view === 'compact') return compactRows(mode, cols, w, o, s, ui)
   let foot = 2 // a separator and the keys, or the message panel
   // The keys in two rows where one does not hold their labels (treeKeysRows). The second takes a row only the log would
   // fill: the header and the tree keep theirs, and where none is left the one row with keys alone stands.
   // `t`'s `▲`: the knowledge base's trouble, or the Token Diet's new proposals (plan 33 §2).
-  const flag = kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS) || dietFresh(o.diet, o.settings?.values ?? DEFAULT_SETTINGS) > 0
+  const flag = kbFlag(o.kb, o.settings?.values ?? DEFAULT_SETTINGS) || dietFresh(o.diet, o.settings?.values ?? DEFAULT_SETTINGS) > 0 || compactHinting(s, compactPending(s, o.now))
   const keys = treeKeysRows(mode, cols, w, flag)
   // Bars shimmer whenever motion is on, idle too; the trunk's pulse only while things work (treeRows).
   const fullHead = header(s, mode, cols, o.now, o.animate ? o.frame : undefined, w, o.theme, o.limits)

@@ -137,7 +137,26 @@ export type TreeMain = {
    * runs; cleared once it is seen, or the command answers with no turn holding it.
    */
   compactAsked?: number
+  /** The compaction asked for was the mod's own, at this share (plan 34, `compactAuto`): kept until it is seen, so its log entry says so. */
+  compactAskedAuto?: number
+  /**
+   * The floor (plan 34): the context's tokens at the first measurement after the last compaction, or the session's
+   * first; absent until then. What a request carries right after a compaction, mostly the fixed load.
+   */
+  compactFloor?: number
+  /** A compaction was seen: the next measurement is the floor as it is (none seen: at most `FLOOR_GUESS`). */
+  compactFloorDue?: boolean
+  /** When the main conversation was last seen compacted (any compaction: the person's, Claude Code's, the mod's). */
+  lastCompactAt?: number
+  /** When the compaction's hint fired this cycle (plan 34 §2.2): its sound and toast once; cleared by a compaction. */
+  compactHint?: number
 }
+
+/** The compaction's settings (plan 34): the threshold (0 is off), compacting on its own, the hint's sound and toast. */
+export type CompactValues = { at: number; auto: boolean; sound: boolean; toast: boolean }
+
+/** The compaction's two profiles (plan 34 §12): the one in force, and each one's values. */
+export type CompactProfiles = { active: 'global' | 'local'; global: CompactValues; local: CompactValues }
 
 export type AdvisorCall = {
   /** When the call started. */
@@ -198,6 +217,7 @@ export type LogPhrase =
   | 'calledBy'
   | 'context'
   | 'compacted'
+  | 'compactedAuto'
   | 'waiting'
   | 'done'
   | 'interrupted'
@@ -247,6 +267,12 @@ export type TreeChoices = {
   agentModel?: string
   /** The effort new subagents' requests carry; absent: their own. This session only. */
   agentEffort?: string
+  /**
+   * The compaction's two profiles in this session (plan 34 §12, the user's design of 2026-11-29): the global one
+   * (`/config`'s values as the session started) and the session's own, alike at its start; the active one rules. Kept
+   * with the session, so a resume goes on with what it had; a change made in another session reaches only new ones.
+   */
+  compact?: CompactProfiles
   /** CLAUDE_CODE_SUBAGENT_MODEL forces every subagent's model, over the pane's choice too. */
   agentModelForced?: string
   /** The effort each subagent was given when it started, by agent id: it keeps it whatever is chosen later. */
@@ -262,7 +288,7 @@ export type TreeChoices = {
  * (plan 12) under it; the optimizations page and the knowledge base page under it (plan 22), and the Token Diet page
  * (plan 33).
  */
-export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'optimize' | 'knowledge' | 'diet'
+export type TreeView = 'tree' | 'help' | 'options' | 'sounds' | 'notices' | 'optimize' | 'knowledge' | 'diet' | 'compact'
 
 /** One group of what every request carries (plan 33 §3): built-in tools, MCP servers, their instructions, skills, agent types. */
 export type DietGroup = 'builtin' | 'mcp' | 'instructions' | 'skill' | 'agent'

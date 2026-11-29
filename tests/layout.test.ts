@@ -64,7 +64,7 @@ describe('every row fits the pane', () => {
   test('the help view and the empty pane fit too, in every language', () => {
     for (const cols of [36, 56, 78]) {
       for (const ui of ALL_LANGS) {
-        const help = layout(busyTree(), { ...ui, view: 'help' }, { cols, now: NOW, frame: 0, animate: true, version: '0.1.0' })
+        const help = layout(busyTree(), { ...ui, view: 'help' }, { cols, now: NOW, frame: 0, animate: true, version: '0.2.0' })
         const hud = layout(busyTree(), { ...ui, view: 'help' }, { cols, now: NOW, frame: 0, animate: true, version: '10.12.123', look: 'hud', theme: 'dark' })
         const empty = layout(emptyTree(NOW), ui, { cols, now: NOW, frame: 0, animate: true })
         for (const row of [...help, ...hud, ...empty]) expect(rowWidth(row) <= cols, lineOf(row)).toBe(true)
@@ -74,16 +74,16 @@ describe('every row fits the pane', () => {
 
   test('the help ends with the mod’s version and its repository, the labels in one column (the user’s request of 2026-11-20)', () => {
     for (const ui of ALL_LANGS) {
-      const lines = layout(busyTree(), { ...ui, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false, version: '0.1.0' }).map(lineOf)
+      const lines = layout(busyTree(), { ...ui, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false, version: '0.2.0' }).map(lineOf)
       const label = wordsFor(ui.lang).version
       const at = lines.findIndex(l => l.startsWith(`${label} `))
       expect(at > 0, `${ui.lang}: ${label}`).toBe(true)
-      expect(lines[at], ui.lang).toMatch(/ 0\.1\.0$/)
+      expect(lines[at], ui.lang).toMatch(/ 0\.2\.0$/)
       expect(lines[at + 1], ui.lang).toMatch(/^GitHub +https:\/\/github\.com\/JZO001\/forge-agent-tree$/)
       // the version and the link start in one column
-      expect(width(lines[at]!.slice(0, lines[at]!.indexOf('0.1.0'))), ui.lang).toBe(width(lines[at + 1]!.slice(0, lines[at + 1]!.indexOf('https'))))
+      expect(width(lines[at]!.slice(0, lines[at]!.indexOf('0.2.0'))), ui.lang).toBe(width(lines[at + 1]!.slice(0, lines[at + 1]!.indexOf('https'))))
     }
-    expect(layout(busyTree(), { ...UI, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false, version: '0.1.0' }).map(lineOf)).toContain('Version  0.1.0')
+    expect(layout(busyTree(), { ...UI, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false, version: '0.2.0' }).map(lineOf)).toContain('Version  0.2.0')
     // a version that could not be read: no row for it, the link stays
     const none = layout(busyTree(), { ...UI, view: 'help' }, { cols: 56, now: NOW, frame: 0, animate: false }).map(lineOf)
     expect(none.some(l => l.startsWith('Version'))).toBe(false)
@@ -1641,20 +1641,20 @@ describe('the options page (plan 06)', () => {
     for (const cols of [36, 44, 56, 72, 120]) {
       for (const ui of ALL_LANGS) {
         for (const look of ['classic', 'hud'] as const) {
-          const rows = layout(busyTree(), { ...ui, view: 'options' }, { cols, now: NOW, frame: 0, animate: false, version: '0.1.0', look, theme: 'dark' })
+          const rows = layout(busyTree(), { ...ui, view: 'options' }, { cols, now: NOW, frame: 0, animate: false, version: '0.2.0', look, theme: 'dark' })
           const heading = rows.find(r => r.kind === 'text' && r.segs.some(x => x.part === 'heading'))
           const which = `${ui.lang} ${look} ${cols}`
           expect(heading, which).toBeDefined()
           for (const row of rows) expect(rowWidth(row) <= cols, `${which}: ${lineOf(row)}`).toBe(true)
           // the heading whole; the version at the row's right end, dim
-          expect(lineOf(heading!).endsWith(' v0.1.0'), `${which}: ${lineOf(heading!)}`).toBe(true)
-          const v = segsOf(heading).find(x => x.text === 'v0.1.0')
+          expect(lineOf(heading!).endsWith(' v0.2.0'), `${which}: ${lineOf(heading!)}`).toBe(true)
+          const v = segsOf(heading).find(x => x.text === 'v0.2.0')
           expect(v?.dim, which).toBe(true)
         }
       }
     }
     // in English, as the user saw it proposed
-    expect(lineOf(layout(busyTree(), OPTIONS, { cols: 56, now: NOW, frame: 0, animate: false, version: '0.1.0' }).find(r => lineOf(r).startsWith('Options'))!)).toMatch(/^Options +v0\.1\.0$/)
+    expect(lineOf(layout(busyTree(), OPTIONS, { cols: 56, now: NOW, frame: 0, animate: false, version: '0.2.0' }).find(r => lineOf(r).startsWith('Options'))!)).toMatch(/^Options +v0\.2\.0$/)
     // no version read: the heading alone, as before
     expect(lineOf(layout(busyTree(), OPTIONS, { cols: 56, now: NOW, frame: 0, animate: false }).find(r => lineOf(r).startsWith('Options'))!)).toBe('Options')
   })
@@ -1679,7 +1679,7 @@ describe('the options page (plan 06)', () => {
     // the sounds: one switch for them all here, each on the sounds page (plan 09)
     // on by default, every event but the advisor's call and a new agent's (the user's defaults of 2026-11-20)
     expect(lines.find(l => l.startsWith('Sound '))).toMatch(/^Sound +● on$/)
-    expect(lines.find(l => l.startsWith('Sound events'))).toMatch(/^Sound events +6\/8 ▸$/)
+    expect(lines.find(l => l.startsWith('Sound events'))).toMatch(/^Sound events +7\/9 ▸$/)
     expect(lines.some(l => l.startsWith('Advisor'))).toBe(false)
     // the notifications: one switch for them all here, each on the notifications page (plan 12); all on by default (the user's decision of 2026-11-20)
     expect(lines.find(l => l.startsWith('Notifications'))).toMatch(/^Notifications +● on$/)
@@ -2879,9 +2879,11 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(hu.at(-1)).toBe('t: vissza  h: súgó')
   })
 
-  test('the compaction’s row: the share and the tokens in blue, ▲ from 75%, the whole row opens its panel on the page (plan 26)', () => {
-    const at = (rows: Row[]) => rows.findIndex(r => lineOf(r).startsWith('Context'))
-    const rows = page(OPT)
+  test('the compaction’s row, first on the context page (plan 34 §13): the share and the tokens in blue, ▲ from 75%, the whole row opens its panel on the page (plan 26)', () => {
+    const CTX: TreeUi = { ...UI, view: 'compact' }
+    // the row, not the page's heading (`Context` too, plan 34 §13)
+    const at = (rows: Row[]) => rows.findIndex((r, i) => i > 2 && lineOf(r).startsWith('Context'))
+    const rows = page(CTX)
     const i = at(rows)
     expect(lineOf(rows[i]!)).toMatch(/^Context +47% · 94\.0k \/ 200k ▾$/)
     expect(rows[i]!.kind === 'press' && rows[i]!.press).toEqual({ kind: 'picker', id: 'compact' })
@@ -2891,16 +2893,16 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     // from 75%, where the HUD's lamp says CAUTION: ▲ and the share yellow
     const full = busyTree()
     full.main.contextPercent = 80
-    const high = layout(full, OPT, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })
+    const high = layout(full, CTX, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })
     expect(lineOf(high[at(high)]!)).toMatch(/^Context +▲ 80% · 94\.0k \/ 200k ▾$/)
     expect(segsOf(high[at(high)]).find(x => x.text === '80%')?.color).toBe('warning')
     // its panel opens on the page, under the title, as the options page's language panel: it shows on any page (plan 27)
-    const open = page({ ...OPT, picker: 'compact' }).map(lineOf)
+    const open = page({ ...CTX, picker: 'compact' }).map(lineOf)
     expect(open[1]).toMatch(/^╭─ Compact the conversation/)
     // asked: its state, no button; waiting while the main turn runs, then running
     const asked = busyTree()
     asked.main.compactAsked = NOW - 5_000
-    const drawn = () => layout(asked, OPT, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })
+    const drawn = () => layout(asked, CTX, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })
     expect(lineOf(drawn()[at(drawn())]!)).toMatch(/^Context +‖ queued$/)
     expect(drawn()[at(drawn())]!.kind).toBe('text')
     asked.main.isBusy = false
@@ -2908,7 +2910,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     // every width, every language, the panel open: no row past the pane
     for (const lang of LANGS.map(l => l.code)) {
       for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
-        for (const row of layout(busyTree(), { ...OPT, lang, picker: 'compact' }, { cols, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })) {
+        for (const row of layout(busyTree(), { ...CTX, lang, picker: 'compact' }, { cols, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } })) {
           expect(rowWidth(row) <= cols, `${lang} ${cols}: ${lineOf(row)}`).toBe(true)
         }
       }
@@ -3462,14 +3464,15 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
 // ── each page's own help (plan 23) ──────────────────────────────────────
 
 describe('each page’s own help (plan 23)', () => {
-  const FROM = ['tree', 'options', 'sounds', 'notices', 'optimize', 'knowledge', 'diet'] as const
+  const FROM = ['tree', 'options', 'sounds', 'notices', 'optimize', 'knowledge', 'diet', 'compact'] as const
   const help = (from: (typeof FROM)[number], ui: TreeUi = UI, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
-    layout(busyTree(), { ...ui, view: 'help', helpFrom: from }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.1.0', ...extra })
+    layout(busyTree(), { ...ui, view: 'help', helpFrom: from }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.2.0', ...extra })
   const keysOf = (row: Row | undefined) => (row?.kind === 'keys' ? row.items.filter(isButton).map(i => i.press.kind) : [])
 
   for (const cols of [36, 44, 56, 71, 72, 78, 120]) {
     for (const rows of [undefined, 40, 24, 16, 12, 10]) {
-      test(`${cols} columns, ${rows ?? 'all'} rows: every help fits in every language, classic and HUD; the keys row always shows`, () => {
+      // Eight helps, 24 languages, two looks, every page: over the kit's 5 s on a busy machine (plan 34 added a help).
+      test(`${cols} columns, ${rows ?? 'all'} rows: every help fits in every language, classic and HUD; the keys row always shows`, { timeoutMs: 30_000 }, () => {
         for (const ui of ALL_LANGS) {
           for (const from of FROM) {
             for (const look of ['classic', 'hud'] as const) {
@@ -3477,7 +3480,7 @@ describe('each page’s own help (plan 23)', () => {
               // Every page of it (plan 27): `▼` leads to the next until there is none.
               const pages: Row[][] = []
               for (let at: number | undefined = undefined; pages.length < 80; ) {
-                const drawn = layout(busyTree(), { ...ui, view: 'help', helpFrom: from, pageAt: at }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.1.0', look, theme: 'dark' })
+                const drawn = layout(busyTree(), { ...ui, view: 'help', helpFrom: from, pageAt: at }, { cols, rows, now: NOW, frame: 0, animate: false, version: '0.2.0', look, theme: 'dark' })
                 pages.push(drawn)
                 const next = drawn.flatMap(r => (r.kind === 'keys' ? [] : r.segs)).find(x => x.key === 'page:down')?.press
                 if (next?.kind !== 'pageAt') break
@@ -3525,7 +3528,7 @@ describe('each page’s own help (plan 23)', () => {
     expect(lines).toContain('✓ leave it      the last check’s verdict; ▲ when it asks')
     expect(lines).toContain('2h ago          when that check ran')
     expect(lines).toContain('▲ 20.0 KB       over its 15 KB size limit')
-    expect(lines.slice(-4)).toEqual(['option of its page says so.', 'Version  0.1.0', 'GitHub   https://github.com/JZO001/forge-agent-tree', 'h: back'])
+    expect(lines.slice(-4)).toEqual(['option of its page says so.', 'Version  0.2.0', 'GitHub   https://github.com/JZO001/forge-agent-tree', 'h: back'])
     // the signs in their colors, the time in the times' color
     const segs = rows.flatMap(r => (r.kind === 'keys' ? [] : r.segs))
     expect(segs.find(x => x.text === '✓')?.color).toBe('success')

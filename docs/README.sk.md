@@ -33,13 +33,14 @@ Pozorovanie v reálnom čase · Interaktívna správa agentov · Natívna integr
 - **Riadiť z panela:** prepnúť model, effort alebo advisora relácie, zvoliť, čo dostanú noví subagenti, presunúť bežiaceho agenta na iný model, poslať agentovi správu alebo zhustiť konverzáciu.
 - **Udržiavať inštrukcie projektu malé a aktuálne:** skilly, ktoré zriaďujú, kontrolujú a rozširujú bázu znalostí, ktorú Claude Code načíta do každej relácie, s vlastnou stránkou v paneli (pozri [Báza znalostí](#báza-znalostí)).
 - **Nosiť menej v každej požiadavke:** stránka, ktorá meria, čo relácia načíta a projekt nikdy nepoužije, a nepoužívané nástroje vynechá na stlačenie (pozri [Tokenová diéta](#tokenová-diéta)).
+- **Zhusťovať, keď sa to oplatí:** tip, keď kontext dosiahne podiel, pri ktorom zhustenie ušetrí viac, než stojí, alebo, po zapnutí prepínača, samotné zhustenie (pozri [Zhustenie pri prahu](#zhustenie-pri-prahu)).
 
 **Kde a s čím**
 - Claude Code 2.1.328 alebo novší, v jeho terminálovom rozhraní, na Windows, macOS alebo Linuxe. Beží na API modov Claude Code, ktoré je v skorom prístupe a môže sa medzi vydaniami meniť.
 - Panel sa ukotví vedľa konverzácie v režime celej obrazovky, keď je terminál dosť široký (asi 110 stĺpcov); inak ho otvorí `/tree` (pozri [Panel sa nezobrazuje?](#panel-sa-nezobrazuje-napíšte-tree)).
 - Jeho rozhranie hovorí 24 jazykmi. Je v sci-fi vzhľade, Forge HUD, alebo v klasickom, s voliteľnými zvukmi a oznámeniami.
 
-Sleduje a nič nemení, kým v paneli niečo nezvolíte (aj nástroj, ktorý Tokenová diéta vynechá, len na vaše stlačenie). Sám nevolá žiadny model: skilly bázy znalostí a `/compact` bežia vo vašej relácii, keď ich stlačíte, alebo, pri jednom z dvoch nastavení, ktoré sú predvolene vypnuté, keď skill spustí mod. Jediné sieťové volanie je denná kontrola jeho vlastnej aktualizácie, ktorú môžete vypnúť (pozri [Aktualizácie](#aktualizácie) a [PRIVACY.md](../PRIVACY.md)).
+Sleduje a nič nemení, kým v paneli niečo nezvolíte (aj nástroj, ktorý Tokenová diéta vynechá, len na vaše stlačenie). Sám nevolá žiadny model: skilly bázy znalostí a `/compact` bežia vo vašej relácii, keď ich stlačíte, alebo, pri jednom z troch nastavení, ktoré sú predvolene vypnuté, keď mod spustí skill alebo zhustí konverzáciu pri prahu. Jediné sieťové volanie je denná kontrola jeho vlastnej aktualizácie, ktorú môžete vypnúť (pozri [Aktualizácie](#aktualizácie) a [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Sleduje a nič nemení, kým v paneli niečo nezvolíte (aj nástroj, ktorý Tok
 - [Aktualizácie](#aktualizácie)
 - [Báza znalostí](#báza-znalostí)
 - [Tokenová diéta](#tokenová-diéta)
+- [Zhustenie pri prahu](#zhustenie-pri-prahu)
 - [Optimalizácia tokenov](#optimalizácia-tokenov)
 - [Vývoj](#vývoj)
 - [Kľúčové slová](#kľúčové-slová)
@@ -127,14 +129,15 @@ Mod sleduje. Niečo zmení, len keď to v paneli zvolíte:
 - správa, ktorú z panela pošlete agentovi, a effort, s ktorým ide;
 - vlastné nastavenia modu na jeho stránke nastavení (tak, ako ich nastaví `/config`);
 - zhustenie konverzácie, keď ho potvrdíte v jeho paneli (spustí `/compact`, ako keby ste ho napísali; bežiace kolo ho podrží do svojho konca);
+- zhustenie pri prahu, ktorý nastavíte, len so zapnutým prepínačom `Samo` (predvolene vypnutým; pozri [Zhustenie pri prahu](#zhustenie-pri-prahu));
 - skill bázy znalostí z `►` na jeho stránke (spustí skill, ako keby ste ho napísali);
 - dve nastavenia zásad bázy znalostí projektu (`AI/README.md`): režim učenia a limity veľkosti, každé najprv so zálohou.
 
-Len dve nastavenia, obe predvolene vypnuté, nechajú mod spustiť skill bázy znalostí samočinne (pozri [Báza znalostí](#báza-znalostí)). Každý iný hook odovzdáva svoju udalosť ďalej nezmenenú, rovnako aj chyba modu.
+Len tri nastavenia, všetky predvolene vypnuté, nechajú mod niečo spustiť samočinne: dve skill bázy znalostí (pozri [Báza znalostí](#báza-znalostí)), jedno zhustenie (pozri [Zhustenie pri prahu](#zhustenie-pri-prahu)). Každý iný hook odovzdáva svoju udalosť ďalej nezmenenú, rovnako aj chyba modu.
 
 ## Vzhľad a zvuk
 
-Je v sci-fi vzhľade, **Forge HUD**: titulný pruh so stavovou kontrolkou, popísané lišty medzi skupinami, LED pruhy, hlavná relácia ako fialové jadro v koreni stromu, panely v rohových zátvorkách, neónová paleta a námornícka doska na tmavej téme. A hýbe sa: po každej čiare stromu beží kométa, jadro bije, kým Claude pracuje, nové riadky logu sa samy vypisujú, názov nového agenta sa zhmotní, dokončený blikne, zlyhaný sa rozpadne v šume, panely sa rozbaľujú, prejde skenovací lúč, radar krúži nad prázdnym stromom a panel sa pri prvom otvorení naštartuje. Klasický vzhľad je o jedno nastavenie ďalej a nastavenie Pohyb všetko stlmí. Vie tiež prehrať **sci-fi zvuky** pri tom, čo sa deje: volanie advisora, štart, dokončenie, zlyhanie alebo čakanie agenta, koniec kola, červený poplach, rozbeh panela. Sú predvolene zapnuté, okrem volania advisora a štartu nového agenta; každý má vlastný prepínač.
+Je v sci-fi vzhľade, **Forge HUD**: titulný pruh so stavovou kontrolkou, popísané lišty medzi skupinami, LED pruhy, hlavná relácia ako fialové jadro v koreni stromu, panely v rohových zátvorkách, neónová paleta a námornícka doska na tmavej téme. A hýbe sa: po každej čiare stromu beží kométa, jadro bije, kým Claude pracuje, nové riadky logu sa samy vypisujú, názov nového agenta sa zhmotní, dokončený blikne, zlyhaný sa rozpadne v šume, panely sa rozbaľujú, prejde skenovací lúč, radar krúži nad prázdnym stromom a panel sa pri prvom otvorení naštartuje. Klasický vzhľad je o jedno nastavenie ďalej a nastavenie Pohyb všetko stlmí. Vie tiež prehrať **sci-fi zvuky** pri tom, čo sa deje: volanie advisora, štart, dokončenie, zlyhanie alebo čakanie agenta, koniec kola, červený poplach, kontext, ktorý dosiahne prah zhustenia, rozbeh panela. Sú predvolene zapnuté, okrem volania advisora a štartu nového agenta; každý má vlastný prepínač.
 
 Posiela aj **oznámenia** vlastným kanálom oznámení Claude Code, takže vás zastihnú aj mimo terminálu: keď na vás agent čaká, agent alebo beh workflow zlyhá, beh workflow skončí, hlavná odpoveď na váš prompt je hotová (nie keď ste ju zastavili klávesom Esc, ani pri kole, ktoré prebudila úloha na pozadí), alebo stúpne červený poplach. Jeden druh príde najviac raz za 10 sekúnd (nastavenie Odstup na stránke oznámení: vyp., 5, 10, 20, 30 alebo 60 sekúnd); čo príde medzitým, zlúči sa do ďalšieho. V desktopovej aplikácii Claude sa oznámenie zobrazí, len ak ste sa do relácie nevrátili do 20 sekúnd (alebo do odstupu, ak je kratší); terminál ho zobrazí hneď, ako to jeho kanál oznámení dovoľuje. Kde Claude Code v terminále kanál nemá (napríklad Windows Terminal), ho mod vo Windows zobrazí sám ako oznámenie Windows (pozri [Oznámenia vo Windows](#oznámenia-vo-windows)). Sú predvolene zapnuté a každé má vlastný prepínač; stránka oznámení ukazuje, ako dopadlo posledné.
 
@@ -162,13 +165,13 @@ Stránka oznámení ukazuje, ako dopadlo posledné, pod svojím nadpisom (`posle
   - `f` zobrazí alebo skryje dokončených agentov.
   - `l` zobrazí alebo skryje log. `f` aj `l` sa pamätajú pre ďalšie relácie.
   - `o` otvorí stránku nastavení: každé nastavenie modu, prepnuté alebo posunuté stlačením (`zap.`/`vyp.`, `− 5 +`) a jazyk. Voľby idú do nastavení Claude Code, tak ako ich ukladá `/config`, pre každú reláciu. Jej riadok `Zvukové udalosti ▸` otvorí stránku zvukov: každý zvuk s `►` na hneď prehranie a vlastným prepínačom. Jej riadok `Udalosti oznámení ▸` otvorí stránku oznámení: každé oznámenie s `►` na hneď odoslanie skúšky (toast povie, či odišla, a ktorým kanálom) a vlastným prepínačom.
-  - `t` otvorí stránku optimalizácií, riadok pre každý spôsob, ako minúť menej tokenov. `Báza znalostí` otvorí stránku bázy znalostí (pozri [Báza znalostí](#báza-znalostí)) a `Kontext` panel zhustenia. Žltá `▲` vedľa `t` hovorí, že báza znalostí potrebuje pohľad.
-  - `h` otvorí legendu; hovorí aj, ako panel zatvoriť (`/tree close`) a znova otvoriť (`/tree`). Na stránke (nastavenia, zvuky, oznámenia, optimalizácie, báza znalostí) otvorí `h` pomocníka tej stránky, ktorý vysvetľuje každý jej riadok a tlačidlo.
+  - `t` otvorí stránku optimalizácií, riadok pre každý spôsob, ako minúť menej tokenov. `Báza znalostí` otvorí stránku bázy znalostí (pozri [Báza znalostí](#báza-znalostí)) a `Kontext` stránku kontextu: zhustiť teraz a prah, od ktorého panel hovorí, že sa zhustenie oplatí (pozri [Zhustenie pri prahu](#zhustenie-pri-prahu)). Žltá `▲` vedľa `t` hovorí, že jedna z nich potrebuje pohľad.
+  - `h` otvorí legendu; hovorí aj, ako panel zatvoriť (`/tree close`) a znova otvoriť (`/tree`). Na stránke (nastavenia, zvuky, oznámenia, optimalizácie, báza znalostí, kontext) otvorí `h` pomocníka tej stránky, ktorý vysvetľuje každý jej riadok a tlačidlo.
   - Pomocník alebo stránka vyššia ako panel sa listuje: `j` ide o stranu nižšie, `k` o stranu vyššie a riadok `▲  ▼  9–16 / 34` nad riadkom klávesov robí to isté. Nič sa nevynecháva.
   - Na stránkach je to, čo možno stlačiť, azúrové: `►` spustí niečo hneď, `●` označuje používanú hodnotu a `○` inú, ktorú stlačenie zvolí.
 - `▾Opus 5.5 · ▾xhigh` v druhom riadku: stlačením modelu alebo effortu vyberiete iný v paneli pod hlavičkou. Panel za vás spustí `/model` alebo `/effort`, takže Claude Code uloží voľbu aj ako predvolenú pre nové relácie, ako keď ich napíšete. Kým sa neprejaví, riadok ju ukazuje ako čakajúcu (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: stlačením vyberiete advisora (Fable, Opus, Sonnet) alebo ho vypnete; panel za vás spustí `/advisor`.
-- `▾47%` v riadku kontextu: stlačením zhustíte konverzáciu. Panel pod hlavičkou povie, čo zhustenie číta, a požiada o potvrdenie (`► zhustiť teraz`); panel potom za vás spustí `/compact`. Kým Claude pracuje, počká na koniec kola (`‖ v rade`), potom riadok hovorí `zhusťuje sa`.
+- `▾47%` v riadku kontextu: stlačením zhustíte konverzáciu. Panel pod hlavičkou povie, čo zhustenie číta, a požiada o potvrdenie (`► zhustiť teraz`); panel potom za vás spustí `/compact`. Kým Claude pracuje, počká na koniec kola (`‖ v rade`), potom riadok hovorí `zhusťuje sa`. Kde kontext dosiahol prah zhustenia, `▾` pulzuje (pozri [Zhustenie pri prahu](#zhustenie-pri-prahu)).
 - `agents  model: ▾auto   effort: ▾auto`: čo dostanú noví subagenti, len táto relácia. Tu zvolený model platí aj tam, kde Claude žiada iný (nie pre forky, obnovené behy ani agentov workflow). Tu zvolený effort ide s každou požiadavkou subagentov, ktorí sa spustia potom; agenti už pri práci si ponechajú svoj. `/resume` vráti voľbu relácie.
 - `▾Haiku 5.5 · low` v riadku bežiaceho subagenta: stlačením modelu prepnete toho agenta od jeho ďalšej požiadavky na iný (`auto` mu vráti jeho vlastný). Nový model načíta kontext agenta znova za svoju cenu. Zvyšok riadku stále otvára prepis agenta. Effort bežiaceho agenta sa prepnúť nedá: Claude Code drží úroveň, s ktorou jeho beh začal.
 - `✎` v riadku agenta: napíšte tomu agentovi správu. Na spodku panela sa otvorí orámovaný panel s effortom, s ktorým sa pošle (`auto` ponechá agentov vlastný), a pod ním trojriadkové pole, ktoré sa posúva (`↑` / `↓` sa v ňom pohybujú); `Enter` odošle, `Shift+Enter` začne nový riadok, `×` zatvorí. Bežiaci agent ju prečíta pri svojej ďalšej požiadavke; dokončený sa s ňou znova spustí. Log zaznamená každú odoslanú správu; neodoslaná nechá panel otvorený a povie prečo. To, čo ste napísali, sa pri zatvorenom paneli uchová.
@@ -189,7 +192,7 @@ Stránka oznámení ukazuje, ako dopadlo posledné, pod svojím nadpisom (`posle
 | `◆2` | vedľa agenta: dvakrát sa opýtal advisora |
 | `ctx` | podiel kontextového okna ako počasie, stupnica token-weather: ☀ <25 % žltá, ☁ <50 % azúrová, ☂ <75 % modrá, ☇ <90 % purpurová, ↯ 90 %+ červená |
 | `643.6k / 1M` | riadok kontextu: použité tokeny z okna, ako ich píše pás token-weather |
-| `▾47%` | podiel kontextu; stlačením zhustíte konverzáciu (spustí `/compact` po potvrdení) |
+| `▾47%` | podiel kontextu; stlačením zhustíte konverzáciu (spustí `/compact` po potvrdení); pulzuje, kde sa zhustenie oplatí (tip zhustenia) |
 | `‖ v rade` / `zhusťuje sa` | zhustenie, o ktoré ste požiadali, čakajúce na koniec kola, potom bežiace; skill bázy znalostí ukazuje `‖ v rade`, potom spinner, rovnako |
 | `▲ +23.7k` / `▼` | ako kontext za posledné hlavné kolo narástol alebo klesol (zhustenie ho zmenší) |
 | `~` | podiel kontextu je miestny odhad: hneď po štarte, po `/resume`, `/clear` alebo zhustení, kým ho prvá odpoveď nezmeria |
@@ -209,7 +212,7 @@ Stránka oznámení ukazuje, ako dopadlo posledné, pod svojím nadpisom (`posle
 | `▲  ▼  9–16 / 34` | pomocník alebo stránka vyššia ako panel; `j` a `k` tiež otáčajú stranu |
 | `►` | na stránke: spustí niečo hneď (skill, zvuk, skúšobné oznámenie, zhustenie) |
 | `●` / `○` | na stránke: používaná hodnota / iná, ktorú stlačenie zvolí |
-| `▲` vedľa `t` | jedna zo stránok optimalizácií potrebuje pohľad: báza znalostí (prekročený limit veľkosti, verdikt, ktorý žiada prácu, zhustenie, z ktorého sa dá učiť) alebo Tokenová diéta (nové návrhy) |
+| `▲` vedľa `t` | jedna zo stránok optimalizácií potrebuje pohľad: báza znalostí (prekročený limit veľkosti, verdikt, ktorý žiada prácu, zhustenie, z ktorého sa dá učiť), Tokenová diéta (nové návrhy) alebo kontext (tip zhustenia) |
 | `↻3` vedľa agenta | tá istá chyba sa vrátila 3-krát v jeho posledných volaniach (znak slučky Tokenovej diéty; len sleduje) |
 | `· high` | effort, vedľa modelu relácie a každého agenta: low, med, high, xhigh, max (úzky panel: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Nastavujú sa na stránke nastavení panela (`o`) alebo z `/config`; obe ich ukl
 | Riadky logu | 5 | Koľko riadkov logu panel ukazuje (0 až 20; úzke zobrazenie najviac jeden); 0 log skryje |
 | Limity: žltá od | 60 | Podiel (%), od ktorého pruh relácie alebo všetkých modelov zožltne a kontrolka HUD ukáže CAUTION |
 | Limity: červená od | 90 | Podiel (%), od ktorého sčervenie a kontrolka ukáže CRITICAL; nad žltým |
-| Zvuk | zap. | Každý zvuk panela naraz; každá udalosť má vlastný prepínač na stránke zvukov: agent hotový, agent zlyhal, agent čaká, koniec kola, červený poplach a rozbeh sú zapnuté, volanie advisora a nasadenie agenta sú vypnuté. macOS ich prehráva sám, Windows cez PowerShell, Linux cez `paplay` alebo `aplay` |
+| Zvuk | zap. | Každý zvuk panela naraz; každá udalosť má vlastný prepínač na stránke zvukov: agent hotový, agent zlyhal, agent čaká, koniec kola, červený poplach, zhustenie a rozbeh sú zapnuté, volanie advisora a nasadenie agenta sú vypnuté. macOS ich prehráva sám, Windows cez PowerShell, Linux cez `paplay` alebo `aplay` |
 | Oznámenia | zap. | Každé oznámenie naraz, cez kanál oznámení Claude Code (`/config`); každá udalosť má vlastný prepínač na stránke oznámení, všetky zapnuté: agent čaká, zlyhanie, workflow dokončený, koniec kola, červený poplach; a Odstup tam, predvolene 10 sekúnd, je to, ako často môže prísť jeden druh najviac. Text uvádza agenta, beh workflow alebo začiatok vášho promptu. Vo Windows, kde Claude Code v terminále kanál nemá, mod zobrazí oznámenie ako oznámenie Windows cez PowerShell (pozri [Oznámenia vo Windows](#oznámenia-vo-windows)) |
 | Riadok nad promptom | zap. | Kým je panel zatvorený, riadok nad promptom sa číta ako ten z token-weather, s vlastným pruhom kontextu panela tam, kde token-weather kreslí svoj graf, a agentmi pri práci za ním: `☁ Oblačno  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k minulé kolo  ⠹ 2 beží · 1 čaká`. Kde je aj vlastný riadok token-weather, tento si ponechá len agentov pri práci |
 | Automatická aktualizácia | zap. | Raz denne kópia nainštalovaná z marketplace skontroluje na GitHube novšiu verziu a nainštaluje ju (pozri [Aktualizácie](#aktualizácie)) |
@@ -238,6 +241,9 @@ Nastavujú sa na stránke nastavení panela (`o`) alebo z `/config`; obe ich ukl
 | Tokenová diéta | zap. | Meria, čo nesie každá požiadavka a tento projekt to nikdy nepoužije, z miestnych prepisov projektu; bez tokenov (pozri [Tokenová diéta](#tokenová-diéta)) |
 | Tokenová diéta: znak slučky | zap. | `↻n` vedľa agenta, keď sa tá istá chyba vrátila n-krát v jeho posledných 40 volaniach; len sleduje |
 | Tokenová diéta: vynechať nástroje | zap. | Navrhuje nástroje a servery MCP, ktoré projekt nikdy nepoužil; `► vynechať` jeden vyberie z relácií tohto projektu, `↺ vrátiť` ho vráti. Vypnuté: nič sa nenavrhuje ani nevynecháva |
+| Zhustenie: prah | 50 | Na konci kola, od tohto podielu (%) kontextového okna, panel hovorí, že sa zhustenie oplatí: `▾` v hlavičke pulzuje, raz zaznie zvuk a príde toast. 20 až 90 po 5, alebo vypnuté; nikdy skôr, než kontext narastie o 200k tokenov nad posledný základ (pozri [Zhustenie pri prahu](#zhustenie-pri-prahu)) |
+| Zhustenie: samo | vyp. | Pri prahu mod na konci kola spustí `/compact` sám, namiesto tipu; nikdy, kým pracuje subagent alebo beh workflow. Stojí jedno volanie zhrnutia a podrobnosti sa stratia |
+| Zhustenie: toast | zap. | Toast tipu, raz za cyklus; žiadny, keď mod zhusťuje sám. Jeho zvuk je na stránke zvukov (`Zhustenie`) |
 
 ### Globálne alebo len táto relácia
 
@@ -256,6 +262,7 @@ Nastavujú sa na stránke nastavení panela (`o`) alebo z `/config`; obe ich ukl
 | **Len táto relácia** | model a effort, ktoré dostanú noví subagenti (`agents  model: ▾auto   effort: ▾auto`) | vlastné úložisko modu, podľa relácie: `/resume` ich vráti, nová relácia začne na `auto` |
 | | bežiaci subagent prepnutý na iný model | ten agent, kým beží |
 | | effort poslaný so správou subagentovi | ďalšie požiadavky toho agenta |
+| | nastavenia zhustenia, kde na stránke kontextu platí `Táto relácia` | záznam relácie: `/resume` ich vráti; nová relácia začne s globálnymi |
 | | otvorené alebo zložené behy workflow, zobrazený pohľad (strom, pomocník, stránka) | kým relácia neskončí |
 
 ## Aktualizácie
@@ -296,12 +303,24 @@ Každá požiadavka nesie nástroje relácie, zoznam nástrojov, ktoré vie nač
 
 Stlačte `t`, potom `Tokenová diéta`. Všetko o nej je v [TOKEN_DIET.md](TOKEN_DIET.sk.md).
 
+## Zhustenie pri prahu
+
+Každá požiadavka číta celú konverzáciu z cache promptov. Pri okne 1M môže konverzácia narásť na stovky tisíc tokenov, kým ju Claude Code zhustí sám (blízko limitu okna alebo po približne hodine nečinnosti), a každá požiadavka platí za všetko. Zhustenie namiesto nej nechá zhrnutie, takže požiadavky po ňom nesú menej.
+
+- **Predvolene tip:** na konci kola, keď kontext dosiahol prah (predvolene 50 %), `▾` v hlavičke pulzuje, stránka kontextu povie, čo zhustenie teraz ušetrí na požiadavku, a raz zaznie zvuk a príde toast. Rozhodujete vy: riadok `Kontext` na tej stránke zhustí po potvrdení.
+- **Samo, po zapnutí prepínača:** so zapnutým `Samo` (predvolene vypnuté) mod spustí `/compact` sám na konci toho kola, bez zvuku a toastu.
+- **Len kde sa to oplatí:** nikdy skôr, než kontext narastie o 200k tokenov nad posledný základ (to, čo požiadavka niesla hneď po poslednom zhustení), nikdy nad 90 % (prvé príde vlastné zhustenie Claude Code), nie kým pracuje subagent alebo beh workflow, a nie do 10 minút od posledného zhustenia. Pri okne 200k to takmer nikdy neplatí a vlastné zhustenie Claude Code tam stačí.
+- **Globálne alebo táto relácia:** platia globálne nastavenia (`/config`) alebo vlastné nastavenia tejto relácie. Relácia začne s oboma rovnakými a ponechá si ich cez `/resume`; zmena urobená v inej relácii sa dostane len k novým.
+
+Zhustenie stojí jedno volanie zhrnutia a podrobnosti sa stratia: Claude môže súbory čítať znova. Stlačte `t`, potom `Kontext`. Ako sme ho ocenili na skutočných prepisoch, je v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sk.md#zhustenie-pri-prahu).
+
 ## Optimalizácia tokenov
 
 Pracujeme na spôsoboch, ako minúť menej tokenov bez horších odpovedí.
 
 - **Optimalizácia bázy znalostí** drží malé to, čo načíta každá relácia: jadro a tematické súbory čítané, len keď ich úloha potrebuje. Zriadenie, kontrola, učenie a optimalizátor sú súčasťou modu (pozri [Báza znalostí](#báza-znalostí)); metóda funguje aj ručne.
 - **Tokenová diéta** meria, čo nesie každá požiadavka a projekt to nikdy nepoužije, a nepoužívané nástroje vynechá na stlačenie (pozri [Tokenová diéta](#tokenová-diéta)).
+- **Zhustenie pri prahu** hovorí, kedy sa zhustenie konverzácie oplatí, alebo po zapnutí prepínača zhustí samo (pozri [Zhustenie pri prahu](#zhustenie-pri-prahu)).
 - **Delegačné nápovedy** sú zatiaľ vo fáze výskumu. Keď sa úloha dá rozdeliť, model by jej časti odovzdal subagentom, každému na model a úroveň effortu, ktoré sa k časti hodia.
 
 Dokumentujeme to otvorene: metóda, merania, náklady a chyby sú v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sk.md).

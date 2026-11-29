@@ -5,7 +5,7 @@
 // stand; the events add what the list does not carry (the last tool, the tool
 // count, advisor calls, why a run ended). A node is never dropped because it
 // left the list: a hook bypassed by another plugin loses detail, not agents.
-import type { AgentState, EndReason, KbFacts, KbRun, KbSkill, LogEntry, LogKind, LogSay, RunEnd, TreeAgent, TreeChoices, TreeKb, TreeLimit, TreeLoop, TreeRun, TreeState } from '../types'
+import type { AgentState, CompactProfiles, CompactValues, EndReason, KbFacts, KbRun, KbSkill, LogEntry, LogKind, LogSay, RunEnd, TreeAgent, TreeChoices, TreeKb, TreeLimit, TreeLoop, TreeRun, TreeState } from '../types'
 import { activity, duration, modelName, oneLine, seconds } from './format'
 
 export const MAX_AGENTS = 60
@@ -641,6 +641,13 @@ export type MeasureFacts = {
   limits?: TreeLimit[]
 }
 
+/**
+ * The floor where none was seen after a compaction (plan 34): the replay's floors, what a request carried right after
+ * one, had their median at 91–108k tokens. A session's first request carries less (it holds no summary); a reload or a
+ * resume, whose first measurement is the whole conversation, takes this.
+ */
+export const FLOOR_GUESS = 100_000
+
 export function measured(s: TreeState, m: MeasureFacts, now: number): TreeState {
   const main = {
     ...s.main,
@@ -653,6 +660,11 @@ export function measured(s: TreeState, m: MeasureFacts, now: number): TreeState 
     hasUnknownPrice: m.hasUnknownPrice || undefined,
     limits: m.limits && m.limits.length > 0 ? m.limits : s.main.limits,
     limitsEstimated: m.limits && m.limits.length > 0 ? undefined : s.main.limitsEstimated,
+    // The floor (plan 34 §2.1): the first measured context after a compaction; with none seen, the first of the
+    // session, at most `FLOOR_GUESS` (a reload or a resume measures the whole conversation first).
+    compactFloor:
+      s.main.compactFloor ?? (m.percent !== undefined && m.tokens !== undefined ? (s.main.compactFloorDue ? m.tokens : Math.min(m.tokens, FLOOR_GUESS)) : undefined),
+    compactFloorDue: s.main.compactFloor === undefined && m.percent !== undefined && m.tokens !== undefined ? undefined : s.main.compactFloorDue,
   }
   const next = { ...s, main }
   if (m.percent === undefined) return next
@@ -859,7 +871,22 @@ export function stepModel(c: TreeChoices | undefined, agentId: string | undefine
 }
 
 /** What the store keeps of a session: the subagent choices made in its pane, and when. */
-export type SessionRecord = { agentModel?: string; agentEffort?: string; at: number }
+export type SessionRecord = { agentModel?: string; agentEffort?: string; compact?: CompactProfiles; at: number }
+
+/** A stored pair of compaction profiles (plan 34 §12), or none where the value is not one (a record from before). */
+export function profilesFrom(value: unknown): CompactProfiles | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const p = value as Record<string, unknown>
+  const one = (x: unknown): CompactValues | undefined => {
+    if (typeof x !== 'object' || x === null) return undefined
+    const o = x as Record<string, unknown>
+    return typeof o.at === 'number' && typeof o.auto === 'boolean' && typeof o.sound === 'boolean' && typeof o.toast === 'boolean' ? { at: o.at, auto: o.auto, sound: o.sound, toast: o.toast } : undefined
+  }
+  const global = one(p.global)
+  const local = one(p.local)
+  if (!global || !local || (p.active !== 'global' && p.active !== 'local')) return undefined
+  return { active: p.active, global, local }
+}
 
 /** A stored session record, or none where the value is not one. */
 export function recordOf(value: unknown): SessionRecord | undefined {
@@ -870,6 +897,7 @@ export function recordOf(value: unknown): SessionRecord | undefined {
     at: v.at,
     ...(typeof v.agentModel === 'string' ? { agentModel: v.agentModel } : {}),
     ...(typeof v.agentEffort === 'string' ? { agentEffort: v.agentEffort } : {}),
+    ...(profilesFrom(v.compact) ? { compact: profilesFrom(v.compact) } : {}),
   }
 }
 
@@ -884,18 +912,55 @@ export function mainChanged(s: TreeState, c: { model?: string; effort?: string }
   return { ...s, main: { ...s.main, model: c.model ?? s.main.model, effort: c.effort ?? s.main.effort } }
 }
 
-/** A conversation compacted: logged; the main one's ends a compaction the pane asked for (plan 26). */
+/**
+ * A conversation compacted: logged; the main one's ends a compaction the pane asked for (plan 26), says so where the
+ * mod asked for it on its own (plan 34), and starts a new cycle: the floor is measured again, the hint may come again.
+ */
 export function compacted(s: TreeState, agentId: string | undefined, now: number): TreeState {
-  const logged = withLog(s, { at: now, kind: 'compact', agentId, label: whoOf(s, agentId), text: 'context compacted', say: { phrase: 'compacted' } })
-  return agentId === undefined ? compactOver(logged) : logged
+  const auto = agentId === undefined ? s.main.compactAskedAuto : undefined
+  const logged = withLog(s, {
+    at: now,
+    kind: 'compact',
+    agentId,
+    label: whoOf(s, agentId),
+    text: auto !== undefined ? `context compacted (auto · ${auto}%)` : 'context compacted',
+    say: auto !== undefined ? { phrase: 'compactedAuto', value: auto } : { phrase: 'compacted' },
+  })
+  if (agentId !== undefined) return logged
+  const over = compactOver(logged)
+  const { compactFloor: _floor, compactHint: _hint, compactAskedAuto: _auto, ...main } = over.main
+  return { ...over, main: { ...main, lastCompactAt: now, compactFloorDue: true } }
+}
+
+/** The compaction's hint fired this cycle (plan 34 §2.2): its sound and toast come once, the pulse until a compaction. */
+export function compactHinted(s: TreeState, now: number): TreeState {
+  return s.main.compactHint !== undefined ? s : { ...s, main: { ...s.main, compactHint: now } }
+}
+
+/** The hint no longer holds (the threshold raised or off, the mod compacting on its own): the pulse stops. */
+export function compactUnhinted(s: TreeState): TreeState {
+  if (s.main.compactHint === undefined) return s
+  const { compactHint: _, ...main } = s.main
+  return { ...s, main }
 }
 
 /** How long a compaction the pane asked for is shown as waiting or running at most: one never seen then is over. */
 export const COMPACT_STALE_MS = 15 * 60_000
 
-/** The person asked for a compaction in the pane (plan 26). */
-export function askedCompact(s: TreeState, now: number): TreeState {
-  return { ...s, main: { ...s.main, compactAsked: now } }
+/**
+ * The person asked for a compaction in the pane (plan 26); `auto`: the mod did, at that share (plan 34). The mark of
+ * the mod's own stays until the compaction is seen (its command may answer first), so its log entry says so.
+ */
+export function askedCompact(s: TreeState, now: number, auto?: number): TreeState {
+  const { compactAskedAuto: _, ...main } = s.main
+  return { ...s, main: { ...main, compactAsked: now, ...(auto !== undefined ? { compactAskedAuto: auto } : {}) } }
+}
+
+/** The mod's own compaction did not run (plan 34): its mark goes, so a later one is not logged as its. */
+export function compactAutoDropped(s: TreeState): TreeState {
+  if (s.main.compactAskedAuto === undefined) return s
+  const { compactAskedAuto: _, ...main } = s.main
+  return { ...s, main }
 }
 
 /** The compaction the pane asked for is over: seen, or its command answered with no turn holding it. */

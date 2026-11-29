@@ -1,5 +1,22 @@
 # Notas de versão
 
+## 0.2.0 (2026-11-29)
+
+As skills da base de conhecimento, a página das otimizações, a Dieta de tokens e a compactação a partir do painel.
+
+- **Skills da base de conhecimento:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` e `/forge-kb-optimize` criam, verificam, fazem crescer e dividem os ficheiros de instruções que o Claude Code carrega em cada sessão (ver [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md)).
+- **A página das otimizações** (`t`): uma linha para cada técnica, a base de conhecimento, o contexto e a Dieta de tokens, cada uma a abrir a sua própria página.
+- **A página da base de conhecimento:** o que cada sessão carrega, o veredito da última verificação, um botão para cada skill, um arranque guiado para uma base de conhecimento nova, os limites de tamanho próprios de cada projeto e opções para verificar ou aprender por conta própria (desligadas por predefinição, porque custam tokens).
+- **A Dieta de tokens:** mede o que cada pedido leva consigo e o projeto nunca usa, e omite ferramentas e servidores MCP não usados com um toque (`► omitir`, `↺ repor`). Um agente que volta a bater na mesma falha recebe um `↻` amarelo e a contagem (ver [TOKEN_DIET.md](TOKEN_DIET.pt.md)).
+- **Prova das regras:** a aprendizagem escreve um pequeno detetor para cada regra que acrescenta, e a verificação indica as regras que as sessões recentes contradizem.
+- **Compactação a partir do painel:** o `▾` antes da parte do contexto abre uma confirmação, `► compactar agora`.
+- **Compactação num limiar:** a página do contexto mostra quando compensa compactar. Por predefinição o painel dá uma sugestão (o `▾` pulsa, um som e uma notificação uma só vez); com um interruptor ligado, o mod compacta por si no fim de um turno. As definições podem ser globais ou próprias desta sessão.
+- **Cada página tem uma ajuda própria,** e toda a ajuda e página mais alta do que o painel pagina-se com `j` e `k`.
+- **As cores das páginas:** o que se pode premir é ciano com o seu sinal; um resultado toma a cor do que significa.
+- **A luz corrente das barras** é um tom muito claro da cor da própria barra, mais fácil de ver.
+- **Uma compactação é detetada sem ligar o hook `session.compact`,** pelo que o hook de outro plugin nesse evento já não traz um aviso a cada compactação.
+- **Os guias** passaram para `docs/` e estão traduzidos nos 24 idiomas do painel, o README também, com uma linha de idiomas no topo; a ajuda de uma página liga ao guia no idioma do painel.
+
 ## 0.1.1 (2026-11-23)
 
 Correções de um teste em direto da primeira versão, mais um idioma novo.

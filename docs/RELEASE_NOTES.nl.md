@@ -1,5 +1,22 @@
 # Release-opmerkingen
 
+## 0.2.0 (2026-11-29)
+
+De kennisbankskills, de optimalisatiepagina, het Tokendieet en comprimeren vanuit het paneel.
+
+- **Kennisbankskills:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` en `/forge-kb-optimize` zetten de instructiebestanden op die Claude Code in elke sessie laadt, controleren ze, laten ze groeien en splitsen ze (zie [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md)).
+- **De optimalisatiepagina** (`t`): een rij voor elke techniek, de kennisbank, de context en het Tokendieet, elk met een eigen pagina.
+- **De kennisbankpagina:** wat elke sessie laadt, het oordeel van de laatste controle, een knop voor elke skill, een begeleide start voor een nieuwe kennisbank, de eigen groottelimieten van elk project en opties om zelf te controleren of te leren (standaard uit, omdat ze tokens kosten).
+- **Het Tokendieet:** het meet wat elk verzoek meedraagt dat het project nooit gebruikt, en laat ongebruikte tools en MCP-servers met één druk weg (`► weglaten`, `↺ terugzetten`). Een agent die steeds tegen dezelfde fout aanloopt, krijgt een gele `↻` en de telling (zie [TOKEN_DIET.md](TOKEN_DIET.nl.md)).
+- **Regelbewijs:** het leren schrijft voor elke regel die het toevoegt een kleine detector, en de controle meldt de regels die recente sessies tegenspreken.
+- **Comprimeren vanuit het paneel:** de `▾` vóór het contextaandeel opent een bevestiging, `► nu comprimeren`.
+- **Comprimeren bij een drempel:** de contextpagina toont wanneer comprimeren loont. Standaard geeft het paneel een hint (de `▾` pulseert, één keer een geluid en een toast); met een schakelaar aan comprimeert de mod zelf aan het einde van een beurt. De instellingen kunnen globaal zijn of van deze sessie zelf.
+- **Elke pagina heeft een eigen help,** en elke help en pagina die hoger is dan het paneel bladert met `j` en `k`.
+- **De kleuren van de pagina's:** wat ingedrukt kan worden is cyaan met zijn teken; een resultaat krijgt de kleur van wat het betekent.
+- **Het lopende licht van de balken** is een zeer lichte tint van de eigen kleur van de balk, beter te zien.
+- **Een comprimering wordt gezien zonder `session.compact` te hooken,** zodat de hook van een andere plugin op die gebeurtenis niet langer bij elke comprimering een melding brengt.
+- **De gidsen** verhuisden naar `docs/` en zijn vertaald in alle 24 talen van het paneel, de README ook, met bovenaan een regel met talen; de help van een pagina verwijst naar de gids in de taal van het paneel.
+
 ## 0.1.1 (2026-11-23)
 
 Fixes na een livetest van de eerste release, plus een nieuwe taal.

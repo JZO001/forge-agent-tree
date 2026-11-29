@@ -10,13 +10,13 @@ import type { LimitThresholds } from './format'
 import { isMember, runEnded, runFailed } from './model'
 import type { PageOption } from './words'
 
-export type SoundEvent = 'advisor' | 'spawn' | 'done' | 'failed' | 'waiting' | 'turn' | 'alert' | 'boot'
+export type SoundEvent = 'advisor' | 'spawn' | 'done' | 'failed' | 'waiting' | 'turn' | 'alert' | 'compact' | 'boot'
 
 /** The events in the order the sounds page lists them. */
-export const SOUND_EVENTS: readonly SoundEvent[] = ['advisor', 'spawn', 'done', 'failed', 'waiting', 'turn', 'alert', 'boot']
+export const SOUND_EVENTS: readonly SoundEvent[] = ['advisor', 'spawn', 'done', 'failed', 'waiting', 'turn', 'alert', 'compact', 'boot']
 
-/** Which sounds first when several come at once: what needs the person most. */
-const PRIORITY: readonly SoundEvent[] = ['alert', 'failed', 'waiting', 'turn', 'done', 'advisor', 'spawn', 'boot']
+/** Which sounds first when several come at once: what needs the person most; the compaction's hint at a turn's end before its bell (plan 34). */
+const PRIORITY: readonly SoundEvent[] = ['alert', 'compact', 'failed', 'waiting', 'turn', 'done', 'advisor', 'spawn', 'boot']
 
 /** Each event's switch among the options (`advisorSound` kept from before, now the advisor event's). */
 export const SOUND_OPTION: Readonly<Record<SoundEvent, PageOption>> = {
@@ -27,6 +27,7 @@ export const SOUND_OPTION: Readonly<Record<SoundEvent, PageOption>> = {
   waiting: 'soundWaiting',
   turn: 'soundTurn',
   alert: 'soundAlert',
+  compact: 'soundCompact',
   boot: 'soundBoot',
 }
 
@@ -64,6 +65,11 @@ export const SOUND_BEEPS: Readonly<Record<SoundEvent, ReadonlyArray<readonly [nu
     [740, 140],
     [740, 140],
   ],
+  compact: [
+    [1568, 90],
+    [1175, 90],
+    [784, 160],
+  ],
   boot: [
     [440, 80],
     [880, 80],
@@ -94,6 +100,8 @@ export type Heard = {
   busy: boolean
   advisor: number
   critical: boolean
+  /** The compaction's hint of this cycle (plan 34): a new one sounds. */
+  compactHint?: number
   /** When it was heard: what started since and has already ended still sounds. */
   at?: number
 }
@@ -120,7 +128,15 @@ export function heardOf(s: TreeState, thresholds?: LimitThresholds, now?: number
   for (const a of s.agents) if (audible(a)) agents[a.id] = a.state
   const runs: Record<string, boolean> = {}
   for (const r of s.runs ?? []) runs[r.id] = runEnded(r)
-  return { agents, runs, busy: s.main.isBusy, advisor: s.advisor.total, critical: isCritical(s, thresholds), ...(now !== undefined ? { at: now } : {}) }
+  return {
+    agents,
+    runs,
+    busy: s.main.isBusy,
+    advisor: s.advisor.total,
+    critical: isCritical(s, thresholds),
+    ...(s.main.compactHint !== undefined ? { compactHint: s.main.compactHint } : {}),
+    ...(now !== undefined ? { at: now } : {}),
+  }
 }
 
 const ACTIVE: readonly AgentState[] = ['starting', 'running', 'waiting']
@@ -175,6 +191,8 @@ export function heardChanges(prev: Heard, s: TreeState, thresholds?: LimitThresh
   if (prev.busy && !s.main.isBusy && s.main.turnQuiet !== true) out.push({ event: 'turn' })
   if (s.advisor.total > prev.advisor) out.push({ event: 'advisor' })
   if (!prev.critical && isCritical(s, thresholds)) out.push({ event: 'alert' })
+  // The compaction's hint, once a cycle (plan 34 §2.2): it fires at a turn's end, its toast with it.
+  if (s.main.compactHint !== undefined && s.main.compactHint !== prev.compactHint) out.push({ event: 'compact' })
   return out
 }
 

@@ -12,6 +12,7 @@ Menetelmät on kirjoitettu mille tahansa projektille. Luvut tulevat projekteista
 |---|---|
 | [Tietämyskannan optimointi](#tietämyskannan-optimointi) | **Modissa versiosta 0.2.0.** Neljä skilliä ja paneelin sivu asettavat projektin tietämyskannan, tarkistavat sen, pitävät sen ajan tasalla ja optimoivat sen (katso [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)). Käyttäytymistesti oikeilla koodaustehtävillä totesi jaon turvalliseksi laadulle, mutta sen säästö riippui projektista ([Esimerkki 4](#esimerkki-4-käyttäytymistestit-oikeilla-koodaustehtävillä-marraskuu-2026)), joten optimoija arvioi taseen ennen jakoa ([Optimoijan tase](#optimoijan-tase)). Alla oleva menetelmä toimii myös käsin. Mikään tokeneita kuluttava ei ajeta, ellet käynnistä sitä tai kytke päälle jompaakumpaa kahdesta asetuksesta, jotka ovat oletuksena pois päältä. |
 | [Tokenidieetti](#tokenidieetti) | **Modissa versiosta 0.2.0.** Paneelin sivu mittaa, mitä jokainen pyyntö kantaa ja mitä projektin istunnot eivät koskaan käytä, tarjoutuu jättämään käyttämättömät työkalut ja MCP-palvelimet pois painalluksesta ja merkitsee agentin, joka törmää yhä uudelleen samaan virheeseen (katso [TOKEN_DIET.md](TOKEN_DIET.fi.md)). Se ei kutsu mallia eikä kuluta tokeneita. |
+| [Tiivistys kynnyksellä](#tiivistys-kynnyksellä) | **Modissa versiosta 0.2.0.** Kierroksen lopussa, kun konteksti on saavuttanut kynnyksen (oletuksena 50%) ja kasvanut 200k tokenia viimeisimmän pohjan yli, paneeli kertoo tiivistämisen kannattavan; oletuksena pois päältä olevalla kytkimellä se tiivistää itse. Oikeiden tallenteiden toisto arvioi säästöksi 15–18% pääkeskustelujen kustannuksista 50%:n kynnyksellä, ennen sitä, mitä tiivistys menettää. |
 | [Delegointivihjeet: malli ja effort osatehtäville](#delegointivihjeet-malli-ja-effort-osatehtäville) | **Tutkimus.** Kaksi vaihetta on mitattu (marraskuu 2026). Malli noudattaa vihjettä, kun se delegoi, mutta se delegoi harvoin, ja yhden kehotteen tehtävissä delegointi ei säästänyt mitään. Hakukysymyksissä pieni malli medium-effortilla pääsi rajamme sisään suuren mallin kanssa 3%:lla kustannuksista. Mitään ei ole rakennettu. |
 
 ## Tietämyskannan optimointi
@@ -394,6 +395,77 @@ Maksullinen validointi pienellä projektilla, jossa oli ansa ($0.76 yhteensä, m
 ### Mitä se ei tee
 
 Se ei kutsu mallia, ei muuta mitään ilman painallusta, ei koskaan koske käynnissä olevan keskustelun työkaluihin, ei kirjoita niille tiedostoa eikä koskaan pysäytä agenttia. Mitä se lukee ja säilyttää, on sivulla [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Tiivistys kynnyksellä
+
+### Ongelma
+
+Jokainen pyyntö lukee koko keskustelun kehotteen välimuistista. Tokenia kohden se on halpaa, mutta se maksetaan uudelleen jokaisella pyynnöllä, joten pitkä keskustelu maksaa enemmän joka kierroksella. Tiivistys korvaa keskustelun tiivistelmällä, ja jokainen sen jälkeinen pyyntö kantaa vähemmän. Claude Code tiivistää itse vain lähellä ikkunan rajaa (93–97%:ssa tallenteissamme) tai noin tunnin joutilaisuuden jälkeen. 1M:n ikkunassa keskustelu voi kantaa useita satoja tuhansia tokeneita kauan ennen sitä.
+
+Tiivistyksellä on myös hintansa: tiivistelmäkutsu, uusi pohja kirjoitettuna välimuistiin, odotus (mediaanina 83 sekuntia) ja yksityiskohdat, jotka katoavat, joten Claude saattaa lukea tiedostoja uudelleen. Kysymys oli, kannattaako aikaisempi tiivistäminen, ja mistä kohdasta alkaen.
+
+### Mitä mittasimme ensin
+
+Claude Coden paikalliset tallenteet kirjaavat jokaisen pyynnön käytön ja jokaisen tiivistyksen tokeneineen ennen ja jälkeen. Siksi säännön saattoi toistaa ilmaiseksi, ennen kuin mitään rakennettiin:
+
+- **Toisto:** jokainen pääkeskustelu pyyntö pyynnöltä, sääntö tarkistettuna jokaisen kierroksen lopussa. Claude Coden omat tiivistykset pysyvät paikoillaan oikeina nollauksina.
+- **Lisätyn tiivistyksen hinta:** kontekstin lukeminen välimuistin lukuhinnalla, oikeiden tiivistysten mediaanin kokoinen tiivistelmä (25k tokenia) tulosteen hinnalla ja uuden pohjan kirjoittaminen välimuistiin.
+- **Pohja**, se mitä pyyntö kantaa heti tiivistyksen jälkeen (enimmäkseen työkalut ja ohjeet): oikeiden tiivistysten jälkeen nähtyjen pohjien mediaani, vähintään istunnon pienin pyyntö plus tiivistelmä. Tämä on varovainen valinta; pelkän jälkimmäisen laskeminen muutti tulosta alle prosenttiyksikön.
+- **Säästö:** jokainen myöhempi pyyntö jättää maksamatta tokenit, jotka tiivistys poisti, sillä hinnalla, jonka se niistä todella maksoi (välimuistista luku, välimuistiin kirjoitus tai syöte), ja advisorin kutsut samoin, omaan syötteeseensä asti.
+
+**Mittaamamme repositorio** (60 päivää: 29 pääkeskustelua, 6 362 pyyntöä, $961 API-hinnoin advisor mukaan lukien; 26 oikeaa tiivistystä):
+
+| Kynnys | Uudet tiivistykset | Niiden hinta | Säästö (pyynnöt + advisor) | **Netto** | Osuus kustannuksista | Lisätty odotus |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Kaikki saman koneen projektit** (131 pääkeskustelua, joista 80 1M:n ikkunassa, 78 778 pyyntöä, $11 811 API-hinnoin; 252 oikeaa tiivistystä, joista 231 Claude Coden omia), 200k tokenin suojaehdolla:
+
+| Kynnys | Uudet tiivistykset | **Netto** | Osuus kustannuksista | Lisätty odotus |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Kiinnitimme päätösluvun ennen toistoa: ominaisuus rakennettaisiin vain, jos jokin kynnys 30%:n ja 60%:n väliltä säästäisi yli 10% pääkeskustelujen kustannuksista. Kaikki säästivät. Alle 40%:n säästö tuskin kasvaa, mutta tiivistykset ja odotus kasvavat; 50% pysyy oletuksena.
+
+**Mitä toisto ei näe:** tiivistyksen jälkeen uudelleen luetut tiedostot, kadonneet yksityiskohdat ja vastausten laadun. Eikä työskentelevien aliagenttien odottamista, joka vain vähentää tiivistysten määrää. Luvut ovat siis rahan osalta yläraja eivätkä kerro laadusta mitään. Siksi paneeli antaa oletuksena vain vihjeen ja tiivistää itse vain kytkimellä.
+
+### Sääntö
+
+- **Kynnys:** osuus kontekstiikkunasta, oletuksena 50%, 20%:sta 90%:iin 5:n askelin, tai pois.
+- **Suojaehto:** kontekstin on myös täytynyt kasvaa 200k tokenia viimeisimmän pohjan yli. Pohja oli toistossa 67–139k tokenia, 7–14% 1M:n ikkunasta mutta 35–70% 200k:n ikkunasta, joten ilman suojaehtoa matala kynnys tiivistäisi 200k:n ikkunan joka kierroksen jälkeen. Sen kanssa 200k:n ikkuna ei täytä ehtoja juuri koskaan, ja siellä Claude Coden oma tiivistys riittää. 1M:n ikkunassa suojaehdolla on harvoin merkitystä yli 30%:n.
+- **Ei koskaan yli 90%:n:** siellä Claude Coden oma tiivistys tulee ensin.
+- **Vain kierroksen lopussa, mitattuna:** ei aliagentin tai workflow-ajon työskennellessä (sen tulos tulisi jo tiivistettyyn keskusteluun), ei tiivistyksen odottaessa tai ajossa, eikä 10 minuutin sisällä edellisestä.
+- **Oletuksena vihje:** ylätunnisteen `▾` sykkii, kontekstin sivu kertoo, mitä tiivistäminen nyt säästää pyyntöä kohden (pohjan ylittävät tokenit välimuistin lukuhinnalla), ja ääni ja toast tulevat kerran jaksossa. Kun automaattinen kytkin on päällä, modi ajaa `/compact` itse, ilman ääntä tai toastia.
+- **Kaksi profiilia:** yleiset asetukset tai istunnon omat. Istunto ottaa molemmista kopion alussa, joten toisessa istunnossa tehty muutos ulottuu vain uusiin istuntoihin, ja `/resume` jatkaa sillä, mitä istunnolla oli.
+
+### Mitä live-tarkistus osoitti
+
+Live-tarkistus 1M:n ikkunassa maksoi kaikkiaan noin $4.70, enimmäkseen kontekstin täyttämiseen:
+
+- **Uusi istunto** alkoi 77.8k tokenista (8%), joten sen pohja oli 77.8k, eikä vihjettä voinut tulla alle noin 28%:n (pohja + 200k), kynnyksestä riippumatta.
+- **Kontekstin täyttäminen** lukemalla kolme suurta lähdetiedostoa vei sen 452k tokeniin $3.42:lla. Olimme arvioineet noin 220k tokenia ja $2–2.50: tiedostonlukija numeroi jokaisen rivin, ja käännöstiedostojen teksti on tokeneiltaan tiheää, joten tulos oli 374k.
+- **Vihje** tuli seuraavan kierroksen lopussa, 45%:ssa 40%:n kynnyksellä: toast, jonka mukaan tiivistäminen säästi noin $0.07 pyyntöä kohden (374k tokenia pohjan yli hintaan $0.20 miljoonalta), ääni, sykkivä `▾` ja keltainen rivi sivulla. Sitä seuraava kierros ei toistanut toastia eikä ääntä.
+- **Automaattinen tiivistys** ajettiin seuraavan kierroksen lopussa, kun kytkin oli päällä: 452 567 tokenista 17 005 tokeniin 48 sekunnissa, noin $0.41:llä. Seuraava pyyntö mittasi uuden pohjan, 78.1k.
+
+Neljä asiaa, jotka se opetti meille, kukin korjattu ennen julkaisua:
+
+- **Modi päättää vain kierroksen lopussa**, jolloin tuore mittaus tulee ja Claude on jouten. Automaattitilan kytkeminen päälle ei tehnyt mitään ennen kuin seuraava vastaus päättyi, mikä näytti vialta. Sivun `Seuraava`-rivi kertoo nyt, mitä tulee, kun konteksti on ohittanut kohdan (`kierroksen lopussa: tiivistys`, `kierroksen lopussa: vihje` tai `saavutettu`, kun vihje on tullut), eikä vain sitä, missä kohta on.
+- **Tiivistyksen ja seuraavan pyynnön välillä** pohjaa ei vielä ole. Sivu sanoi `ei vielä`, mikä luettiin virheeksi; nyt se sanoo `mitataan seuraavassa pyynnössä`.
+- **Kontekstin `~`** (arvio, kunnes pyyntö mittaa sen) katosi, kun kontekstin rivi siirtyi sivulle, joten sivu näytti arvion mittauksena; se on palannut.
+- **Vihjeen ääni** seurasi yleistä asetusta voimassa olevan profiilin sijaan, joten istunnon oma profiili ei voinut vaientaa sitä; nyt se seuraa profiilia, kuten toast teki.
+
+### Mitä se ei tee
+
+Se ei lue tiedostoja eikä tee verkkokutsuja. Ilman automaattista kytkintä se ei aja mitään: tiivistyksen vahvistat sinä. Sen kanssa se ajaa `/compact` ikään kuin kirjoitettuna, vain kierroksen lopussa, eikä koskaan agentin työskennellessä.
 
 ## Delegointivihjeet: malli ja effort osatehtäville
 

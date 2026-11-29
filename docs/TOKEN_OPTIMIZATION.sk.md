@@ -12,6 +12,7 @@ Metódy sú napísané pre ľubovoľný projekt. Čísla pochádzajú z projekto
 |---|---|
 | [Optimalizácia bázy znalostí](#optimalizácia-bázy-znalostí) | **V mode od verzie 0.2.0.** Štyri skilly a stránka v paneli zriaďujú bázu znalostí projektu, kontrolujú ju, udržiavajú ju aktuálnu a optimalizujú ju (pozri [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sk.md)). Test správania na skutočných programátorských úlohách ukázal, že rozdelenie je z hľadiska kvality bezpečné, kým jeho úspora závisela od projektu ([Príklad 4](#príklad-4-testy-správania-na-skutočných-programátorských-úlohách-november-2026)), takže optimalizátor odhaduje bilanciu skôr, než rozdelí ([Bilancia optimalizátora](#bilancia-optimalizátora)). Metóda nižšie funguje aj ručne. Nič, čo stojí tokeny, nebeží, kým to nespustíte, alebo nezapnete jedno z dvoch nastavení, ktoré sú predvolene vypnuté. |
 | [Tokenová diéta](#tokenová-diéta) | **V mode od verzie 0.2.0.** Stránka v paneli meria, čo nesie každá požiadavka a relácie projektu to nikdy nepoužijú, ponúka vynechať nepoužívané nástroje a servery MCP na stlačenie a označí agenta, ktorý stále naráža na tú istú chybu (pozri [TOKEN_DIET.md](TOKEN_DIET.sk.md)). Nevolá žiadny model a nestojí žiadne tokeny. |
+| [Zhustenie pri prahu](#zhustenie-pri-prahu) | **V mode od verzie 0.2.0.** Na konci kola, keď kontext dosiahol prah (predvolene 50 %) a narástol o 200k tokenov nad posledný základ, panel povie, že sa zhustenie oplatí; po zapnutí prepínača, ktorý je predvolene vypnutý, zhustí sám. Prehranie skutočných prepisov odhadlo úsporu na 15–18 % nákladov hlavných konverzácií pri 50 %, pred tým, čo zhustenie stratí. |
 | [Delegačné nápovedy: model a effort pre podúlohy](#delegačné-nápovedy-model-a-effort-pre-podúlohy) | **Výskum.** Dva kroky sú namerané (november 2026). Model nápovedu nasleduje, keď deleguje, ale deleguje zriedka a pri úlohách na jeden prompt delegovanie nič neušetrilo. Pri otázkach na vyhľadávanie sa malý model so stredným effortom dostal v rámci našej latky k veľkému za 3 % ceny. Nič nie je postavené. |
 
 ## Optimalizácia bázy znalostí
@@ -394,6 +395,77 @@ Platená validácia na malom projekte s pascou ($0.76 spolu, november 2026): dve
 ### Čo nerobí
 
 Nevolá model, nemení nič bez stlačenia, nikdy sa nedotkne nástrojov bežiacej konverzácie, nezapisuje pre ne žiadny súbor a nikdy nezastaví agenta. Čo číta a uchováva, je v [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Zhustenie pri prahu
+
+### Problém
+
+Každá požiadavka číta celú konverzáciu z cache promptov. Na token je to lacné, ale platí sa to znova pri každej požiadavke, takže dlhá konverzácia stojí s každým kolom viac. Zhustenie nahradí konverzáciu zhrnutím a každá požiadavka po ňom nesie menej. Claude Code zhusťuje sám len blízko limitu okna (v našich prepisoch pri 93–97 %) alebo po približne hodine nečinnosti. Pri okne 1M môže konverzácia niesť niekoľko stoviek tisíc tokenov dávno predtým.
+
+Zhustenie má aj svoju cenu: volanie zhrnutia, nový základ zapísaný do cache, čakanie (83 sekúnd v mediáne) a podrobnosti, ktoré sa stratia, takže Claude môže súbory čítať znova. Otázka bola, či sa skoršie zhustenie oplatí, a od akého bodu.
+
+### Čo sme merali najprv
+
+Miestne prepisy Claude Code zaznamenávajú využitie každej požiadavky a každé zhustenie s tokenmi pred ním a po ňom. Pravidlo sa teda dalo prehrať zadarmo, skôr než sa čokoľvek postavilo:
+
+- **Prehranie:** každá hlavná konverzácia, požiadavka po požiadavke, s pravidlom skontrolovaným na konci každého kola. Vlastné zhustenia Claude Code zostávajú tam, kde boli, ako skutočné resety.
+- **Cena vloženého zhustenia:** čítanie kontextu za cenu čítania z cache, zhrnutie veľkosti mediánu skutočných zhustení (25k tokenov) za cenu výstupu a zápis nového základu do cache.
+- **Základ**, to, čo požiadavka nesie hneď po zhustení (väčšinou nástroje a inštrukcie): medián základov pozorovaných po skutočných zhusteniach, aspoň najmenšia požiadavka relácie plus zhrnutie. Je to opatrná voľba; keď sme počítali len to druhé, výsledok sa zmenil o menej ako jeden percentuálny bod.
+- **Úspora:** každá neskoršia požiadavka neplatí za tokeny, ktoré zhustenie vybralo, za cenu, ktorú za ne skutočne platila (čítanie z cache, zápis do cache alebo vstup), a volania advisora rovnako, až po ich vlastný vstup.
+
+**Repozitár, ktorý sme merali** (60 dní: 29 hlavných konverzácií, 6 362 požiadaviek, $961 pri cenách API s advisorom; 26 skutočných zhustení):
+
+| Prah | Nové zhustenia | Ich cena | Úspora (požiadavky + advisor) | **Netto** | Podiel nákladov | Pridané čakanie |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Všetky projekty na tom istom počítači** (131 hlavných konverzácií, 80 z nich na okne 1M, 78 778 požiadaviek, $11 811 pri cenách API; 252 skutočných zhustení, 231 z nich vlastných od Claude Code), s poistkou 200k tokenov:
+
+| Prah | Nové zhustenia | **Netto** | Podiel nákladov | Pridané čakanie |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Rozhodovacie číslo sme stanovili pred prehraním: funkcia by sa postavila, len ak by prah medzi 30 % a 60 % ušetril viac ako 10 % nákladov hlavných konverzácií. Ušetrili všetky. Pod 40 % úspora sotva rastie, kým zhustení a čakania pribúda; predvolený zostáva 50 %.
+
+**Čo prehranie nevidí:** súbory čítané znova po zhustení, stratené podrobnosti a kvalitu odpovedí. Ani čakanie na subagentov pri práci, ktoré len znižuje počet zhustení. Čísla sú teda horná hranica peňazí a o kvalite nehovoria nič. Preto panel predvolene len dáva tip a zhusťuje sám len po zapnutí prepínača.
+
+### Pravidlo
+
+- **Prah:** podiel kontextového okna, predvolene 50 %, od 20 % do 90 % po 5, alebo vypnutý.
+- **Poistka:** kontext musí navyše narásť o 200k tokenov nad posledný základ. Základ bol v prehraní 67–139k tokenov, 7–14 % okna 1M, ale 35–70 % okna 200k, takže bez poistky by nízky prah zhusťoval okno 200k po každom kole. S ňou okno 200k takmer nikdy nevyhovie a vlastné zhustenie Claude Code tam stačí. Na okne 1M poistka nad 30 % záleží zriedka.
+- **Nikdy nad 90 %:** tam má prednosť vlastné zhustenie Claude Code.
+- **Len na konci kola, zmerané:** nie kým pracuje subagent alebo beh workflow (jeho výsledok by prišiel do konverzácie, ktorá je už zhrnutá), nie kým zhustenie čaká alebo beží, a nie do 10 minút od posledného.
+- **Predvolene tip:** `▾` v hlavičke pulzuje, stránka kontextu povie, čo zhustenie teraz ušetrí na požiadavku (tokeny nad základom za cenu čítania z cache), a raz za cyklus zaznie zvuk a príde toast. So zapnutým automatickým prepínačom mod spustí `/compact` sám, bez zvuku a toastu.
+- **Dva profily:** globálne nastavenia alebo vlastné nastavenia relácie. Relácia si pri štarte uchová kópiu oboch, takže zmena urobená v inej relácii sa dostane len k novým reláciám a `/resume` pokračuje s tým, čo relácia mala.
+
+### Čo ukázala živá kontrola
+
+Živá kontrola na okne 1M stála spolu asi $4.70, väčšinou na naplnenie kontextu:
+
+- **Čerstvá relácia** začala pri 77.8k tokenoch (8 %), takže jej základ bol 77.8k a žiadny tip nemohol prísť pod asi 28 % (základ + 200k), bez ohľadu na prah.
+- **Naplnenie kontextu** prečítaním troch veľkých zdrojových súborov ho dostalo na 452k tokenov za $3.42. Odhadli sme asi 220k tokenov a $2–2.50: čítač súborov čísluje každý riadok a text prekladových súborov je hustý na tokeny, takže to vyšlo na 374k.
+- **Tip** prišiel na konci ďalšieho kola, pri 45 % s prahom 40 %: toast, že zhustenie ušetrí asi $0.07 na požiadavku (374k tokenov nad základom za $0.20 za milión), zvuk, pulzujúce `▾` a žltý riadok na stránke. Kolo po ňom neopakovalo ani toast, ani zvuk.
+- **Zhustenie samo** prebehlo na konci ďalšieho kola, keď bol prepínač zapnutý: 452 567 tokenov dole na 17 005 za 48 sekúnd, za asi $0.41. Ďalšia požiadavka zmerala nový základ, 78.1k.
+
+Štyri veci, ktoré nás naučila, každá opravená pred vydaním:
+
+- **Mod rozhoduje len na konci kola**, kde príde čerstvé meranie a Claude je nečinný. Zapnutie automatického režimu nerobilo nič, kým neskončila ďalšia odpoveď, čo vyzeralo ako chyba. Riadok `Ďalšie` na stránke teraz hovorí, čo príde, keď je kontext za bodom (`na konci kola: zhustenie`, `na konci kola: tip`, alebo `dosiahnuté`, keď tip prišiel), nielen kde bod leží.
+- **Medzi zhustením a ďalšou požiadavkou** ešte nie je žiadny základ. Stránka hovorila `zatiaľ žiadne`, čo sa čítalo ako chyba; teraz hovorí `zmeria sa pri ďalšej požiadavke`.
+- **`~` kontextu** (odhad, kým ho požiadavka nezmeria) sa stratil, keď sa riadok kontextu presunul na stránku, takže stránka ukazovala odhad ako meranie; je späť.
+- **Zvuk tipu** nasledoval globálne nastavenie namiesto platného profilu, takže vlastný profil relácie ho nemohol stlmiť; teraz nasleduje profil, ako to robil toast.
+
+### Čo nerobí
+
+Nečíta žiadny súbor a nerobí žiadne sieťové volanie. Bez automatického prepínača nespúšťa nič: zhustenie potvrdzujete vy. S ním spustí `/compact`, ako keby ste ho napísali, len na konci kola a nikdy, kým pracuje agent.
 
 ## Delegačné nápovedy: model a effort pre podúlohy
 

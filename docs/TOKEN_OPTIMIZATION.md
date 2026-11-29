@@ -12,6 +12,7 @@ The methods are written for any project. The figures come from the projects we m
 |---|---|
 | [Knowledge base optimization](#knowledge-base-optimization) | **In the mod since 0.2.0.** Four skills and a page in the pane set up a project's knowledge base, check it, keep it up to date and optimize it (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)). A behaviour test on real coding tasks found the split safe for quality, while its saving depended on the project ([Example 4](#example-4-behaviour-tests-on-real-coding-tasks-november-2026)), so the optimizer estimates the balance before it splits ([The optimizer's balance](#the-optimizers-balance)). The method below also works by hand. Nothing that costs tokens runs unless you start it, or switch on one of two options that are off by default. |
 | [Token Diet](#token-diet) | **In the mod since 0.2.0.** A page in the pane measures what every request carries that a project's sessions never use, offers to leave out the unused tools and MCP servers on a press, and marks an agent that keeps running into the same failure (see [TOKEN_DIET.md](TOKEN_DIET.md)). It calls no model and costs no tokens. |
+| [Compaction at a threshold](#compaction-at-a-threshold) | **In the mod since 0.2.0.** At a turn's end, where the context has reached a threshold (50% by default) and grown 200k tokens over the last floor, the pane says compacting pays; on a switch that is off by default, it compacts itself. A replay of real transcripts put the saving at 15–18% of the main conversations' cost at 50%, before what a compaction loses. |
 | [Delegation hints: model and effort for subtasks](#delegation-hints-model-and-effort-for-subtasks) | **Research.** Two steps are measured (November 2026). The model follows the hint when it delegates, but it rarely delegates, and on one-prompt tasks delegating saved nothing. On search questions, the small model at medium effort came within our bar of the large one at 3% of the cost. Nothing is built. |
 
 ## Knowledge base optimization
@@ -394,6 +395,77 @@ A paid validation on a small project with a trap ($0.76 in all, November 2026): 
 ### What it does not do
 
 It calls no model, changes nothing without a press, never touches a running conversation's tools, writes no file for them, and never stops an agent. What it reads and keeps is in [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Compaction at a threshold
+
+### The problem
+
+Every request reads the whole conversation from the prompt cache. Per token that is cheap, but it is paid again on every request, so a long conversation costs more with every turn. A compaction replaces the conversation with a summary, and every request after it carries less. Claude Code compacts on its own only near the window's limit (at 93–97% in our transcripts) or after about an hour idle. On a 1M window a conversation can carry several hundred thousand tokens long before that.
+
+A compaction has its price too: a summary call, a new floor written to the cache, a wait (83 seconds in the median), and details that are lost, so Claude may read files again. The question was whether compacting earlier pays, and from what point.
+
+### What we measured first
+
+Claude Code's local transcripts record every request's usage, and every compaction with the tokens before and after it. So the rule could be replayed for free, before building anything:
+
+- **The replay:** each main conversation, request by request, with the rule checked at every turn's end. Claude Code's own compactions stay where they were, as real resets.
+- **An inserted compaction's price:** reading the context at the cache's read price, a summary the size of the real compactions' median (25k tokens) at the output price, and writing the new floor to the cache.
+- **The floor**, what a request carries right after a compaction (mostly the tools and the instructions): the median of the floors seen after real compactions, at least the session's smallest request plus the summary. This is the careful choice; counting only the latter changed the result by less than one percentage point.
+- **The saving:** every later request does not pay for the tokens the compaction took out, at the price it actually paid for them (cache read, cache write or input), and the advisor's calls the same, up to their own input.
+
+**The repository we measured** (60 days: 29 main conversations, 6,362 requests, $961 at API prices with the advisor; 26 real compactions):
+
+| Threshold | New compactions | Their price | Saving (requests + advisor) | **Net** | Share of the cost | Wait added |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Every project on the same machine** (131 main conversations, 80 of them on a 1M window, 78,778 requests, $11,811 at API prices; 252 real compactions, 231 of them Claude Code's own), with a guard of 200k tokens:
+
+| Threshold | New compactions | **Net** | Share of the cost | Wait added |
+|---|---|---|---|---|
+| 30% | 499 | $2,741 | 23.2% | 665 min |
+| 40% | 347 | $2,481 | 21.0% | 463 min |
+| **50%** | **232** | **$2,062** | **17.5%** | **309 min** |
+| 60% | 176 | $1,762 | 14.9% | 235 min |
+| 75% | 129 | $1,024 | 8.7% | 172 min |
+
+We fixed the decision number before the replay: the feature would be built only if a threshold between 30% and 60% saved more than 10% of the main conversations' cost. All of them did. Below 40% the saving hardly grows, while the compactions and the waiting do; 50% stays the default.
+
+**What the replay does not see:** the files read again after a compaction, the details lost, and the answers' quality. Nor the waits for subagents at work, which only lower the number of compactions. So the figures are an upper bound on the money, and say nothing about quality. This is why the pane only gives a hint by default, and compacts itself only on a switch.
+
+### The rule
+
+- **The threshold:** a share of the context window, 50% by default, from 20% to 90% in steps of 5, or off.
+- **The guard:** the context must also have grown 200k tokens over the last floor. The floor in the replay was 67–139k tokens, 7–14% of a 1M window, but 35–70% of a 200k one, so without the guard a low threshold would compact a 200k window after every turn. With it, a 200k window almost never qualifies, and Claude Code's own compaction is enough there. On a 1M window the guard rarely matters above 30%.
+- **Never above 90%:** there Claude Code's own compaction comes first.
+- **Only at a turn's end, measured:** not while a subagent or a workflow run works (its result would come into a conversation already summed up), not while a compaction waits or runs, and not within 10 minutes of the last one.
+- **By default a hint:** the header's `▾` pulses, the context's page says what compacting now saves a request (the tokens over the floor at the cache's read price), and a sound and a toast come once a cycle. With the automatic switch on, the mod runs `/compact` itself, with no sound or toast.
+- **Two profiles:** the global options, or the session's own. A session keeps a copy of both at its start, so a change made in another session reaches only new sessions, and a `/resume` goes on with what the session had.
+
+### What the live check showed
+
+A live check on a 1M window cost about $4.70 in all, most of it to fill the context:
+
+- **A fresh session** started at 77.8k tokens (8%), so its floor was 77.8k, and no hint could come below about 28% (floor + 200k), whatever the threshold.
+- **Filling the context** by reading three large source files took it to 452k tokens for $3.42. We had estimated about 220k tokens and $2–2.50: the file reader numbers every line, and the translation files' text is dense in tokens, so it came to 374k.
+- **The hint** came at the end of the next turn, at 45% with a 40% threshold: a toast that compacting saved about $0.07 a request (374k tokens over the floor at $0.20 a million), the sound, the pulsing `▾`, and the yellow line on the page. The turn after it repeated neither the toast nor the sound.
+- **The compaction on its own** ran at the next turn's end once the switch was on: 452,567 tokens down to 17,005 in 48 seconds, for about $0.41. The next request measured the new floor, 78.1k.
+
+Four things it taught us, each fixed before the release:
+
+- **The mod decides only at a turn's end**, where a fresh measurement comes in and Claude is idle. Switching the automatic mode on did nothing until the next answer ended, which looked like a fault. The page's `Next` row now says what comes once the context is past the point (`at the turn’s end: compaction`, `at the turn’s end: hint`, or `reached` once the hint came), not only where the point lies.
+- **Between a compaction and the next request** there is no floor yet. The page said `none yet`, which read as an error; it now says `measured at the next request`.
+- **The context's `~`** (an estimate until a request measures it) was lost when the context's row moved to the page, so the page showed the estimate as a measurement; it is back.
+- **The hint's sound** followed the global option instead of the profile in force, so a session's own profile could not silence it; it now follows the profile, as the toast did.
+
+### What it does not do
+
+It reads no file and makes no network call. Without the automatic switch it runs nothing: the compaction is yours to confirm. With it, it runs `/compact` as if typed, only at a turn's end, and never while an agent works.
 
 ## Delegation hints: model and effort for subtasks
 

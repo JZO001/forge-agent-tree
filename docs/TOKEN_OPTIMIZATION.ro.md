@@ -12,6 +12,7 @@ Metodele sunt scrise pentru orice proiect. Cifrele vin din proiectele pe care le
 |---|---|
 | [Optimizarea bazei de cunoștințe](#optimizarea-bazei-de-cunoștințe) | **În mod din 0.2.0.** Patru skill-uri și o pagină în panou configurează baza de cunoștințe a unui proiect, o analizează, o țin la zi și o optimizează (vezi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md)). Un test de comportament pe sarcini reale de programare a găsit împărțirea sigură pentru calitate, în timp ce economia ei depindea de proiect ([Exemplul 4](#exemplul-4-teste-de-comportament-pe-sarcini-reale-de-programare-noiembrie-2026)), așa că optimizatorul estimează balanța înainte să împartă ([Balanța optimizatorului](#balanța-optimizatorului)). Metoda de mai jos funcționează și manual. Nimic din ce costă tokeni nu rulează decât dacă îl pornești tu sau activezi una din două opțiuni oprite implicit. |
 | [Dieta de tokeni](#dieta-de-tokeni) | **În mod din 0.2.0.** O pagină în panou măsoară ce poartă fiecare cerere și sesiunile unui proiect nu folosesc niciodată, propune omiterea la o apăsare a instrumentelor și serverelor MCP nefolosite și marchează un agent care dă tot peste aceeași eroare (vezi [TOKEN_DIET.md](TOKEN_DIET.ro.md)). Nu apelează niciun model și nu costă tokeni. |
+| [Compactare la un prag](#compactare-la-un-prag) | **În mod din 0.2.0.** La sfârșitul unei ture, unde contextul a atins un prag (implicit 50%) și a crescut cu 200k de tokeni peste ultima bază, panoul spune că merită compactarea; cu un comutator oprit implicit, compactează singur. O reluare a unor transcrieri reale a estimat economia la 15–18% din costul conversațiilor principale la 50%, înainte de ce pierde o compactare. |
 | [Indicii de delegare: model și effort pentru subsarcini](#indicii-de-delegare-model-și-effort-pentru-subsarcini) | **Cercetare.** Doi pași sunt măsurați (noiembrie 2026). Modelul urmează indiciul când deleagă, dar deleagă rar, iar la sarcini dintr-un singur prompt delegarea n-a economisit nimic. La întrebări de căutare, modelul mic la effort mediu s-a încadrat în pragul nostru față de cel mare, la 3% din cost. Nimic nu este construit. |
 
 ## Optimizarea bazei de cunoștințe
@@ -394,6 +395,77 @@ O validare plătită pe un proiect mic cu o capcană ($0.76 în total, noiembrie
 ### Ce nu face
 
 Nu apelează niciun model, nu schimbă nimic fără o apăsare, nu atinge niciodată instrumentele unei conversații în curs, nu scrie niciun fișier pentru ele și nu oprește niciodată un agent. Ce citește și ce păstrează se găsește în [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Compactare la un prag
+
+### Problema
+
+Fiecare cerere citește întreaga conversație din cache-ul promptului. Pe token e ieftin, dar se plătește din nou la fiecare cerere, așa că o conversație lungă costă mai mult cu fiecare tură. O compactare înlocuiește conversația cu un rezumat, iar fiecare cerere de după ea poartă mai puțin. Claude Code compactează singur doar aproape de limita ferestrei (la 93–97% în transcrierile noastre) sau după aproximativ o oră de inactivitate. Pe o fereastră de 1M, o conversație poate purta câteva sute de mii de tokeni cu mult înainte de asta.
+
+Și o compactare are prețul ei: un apel de rezumat, o bază nouă scrisă în cache, o așteptare (83 de secunde la mediană) și detalii care se pierd, așa că Claude poate citi din nou fișiere. Întrebarea era dacă o compactare mai timpurie merită și de la ce punct.
+
+### Ce am măsurat întâi
+
+Transcrierile locale ale Claude Code înregistrează consumul fiecărei cereri și fiecare compactare, cu tokenii dinainte și de după ea. Deci regula putea fi reluată gratuit, înainte de a construi ceva:
+
+- **Reluarea:** fiecare conversație principală, cerere cu cerere, cu regula verificată la sfârșitul fiecărei ture. Compactările proprii ale Claude Code rămân unde erau, ca resetări reale.
+- **Prețul unei compactări inserate:** citirea contextului la prețul de citire din cache, un rezumat de mărimea medianei compactărilor reale (25k de tokeni) la prețul de output și scrierea noii baze în cache.
+- **Baza**, ce poartă o cerere imediat după o compactare (mai ales instrumentele și instrucțiunile): mediana bazelor văzute după compactări reale, cel puțin cea mai mică cerere a sesiunii plus rezumatul. Aceasta este alegerea prudentă; luarea în calcul doar a celei din urmă a schimbat rezultatul cu mai puțin de un punct procentual.
+- **Economia:** fiecare cerere ulterioară nu plătește tokenii pe care i-a scos compactarea, la prețul pe care l-a plătit efectiv pentru ei (citire din cache, scriere în cache sau input), iar apelurile advisorului la fel, până la propriul lor input.
+
+**Depozitul pe care l-am măsurat** (60 de zile: 29 de conversații principale, 6 362 de cereri, $961 la prețuri API cu advisorul; 26 de compactări reale):
+
+| Prag | Compactări noi | Prețul lor | Economie (cereri + advisor) | **Net** | Cota din cost | Așteptare adăugată |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Toate proiectele de pe același calculator** (131 de conversații principale, 80 dintre ele pe o fereastră de 1M, 78 778 de cereri, $11 811 la prețuri API; 252 de compactări reale, 231 dintre ele ale Claude Code însuși), cu o gardă de 200k de tokeni:
+
+| Prag | Compactări noi | **Net** | Cota din cost | Așteptare adăugată |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Am fixat numărul de decizie înainte de reluare: funcția avea să fie construită doar dacă un prag între 30% și 60% economisea mai mult de 10% din costul conversațiilor principale. Toate au făcut-o. Sub 40% economia abia mai crește, în timp ce compactările și așteptarea cresc; 50% rămâne valoarea implicită.
+
+**Ce nu vede reluarea:** fișierele citite din nou după o compactare, detaliile pierdute și calitatea răspunsurilor. Nici așteptările după subagenți la lucru, care doar scad numărul de compactări. Deci cifrele sunt o limită superioară pentru bani și nu spun nimic despre calitate. De aceea panoul dă implicit doar o sugestie și compactează singur doar cu un comutator.
+
+### Regula
+
+- **Pragul:** o cotă din fereastra de context, implicit 50%, de la 20% la 90%, cu pasul de 5, sau oprit.
+- **Garda:** contextul trebuie să fi crescut și cu 200k de tokeni peste ultima bază. În reluare baza a fost de 67–139k de tokeni, 7–14% dintr-o fereastră de 1M, dar 35–70% dintr-una de 200k, așa că fără gardă un prag mic ar compacta o fereastră de 200k după fiecare tură. Cu ea, o fereastră de 200k nu se califică aproape niciodată, iar acolo compactarea proprie a Claude Code ajunge. Pe o fereastră de 1M, garda contează rar peste 30%.
+- **Niciodată peste 90%:** acolo compactarea proprie a Claude Code vine întâi.
+- **Doar la sfârșitul unei ture, după o măsurătoare:** nu cât lucrează un subagent sau o rulare de workflow (rezultatul lui ar ajunge într-o conversație deja rezumată), nu cât o compactare așteaptă sau rulează și nu în 10 minute de la ultima.
+- **Implicit, o sugestie:** `▾` din antet pulsează, pagina contextului spune cât economisește pe cerere o compactare acum (tokenii peste bază la prețul de citire din cache), iar un sunet și un aviz vin o dată pe ciclu. Cu comutatorul automat pornit, modul rulează singur `/compact`, fără sunet sau aviz.
+- **Două profiluri:** opțiunile globale sau cele proprii sesiunii. O sesiune păstrează o copie a amândurora la pornire, așa că o schimbare făcută în altă sesiune ajunge doar la sesiunile noi, iar un `/resume` continuă cu ce avea sesiunea.
+
+### Ce a arătat verificarea live
+
+O verificare live pe o fereastră de 1M a costat cam $4.70 în total, mare parte pentru umplerea contextului:
+
+- **O sesiune nouă** a pornit la 77.8k de tokeni (8%), deci baza ei a fost 77.8k și nicio sugestie nu putea veni sub aproximativ 28% (baza + 200k), oricare ar fi fost pragul.
+- **Umplerea contextului** prin citirea a trei fișiere sursă mari l-a dus la 452k de tokeni pentru $3.42. Estimaserăm cam 220k de tokeni și $2–2.50: cititorul de fișiere numerotează fiecare linie, iar textul fișierelor de traducere e dens în tokeni, așa că citirea a ajuns la 374k.
+- **Sugestia** a venit la sfârșitul turei următoare, la 45% cu un prag de 40%: un aviz că o compactare economisea cam $0.07 pe cerere (374k de tokeni peste bază la $0.20 pe milion), sunetul, `▾` care pulsa și linia galbenă de pe pagină. Tura de după n-a repetat nici avizul, nici sunetul.
+- **Compactarea automată** a rulat la sfârșitul turei următoare, odată ce comutatorul a fost pornit: de la 452 567 de tokeni la 17 005 în 48 de secunde, pentru cam $0.41. Următoarea cerere a măsurat noua bază, 78.1k.
+
+Patru lucruri pe care ni le-a arătat, fiecare corectat înainte de lansare:
+
+- **Modul decide doar la sfârșitul unei ture**, unde vine o măsurătoare proaspătă și Claude e inactiv. Pornirea modului automat nu făcea nimic până nu se termina răspunsul următor, ceea ce părea o defecțiune. Rândul `Următoarea` de pe pagină spune acum ce vine odată ce contextul a trecut de punct (`la finalul turei: compactare`, `la finalul turei: sugestie` sau `atins` după ce sugestia a venit), nu doar unde se află punctul.
+- **Între o compactare și următoarea cerere** nu există încă o bază. Pagina spunea `încă niciuna`, ceea ce părea o eroare; acum spune `măsurată la următoarea cerere`.
+- **`~` al contextului** (o estimare până când o cerere îl măsoară) se pierduse când rândul contextului s-a mutat pe pagină, așa că pagina arăta estimarea ca pe o măsurătoare; a revenit.
+- **Sunetul sugestiei** urma opțiunea globală în loc de profilul în vigoare, așa că profilul propriu al unei sesiuni nu-l putea opri; acum urmează profilul, cum făcea deja avizul.
+
+### Ce nu face
+
+Nu citește niciun fișier și nu face niciun apel în rețea. Fără comutatorul automat nu rulează nimic: compactarea o confirmi tu. Cu el, rulează `/compact` ca și cum l-ai tasta, doar la sfârșitul unei ture și niciodată cât lucrează un agent.
 
 ## Indicii de delegare: model și effort pentru subsarcini
 

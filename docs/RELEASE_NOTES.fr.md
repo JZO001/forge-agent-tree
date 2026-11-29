@@ -1,5 +1,22 @@
 # Notes de version
 
+## 0.2.0 (2026-11-29)
+
+Les skills de la base de connaissances, la page des optimisations, le régime de tokens et le compactage depuis le panneau.
+
+- **Skills de la base de connaissances :** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` et `/forge-kb-optimize` mettent en place, contrôlent, enrichissent et scindent les fichiers d’instructions que Claude Code charge à chaque session (voir [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md)).
+- **La page des optimisations** (`t`) : une ligne par technique, la base de connaissances, le contexte et le régime de tokens, chacune ouvrant sa propre page.
+- **La page de la base de connaissances :** ce que charge chaque session, le verdict du dernier contrôle, un bouton par skill, un démarrage guidé pour une nouvelle base de connaissances, les limites de taille propres à chaque projet, et des options pour contrôler ou apprendre toute seule (désactivées par défaut, car elles coûtent des tokens).
+- **Le régime de tokens :** il mesure ce que chaque requête porte sans que le projet s’en serve, et écarte les outils et serveurs MCP inutilisés d’une pression (`► écarter`, `↺ rétablir`). Un agent qui bute toujours sur la même erreur reçoit un `↻` jaune et le compte (voir [TOKEN_DIET.md](TOKEN_DIET.fr.md)).
+- **Preuve des règles :** l’apprentissage écrit un petit détecteur pour chaque règle qu’il ajoute, et le contrôle signale les règles que les sessions récentes contredisent.
+- **Compactage depuis le panneau :** le `▾` avant la part du contexte ouvre une confirmation, `► compacter maintenant`.
+- **Compactage à un seuil :** la page du contexte montre quand compacter est rentable. Par défaut le panneau donne un conseil (le `▾` pulse, un son et une notification une fois) ; avec un interrupteur activé, le mod compacte de lui-même à la fin d’un tour. Les réglages peuvent être globaux ou propres à cette session.
+- **Chaque page a sa propre aide,** et toute aide ou page plus haute que le panneau se pagine avec `j` et `k`.
+- **Les couleurs des pages :** ce qui peut être pressé est en cyan avec son signe ; un résultat prend la couleur de ce qu’il signifie.
+- **La lumière courante des barres** est une teinte très claire de la couleur de la barre elle-même, plus facile à voir.
+- **Un compactage est repéré sans accrocher `session.compact`,** si bien que le hook d’un autre plugin sur cet événement ne provoque plus de notification à chaque compactage.
+- **Les guides** ont été déplacés dans `docs/` et sont traduits dans les 24 langues du panneau, le README aussi, avec une ligne de langues en tête ; l’aide d’une page renvoie à son guide dans la langue du panneau.
+
 ## 0.1.1 (2026-11-23)
 
 Correctifs issus d’un test en conditions réelles de la première version, plus une nouvelle langue.

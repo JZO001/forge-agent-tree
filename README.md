@@ -33,13 +33,14 @@ Real-time observability · Interactive agent management · Native terminal integ
 - **Steering from the pane:** switch the session's model, effort or advisor, choose what new subagents get, move a running agent to another model, send an agent a message, or compact the conversation.
 - **Keeping the project's instructions small and current:** skills that set up, check and grow the knowledge base Claude Code loads into every session, with a page of their own in the pane (see [Knowledge base](#knowledge-base)).
 - **Carrying less on every request:** a page that measures what the session loads and the project never uses, and leaves out the unused tools on a press (see [Token Diet](#token-diet)).
+- **Compacting when it pays:** a hint when the context reaches the share where a compaction saves more than it costs, or, on a switch, the compaction itself (see [Compaction at a threshold](#compaction-at-a-threshold)).
 
 **Where and with what**
 - Claude Code 2.1.328 or newer, in its terminal interface, on Windows, macOS or Linux. It runs on Claude Code's mods API, which is early access and may change between releases.
 - The pane docks beside the chat in fullscreen mode when the terminal is wide enough (about 110 columns); otherwise `/tree` opens it (see [The pane does not show up?](#the-pane-does-not-show-up-type-tree)).
 - Its interface speaks 24 languages. It comes in a sci-fi look, the Forge HUD, or a classic one, with optional sounds and notifications.
 
-It watches, and changes nothing unless you pick something in the pane (a tool the Token Diet leaves out, too, only on your press). It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, or, with one of two options that are off by default, when the mod starts a skill. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
+It watches, and changes nothing unless you pick something in the pane (a tool the Token Diet leaves out, too, only on your press). It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, or, with one of three options that are off by default, when the mod starts a skill or compacts at the threshold. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ It watches, and changes nothing unless you pick something in the pane (a tool th
 - [Updates](#updates)
 - [Knowledge base](#knowledge-base)
 - [Token Diet](#token-diet)
+- [Compaction at a threshold](#compaction-at-a-threshold)
 - [Token optimization](#token-optimization)
 - [Develop](#develop)
 - [Keywords](#keywords)
@@ -127,14 +129,15 @@ The mod watches. It changes something only when you pick it in the pane:
 - a message you send an agent from the pane, and the effort it goes with;
 - the mod's own options, on its options page (as `/config` sets them);
 - a compaction of the conversation, once you confirm it in its panel (it runs `/compact`, as if typed; a running turn holds it until its end);
+- a compaction at the threshold you set, only with its `On its own` switch on (off by default; see [Compaction at a threshold](#compaction-at-a-threshold));
 - a knowledge base skill, from its page's `►` (it runs the skill, as if typed);
 - the two settings of a project's knowledge base policy (`AI/README.md`): the learning mode and the size limits, each with a backup first.
 
-Only two options, both off by default, let the mod start a knowledge base skill by itself (see [Knowledge base](#knowledge-base)). Every other hook passes its event on unchanged, and so does a fault in the mod.
+Only three options, all off by default, let the mod start something by itself: two a knowledge base skill (see [Knowledge base](#knowledge-base)), one a compaction (see [Compaction at a threshold](#compaction-at-a-threshold)). Every other hook passes its event on unchanged, and so does a fault in the mod.
 
 ## Look and sound
 
-It comes in a sci-fi look, the **Forge HUD**: a title bar with a status lamp, labelled rails between the groups, LED bars, the main session as a violet core at the tree's root, panels in corner brackets, a neon palette and a navy plate on a dark theme. And it moves: a comet runs down every line of the tree, the core beats while Claude works, new log rows type themselves in, a new agent's name materialises, a finished one flashes, a failed one glitches, panels unfold, a scan line passes, a radar sweeps an empty tree, and the pane boots up the first time it opens. The classic look is one option away, and the Motion option stills all of it. It can also play **sci-fi sounds** for what happens: an advisor call, an agent starting, finishing, failing or waiting, the end of a turn, a red alert, the pane powering up. They are on by default, but for the advisor's call and a new agent's start; every one has its own switch.
+It comes in a sci-fi look, the **Forge HUD**: a title bar with a status lamp, labelled rails between the groups, LED bars, the main session as a violet core at the tree's root, panels in corner brackets, a neon palette and a navy plate on a dark theme. And it moves: a comet runs down every line of the tree, the core beats while Claude works, new log rows type themselves in, a new agent's name materialises, a finished one flashes, a failed one glitches, panels unfold, a scan line passes, a radar sweeps an empty tree, and the pane boots up the first time it opens. The classic look is one option away, and the Motion option stills all of it. It can also play **sci-fi sounds** for what happens: an advisor call, an agent starting, finishing, failing or waiting, the end of a turn, a red alert, the context reaching the compaction's threshold, the pane powering up. They are on by default, but for the advisor's call and a new agent's start; every one has its own switch.
 
 It also sends **notifications** through Claude Code's own notification channel, so they reach you away from the terminal too: when an agent waits for you, an agent or a workflow run fails, a workflow run finishes, the main answer to your prompt is done (not when you stopped it with Esc, nor for a turn a background task woke), or a red alert rises. A kind comes at most every 10 seconds (the Gap setting on the notifications page: off, 5, 10, 20, 30 or 60 seconds); what comes meanwhile is merged into the next one. In the Claude desktop app a notification shows only if you have not come back to the session within 20 seconds (or the gap, where that is shorter); a terminal shows it at once, as its notification channel allows. Where Claude Code has no channel in the terminal (Windows Terminal, for one), on Windows the mod shows it as a Windows notification itself (see [Notifications on Windows](#notifications-on-windows)). They are on by default, and every one has its own switch; the notifications page shows what came of the last one.
 
@@ -162,13 +165,13 @@ The notifications page shows what came of the last one under its heading (`last:
   - `f` shows or hides finished agents.
   - `l` shows or hides the log. Both `f` and `l` are remembered for the next sessions.
   - `o` opens the options page: every option of the mod, switched or stepped with a press (`on`/`off`, `− 5 +`), and the language. The choices go into Claude Code's settings, as `/config` saves them, for every session. Its `Sound events ▸` row opens the sounds page: each sound with `►` to hear it now and its own switch. Its `Notification events ▸` row opens the notifications page: each notification with `►` to send a test now (a toast says whether it went out, and through which channel) and its own switch.
-  - `t` opens the optimizations page, a row for each way to spend fewer tokens. `Knowledge base` opens the knowledge base page (see [Knowledge base](#knowledge-base)), and `Context` the compaction's panel. A yellow `▲` beside `t` says the knowledge base needs a look.
-  - `h` opens the legend; it also says how to close the pane (`/tree close`) and open it again (`/tree`). On a page (options, sounds, notifications, optimizations, knowledge base), `h` opens that page's own help, which explains its every row and button.
+  - `t` opens the optimizations page, a row for each way to spend fewer tokens. `Knowledge base` opens the knowledge base page (see [Knowledge base](#knowledge-base)), and `Context` the context's page: compact now, and the threshold where the pane says compacting pays (see [Compaction at a threshold](#compaction-at-a-threshold)). A yellow `▲` beside `t` says one of them needs a look.
+  - `h` opens the legend; it also says how to close the pane (`/tree close`) and open it again (`/tree`). On a page (options, sounds, notifications, optimizations, knowledge base, context), `h` opens that page's own help, which explains its every row and button.
   - A help or a page taller than the pane pages: `j` goes a page down, `k` a page up, and the `▲  ▼  9–16 / 34` row above the keys does the same. Nothing is left out.
   - On the pages, what can be pressed is cyan: `►` runs something now, `●` marks the value in use, and `○` another one a press chooses.
 - `▾Opus 5.5 · ▾xhigh` in the second row: press the model or the effort to pick another in a panel under the header. The pane runs `/model` or `/effort` for you, so Claude Code also saves the choice as the default for new sessions, as it does when you type them. Until it has taken effect the row shows it pending (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: press it to choose the advisor (Fable, Opus, Sonnet) or turn it off; the pane runs `/advisor` for you.
-- `▾47%` in the context row: press it to compact the conversation. A panel under the header says what the compaction reads and asks you to confirm (`► compact now`); the pane then runs `/compact` for you. While Claude works it waits for the turn's end (`‖ queued`), then the row says `compacting`.
+- `▾47%` in the context row: press it to compact the conversation. A panel under the header says what the compaction reads and asks you to confirm (`► compact now`); the pane then runs `/compact` for you. While Claude works it waits for the turn's end (`‖ queued`), then the row says `compacting`. Where the context has reached the compaction's threshold, the `▾` pulses (see [Compaction at a threshold](#compaction-at-a-threshold)).
 - `agents  model: ▾auto   effort: ▾auto`: what new subagents get, this session only. A model chosen here applies even where Claude asks for another (not to forks, resumed runs or workflow agents). An effort chosen here goes with every request of the subagents that start afterwards; agents already at work keep theirs. A `/resume` brings the session's choice back.
 - `▾Haiku 5.5 · low` on a running subagent's row: press the model to switch that agent to another from its next request on (`auto` gives it back its own). A new model reads the agent's context again at its own price. The rest of the row still opens the agent's transcript. The effort of a running agent cannot be switched: Claude Code keeps the level its run started with.
 - `✎` on an agent's row: write that agent a message. A framed panel opens at the foot of the pane, with the effort to send it with (`auto` keeps the agent's own), and under it a field of three lines that scrolls (`↑` / `↓` move in it); `Enter` sends, `Shift+Enter` starts a new line, `×` closes. A running agent reads it at its next request; a finished one is resumed with it. The log notes each message sent; one that was not delivered keeps the panel open and says why. What you typed is kept while the panel is closed.
@@ -189,7 +192,7 @@ The notifications page shows what came of the last one under its heading (`last:
 | `◆2` | beside an agent: it asked the advisor twice |
 | `ctx` | share of the context window as weather, the token-weather scale: ☀ <25% yellow, ☁ <50% cyan, ☂ <75% blue, ☇ <90% magenta, ↯ 90%+ red |
 | `643.6k / 1M` | the context row: tokens in use over the window, as the token-weather band writes them |
-| `▾47%` | the context's share; press it to compact the conversation (runs `/compact` once you confirm) |
+| `▾47%` | the context's share; press it to compact the conversation (runs `/compact` once you confirm); it pulses where compacting pays (the compaction's hint) |
 | `‖ queued` / `compacting` | a compaction you asked for, waiting for the turn's end, then running; a knowledge base skill shows `‖ queued`, then a spinner, the same way |
 | `▲ +23.7k` / `▼` | how the context grew or shrank over the last main turn (a compaction shrinks it) |
 | `~` | the context share is a local estimate: right after a start, a `/resume`, a `/clear` or a compaction, until the first reply measures it |
@@ -209,7 +212,7 @@ The notifications page shows what came of the last one under its heading (`last:
 | `▲  ▼  9–16 / 34` | a help or a page taller than the pane; `j` and `k` turn the page too |
 | `►` | on a page: runs something now (a skill, a sound, a test notification, a compaction) |
 | `●` / `○` | on a page: the value in use / another one, which a press chooses |
-| `▲` beside `t` | one of the optimizations pages needs a look: the knowledge base (a size limit passed, a verdict that asks for work, a compaction to learn from) or the Token Diet (new proposals) |
+| `▲` beside `t` | one of the optimizations pages needs a look: the knowledge base (a size limit passed, a verdict that asks for work, a compaction to learn from), the Token Diet (new proposals) or the context (the compaction's hint) |
 | `↻3` beside an agent | the same failure came back 3 times in its last calls (the Token Diet's loop sign; it only watches) |
 | `· high` | effort, beside the session's and each agent's model: low, med, high, xhigh, max (narrow pane: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ These are set on the pane's options page (`o`) or from `/config`; both save them
 | Log rows | 5 | How many log rows the pane shows (0 to 20; the narrow view at most one); 0 hides the log |
 | Limits: yellow from | 60 | The share (%) from which the session or all-models bar turns yellow, and the HUD's lamp shows CAUTION |
 | Limits: red from | 90 | The share (%) from which it turns red, and the lamp shows CRITICAL; above the yellow one |
-| Sound | on | Every sound of the pane at once; each event has its own switch on the sounds page: agent done, agent failed, agent waiting, turn complete, red alert and power-up are on, advisor call and agent deployed are off. macOS plays them itself, Windows through PowerShell, Linux through `paplay` or `aplay` |
+| Sound | on | Every sound of the pane at once; each event has its own switch on the sounds page: agent done, agent failed, agent waiting, turn complete, red alert, compaction and power-up are on, advisor call and agent deployed are off. macOS plays them itself, Windows through PowerShell, Linux through `paplay` or `aplay` |
 | Notifications | on | Every notification at once, through Claude Code's notification channel (`/config`); each event has its own switch on the notifications page, all on: agent waiting, failure, workflow done, turn complete, red alert; and the Gap there, 10 seconds by default, is how often one kind comes at most. The text names the agent, the workflow run or the start of your prompt. On Windows, where Claude Code has no channel in the terminal, the mod shows it as a Windows notification through PowerShell (see [Notifications on Windows](#notifications-on-windows)) |
 | Line above the prompt | on | While the pane is closed, a line above the prompt reads as token-weather's does, with the pane's own context bar where token-weather draws its chart, and the agents at work after it: `☁ Cloudy  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k last turn  ⠹ 2 running · 1 waiting`. Where token-weather's own line is there too, this one keeps only the agents at work |
 | Auto-update | on | Once a day, a copy installed from the marketplace checks GitHub for a newer version and installs it (see [Updates](#updates)) |
@@ -238,6 +241,9 @@ These are set on the pane's options page (`o`) or from `/config`; both save them
 | Token Diet | on | Measures what every request carries that this project never uses, from the project's local transcripts; no tokens (see [Token Diet](#token-diet)) |
 | Token Diet: loop sign | on | `↻n` beside an agent when the same failure came back n times in its last 40 calls; it only watches |
 | Token Diet: leave out tools | on | Proposes the tools and MCP servers the project never used; `► leave out` takes one out of this project's sessions, `↺ give back` brings it back. Off: nothing proposed or left out |
+| Compaction: threshold | 50 | At a turn's end, from this share (%) of the context window, the pane says compacting pays: the header's `▾` pulses, a sound and a toast once. 20 to 90 in steps of 5, or off; never before the context has grown 200k tokens over the last floor (see [Compaction at a threshold](#compaction-at-a-threshold)) |
+| Compaction: on its own | off | At the threshold the mod runs `/compact` itself at the turn's end, instead of the hint; never while a subagent or a workflow run works. It costs a summary call, and details are lost |
+| Compaction: toast | on | The hint's toast, once a cycle; none while the mod compacts on its own. Its sound is on the sounds page (`Compaction`) |
 
 ### Global or this session only
 
@@ -256,6 +262,7 @@ What the pane sets, and how long it lasts:
 | **This session only** | the model and effort new subagents get (`agents  model: ▾auto   effort: ▾auto`) | the mod's own store, by session: a `/resume` brings them back, a new session starts on `auto` |
 | | a running subagent switched to another model | that agent, while it runs |
 | | the effort sent with a message to a subagent | that agent's next requests |
+| | the compaction's settings, where `This session` rules on the context page | the session's record: a `/resume` brings them back; a new session starts with the global ones |
 | | the workflow runs opened or folded, the view shown (tree, a help, a page) | until the session ends |
 
 ## Updates
@@ -296,12 +303,24 @@ Every request carries the session's tools, the list of the tools it can load on 
 
 Press `t`, then `Token Diet`. Everything about it is in [TOKEN_DIET.md](docs/TOKEN_DIET.md).
 
+## Compaction at a threshold
+
+Every request reads the whole conversation from the prompt cache. On a 1M window a conversation can grow to hundreds of thousands of tokens before Claude Code compacts it on its own (near the window's limit, or after about an hour idle), and every request pays for all of it. A compaction leaves a summary instead, so the requests after it carry less.
+
+- **A hint by default:** at a turn's end, where the context has reached the threshold (50% by default), the header's `▾` pulses, the context's page says what compacting now saves a request, and a sound and a toast come once. You decide: the page's `Context` row compacts after a confirmation.
+- **On its own, on a switch:** with `On its own` on (off by default), the mod runs `/compact` itself at that turn's end, with no sound or toast.
+- **Only where it pays:** never before the context has grown 200k tokens over the last floor (what a request carried right after the last compaction), never above 90% (Claude Code's own comes first), not while a subagent or a workflow run works, and not within 10 minutes of the last compaction. On a 200k window this almost never holds, and Claude Code's own compaction is enough there.
+- **Global or this session:** the settings are the global options (`/config`), or this session's own. A session starts with both alike and keeps them through a `/resume`; a change made in another session reaches only new ones.
+
+A compaction costs a summary call, and details are lost: Claude may read files again. Press `t`, then `Context`. How we priced it on real transcripts is in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md#compaction-at-a-threshold).
+
 ## Token optimization
 
 We are working on ways to spend fewer tokens without getting worse answers.
 
 - **Knowledge base optimization** keeps what every session loads small: a core, and topic files read only when a task needs them. The setup, the check, the learning and the optimizer ship with the mod (see [Knowledge base](#knowledge-base)); the method works by hand too.
 - **Token Diet** measures what every request carries that a project never uses, and leaves out the unused tools on a press (see [Token Diet](#token-diet)).
+- **Compaction at a threshold** says when compacting the conversation pays, or compacts on a switch (see [Compaction at a threshold](#compaction-at-a-threshold)).
 - **Delegation hints** are still at the research stage. When a task can be split, the model would hand parts of it to subagents, each on a model and an effort level that fit the part.
 
 We document it openly: the method, the measurements, the costs and the mistakes are in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).

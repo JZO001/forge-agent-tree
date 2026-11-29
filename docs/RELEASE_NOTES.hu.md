@@ -1,5 +1,22 @@
 # Kiadási jegyzetek
 
+## 0.2.0 (2026-11-29)
+
+A tudásbázis skillek, az optimalizálás oldal, a Tokendiéta és a tömörítés a panelről.
+
+- **Tudásbázis skillek:** a `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` és `/forge-kb-optimize` felállítja, ellenőrzi, bővíti és felosztja azokat az utasításfájlokat, amelyeket a Claude Code minden munkamenetbe betölt (lásd [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md)).
+- **Az optimalizálás oldal** (`t`): egy sor minden technikához, a tudásbázishoz, a kontextushoz és a Tokendiétához, mindegyik a saját oldalát nyitja.
+- **A tudásbázis oldala:** mit tölt be minden munkamenet, az utolsó ellenőrzés ítélete, egy gomb minden skillhez, vezetett indulás egy új tudásbázishoz, minden projekt saját méretkorlátai, és beállítások az önálló ellenőrzéshez vagy tanuláshoz (alapból kikapcsolva, mert tokenbe kerülnek).
+- **A Tokendiéta:** megméri, mit visz minden kérés anélkül, hogy a projekt használná, és gombnyomásra kihagyja a nem használt eszközöket és MCP-szervereket (`► kihagy`, `↺ visszaad`). Az az agent, amely újra és újra ugyanabba a hibába fut, sárga `↻` jelet kap a számmal (lásd [TOKEN_DIET.md](TOKEN_DIET.hu.md)).
+- **Szabályok bizonyítékai:** a tanulás minden felvett szabályhoz ír egy kis detektort, az ellenőrzés pedig jelzi azokat a szabályokat, amelyeknek a friss munkamenetek ellentmondanak.
+- **Tömörítés a panelről:** a kontextus aránya előtti `▾` megerősítést nyit, `► tömörítés most`.
+- **Tömörítés küszöbnél:** a kontextus oldala megmutatja, mikor éri meg tömöríteni. Alapból a panel jelez (lüktet a `▾`, egyszer hang és buborék); bekapcsolt kapcsolóval a mod a kör végén magától tömörít. A beállítások lehetnek globálisak vagy az adott munkamenet sajátjai.
+- **Minden oldalnak saját súgója van,** és minden súgó és oldal, amely magasabb a panelnél, a `j` és `k` billentyűvel lapoz.
+- **Az oldalak színei:** ami megnyomható, ciánkék a jelével; az eredmény annak a színét kapja, amit jelent.
+- **A sávok futófénye** a sáv saját színének nagyon világos árnyalata, jobban látszik.
+- **A tömörítést `session.compact` hook nélkül is észreveszi,** így egy másik plugin hookja ezen az eseményen már nem hoz értesítést minden tömörítéskor.
+- **Az útmutatók** átkerültek a `docs/` mappába, és a panel mind a 24 nyelvére le vannak fordítva, a README is, tetején a nyelvek sorával; egy oldal súgója a panel nyelvén linkeli az útmutatóját.
+
 ## 0.1.1 (2026-11-23)
 
 Javítások az első kiadás élő tesztje nyomán, és egy új nyelv.

@@ -1,5 +1,22 @@
 # Note de versiune
 
+## 0.2.0 (2026-11-29)
+
+Skill-urile bazei de cunoștințe, pagina de optimizări, Dieta de tokeni și compactarea din panou.
+
+- **Skill-urile bazei de cunoștințe:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` și `/forge-kb-optimize` configurează, verifică, dezvoltă și împart fișierele de instrucțiuni pe care Claude Code le încarcă în fiecare sesiune (vezi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md)).
+- **Pagina de optimizări** (`t`): câte un rând pentru fiecare tehnică, baza de cunoștințe, contextul și Dieta de tokeni, fiecare deschizând pagina ei.
+- **Pagina bazei de cunoștințe:** ce încarcă fiecare sesiune, verdictul ultimei verificări, un buton pentru fiecare skill, un început ghidat pentru o bază de cunoștințe nouă, limitele de dimensiune proprii fiecărui proiect și opțiuni pentru a verifica sau a învăța de la sine (oprite implicit, fiindcă costă tokeni).
+- **Dieta de tokeni:** măsoară ce poartă fiecare cerere fără ca proiectul să folosească vreodată, și omite instrumentele și serverele MCP nefolosite la o apăsare (`► omite`, `↺ readu`). Un agent care dă mereu peste aceeași eroare primește un `↻` galben și numărul (vezi [TOKEN_DIET.md](TOKEN_DIET.ro.md)).
+- **Dovezi pentru reguli:** învățarea scrie un mic detector pentru fiecare regulă pe care o adaugă, iar verificarea raportează regulile pe care sesiunile recente le contrazic.
+- **Compactarea din panou:** `▾` dinaintea cotei de context deschide o confirmare, `► compactează acum`.
+- **Compactarea la un prag:** pagina contextului arată când se merită compactarea. Implicit panoul dă un indiciu (`▾` pulsează, un sunet și o notificare, o singură dată); cu un comutator pornit, mod-ul compactează singur la sfârșitul unei ture. Setările pot fi globale sau proprii acestei sesiuni.
+- **Fiecare pagină are un ajutor propriu,** iar fiecare ajutor și pagină mai înalte decât panoul se răsfoiesc cu `j` și `k`.
+- **Culorile paginilor:** ce poate fi apăsat este cyan, cu semnul lui; un rezultat ia culoarea a ceea ce înseamnă.
+- **Lumina curgătoare a barelor** este o nuanță foarte deschisă a culorii proprii a barei, mai ușor de văzut.
+- **O compactare se vede fără a agăța `session.compact`,** așa că hook-ul altui plugin pe acel eveniment nu mai aduce o notificare la fiecare compactare.
+- **Ghidurile** s-au mutat în `docs/` și sunt traduse în toate cele 24 de limbi ale panoului, la fel și README, cu un rând de limbi în capul lui; ajutorul unei pagini leagă ghidul în limba panoului.
+
 ## 0.1.1 (2026-11-23)
 
 Corecturi dintr-un test live al primei versiuni, plus o limbă nouă.

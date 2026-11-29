@@ -12,6 +12,7 @@ Yöntemler her proje için yazılmıştır. Rakamlar ölçtüğümüz projelerde
 |---|---|
 | [Bilgi tabanı optimizasyonu](#bilgi-tabanı-optimizasyonu) | **0.2.0'dan beri modda.** Dört skill ve panelde bir sayfa, bir projenin bilgi tabanını kurar, denetler, güncel tutar ve optimize eder (bkz. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md)). Gerçek kodlama görevleri üzerinde bir davranış testi, bölmeyi kalite için güvenli buldu; tasarrufu ise projeye bağlıydı ([Örnek 4](#örnek-4-gerçek-kodlama-görevlerinde-davranış-testleri-kasım-2026)), bu yüzden optimize edici bölmeden önce dengeyi tahmin eder ([Optimize edicinin dengesi](#optimize-edicinin-dengesi)). Aşağıdaki yöntem elle de işler. Token'a mal olan hiçbir şey, sen başlatmadıkça ya da varsayılan olarak kapalı iki seçenekten birini açmadıkça çalışmaz. |
 | [Token Diyeti](#token-diyeti) | **0.2.0'dan beri modda.** Panelde bir sayfa, her isteğin taşıdığı ve bir projenin oturumlarının hiç kullanmadığı şeyi ölçer, kullanılmayan araçları ve MCP sunucularını bir basışla çıkarmayı önerir ve aynı hataya tekrar tekrar çarpan bir ajanı işaretler (bkz. [TOKEN_DIET.md](TOKEN_DIET.tr.md)). Hiçbir model çağırmaz ve token harcamaz. |
+| [Eşikte sıkıştırma](#eşikte-sıkıştırma) | **0.2.0'dan beri modda.** Bir turun sonunda, bağlamın bir eşiğe (varsayılan olarak %50) ulaştığı ve son tabanın üzerine 200k token büyüdüğü yerde panel sıkıştırmanın karlı olduğunu söyler; varsayılan olarak kapalı bir anahtarla kendisi sıkıştırır. Gerçek dökümlerin bir yeniden oynatımı, tasarrufu %50'de ana konuşmaların maliyetinin %15–18'i olarak buldu; bir sıkıştırmanın kaybettiklerinden önce. |
 | [Delegasyon ipuçları: alt görevler için model ve effort](#delegasyon-ipuçları-alt-görevler-için-model-ve-effort) | **Araştırma.** İki adım ölçüldü (Kasım 2026). Model devrettiğinde ipucuna uyar, ama nadiren devreder ve tek istemlik görevlerde devretmek hiçbir şey kazandırmadı. Arama sorularında küçük model orta effort ile, büyüğün maliyetinin %3'üyle ölçütümüzün içinde kaldı. Hiçbir şey yapılmadı. |
 
 ## Bilgi tabanı optimizasyonu
@@ -394,6 +395,77 @@ Bir tuzağı olan küçük bir projede ücretli bir doğrulama (toplam $0.76, Ka
 ### Ne yapmaz
 
 Hiçbir model çağırmaz, basmadan hiçbir şeyi değiştirmez, süren bir konuşmanın araçlarına asla dokunmaz, onlar için hiçbir dosya yazmaz ve bir ajanı asla durdurmaz. Ne okuduğu ve ne tuttuğu [PRIVACY.md](../PRIVACY.md#the-token-diet) dosyasındadır.
+
+## Eşikte sıkıştırma
+
+### Sorun
+
+Her istek tüm konuşmayı istem önbelleğinden okur. Token başına bu ucuzdur, ama her istekte yeniden ödenir, bu yüzden uzun bir konuşma her turla daha pahalıya gelir. Bir sıkıştırma konuşmanın yerine bir özet koyar ve ondan sonraki her istek daha az taşır. Claude Code yalnızca pencerenin sınırına yakın (dökümlerimizde %93–97'de) ya da yaklaşık bir saat boşta kaldıktan sonra kendiliğinden sıkıştırır. 1M'lik bir pencerede bir konuşma, bundan çok önce birkaç yüz bin token taşıyabilir.
+
+Bir sıkıştırmanın da bir bedeli vardır: bir özet çağrısı, önbelleğe yazılan yeni bir taban, bir bekleme (medyanda 83 saniye) ve kaybolan ayrıntılar; böylece Claude dosyaları yeniden okuyabilir. Soru, daha erken sıkıştırmanın karlı olup olmadığı ve hangi noktadan itibaren olduğuydu.
+
+### Önce ne ölçtük
+
+Claude Code'un yerel dökümleri her isteğin kullanımını ve her sıkıştırmayı, öncesindeki ve sonrasındaki token'larla kaydeder. Böylece kural, hiçbir şey yapılmadan önce ücretsiz olarak yeniden oynatılabildi:
+
+- **Yeniden oynatım:** her ana konuşma, istek istek, kural her turun sonunda denetlenerek. Claude Code'un kendi sıkıştırmaları, gerçek sıfırlamalar olarak oldukları yerde kalır.
+- **Araya eklenen bir sıkıştırmanın bedeli:** bağlamı önbellek okuma fiyatıyla okumak, gerçek sıkıştırmaların medyanı boyutunda (25k token) bir özet çıktı fiyatıyla ve yeni tabanı önbelleğe yazmak.
+- **Taban**, bir isteğin bir sıkıştırmadan hemen sonra taşıdığı şey (çoğunlukla araçlar ve talimatlar): gerçek sıkıştırmalardan sonra görülen tabanların medyanı, en az oturumun en küçük isteği artı özet. Bu temkinli seçimdir; yalnızca ikincisini saymak sonucu bir yüzde puanından az değiştirdi.
+- **Tasarruf:** sonraki her istek, sıkıştırmanın çıkardığı token'lar için, onlara gerçekten ödediği fiyattan (önbellek okuma, önbellek yazımı ya da girdi) ödeme yapmaz; advisor'ın çağrıları da aynı şekilde, kendi girdilerine kadar.
+
+**Ölçtüğümüz depo** (60 gün: 29 ana konuşma, 6 362 istek, advisor ile API fiyatlarıyla $961; 26 gerçek sıkıştırma):
+
+| Eşik | Yeni sıkıştırmalar | Bedelleri | Tasarruf (istekler + advisor) | **Net** | Maliyetteki payı | Eklenen bekleme |
+|---|---|---|---|---|---|---|
+| %20 (+100k) | 82 | $110 | $292 + $50 | **$231** | %24.1 | 109 dk |
+| %30 | 42 | $58 | $241 + $44 | **$227** | %23.6 | 56 dk |
+| %40 | 28 | $39 | $204 + $35 | **$201** | %20.9 | 37 dk |
+| **%50** | **18** | **$25** | **$149 + $22** | **$146** | **%15.2** | **24 dk** |
+| %60 | 11 | $16 | $126 + $17 | **$127** | %13.2 | 15 dk |
+| %75 | 9 | $13 | $76 + $16 | **$79** | %8.2 | 12 dk |
+
+**Aynı makinedeki tüm projeler** (131 ana konuşma, 80'i 1M'lik pencerede, 78 778 istek, API fiyatlarıyla $11 811; 252 gerçek sıkıştırma, 231'i Claude Code'un kendisinin), 200k token'lık bir korumayla:
+
+| Eşik | Yeni sıkıştırmalar | **Net** | Maliyetteki payı | Eklenen bekleme |
+|---|---|---|---|---|
+| %30 | 499 | $2 741 | %23.2 | 665 dk |
+| %40 | 347 | $2 481 | %21.0 | 463 dk |
+| **%50** | **232** | **$2 062** | **%17.5** | **309 dk** |
+| %60 | 176 | $1 762 | %14.9 | 235 dk |
+| %75 | 129 | $1 024 | %8.7 | 172 dk |
+
+Karar sayısını yeniden oynatımdan önce belirledik: özellik yalnızca %30 ile %60 arasındaki bir eşik ana konuşmaların maliyetinin %10'undan fazlasını kazandırırsa yapılacaktı. Hepsi kazandırdı. %40'ın altında tasarruf neredeyse büyümez, sıkıştırmalar ve bekleme ise büyür; varsayılan %50 olarak kalır.
+
+**Yeniden oynatımın görmediği:** bir sıkıştırmadan sonra yeniden okunan dosyalar, kaybolan ayrıntılar ve yanıtların kalitesi. İş başındaki alt ajanlar için beklemeler de; bunlar yalnızca sıkıştırma sayısını düşürür. Yani rakamlar para için bir üst sınırdır ve kalite hakkında hiçbir şey söylemez. Bu yüzden panel varsayılan olarak yalnızca bir ipucu verir ve yalnızca bir anahtarla kendisi sıkıştırır.
+
+### Kural
+
+- **Eşik:** bağlam penceresinin bir payı, varsayılan olarak %50, 5'lik adımlarla %20'den %90'a ya da kapalı.
+- **Koruma:** bağlam ayrıca son tabanın üzerine 200k token büyümüş olmalıdır. Yeniden oynatımdaki taban 67–139k token'dı, 1M'lik bir pencerenin %7–14'ü, ama 200k'lık bir pencerenin %35–70'i; bu yüzden koruma olmadan düşük bir eşik 200k'lık bir pencereyi her turdan sonra sıkıştırırdı. Onunla, 200k'lık bir pencere neredeyse hiç koşulu sağlamaz ve orada Claude Code'un kendi sıkıştırması yeterlidir. 1M'lik bir pencerede koruma %30'un üstünde nadiren önemlidir.
+- **%90'ın üstünde asla:** orada önce Claude Code'un kendi sıkıştırması gelir.
+- **Yalnızca bir turun sonunda, ölçülmüş olarak:** bir alt ajan ya da workflow çalışması iş başındayken değil (sonucu zaten özetlenmiş bir konuşmaya gelirdi), bir sıkıştırma beklerken ya da çalışırken değil ve sonuncusundan sonraki 10 dakika içinde değil.
+- **Varsayılan olarak bir ipucu:** başlıktaki `▾` nabız gibi atar, bağlamın sayfası şimdi sıkıştırmanın istek başına ne kazandıracağını söyler (tabanın üzerindeki token'lar önbellek okuma fiyatıyla) ve döngüde bir kez bir ses ve bir toast gelir. Otomatik anahtar açıkken mod `/compact`'ı kendisi çalıştırır, ses ya da toast olmadan.
+- **İki profil:** genel seçenekler ya da oturumun kendi ayarları. Bir oturum başlangıcında ikisinin bir kopyasını tutar; böylece başka bir oturumda yapılan bir değişiklik yalnızca yeni oturumlara ulaşır ve bir `/resume` oturumun sahip olduklarıyla devam eder.
+
+### Canlı denetimin gösterdikleri
+
+1M'lik bir pencerede canlı bir denetim toplamda yaklaşık $4.70 tuttu, çoğu bağlamı doldurmak için:
+
+- **Taze bir oturum** 77.8k token'da (%8) başladı, yani tabanı 77.8k idi ve eşik ne olursa olsun yaklaşık %28'in (taban + 200k) altında hiçbir ipucu gelemezdi.
+- **Bağlamı doldurmak**, üç büyük kaynak dosyasını okuyarak onu $3.42'ye 452k token'a çıkardı. Yaklaşık 220k token ve $2–2.50 tahmin etmiştik: dosya okuyucu her satırı numaralandırır ve dil dosyalarının metni token bakımından yoğundur, bu yüzden 374k'ya ulaştı.
+- **İpucu** bir sonraki turun sonunda geldi, %40'lık bir eşikle %45'te: sıkıştırmanın istek başına yaklaşık $0.07 kazandırdığını söyleyen bir toast (tabanın üzerindeki 374k token, milyon başına $0.20'den), ses, nabız gibi atan `▾` ve sayfadaki sarı satır. Ondan sonraki tur ne toast'u ne de sesi tekrarladı.
+- **Kendiliğinden sıkıştırma**, anahtar açıldıktan sonra bir sonraki turun sonunda çalıştı: 452 567 token'dan 17 005'e, 48 saniyede, yaklaşık $0.41'e. Bir sonraki istek yeni tabanı ölçtü: 78.1k.
+
+Bize öğrettiği dört şey, her biri yayından önce düzeltildi:
+
+- **Mod yalnızca bir turun sonunda karar verir**; orada taze bir ölçüm gelir ve Claude boştadır. Otomatik modu açmak bir sonraki yanıt bitene dek hiçbir şey yapmadı ve bu bir hata gibi göründü. Sayfanın `Sonraki` satırı artık bağlam noktayı geçince ne geleceğini söylüyor (`tur sonunda: sıkıştırma`, `tur sonunda: ipucu` ya da ipucu geldiyse `ulaşıldı`), yalnızca noktanın nerede olduğunu değil.
+- **Bir sıkıştırma ile bir sonraki istek arasında** henüz bir taban yoktur. Sayfa `henüz yok` diyordu ve bu bir hata gibi okunuyordu; artık `sonraki istekte ölçülür` diyor.
+- **Bağlamın `~` işareti** (bir istek onu ölçene dek bir tahmin), bağlamın satırı sayfaya taşındığında kaybolmuştu, bu yüzden sayfa tahmini bir ölçüm gibi gösteriyordu; geri geldi.
+- **İpucunun sesi** geçerli profil yerine genel seçeneği izliyordu, bu yüzden bir oturumun kendi profili onu susturamıyordu; artık toast'un yaptığı gibi profili izliyor.
+
+### Ne yapmaz
+
+Hiçbir dosya okumaz ve hiçbir ağ çağrısı yapmaz. Otomatik anahtar olmadan hiçbir şey çalıştırmaz: sıkıştırmayı sen onaylarsın. Onunla, `/compact`'ı sanki yazılmış gibi çalıştırır, yalnızca bir turun sonunda ve bir ajan iş başındayken asla.
 
 ## Delegasyon ipuçları: alt görevler için model ve effort
 

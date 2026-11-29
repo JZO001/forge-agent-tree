@@ -33,13 +33,14 @@ Praćenje u stvarnom vremenu · Interaktivno upravljanje agentima · Izvorna int
 - **Upravljanje iz panela:** promijeni model, effort ili advisora sesije, odaberi što dobivaju novi podagenti, prebaci aktivnog agenta na drugi model, pošalji agentu poruku ili sažmi razgovor.
 - **Mala i ažurna uputa projekta:** skillovi koji postavljaju, provjeravaju i dopunjuju bazu znanja koju Claude Code učitava u svaku sesiju, s vlastitom stranicom u panelu (vidi [Baza znanja](#baza-znanja)).
 - **Manje tereta u svakom zahtjevu:** stranica koja mjeri ono što sesija učitava, a projekt nikad ne koristi, i jednim pritiskom izostavlja neiskorištene alate (vidi [Tokenska dijeta](#tokenska-dijeta)).
+- **Sažimanje kad se isplati:** savjet kad kontekst dosegne udio pri kojem sažimanje uštedi više nego što košta ili, uz prekidač, samo sažimanje (vidi [Sažimanje na pragu](#sažimanje-na-pragu)).
 
 **Gdje i s čime**
 - Claude Code 2.1.328 ili noviji, u svojem terminalskom sučelju, na Windowsima, macOS-u ili Linuxu. Radi na API-ju modova Claude Codea, koji je u ranom pristupu i može se promijeniti između izdanja.
 - Panel se usidri uz razgovor u načinu rada preko cijelog zaslona kad je terminal dovoljno širok (oko 110 stupaca); inače ga otvara `/tree` (vidi [Panel se ne pojavljuje?](#panel-se-ne-pojavljuje-upiši-tree)).
 - Sučelje govori 24 jezika. Dolazi u sci-fi izgledu, Forge HUD-u, ili u klasičnom, uz neobavezne zvukove i obavijesti.
 
-Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji Tokenska dijeta izostavlja, osim na tvoj pritisak). Ne upućuje nikakve vlastite pozive modelu: skillovi baze znanja i `/compact` pokreću se u tvojoj sesiji kad ih pritisneš ili, uz jednu od dviju postavki koje su prema zadanim vrijednostima isključene, kad mod sam pokrene skill. Jedini mu je mrežni poziv dnevna provjera vlastitog ažuriranja, koju možeš isključiti (vidi [Ažuriranja](#ažuriranja) i [PRIVACY.md](../PRIVACY.md)).
+Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji Tokenska dijeta izostavlja, osim na tvoj pritisak). Ne upućuje nikakve vlastite pozive modelu: skillovi baze znanja i `/compact` pokreću se u tvojoj sesiji kad ih pritisneš ili, uz jednu od triju postavki koje su prema zadanim vrijednostima isključene, kad mod sam pokrene skill ili sažme razgovor na pragu. Jedini mu je mrežni poziv dnevna provjera vlastitog ažuriranja, koju možeš isključiti (vidi [Ažuriranja](#ažuriranja) i [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji
 - [Ažuriranja](#ažuriranja)
 - [Baza znanja](#baza-znanja)
 - [Tokenska dijeta](#tokenska-dijeta)
+- [Sažimanje na pragu](#sažimanje-na-pragu)
 - [Optimizacija tokena](#optimizacija-tokena)
 - [Razvoj](#razvoj)
 - [Ključne riječi](#ključne-riječi)
@@ -127,14 +129,15 @@ Mod promatra. Nešto mijenja samo kad to odabereš u panelu:
 - poruku koju iz panela šalješ agentu i effort s kojim ide;
 - vlastite postavke moda, na njegovoj stranici postavki (kao što ih postavlja `/config`);
 - sažimanje razgovora, nakon što ga potvrdiš u njegovu panelu (pokreće `/compact`, kao da je upisan; krug koji je u tijeku drži ga do svojeg kraja);
+- sažimanje na pragu koji postaviš, samo uz uključen prekidač `Samo` (prema zadanim vrijednostima isključen; vidi [Sažimanje na pragu](#sažimanje-na-pragu));
 - skill baze znanja, pritiskom na `►` njegove stranice (pokreće skill, kao da je upisan);
 - dvije postavke smjernica baze znanja projekta (`AI/README.md`): način učenja i ograničenja veličine, svaku uz prethodnu sigurnosnu kopiju.
 
-Samo dvije postavke, obje prema zadanim vrijednostima isključene, dopuštaju modu da sam pokrene skill baze znanja (vidi [Baza znanja](#baza-znanja)). Svaki drugi hook prosljeđuje svoj događaj nepromijenjen, a isto čini i pri grešci moda.
+Samo tri postavke, sve prema zadanim vrijednostima isključene, dopuštaju modu da sam nešto pokrene: dvije skill baze znanja (vidi [Baza znanja](#baza-znanja)), jedna sažimanje (vidi [Sažimanje na pragu](#sažimanje-na-pragu)). Svaki drugi hook prosljeđuje svoj događaj nepromijenjen, a isto čini i pri grešci moda.
 
 ## Izgled i zvuk
 
-Dolazi u sci-fi izgledu, **Forge HUD**: naslovna traka sa signalnom lampicom, označene tračnice između skupina, LED trake, glavna sesija kao ljubičasta jezgra u korijenu stabla, paneli u kutnim zagradama, neonska paleta i mornarski plava podloga na tamnoj temi. I kreće se: komet trči niz svaku liniju stabla, jezgra kuca dok Claude radi, novi retci dnevnika sami se upisuju, ime novog agenta se materijalizira, završeni bljesne, neuspjeli zaiskri, paneli se otvaraju, prođe linija skeniranja, radar kruži nad praznim stablom, a panel se pokreće pri prvom otvaranju. Klasični izgled udaljen je jednu postavku, a postavka Pokret zaustavlja sve to. Može i puštati **sci-fi zvukove** za ono što se događa: poziv advisora, pokretanje, završetak, neuspjeh ili čekanje agenta, kraj kruga, crvenu uzbunu, paljenje panela. Prema zadanim vrijednostima uključeni su, osim poziva advisora i pokretanja novog agenta; svaki ima vlastiti prekidač.
+Dolazi u sci-fi izgledu, **Forge HUD**: naslovna traka sa signalnom lampicom, označene tračnice između skupina, LED trake, glavna sesija kao ljubičasta jezgra u korijenu stabla, paneli u kutnim zagradama, neonska paleta i mornarski plava podloga na tamnoj temi. I kreće se: komet trči niz svaku liniju stabla, jezgra kuca dok Claude radi, novi retci dnevnika sami se upisuju, ime novog agenta se materijalizira, završeni bljesne, neuspjeli zaiskri, paneli se otvaraju, prođe linija skeniranja, radar kruži nad praznim stablom, a panel se pokreće pri prvom otvaranju. Klasični izgled udaljen je jednu postavku, a postavka Pokret zaustavlja sve to. Može i puštati **sci-fi zvukove** za ono što se događa: poziv advisora, pokretanje, završetak, neuspjeh ili čekanje agenta, kraj kruga, crvenu uzbunu, kontekst koji dosegne prag sažimanja, paljenje panela. Prema zadanim vrijednostima uključeni su, osim poziva advisora i pokretanja novog agenta; svaki ima vlastiti prekidač.
 
 Šalje i **obavijesti** Claude Codeovim vlastitim kanalom za obavijesti, pa te stižu i kad nisi uz terminal: kad agent čeka tebe, agent ili pokretanje workflowa ne uspije, pokretanje workflowa završi, glavni odgovor na tvoj prompt bude gotov (ne kad si ga zaustavio tipkom Esc, niti za krug koji je probudio zadatak u pozadini) ili se podigne crvena uzbuna. Jedna vrsta stiže najviše svakih 10 sekundi (postavka Razmak na stranici obavijesti: isključeno, 5, 10, 20, 30 ili 60 sekundi); ono što stigne u međuvremenu spaja se u sljedeću. U desktop aplikaciji Claude obavijest se prikazuje samo ako se nisi vratio u sesiju unutar 20 sekundi (ili razmaka, ako je kraći); terminal je prikazuje odmah, koliko dopušta njegov kanal za obavijesti. Gdje Claude Code nema kanal u terminalu (primjerice Windows Terminal), mod je u sustavu Windows sam prikazuje kao Windows obavijest (vidi [Obavijesti u sustavu Windows](#obavijesti-u-sustavu-windows)). Prema zadanim vrijednostima su uključene, a svaka ima vlastiti prekidač; stranica obavijesti prikazuje što je bilo sa zadnjom.
 
@@ -162,13 +165,13 @@ Stranica obavijesti pokazuje što je bilo sa zadnjom ispod svojeg naslova (`zadn
   - `f` prikazuje ili skriva završene agente.
   - `l` prikazuje ili skriva dnevnik. I `f` i `l` pamte se za sljedeće sesije.
   - `o` otvara stranicu postavki: svaku postavku moda, uključenu ili pomaknutu pritiskom (`on`/`off`, `− 5 +`), i jezik. Odabiri idu u postavke Claude Codea, kao što ih sprema `/config`, za svaku sesiju. Njezin redak `Zvučni događaji ▸` otvara stranicu zvukova: svaki zvuk s `►` da ga odmah čuješ i vlastitim prekidačem. Njezin redak `Događaji obavijesti ▸` otvara stranicu obavijesti: svaka obavijest s `►` da odmah pošalješ probu (toast kaže je li otišla i kojim kanalom) i vlastitim prekidačem.
-  - `t` otvara stranicu optimizacija, redak za svaki način da potrošiš manje tokena. `Baza znanja` otvara stranicu baze znanja (vidi [Baza znanja](#baza-znanja)), a `Kontekst` panel sažimanja. Žuti `▲` pokraj `t` kaže da bazu znanja treba pogledati.
-  - `h` otvara legendu; ona kaže i kako zatvoriti panel (`/tree close`) i ponovno ga otvoriti (`/tree`). Na stranici (postavke, zvukovi, obavijesti, optimizacije, baza znanja) `h` otvara pomoć te stranice, koja objašnjava svaki njezin redak i gumb.
+  - `t` otvara stranicu optimizacija, redak za svaki način da potrošiš manje tokena. `Baza znanja` otvara stranicu baze znanja (vidi [Baza znanja](#baza-znanja)), a `Kontekst` stranicu konteksta: sažmi sada i prag od kojeg panel kaže da se sažimanje isplati (vidi [Sažimanje na pragu](#sažimanje-na-pragu)). Žuti `▲` pokraj `t` kaže da jednu od njih treba pogledati.
+  - `h` otvara legendu; ona kaže i kako zatvoriti panel (`/tree close`) i ponovno ga otvoriti (`/tree`). Na stranici (postavke, zvukovi, obavijesti, optimizacije, baza znanja, kontekst) `h` otvara pomoć te stranice, koja objašnjava svaki njezin redak i gumb.
   - Pomoć ili stranica viša od panela lista se: `j` ide stranicu dolje, `k` stranicu gore, a redak `▲  ▼  9–16 / 34` iznad redaka tipki radi isto. Ništa se ne izostavlja.
   - Na stranicama je cijan ono što se može pritisnuti: `►` odmah nešto pokreće, `●` označava vrijednost u uporabi, a `○` drugu, koju pritisak odabire.
 - `▾Opus 5.5 · ▾xhigh` u drugom retku: pritisni model ili effort da u panelu ispod zaglavlja odabereš drugi. Panel umjesto tebe pokreće `/model` ili `/effort`, pa Claude Code odabir sprema i kao zadani za nove sesije, kao kad ih upišeš. Dok ne stupi na snagu, redak ga prikazuje kao nepotvrđenog (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: pritisni ga da odabereš advisora (Fable, Opus, Sonnet) ili ga isključiš; panel umjesto tebe pokreće `/advisor`.
-- `▾47%` u retku konteksta: pritisni ga da sažmeš razgovor. Panel ispod zaglavlja kaže što sažimanje čita i traži potvrdu (`► sažmi sada`); panel zatim umjesto tebe pokreće `/compact`. Dok Claude radi, čeka kraj kruga (`‖ na čekanju`), a zatim redak kaže `sažimanje`.
+- `▾47%` u retku konteksta: pritisni ga da sažmeš razgovor. Panel ispod zaglavlja kaže što sažimanje čita i traži potvrdu (`► sažmi sada`); panel zatim umjesto tebe pokreće `/compact`. Dok Claude radi, čeka kraj kruga (`‖ na čekanju`), a zatim redak kaže `sažimanje`. Gdje je kontekst dosegnuo prag sažimanja, `▾` pulsira (vidi [Sažimanje na pragu](#sažimanje-na-pragu)).
 - `agents  model: ▾auto   effort: ▾auto`: što dobivaju novi podagenti, samo u ovoj sesiji. Model odabran ovdje vrijedi čak i gdje Claude traži drugi (ne za forkove, nastavljena pokretanja ni agente workflowa). Effort odabran ovdje ide sa svakim zahtjevom podagenata koji se pokrenu poslije; agenti koji već rade zadržavaju svoj. Naredba `/resume` vraća odabir sesije.
 - `▾Haiku 5.5 · low` u retku aktivnog podagenta: pritisni model da tog agenta prebaciš na drugi, od njegova sljedećeg zahtjeva (`auto` mu vraća njegov). Novi model ponovno čita agentov kontekst po vlastitoj cijeni. Ostatak retka i dalje otvara agentov zapis. Effort aktivnog agenta ne može se promijeniti: Claude Code zadržava razinu s kojom je njegovo izvođenje počelo.
 - `✎` u retku agenta: napiši tom agentu poruku. Na dnu panela otvara se uokvireni panel s effortom s kojim se šalje (`auto` zadržava agentov vlastiti), a ispod njega polje od tri retka koje se pomiče (`↑` / `↓` kreću se po njemu); `Enter` šalje, `Shift+Enter` počinje novi redak, `×` zatvara. Aktivni agent čita je pri sljedećem zahtjevu; završeni se nastavlja s njom. Dnevnik bilježi svaku poslanu poruku; ona koja nije isporučena drži panel otvorenim i kaže zašto. Što si upisao, ostaje sačuvano dok je panel zatvoren.
@@ -189,7 +192,7 @@ Stranica obavijesti pokazuje što je bilo sa zadnjom ispod svojeg naslova (`zadn
 | `◆2` | pokraj agenta: dvaput je pitao advisora |
 | `ctx` | udio kontekstnog prozora kao vrijeme, ljestvica token-weathera: ☀ <25% žuto, ☁ <50% cijan, ☂ <75% plavo, ☇ <90% magenta, ↯ 90%+ crveno |
 | `643.6k / 1M` | redak konteksta: tokeni u uporabi nad prozorom, onako kako ih piše pojas token-weathera |
-| `▾47%` | udio konteksta; pritisni ga da sažmeš razgovor (pokreće `/compact` kad potvrdiš) |
+| `▾47%` | udio konteksta; pritisni ga da sažmeš razgovor (pokreće `/compact` kad potvrdiš); pulsira gdje se sažimanje isplati (savjet za sažimanje) |
 | `‖ na čekanju` / `sažimanje` | sažimanje koje si zatražio, čeka kraj kruga, zatim se izvodi; skill baze znanja prikazuje `‖ na čekanju`, zatim spinner, na isti način |
 | `▲ +23.7k` / `▼` | kako je kontekst narastao ili se smanjio u zadnjem glavnom krugu (sažimanje ga smanjuje) |
 | `~` | udio konteksta je lokalna procjena: odmah nakon pokretanja, `/resume`, `/clear` ili sažimanja, dok je prvi odgovor ne izmjeri |
@@ -209,7 +212,7 @@ Stranica obavijesti pokazuje što je bilo sa zadnjom ispod svojeg naslova (`zadn
 | `▲  ▼  9–16 / 34` | pomoć ili stranica viša od panela; `j` i `k` također okreću stranicu |
 | `►` | na stranici: odmah nešto pokreće (skill, zvuk, probnu obavijest, sažimanje) |
 | `●` / `○` | na stranici: vrijednost u uporabi / druga, koju pritisak odabire |
-| `▲` pokraj `t` | jednu od stranica optimizacija treba pogledati: bazu znanja (prijeđeno ograničenje veličine, ocjena koja traži posao, sažimanje iz kojeg se može učiti) ili Tokensku dijetu (novi prijedlozi) |
+| `▲` pokraj `t` | jednu od stranica optimizacija treba pogledati: bazu znanja (prijeđeno ograničenje veličine, ocjena koja traži posao, sažimanje iz kojeg se može učiti), Tokensku dijetu (novi prijedlozi) ili kontekst (savjet za sažimanje) |
 | `↻3` pokraj agenta | ista se greška vratila 3 puta u njegovim zadnjim pozivima (znak petlje Tokenske dijete; samo promatra) |
 | `· high` | effort, pokraj modela sesije i svakog agenta: low, med, high, xhigh, max (uski panel: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ Postavljaju se na stranici postavki panela (`o`) ili iz `/config`; oboje ih spre
 | Retci dnevnika | 5 | Koliko redaka dnevnika panel prikazuje (0 do 20; uski prikaz najviše jedan); 0 skriva dnevnik |
 | Limiti: žuto od | 60 | Udio (%) od kojeg traka sesije ili svih modela postaje žuta, a lampica HUD-a pokazuje OPREZ |
 | Limiti: crveno od | 90 | Udio (%) od kojeg postaje crvena, a lampica pokazuje KRITIČNO; iznad žutog |
-| Zvuk | on | Svi zvukovi panela odjednom; svaki događaj ima vlastiti prekidač na stranici zvukova: agent gotov, greška agenta, agent čeka, kraj kruga, crvena uzbuna i pokretanje su uključeni, poziv advisora i novi agent isključeni. macOS ih sam pušta, Windows preko PowerShella, Linux preko `paplay` ili `aplay` |
+| Zvuk | on | Svi zvukovi panela odjednom; svaki događaj ima vlastiti prekidač na stranici zvukova: agent gotov, greška agenta, agent čeka, kraj kruga, crvena uzbuna, sažimanje i pokretanje su uključeni, poziv advisora i novi agent isključeni. macOS ih sam pušta, Windows preko PowerShella, Linux preko `paplay` ili `aplay` |
 | Obavijesti | on | Sve obavijesti odjednom, Claude Codeovim kanalom za obavijesti (`/config`); svaki događaj ima vlastiti prekidač na stranici obavijesti, svi uključeni: agent čeka, greška, workflow završen, kraj kruga, crvena uzbuna; a Razmak ondje, prema zadanim vrijednostima 10 sekundi, kaže koliko često najviše stiže jedna vrsta. Tekst navodi agenta, pokretanje workflowa ili početak tvojeg prompta. U sustavu Windows, gdje Claude Code nema kanal u terminalu, mod je prikazuje kao Windows obavijest preko PowerShella (vidi [Obavijesti u sustavu Windows](#obavijesti-u-sustavu-windows)) |
 | Redak iznad prompta | on | Dok je panel zatvoren, redak iznad prompta čita se kao token-weatherov, s vlastitom trakom konteksta panela ondje gdje token-weather crta svoj grafikon, a iza nje agenti na poslu: `☁ Oblačno  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k zadnji krug  ⠹ 2 radi · 1 čeka`. Gdje je i token-weatherov vlastiti redak, ovaj zadržava samo agente na poslu |
 | Automatsko ažuriranje | on | Jednom dnevno kopija instalirana iz marketplacea provjerava na GitHubu postoji li novija verzija i instalira je (vidi [Ažuriranja](#ažuriranja)) |
@@ -238,6 +241,9 @@ Postavljaju se na stranici postavki panela (`o`) ili iz `/config`; oboje ih spre
 | Tokenska dijeta | on | Mjeri što svaki zahtjev nosi, a ovaj projekt nikad ne koristi, iz lokalnih zapisa projekta; bez tokena (vidi [Tokenska dijeta](#tokenska-dijeta)) |
 | Tokenska dijeta: Znak petlje | on | `↻n` pokraj agenta kad se ista greška vratila n puta u njegovih zadnjih 40 poziva; samo promatra |
 | Tokenska dijeta: Izostavljanje alata | on | Predlaže alate i MCP poslužitelje koje projekt nikad nije koristio; `► izostavi` jedan uklanja iz sesija ovog projekta, `↺ vrati` ga vraća. Isključeno: ništa se ne predlaže niti izostavlja |
+| Sažimanje: Prag | 50 | Na kraju kruga, od ovog udjela (%) kontekstnog prozora, panel kaže da se sažimanje isplati: `▾` u zaglavlju pulsira, a zvuk i toast stižu jednom. Od 20 do 90 u koracima od 5 ili isključeno; nikad prije nego što kontekst naraste 200k tokena iznad zadnje osnove (vidi [Sažimanje na pragu](#sažimanje-na-pragu)) |
+| Sažimanje: Samo | off | Na pragu mod na kraju kruga sam pokreće `/compact`, umjesto savjeta; nikad dok radi podagent ili pokretanje workflowa. Košta jedan poziv za sažetak, a pojedinosti se gube |
+| Sažimanje: Toast | on | Toast savjeta, jednom po ciklusu; nijedan dok mod sažima sam. Njegov zvuk je na stranici zvukova (`Sažimanje`) |
 
 ### Globalno ili samo ova sesija
 
@@ -256,6 +262,7 @@ Postavljaju se na stranici postavki panela (`o`) ili iz `/config`; oboje ih spre
 | **Samo ova sesija** | model i effort koje dobivaju novi podagenti (`agents  model: ▾auto   effort: ▾auto`) | vlastita pohrana moda, po sesiji: `/resume` ih vraća, nova sesija počinje na `auto` |
 | | aktivni podagent prebačen na drugi model | taj agent, dok radi |
 | | effort poslan s porukom podagentu | sljedeći zahtjevi tog agenta |
+| | postavke sažimanja, gdje na stranici konteksta vrijedi `Ova sesija` | evidencija sesije: `/resume` ih vraća; nova sesija počinje s globalnim postavkama |
 | | otvorena ili sklopljena pokretanja workflowa, prikazani prikaz (stablo, pomoć, stranica) | dok sesija ne završi |
 
 ## Ažuriranja
@@ -296,12 +303,24 @@ Svaki zahtjev nosi alate sesije, popis alata koje može učitati na zahtjev, upu
 
 Pritisni `t`, zatim `Tokenska dijeta`. Sve o njoj nalazi se u [TOKEN_DIET.md](TOKEN_DIET.hr.md).
 
+## Sažimanje na pragu
+
+Svaki zahtjev čita cijeli razgovor iz predmemorije prompta. Na prozoru od 1M razgovor može narasti do stotina tisuća tokena prije nego što ga Claude Code sam sažme (blizu granice prozora ili nakon otprilike sat vremena neaktivnosti), a svaki zahtjev plaća za sve to. Sažimanje umjesto njega ostavlja sažetak, pa zahtjevi nakon njega nose manje.
+
+- **Prema zadanim vrijednostima savjet:** na kraju kruga, gdje je kontekst dosegnuo prag (prema zadanim vrijednostima 50%), `▾` u zaglavlju pulsira, stranica konteksta kaže koliko sažimanje sada štedi po zahtjevu, a zvuk i toast stižu jednom. Ti odlučuješ: redak `Kontekst` na toj stranici sažima nakon potvrde.
+- **Samo, uz prekidač:** uz uključen `Samo` (prema zadanim vrijednostima isključen) mod na kraju tog kruga sam pokreće `/compact`, bez zvuka i toasta.
+- **Samo gdje se isplati:** nikad prije nego što kontekst naraste 200k tokena iznad zadnje osnove (onoga što je zahtjev nosio odmah nakon zadnjeg sažimanja), nikad iznad 90% (prvo dolazi vlastito sažimanje Claude Codea), ne dok radi podagent ili pokretanje workflowa i ne unutar 10 minuta od zadnjeg sažimanja. Na prozoru od 200k to gotovo nikad ne vrijedi, a ondje je dovoljno vlastito sažimanje Claude Codea.
+- **Globalno ili ova sesija:** vrijede globalne postavke (`/config`) ili vlastite postavke ove sesije. Na početku sesije jedne i druge su jednake, a sesija ih zadržava kroz `/resume`; promjena učinjena u drugoj sesiji stiže samo do novih.
+
+Sažimanje košta jedan poziv za sažetak, a pojedinosti se gube: Claude će možda ponovno čitati datoteke. Pritisni `t`, zatim `Kontekst`. Kako smo ga procijenili na stvarnim zapisima nalazi se u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md#sažimanje-na-pragu).
+
 ## Optimizacija tokena
 
 Radimo na načinima da se potroši manje tokena bez lošijih odgovora.
 
 - **Optimizacija baze znanja** drži malim ono što svaka sesija učitava: jezgru i datoteke tema koje se čitaju samo kad ih zadatak treba. Postavljanje, provjera, učenje i optimizator isporučuju se s modom (vidi [Baza znanja](#baza-znanja)); metoda radi i ručno.
 - **Tokenska dijeta** mjeri što svaki zahtjev nosi, a projekt nikad ne koristi, i jednim pritiskom izostavlja neiskorištene alate (vidi [Tokenska dijeta](#tokenska-dijeta)).
+- **Sažimanje na pragu** kaže kad se sažimanje razgovora isplati ili uz prekidač sažima samo (vidi [Sažimanje na pragu](#sažimanje-na-pragu)).
 - **Naputci za delegiranje** još su u fazi istraživanja. Kad se zadatak može podijeliti, model bi dijelove prepuštao podagentima, svakog na modelu i razini effort koji odgovaraju tom dijelu.
 
 Dokumentiramo to otvoreno: metoda, mjerenja, troškovi i pogreške nalaze se u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md).

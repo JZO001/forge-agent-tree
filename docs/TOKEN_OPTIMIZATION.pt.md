@@ -12,6 +12,7 @@ Os métodos são escritos para qualquer projeto. Os valores vêm dos projetos qu
 |---|---|
 | [Otimização da base de conhecimento](#otimização-da-base-de-conhecimento) | **No mod desde a 0.2.0.** Quatro skills e uma página no painel configuram a base de conhecimento de um projeto, analisam-na, mantêm-na atualizada e otimizam-na (veja [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pt.md)). Um teste de comportamento em tarefas reais de programação considerou a divisão segura para a qualidade, enquanto a sua poupança dependia do projeto ([Exemplo 4](#exemplo-4-testes-de-comportamento-em-tarefas-reais-de-programação-novembro-de-2026)), por isso o otimizador estima o balanço antes de dividir ([O balanço do otimizador](#o-balanço-do-otimizador)). O método abaixo funciona também à mão. Nada que custe tokens corre a menos que o inicie, ou ligue uma de duas opções que vêm desligadas. |
 | [Dieta de tokens](#dieta-de-tokens) | **No mod desde a 0.2.0.** Uma página no painel mede o que cada pedido leva e as sessões de um projeto nunca usam, propõe omitir a um toque as ferramentas e servidores MCP sem uso, e assinala um agente que continua a esbarrar na mesma falha (veja [TOKEN_DIET.md](TOKEN_DIET.pt.md)). Não chama nenhum modelo e não custa tokens. |
+| [Compactação num limiar](#compactação-num-limiar) | **No mod desde a 0.2.0.** No fim de um turno, onde o contexto atingiu um limiar (50% por predefinição) e cresceu 200k tokens acima da última base, o painel diz que compactar compensa; com um interruptor que vem desligado, compacta por si. Uma repetição de transcrições reais pôs a poupança em 15–18% do custo das conversas principais a 50%, antes do que uma compactação perde. |
 | [Sugestões de delegação: modelo e effort para subtarefas](#sugestões-de-delegação-modelo-e-effort-para-subtarefas) | **Investigação.** Dois passos estão medidos (novembro de 2026). O modelo segue a sugestão quando delega, mas raramente delega, e em tarefas de um só prompt delegar não poupou nada. Em perguntas de pesquisa, o modelo pequeno com effort médio ficou dentro da nossa fasquia face ao grande a 3% do custo. Nada está construído. |
 
 ## Otimização da base de conhecimento
@@ -394,6 +395,77 @@ Uma validação paga num pequeno projeto com uma armadilha ($0.76 no total, nove
 ### O que não faz
 
 Não chama nenhum modelo, não altera nada sem um toque, nunca toca nas ferramentas de uma conversa em curso, não escreve nenhum ficheiro para elas, e nunca pára um agente. O que lê e guarda está em [PRIVACY.md](../PRIVACY.md#the-token-diet).
+
+## Compactação num limiar
+
+### O problema
+
+Cada pedido lê a conversa inteira da cache de prompts. Por token é barato, mas paga-se de novo em cada pedido, por isso uma conversa longa custa mais a cada turno. Uma compactação substitui a conversa por um resumo, e cada pedido depois dela leva menos. O Claude Code só compacta por si perto do limite da janela (a 93–97% nas nossas transcrições) ou após cerca de uma hora de inatividade. Numa janela de 1M uma conversa pode levar várias centenas de milhares de tokens muito antes disso.
+
+Uma compactação também tem o seu preço: uma chamada de resumo, uma nova base escrita na cache, uma espera (83 segundos na mediana), e detalhes que se perdem, por isso o Claude pode voltar a ler ficheiros. A pergunta era se compactar mais cedo compensa, e a partir de que ponto.
+
+### O que medimos primeiro
+
+As transcrições locais do Claude Code registam o uso de cada pedido, e cada compactação com os tokens antes e depois dela. Assim a regra podia ser repetida de graça, antes de construir fosse o que fosse:
+
+- **A repetição:** cada conversa principal, pedido a pedido, com a regra verificada no fim de cada turno. As compactações do próprio Claude Code ficam onde estavam, como reinícios reais.
+- **O preço de uma compactação inserida:** ler o contexto ao preço de leitura da cache, um resumo do tamanho da mediana das compactações reais (25k tokens) ao preço de saída, e escrever a nova base na cache.
+- **A base**, o que um pedido leva logo após uma compactação (sobretudo as ferramentas e as instruções): a mediana das bases vistas após compactações reais, pelo menos o menor pedido da sessão mais o resumo. É a escolha cautelosa; contar só este último valor mudou o resultado em menos de um ponto percentual.
+- **A poupança:** cada pedido posterior não paga os tokens que a compactação retirou, ao preço que realmente pagou por eles (leitura da cache, escrita na cache ou entrada), e o mesmo para as chamadas do advisor, até à sua própria entrada.
+
+**O repositório que medimos** (60 dias: 29 conversas principais, 6 362 pedidos, $961 a preços da API com o advisor; 26 compactações reais):
+
+| Limiar | Compactações novas | O seu preço | Poupança (pedidos + advisor) | **Líquido** | Parte do custo | Espera acrescentada |
+|---|---|---|---|---|---|---|
+| 20% (+100k) | 82 | $110 | $292 + $50 | **$231** | 24.1% | 109 min |
+| 30% | 42 | $58 | $241 + $44 | **$227** | 23.6% | 56 min |
+| 40% | 28 | $39 | $204 + $35 | **$201** | 20.9% | 37 min |
+| **50%** | **18** | **$25** | **$149 + $22** | **$146** | **15.2%** | **24 min** |
+| 60% | 11 | $16 | $126 + $17 | **$127** | 13.2% | 15 min |
+| 75% | 9 | $13 | $76 + $16 | **$79** | 8.2% | 12 min |
+
+**Todos os projetos na mesma máquina** (131 conversas principais, 80 delas numa janela de 1M, 78 778 pedidos, $11 811 a preços da API; 252 compactações reais, 231 delas do próprio Claude Code), com uma guarda de 200k tokens:
+
+| Limiar | Compactações novas | **Líquido** | Parte do custo | Espera acrescentada |
+|---|---|---|---|---|
+| 30% | 499 | $2 741 | 23.2% | 665 min |
+| 40% | 347 | $2 481 | 21.0% | 463 min |
+| **50%** | **232** | **$2 062** | **17.5%** | **309 min** |
+| 60% | 176 | $1 762 | 14.9% | 235 min |
+| 75% | 129 | $1 024 | 8.7% | 172 min |
+
+Fixámos o número de decisão antes da repetição: a funcionalidade só seria construída se um limiar entre 30% e 60% poupasse mais de 10% do custo das conversas principais. Todos o fizeram. Abaixo de 40% a poupança quase não cresce, enquanto as compactações e a espera crescem; 50% continua a ser a predefinição.
+
+**O que a repetição não vê:** os ficheiros lidos de novo após uma compactação, os detalhes perdidos e a qualidade das respostas. Nem as esperas por subagentes em trabalho, que só baixam o número de compactações. Por isso os valores são um limite superior para o dinheiro, e nada dizem sobre a qualidade. É por isso que o painel, por predefinição, só dá uma sugestão, e só compacta por si com um interruptor.
+
+### A regra
+
+- **O limiar:** uma parte da janela de contexto, 50% por predefinição, de 20% a 90% em passos de 5, ou desligado.
+- **A guarda:** o contexto tem também de ter crescido 200k tokens acima da última base. Na repetição a base foi de 67–139k tokens, 7–14% de uma janela de 1M, mas 35–70% de uma de 200k, por isso sem a guarda um limiar baixo compactaria uma janela de 200k após cada turno. Com ela, uma janela de 200k quase nunca se qualifica, e aí a compactação do próprio Claude Code basta. Numa janela de 1M a guarda raramente importa acima de 30%.
+- **Nunca acima de 90%:** aí a compactação do próprio Claude Code vem primeiro.
+- **Só no fim de um turno, com uma medição:** não enquanto um subagente ou uma execução de workflow trabalha (o seu resultado chegaria a uma conversa já resumida), não enquanto uma compactação espera ou corre, e não nos 10 minutos seguintes à última.
+- **Por predefinição, uma sugestão:** o `▾` do cabeçalho pulsa, a página do contexto diz quanto poupa por pedido compactar agora (os tokens acima da base ao preço de leitura da cache), e um som e um aviso vêm uma vez por ciclo. Com o interruptor automático ligado, o mod corre `/compact` ele próprio, sem som nem aviso.
+- **Dois perfis:** as opções globais, ou as próprias da sessão. Uma sessão guarda uma cópia de ambos no seu início, por isso uma alteração feita noutra sessão só chega às sessões novas, e um `/resume` continua com o que a sessão tinha.
+
+### O que a verificação em direto mostrou
+
+Uma verificação em direto numa janela de 1M custou cerca de $4.70 no total, a maior parte para encher o contexto:
+
+- **Uma sessão nova** começou em 77.8k tokens (8%), por isso a sua base era 77.8k, e nenhuma sugestão podia vir abaixo de cerca de 28% (base + 200k), fosse qual fosse o limiar.
+- **Encher o contexto** lendo três grandes ficheiros de código levou-o a 452k tokens por $3.42. Tínhamos estimado cerca de 220k tokens e $2–2.50: o leitor de ficheiros numera cada linha, e o texto dos ficheiros de tradução é denso em tokens, por isso a leitura chegou a 374k.
+- **A sugestão** veio no fim do turno seguinte, a 45% com um limiar de 40%: um aviso de que compactar poupava cerca de $0.07 por pedido (374k tokens acima da base a $0.20 por milhão), o som, o `▾` a pulsar, e a linha amarela na página. O turno depois dela não repetiu nem o aviso nem o som.
+- **A compactação por si** correu no fim do turno seguinte, uma vez ligado o interruptor: de 452 567 tokens para 17 005 em 48 segundos, por cerca de $0.41. O pedido seguinte mediu a nova base, 78.1k.
+
+Quatro coisas que nos ensinou, cada uma corrigida antes do lançamento:
+
+- **O mod só decide no fim de um turno**, onde chega uma medição fresca e o Claude está inativo. Ligar o modo automático não fazia nada até a resposta seguinte terminar, o que parecia uma avaria. A linha `Próxima` da página diz agora o que vem quando o contexto já passou o ponto (`no fim da vez: compactação`, `no fim da vez: sugestão`, ou `atingido` quando a sugestão já veio), não só onde está o ponto.
+- **Entre uma compactação e o pedido seguinte** ainda não há base. A página dizia `nenhuma ainda`, o que parecia um erro; agora diz `medida no próximo pedido`.
+- **O `~` do contexto** (uma estimativa até um pedido o medir) perdeu-se quando a linha do contexto passou para a página, por isso a página mostrava a estimativa como uma medição; voltou.
+- **O som da sugestão** seguia a opção global em vez do perfil em vigor, por isso o perfil próprio de uma sessão não o conseguia silenciar; agora segue o perfil, como o aviso já fazia.
+
+### O que não faz
+
+Não lê nenhum ficheiro e não faz nenhuma chamada de rede. Sem o interruptor automático não corre nada: a compactação é sua para confirmar. Com ele, corre `/compact` como se escrito, só no fim de um turno, e nunca enquanto um agente trabalha.
 
 ## Sugestões de delegação: modelo e effort para subtarefas
 

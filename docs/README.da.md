@@ -33,13 +33,14 @@ Observerbarhed i realtid · Interaktiv agentstyring · Indbygget terminalintegra
 - **At styre fra panelet:** skifte sessionens model, effort eller advisor, vælge, hvad nye subagenter får, flytte en kørende agent til en anden model, sende en agent en besked eller komprimere samtalen.
 - **At holde projektets instruktioner små og aktuelle:** skills, der sætter den vidensbase op, tjekker den og lader den vokse, som Claude Code indlæser i hver session, med en side for sig selv i panelet (se [Vidensbase](#vidensbase)).
 - **At bære mindre med hver anmodning:** en side, der måler, hvad sessionen indlæser, og som projektet aldrig bruger, og som udelader de ubrugte værktøjer ved et tryk (se [Tokendiæt](#tokendiæt)).
+- **At komprimere, når det betaler sig:** et tip, når konteksten når den andel, hvor en komprimering sparer mere, end den koster, eller, med en kontakt, selve komprimeringen (se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)).
 
 **Hvor og med hvad**
 - Claude Code 2.1.328 eller nyere, i dets terminalgrænseflade, på Windows, macOS eller Linux. Det kører på Claude Codes mods-API, som er early access og kan ændre sig mellem udgivelser.
 - Panelet dokkes ved siden af samtalen i fuldskærmstilstand, når terminalen er bred nok (omkring 110 kolonner); ellers åbner `/tree` det (se [Vises panelet ikke? Skriv `/tree`](#vises-panelet-ikke-skriv-tree)).
 - Dets grænseflade taler 24 sprog. Det findes i et sci-fi-udseende, Forge HUD, eller et klassisk, med valgfrie lyde og notifikationer.
 
-Det holder kun øje og ændrer intet, medmindre du vælger noget i panelet (også et værktøj, som Tokendiæten udelader, kun på dit tryk). Det foretager ingen modelkald på egen hånd: vidensbasens skills og `/compact` kører i din session, når du trykker på dem, eller, med en af to indstillinger, der er slået fra som standard, når moden starter en skill. Dets eneste netværkskald er et dagligt tjek efter dets egen opdatering, som du kan slå fra (se [Opdateringer](#opdateringer) og [PRIVACY.md](../PRIVACY.md)).
+Det holder kun øje og ændrer intet, medmindre du vælger noget i panelet (også et værktøj, som Tokendiæten udelader, kun på dit tryk). Det foretager ingen modelkald på egen hånd: vidensbasens skills og `/compact` kører i din session, når du trykker på dem, eller, med en af tre indstillinger, der er slået fra som standard, når moden starter en skill eller komprimerer ved tærsklen. Dets eneste netværkskald er et dagligt tjek efter dets egen opdatering, som du kan slå fra (se [Opdateringer](#opdateringer) og [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -58,6 +59,7 @@ Det holder kun øje og ændrer intet, medmindre du vælger noget i panelet (ogs�
 - [Opdateringer](#opdateringer)
 - [Vidensbase](#vidensbase)
 - [Tokendiæt](#tokendiæt)
+- [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)
 - [Tokenoptimering](#tokenoptimering)
 - [Udvikling](#udvikling)
 - [Nøgleord](#nøgleord)
@@ -127,14 +129,15 @@ Moden holder øje. Den ændrer kun noget, når du vælger det i panelet:
 - en besked, du sender en agent fra panelet, og den effort, den sendes med;
 - modens egne indstillinger, på dens indstillingsside (som `/config` sætter dem);
 - en komprimering af samtalen, når du bekræfter den i dens panel (den kører `/compact`, som var det skrevet; en kørende runde holder den tilbage til sin afslutning);
+- en komprimering ved den tærskel, du har sat, kun med dens kontakt `Selv` slået til (slået fra som standard; se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel));
 - en vidensbase-skill, fra dens sides `►` (den kører skillen, som var den skrevet);
 - de to indstillinger i et projekts vidensbasepolitik (`AI/README.md`): læringstilstanden og størrelsesgrænserne, hver med en backup først.
 
-Kun to indstillinger, begge slået fra som standard, lader moden starte en vidensbase-skill af sig selv (se [Vidensbase](#vidensbase)). Alle andre hooks sender deres hændelse videre uændret, og det gør en fejl i moden også.
+Kun tre indstillinger, alle slået fra som standard, lader moden starte noget af sig selv: to en vidensbase-skill (se [Vidensbase](#vidensbase)), én en komprimering (se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)). Alle andre hooks sender deres hændelse videre uændret, og det gør en fejl i moden også.
 
 ## Udseende og lyd
 
-Den findes i et sci-fi-udseende, **Forge HUD**: en titellinje med en statuslampe, mærkede skinner mellem grupperne, LED-bjælker, hovedsessionen som en violet kerne i træets rod, paneler i hjørnebeslag, en neonpalet og en marineblå plade på et mørkt tema. Og det bevæger sig: en komet løber ned ad hver linje i træet, kernen banker, mens Claude arbejder, nye logrækker skriver sig selv ind, en ny agents navn materialiserer sig, en færdig blinker, en fejlet glitcher, paneler folder sig ud, en scanlinje passerer, en radar fejer over et tomt træ, og panelet starter op første gang, det åbner. Det klassiske udseende er kun en indstilling væk, og indstillingen Bevægelse gør det hele stille. Den kan også afspille **sci-fi-lyde** for det, der sker: et advisor-kald, en agent, der starter, bliver færdig, fejler eller venter, en rundes afslutning, en rød alarm, panelets opstart. De er slået til som standard, bortset fra advisor-kaldet og en ny agents start; hver har sin egen kontakt.
+Den findes i et sci-fi-udseende, **Forge HUD**: en titellinje med en statuslampe, mærkede skinner mellem grupperne, LED-bjælker, hovedsessionen som en violet kerne i træets rod, paneler i hjørnebeslag, en neonpalet og en marineblå plade på et mørkt tema. Og det bevæger sig: en komet løber ned ad hver linje i træet, kernen banker, mens Claude arbejder, nye logrækker skriver sig selv ind, en ny agents navn materialiserer sig, en færdig blinker, en fejlet glitcher, paneler folder sig ud, en scanlinje passerer, en radar fejer over et tomt træ, og panelet starter op første gang, det åbner. Det klassiske udseende er kun en indstilling væk, og indstillingen Bevægelse gør det hele stille. Den kan også afspille **sci-fi-lyde** for det, der sker: et advisor-kald, en agent, der starter, bliver færdig, fejler eller venter, en rundes afslutning, en rød alarm, konteksten, der når komprimeringens tærskel, panelets opstart. De er slået til som standard, bortset fra advisor-kaldet og en ny agents start; hver har sin egen kontakt.
 
 Den sender også **notifikationer** gennem Claude Codes egen notifikationskanal, så de når dig uden for terminalen også: når en agent venter på dig, en agent eller en workflow-kørsel fejler, en workflow-kørsel bliver færdig, hovedsvaret på din prompt er klar (ikke når du stoppede det med Esc, og ikke for en runde, som en baggrundsopgave vækkede), eller en rød alarm lyder. En slags kommer højst hvert 10. sekund (indstillingen Interval på notifikationssiden: fra, 5, 10, 20, 30 eller 60 sekunder); hvad der kommer imens, samles i den næste. I Claude-skrivebordsappen vises en notifikation kun, hvis du ikke er vendt tilbage til sessionen inden for 20 sekunder (eller intervallet, hvor det er kortere); en terminal viser den med det samme, som dens notifikationskanal tillader. Hvor Claude Code ikke har nogen kanal i terminalen (Windows Terminal, for eksempel), viser moden den på Windows selv som en Windows-notifikation (se [Notifikationer på Windows](#notifikationer-på-windows)). De er slået til som standard, og hver har sin egen kontakt; notifikationssiden viser, hvad der kom ud af den seneste.
 
@@ -162,13 +165,13 @@ Notifikationssiden viser, hvad der kom ud af den seneste, under sin overskrift (
   - `f` viser eller skjuler færdige agenter.
   - `l` viser eller skjuler loggen. Både `f` og `l` huskes til de næste sessioner.
   - `o` åbner indstillingssiden: hver indstilling i moden, skiftet eller trinvist ændret med et tryk (`til`/`fra`, `− 5 +`), og sproget. Valgene gemmes i Claude Codes indstillinger, som `/config` gemmer dem, for hver session. Dens række `Lydhændelser ▸` åbner lydsiden: hver lyd med `►` for at høre den nu og sin egen kontakt. Dens række `Notifikationshændelser ▸` åbner notifikationssiden: hver notifikation med `►` for at sende en test nu (en toast siger, om den gik ud, og gennem hvilken kanal) og sin egen kontakt.
-  - `t` åbner optimeringssiden, en række for hver måde at bruge færre tokens på. `Vidensbase` åbner vidensbasesiden (se [Vidensbase](#vidensbase)), og `Kontekst` komprimeringens panel. Et gult `▲` ved siden af `t` siger, at vidensbasen trænger til et blik.
-  - `h` åbner forklaringen; den siger også, hvordan man lukker panelet (`/tree close`) og åbner det igen (`/tree`). På en side (indstillinger, lyde, notifikationer, optimeringer, vidensbase) åbner `h` den sides egen hjælp, som forklarer hver af dens rækker og knapper.
+  - `t` åbner optimeringssiden, en række for hver måde at bruge færre tokens på. `Vidensbase` åbner vidensbasesiden (se [Vidensbase](#vidensbase)), og `Kontekst` kontekstens side: komprimér nu, og tærsklen, hvor panelet siger, at det betaler sig at komprimere (se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)). Et gult `▲` ved siden af `t` siger, at en af dem trænger til et blik.
+  - `h` åbner forklaringen; den siger også, hvordan man lukker panelet (`/tree close`) og åbner det igen (`/tree`). På en side (indstillinger, lyde, notifikationer, optimeringer, vidensbase, kontekst) åbner `h` den sides egen hjælp, som forklarer hver af dens rækker og knapper.
   - En hjælp eller en side, der er højere end panelet, bladres: `j` går en side ned, `k` en side op, og rækken `▲  ▼  9–16 / 34` over tasterne gør det samme. Intet udelades.
   - På siderne er det, der kan trykkes på, cyan: `►` kører noget nu, `●` markerer den værdi, der er i brug, og `○` en anden, som et tryk vælger.
 - `▾Opus 5.5 · ▾xhigh` i anden række: tryk på modellen eller effort for at vælge en anden i et panel under headeren. Panelet kører `/model` eller `/effort` for dig, så Claude Code også gemmer valget som standard for nye sessioner, som når du selv skriver dem. Indtil det er trådt i kraft, viser rækken det som afventende (`→ Sonnet`).
 - `◆ ▾Fable 5.2 advisor`: tryk på den for at vælge advisoren (Fable, Opus, Sonnet) eller slå den fra; panelet kører `/advisor` for dig.
-- `▾47%` i kontekstrækken: tryk på den for at komprimere samtalen. Et panel under headeren siger, hvad komprimeringen læser, og beder dig bekræfte (`► komprimér nu`); panelet kører så `/compact` for dig. Mens Claude arbejder, venter den på rundens afslutning (`‖ i kø`), så siger rækken `komprimerer`.
+- `▾47%` i kontekstrækken: tryk på den for at komprimere samtalen. Et panel under headeren siger, hvad komprimeringen læser, og beder dig bekræfte (`► komprimér nu`); panelet kører så `/compact` for dig. Mens Claude arbejder, venter den på rundens afslutning (`‖ i kø`), så siger rækken `komprimerer`. Hvor konteksten har nået komprimeringens tærskel, pulserer `▾` (se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)).
 - `agenter  model: ▾auto   effort: ▾auto`: hvad nye subagenter får, kun denne session. En model valgt her gælder også dér, hvor Claude beder om en anden (ikke for forks, genoptagne kørsler eller workflow-agenter). En effort valgt her følger med hver anmodning fra de subagenter, der starter bagefter; agenter, der allerede arbejder, beholder deres. Et `/resume` henter sessionens valg tilbage.
 - `▾Haiku 5.5 · low` på en kørende subagents række: tryk på modellen for at skifte den agent til en anden fra dens næste anmodning (`auto` giver den dens egen tilbage). En ny model læser agentens kontekst igen til sin egen pris. Resten af rækken åbner stadig agentens udskrift. En kørende agents effort kan ikke skiftes: Claude Code beholder det niveau, dens kørsel startede med.
 - `✎` på en agents række: skriv den agent en besked. Et indrammet panel åbner nederst i panelet, med den effort, der skal sendes med (`auto` beholder agentens egen), og under den et felt på tre linjer, der ruller (`↑` / `↓` flytter i det); `Enter` sender, `Shift+Enter` begynder en ny linje, `×` lukker. En kørende agent læser den ved sin næste anmodning; en færdig genoptages med den. Loggen noterer hver sendt besked; en, der ikke blev leveret, holder panelet åbent og siger hvorfor. Det, du skrev, bevares, mens panelet er lukket.
@@ -189,7 +192,7 @@ Notifikationssiden viser, hvad der kom ud af den seneste, under sin overskrift (
 | `◆2` | ved siden af en agent: den spurgte advisoren to gange |
 | `ctx` | andel af kontekstvinduet som vejr, token-weather-skalaen: ☀ <25% gul, ☁ <50% cyan, ☂ <75% blå, ☇ <90% magenta, ↯ 90%+ rød |
 | `643.6k / 1M` | kontekstrækken: tokens i brug over vinduet, som token-weather-båndet skriver dem |
-| `▾47%` | kontekstens andel; tryk på den for at komprimere samtalen (kører `/compact`, når du bekræfter) |
+| `▾47%` | kontekstens andel; tryk på den for at komprimere samtalen (kører `/compact`, når du bekræfter); den pulserer, hvor det betaler sig at komprimere (komprimeringens tip) |
 | `‖ i kø` / `komprimerer` | en komprimering, du bad om, der venter på rundens afslutning, så kører; en vidensbase-skill viser `‖ i kø`, så en spinner, på samme måde |
 | `▲ +23.7k` / `▼` | hvordan konteksten voksede eller skrumpede i den seneste hovedrunde (en komprimering skrumper den) |
 | `~` | kontekstandelen er et lokalt skøn: lige efter en start, et `/resume`, et `/clear` eller en komprimering, til det første svar måler den |
@@ -209,7 +212,7 @@ Notifikationssiden viser, hvad der kom ud af den seneste, under sin overskrift (
 | `▲  ▼  9–16 / 34` | en hjælp eller en side, der er højere end panelet; `j` og `k` vender også siden |
 | `►` | på en side: kører noget nu (en skill, en lyd, en testnotifikation, en komprimering) |
 | `●` / `○` | på en side: den værdi, der er i brug / en anden, som et tryk vælger |
-| `▲` ved siden af `t` | en af optimeringssiderne trænger til et blik: vidensbasen (en størrelsesgrænse overskredet, en dom, der kræver arbejde, en komprimering at lære af) eller Tokendiæten (nye forslag) |
+| `▲` ved siden af `t` | en af optimeringssiderne trænger til et blik: vidensbasen (en størrelsesgrænse overskredet, en dom, der kræver arbejde, en komprimering at lære af), Tokendiæten (nye forslag) eller konteksten (komprimeringens tip) |
 | `↻3` ved siden af en agent | den samme fejl kom igen 3 gange i dens seneste kald (Tokendiætens løkketegn; det holder kun øje) |
 | `· high` | effort, ved siden af sessionens og hver agents model: low, med, high, xhigh, max (smalt panel: lo, md, hi, xh, mx) |
 
@@ -226,7 +229,7 @@ De sættes på panelets indstillingsside (`o`) eller fra `/config`; begge gemmer
 | Logrækker | 5 | Hvor mange logrækker panelet viser (0 til 20; den smalle visning højst en); 0 skjuler loggen |
 | Grænser: gul fra | 60 | Den andel (%), hvorfra session- eller alle-modeller-bjælken bliver gul, og HUD'ens lampe viser CAUTION |
 | Grænser: rød fra | 90 | Den andel (%), hvorfra den bliver rød, og lampen viser CRITICAL; over den gule |
-| Lyd | til | Hver lyd i panelet på én gang; hver hændelse har sin egen kontakt på lydsiden: agent færdig, agent fejlede, agent venter, runde færdig, rød alarm og opstart er slået til, advisor-kald og agent startet er slået fra. macOS afspiller dem selv, Windows gennem PowerShell, Linux gennem `paplay` eller `aplay` |
+| Lyd | til | Hver lyd i panelet på én gang; hver hændelse har sin egen kontakt på lydsiden: agent færdig, agent fejlede, agent venter, runde færdig, rød alarm, komprimering og opstart er slået til, advisor-kald og agent startet er slået fra. macOS afspiller dem selv, Windows gennem PowerShell, Linux gennem `paplay` eller `aplay` |
 | Notifikationer | til | Hver notifikation på én gang, gennem Claude Codes notifikationskanal (`/config`); hver hændelse har sin egen kontakt på notifikationssiden, alle slået til: agent venter, fejl, workflow færdig, runde færdig, rød alarm; og Intervallet dér, som standard 10 sekunder, er, hvor ofte en slags højst kommer. Teksten nævner agenten, workflow-kørslen eller begyndelsen af din prompt. På Windows, hvor Claude Code ikke har nogen kanal i terminalen, viser moden den som en Windows-notifikation gennem PowerShell (se [Notifikationer på Windows](#notifikationer-på-windows)) |
 | Linje over prompten | til | Mens panelet er lukket, læses en linje over prompten som token-weathers, med panelets egen kontekstbjælke, hvor token-weather tegner sit diagram, og de agenter, der arbejder, efter den: `☁ Skyet  47%  94.0k / 200k  ████▊░░░░░  ▲ +23.7k sidste runde  ⠹ 2 kører · 1 venter`. Hvor token-weathers egen linje også er der, beholder denne kun de agenter, der arbejder |
 | Automatisk opdatering | til | Én gang om dagen tjekker en kopi installeret fra marketplace GitHub for en nyere version og installerer den (se [Opdateringer](#opdateringer)) |
@@ -238,6 +241,9 @@ De sættes på panelets indstillingsside (`o`) eller fra `/config`; begge gemmer
 | Tokendiæt | til | Måler, hvad hver anmodning bærer, som dette projekt aldrig bruger, ud fra projektets lokale udskrifter; ingen tokens (se [Tokendiæt](#tokendiæt)) |
 | Tokendiæt: løkketegn | til | `↻n` ved siden af en agent, når den samme fejl kom igen n gange i dens seneste 40 kald; det holder kun øje |
 | Tokendiæt: udelad værktøjer | til | Foreslår de værktøjer og MCP-servere, projektet aldrig brugte; `► udelad` tager et ud af dette projekts sessioner, `↺ gendan` bringer det tilbage. Fra: intet foreslås eller udelades |
+| Komprimering: tærskel | 50 | Ved en rundes slut, fra denne andel (%) af kontekstvinduet, siger panelet, at det betaler sig at komprimere: headerens `▾` pulserer, en lyd og en toast én gang. 20 til 90 i trin på 5, eller fra; aldrig før konteksten er vokset 200k tokens over den seneste bund (se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)) |
+| Komprimering: selv | fra | Ved tærsklen kører moden selv `/compact` ved rundens slut i stedet for tippet; aldrig mens en subagent eller en workflow-kørsel arbejder. Det koster et resumékald, og detaljer går tabt |
+| Komprimering: toast | til | Tippets toast, én gang pr. cyklus; ingen, mens moden komprimerer selv. Dens lyd er på lydsiden (`Komprimering`) |
 
 ### Globalt eller kun denne session
 
@@ -256,6 +262,7 @@ Hvad panelet sætter, og hvor længe det varer:
 | **Kun denne session** | den model og effort, nye subagenter får (`agenter  model: ▾auto   effort: ▾auto`) | modens eget lager, efter session: et `/resume` henter dem tilbage, en ny session starter på `auto` |
 | | en kørende subagent skiftet til en anden model | den agent, mens den kører |
 | | den effort, der sendes med en besked til en subagent | den agents næste anmodninger |
+| | komprimeringens indstillinger, hvor `Denne session` gælder på kontekstsiden | sessionens optegnelse: et `/resume` henter dem tilbage; en ny session starter med de globale |
 | | de workflow-kørsler, der er åbnet eller foldet, den viste visning (træ, en hjælp, en side) | til sessionen slutter |
 
 ## Opdateringer
@@ -296,12 +303,24 @@ Hver anmodning bærer sessionens værktøjer, listen over de værktøjer, den ka
 
 Tryk på `t`, så `Tokendiæt`. Alt om den står i [TOKEN_DIET.md](TOKEN_DIET.da.md).
 
+## Komprimering ved en tærskel
+
+Hver anmodning læser hele samtalen fra prompt-cachen. På et vindue på 1M kan en samtale vokse til hundredtusinder af tokens, før Claude Code selv komprimerer den (nær vinduets grænse eller efter omkring en times inaktivitet), og hver anmodning betaler for det hele. En komprimering efterlader i stedet et resumé, så anmodningerne efter den bærer mindre.
+
+- **Et tip som standard:** ved en rundes slut, hvor konteksten har nået tærsklen (50% som standard), pulserer headerens `▾`, kontekstens side siger, hvad det sparer en anmodning at komprimere nu, og en lyd og en toast kommer én gang. Du bestemmer: sidens række `Kontekst` komprimerer efter en bekræftelse.
+- **Selv, med en kontakt:** med `Selv` slået til (slået fra som standard) kører moden selv `/compact` ved den rundes slut, uden lyd eller toast.
+- **Kun hvor det betaler sig:** aldrig før konteksten er vokset 200k tokens over den seneste bund (det, en anmodning bar lige efter den seneste komprimering), aldrig over 90% (Claude Codes egen kommer først), ikke mens en subagent eller en workflow-kørsel arbejder, og ikke inden for 10 minutter efter den seneste komprimering. På et vindue på 200k holder det næsten aldrig, og dér er Claude Codes egen komprimering nok.
+- **Globalt eller denne session:** indstillingerne er de globale indstillinger (`/config`) eller denne sessions egne. En session starter med begge ens og beholder dem gennem et `/resume`; en ændring foretaget i en anden session når kun nye.
+
+En komprimering koster et resumékald, og detaljer går tabt: Claude læser måske filer igen. Tryk på `t`, så `Kontekst`. Hvordan vi prissatte den på rigtige udskrifter, står i [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.da.md#komprimering-ved-en-tærskel).
+
 ## Tokenoptimering
 
 Vi arbejder på måder at bruge færre tokens på uden at få dårligere svar.
 
 - **Optimering af vidensbasen** holder det, hver session indlæser, lille: en kerne og emnefiler, der kun læses, når en opgave har brug for dem. Opsætningen, tjekket, læringen og optimereren følger med moden (se [Vidensbase](#vidensbase)); metoden virker også i hånden.
 - **Tokendiæt** måler, hvad hver anmodning bærer, som et projekt aldrig bruger, og udelader de ubrugte værktøjer ved et tryk (se [Tokendiæt](#tokendiæt)).
+- **Komprimering ved en tærskel** siger, hvornår det betaler sig at komprimere samtalen, eller komprimerer med en kontakt (se [Komprimering ved en tærskel](#komprimering-ved-en-tærskel)).
 - **Delegeringshints** er stadig på forskningsstadiet. Når en opgave kan deles, ville modellen give dele af den videre til subagenter, hver på en model og et effort-niveau, der passer til delen.
 
 Vi dokumenterer det åbent: metoden, målingerne, omkostningerne og fejlene står i [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.da.md).

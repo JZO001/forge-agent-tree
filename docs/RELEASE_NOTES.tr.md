@@ -1,6 +1,6 @@
 # Sürüm notları
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Bağlam sayfasının varsayılanları, Token Diyeti için iki değişiklik ve bilgi tabanının büyük konu dosyaları.
 

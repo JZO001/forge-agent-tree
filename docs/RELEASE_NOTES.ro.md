@@ -1,6 +1,6 @@
 # Note de versiune
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Valorile implicite ale paginii contextului, două schimbări la Dieta de tokeni și fișierele tematice mari ale bazei de cunoștințe.
 

@@ -1,6 +1,6 @@
 # Julkaisutiedot
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Kontekstin sivun oletukset, kaksi muutosta Tokenidieettiin sekä tietämyskannan suuret aihetiedostot.
 
@@ -22,7 +22,7 @@ Tietämyskannan skillit, optimointisivu, Tokenidieetti ja tiivistys paneelista.
 
 - **Tietämyskannan skillit:** `/forge-kb-init`, `/forge-kb-check`, `/forge-kb-learn` ja `/forge-kb-optimize` perustavat, tarkistavat, kasvattavat ja jakavat ohjetiedostot, jotka Claude Code lataa jokaiseen istuntoon (ks. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)).
 - **Optimointisivu** (`t`): rivi jokaiselle tekniikalle, tietämyskannalle, kontekstille ja Tokenidieetille, ja kukin avaa oman sivunsa.
-- **Tietämyskantasivu:** mitä jokainen istunto lataa, viimeisen tarkistuksen tuomio, painike kullekin skillille, ohjattu aloitus uudelle tietämyskannalle, kunkin projektin omat kokorajat sekä asetukset, joilla tarkistus tai oppiminen ajetaan itsestään (oletuksena pois päältä, koska ne maksavat tokeneita).
+- **Tietämyskantasivu:** mitä jokainen istunto lataa, viimeisen tarkistuksen arvio, painike kullekin skillille, ohjattu aloitus uudelle tietämyskannalle, kunkin projektin omat kokorajat sekä asetukset, joilla tarkistus tai oppiminen ajetaan itsestään (oletuksena pois päältä, koska ne maksavat tokeneita).
 - **Tokenidieetti:** se mittaa, mitä jokainen pyyntö kuljettaa ja mitä projekti ei koskaan käytä, ja jättää käyttämättömät työkalut ja MCP-palvelimet pois yhdellä painalluksella (`► jätä pois`, `↺ palauta`). Agentti, joka osuu yhä uudelleen samaan virheeseen, saa keltaisen `↻`-merkin ja lukumäärän (ks. [TOKEN_DIET.md](TOKEN_DIET.fi.md)).
 - **Sääntöjen näyttö:** oppiminen kirjoittaa pienen tunnistimen jokaiselle lisäämälleen säännölle, ja tarkistus raportoi säännöt, joita viimeaikaiset istunnot rikkovat.
 - **Tiivistys paneelista:** kontekstin osuuden edessä oleva `▾` avaa vahvistuksen, `► tiivistä nyt`.

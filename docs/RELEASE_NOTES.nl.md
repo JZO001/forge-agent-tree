@@ -1,6 +1,6 @@
 # Release-opmerkingen
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 De standaardwaarden van de contextpagina, twee wijzigingen aan het Tokendieet en de grote themabestanden van de kennisbank.
 

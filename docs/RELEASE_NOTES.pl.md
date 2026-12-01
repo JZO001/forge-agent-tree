@@ -1,6 +1,6 @@
 # Informacje o wydaniach
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Domyślne ustawienia strony kontekstu, dwie zmiany w Diecie tokenowej i duże pliki tematów bazy wiedzy.
 

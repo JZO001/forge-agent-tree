@@ -1,6 +1,6 @@
 # Versionshinweise
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Die Standardwerte der Seite des Kontexts, zwei Änderungen an der Token-Diät und die großen Themendateien der Wissensbasis.
 

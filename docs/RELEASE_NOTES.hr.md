@@ -1,6 +1,6 @@
 # Bilješke o izdanjima
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Zadane postavke stranice konteksta, dvije promjene Tokenske dijete i velike datoteke tema baze znanja.
 

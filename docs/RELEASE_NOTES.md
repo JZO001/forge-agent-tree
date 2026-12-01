@@ -1,6 +1,6 @@
 # Release notes
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 The context page's defaults, two changes to the Token Diet, and the knowledge base's large topic files.
 

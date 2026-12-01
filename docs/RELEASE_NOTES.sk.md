@@ -1,6 +1,6 @@
 # Poznámky k vydaniam
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Predvolené nastavenia stránky kontextu, dve zmeny Tokenovej diéty a veľké tematické súbory bázy znalostí.
 

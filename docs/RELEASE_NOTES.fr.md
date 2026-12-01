@@ -1,6 +1,6 @@
 # Notes de version
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Les valeurs par défaut de la page du contexte, deux changements au régime de tokens, et les gros fichiers thèmes de la base de connaissances.
 

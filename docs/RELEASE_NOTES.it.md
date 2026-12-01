@@ -1,6 +1,6 @@
 # Note di rilascio
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Le impostazioni predefinite della pagina del contesto, due modifiche alla dieta dei token e i grandi file tematici della base di conoscenza.
 

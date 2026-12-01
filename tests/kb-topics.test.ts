@@ -142,7 +142,10 @@ describe('the map\'s row of a file split (plan 36 §3.3)', () => {
     expect(withSentence('  It is long.', 'list', 'Before X read `AI/X.md` as well.')).toBe('  It is long. Before X read `AI/X.md` as well.')
     const table = new Map([['AGENTS.md', '| File | Read it before |\n|---|---|\n| `AI/FRONTEND.md` | any UI work |\n']])
     expect(mapLine(table, ['AGENTS.md'], 'AI/FRONTEND.md')).toEqual({ file: 'AGENTS.md', line: 3, kind: 'table' })
-    expect(withSentence('| `AI/FRONTEND.md` | any UI work |', 'table', 'Before X read `AI/X.md` as well.')).toBe('| `AI/FRONTEND.md` | any UI work Before X read `AI/X.md` as well. |')
+    // a cell or an item that does not end a sentence gets a full stop first; one that does is left as it is
+    expect(withSentence('| `AI/FRONTEND.md` | any UI work |', 'table', 'Before X read `AI/X.md` as well.')).toBe('| `AI/FRONTEND.md` | any UI work. Before X read `AI/X.md` as well. |')
+    expect(withSentence('| `AI/FRONTEND.md` | any UI work. |', 'table', 'Before X read `AI/X.md` as well.')).toBe('| `AI/FRONTEND.md` | any UI work. Before X read `AI/X.md` as well. |')
+    expect(withSentence('- `AI/FRONTEND.md` - the UI', 'list', 'Before X read `AI/X.md` as well.')).toBe('- `AI/FRONTEND.md` - the UI. Before X read `AI/X.md` as well.')
     // named only in prose: no row
     expect(mapLine(new Map([['AGENTS.md', 'See `AI/FRONTEND.md` first.\n']]), ['AGENTS.md'], 'AI/FRONTEND.md')).toBe(null)
   })

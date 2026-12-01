@@ -1,6 +1,6 @@
 # Kiadási jegyzetek
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 A kontextus oldalának alapértékei, két változás a Tokendiétában, és a tudásbázis nagy témafájljai.
 

@@ -1,6 +1,6 @@
 # Opombe ob izdajah
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Privzete nastavitve strani konteksta, dve spremembi Žetonske diete in velike datoteke tem baze znanja.
 

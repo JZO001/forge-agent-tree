@@ -1,6 +1,6 @@
 # Notas de versão
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 As predefinições da página do contexto, duas alterações na Dieta de tokens e os ficheiros temáticos grandes da base de conhecimento.
 

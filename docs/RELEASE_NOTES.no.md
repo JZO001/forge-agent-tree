@@ -1,6 +1,6 @@
 # Utgivelsesnotater
 
-## 0.2.1 (2026-11-30)
+## 0.2.1 (2026-12-01)
 
 Kontekstsidens standardinnstillinger, to endringer i Tokendietten og kunnskapsbasens store emnefiler.
 

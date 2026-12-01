@@ -238,9 +238,14 @@ export function mapLine(texts: Map<string, string>, loaded: string[], path: stri
   return null
 }
 
-/** A line of the map with the sentence added: at a list item's end, or in a table row's last cell. */
+/**
+ * A line of the map with the sentence added: at a list item's end, or in a table row's last cell. Text that does not
+ * end a sentence gets a full stop first: this repository's map row ended "… or running one headless" and read "headless
+ * Before the optimizer read …" (the split of AI/kb-skills.md, 2026-12-01).
+ */
 export function withSentence(line: string, kind: MapLine['kind'], sentence: string): string {
-  return kind === 'table' ? line.replace(/\s*\|\s*$/, ` ${sentence} |`) : `${line.replace(/\s+$/, '')} ${sentence}`
+  const closed = (s: string) => (/[.!?;:]$/.test(s) ? s : `${s}.`)
+  return kind === 'table' ? line.replace(/^(.*\S)\s*\|\s*$/, (_, cell: string) => `${closed(cell)} ${sentence} |`) : `${closed(line.replace(/\s+$/, ''))} ${sentence}`
 }
 
 export type TopicPlan = {

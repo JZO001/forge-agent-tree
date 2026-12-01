@@ -3,7 +3,7 @@ import { describe, expect, test } from 'claude-code/testing'
 import { STATE, gather } from '../hooks/kb/files'
 import type { Host } from '../hooks/kb/files'
 import { BUDGET, TOPIC_BUDGET, stateOf, size } from '../hooks/kb/measure'
-import { CHECK_LATEST, LEARN_STATE, READ_MAX, actedOn, countedOtherwise, fsHost, glimpse, isKbFile, kbPage, lastHarvest, newestLog, summaryOf, troubles, withLearnMode } from '../hooks/kb/page'
+import { CHECK_LATEST, LEARN_STATE, READ_MAX, actedOn, countedOtherwise, fsHost, glimpse, isKbFile, kbPage, lastHarvest, newestLog, projectPath, summaryOf, troubles, withLearnMode } from '../hooks/kb/page'
 import type { FsLike } from '../hooks/kb/page'
 import type { KbFacts } from '../types'
 import { survey } from '../hooks/kb/survey'
@@ -318,6 +318,18 @@ describe('a knowledge-base file a tool writes (plan 22 §5)', () => {
     for (const p of ['C:\\Src\\proj\\AGENTS.md', 'c:/src/proj/CLAUDE.md', 'C:\\Src\\proj\\.claude\\CLAUDE.md', 'C:\\Src\\proj\\AI\\testing.md', 'AI/README.md', './AGENTS.md']) expect(isKbFile(p, cwd), p).toBe(true)
     for (const p of ['C:\\Src\\proj\\AI\\.kb\\check-latest.json', 'C:\\Src\\proj\\AI\\.kb\\learn-log.md', 'C:\\Src\\proj\\src\\AGENTS.md', 'C:\\Src\\other\\AGENTS.md', '/home/x/AGENTS.md', 'C:\\Src\\proj\\AI\\sub\\x.md', 'README.md']) expect(isKbFile(p, cwd), p).toBe(false)
     expect(isKbFile('/home/me/proj/AI/data.md', '/home/me/proj/')).toBe(true)
+    // The page's paths go under the project's root, whatever folder a shell `cd` left the session in (2026-12-01).
+    expect(projectPath('C:\\Src\\proj', 'AI/README.md')).toBe('C:\\Src\\proj/AI/README.md')
+    expect(projectPath('C:\\Src\\proj\\', 'CLAUDE.md')).toBe('C:\\Src\\proj/CLAUDE.md')
+    expect(projectPath('/home/me/proj', '.')).toBe('/home/me/proj')
+    expect(projectPath('/home/me/proj', '')).toBe('/home/me/proj')
+    expect(projectPath('/', '.')).toBe('/')
+    expect(projectPath('C:\\', '')).toBe('C:/')
+    expect(projectPath('/', 'AI')).toBe('/AI')
+    expect(projectPath('/home/me/proj', './AGENTS.md')).toBe('/home/me/proj/AGENTS.md')
+    expect(projectPath('C:\\Src\\proj', 'D:\\x\\CLAUDE.md')).toBe('D:\\x\\CLAUDE.md')
+    expect(projectPath('C:\\Src\\proj', '/home/x/AGENTS.md')).toBe('/home/x/AGENTS.md')
+    expect(projectPath('', 'AI/README.md')).toBe('AI/README.md')
     // the file system's root as the project; no folder known: only a relative path
     expect(isKbFile('/AGENTS.md', '/')).toBe(true)
     expect(isKbFile('/AI/x.md', '/')).toBe(true)

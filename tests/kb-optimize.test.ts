@@ -512,6 +512,14 @@ describe('the pane reads the optimizer', () => {
     expect(kbRead(asked, facts, 2000).runs?.optimize).toBeDefined()
     expect(kbRead(asked, { ...facts, marks: { optimize: 'bbb' } }, 3000).runs?.optimize).toBeUndefined()
   })
+
+  test('a read that finds no knowledge base ends no run: a lost read, not the skill\'s result (2026-12-01)', () => {
+    const facts = { case: 'kb', live: true, core: { files: ['AGENTS.md'] }, topics: {}, learn: { policy: true }, missing: [], hash: 'h', marks: { optimize: 'aaa' } } as KbFacts
+    const asked = kbAsked({ facts }, 'optimize', 'tidy', 1000)
+    const lost = kbRead(asked, { ...facts, case: 'none', core: { files: [] }, marks: {} } as KbFacts, 2000)
+    expect(lost.runs?.optimize).toBeDefined()
+    expect(kbRead(lost, { ...facts, marks: { optimize: 'bbb' } }, 3000).runs?.optimize).toBeUndefined()
+  })
 })
 
 describe('a write that wrote nothing (the live check of plan 32, 2026-11-28)', () => {

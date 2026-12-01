@@ -1253,6 +1253,9 @@ export function kbDropped(kb: TreeKb, skill: KbSkill): TreeKb {
 /** The page's facts read again: a run whose skill wrote its file (its mark changed) is over. `cost`: the session's, for a check the mod started. */
 export function kbRead(kb: TreeKb, facts: KbFacts, now: number, cost?: number): TreeKb {
   let next: TreeKb = { ...kb, facts, readAt: now }
+  // A read that finds no knowledge base where the last one found it ends no run: a lost read is not the skill's result,
+  // and the run's next read sets the page right (the live case of 2026-12-01).
+  if (facts.core.files.length === 0 && (kb.facts?.core.files.length ?? 0) > 0) return next
   for (const skill of Object.keys(kb.runs ?? {}) as KbSkill[]) {
     const run = kb.runs?.[skill]
     if (run && facts.marks[KB_MARK[skill]] !== run.mark) next = kbRunOver(next, skill, cost)

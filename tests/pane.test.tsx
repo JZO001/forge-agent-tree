@@ -230,8 +230,18 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
   let root = ''
   const rel = (path: unknown): string => {
     const p = String(path).replace(/\\/g, '/').replace(/^\.\//, '')
-    if (root === '') return p
-    return p.toLowerCase() === root.toLowerCase() ? '' : p.toLowerCase().startsWith(root.toLowerCase() + '/') ? p.slice(root.length + 1) : p
+    // Under the repository's folder, or under the session's root a test names (the page's paths go under it, 2026-12-01).
+    for (const base of [root, (world.root ?? '').replace(/\\/g, '/').replace(/\/+$/, '')]) {
+      if (base === '') continue
+      if (p.toLowerCase() === base.toLowerCase()) return ''
+      if (p.toLowerCase().startsWith(base.toLowerCase() + '/')) return p.slice(base.length + 1)
+    }
+    // A session at `/` (the kit's start): the engine makes the page's `/CLAUDE.md` `C:/CLAUDE.md`. A path under a drive's
+    // root whose first folder or name is one of the test's project files' is that file; any other stays absolute.
+    if (world.root === undefined && /^[a-z]:\/?$/i.test(p)) return ''
+    const under = /^[a-z]:\/(.+)$/i.exec(p)?.[1]
+    if (under !== undefined && world.root === undefined && Object.keys(files).some(f => f.split('/')[0] === under.split('/')[0])) return under
+    return p
   }
   const fsWrites: Array<{ path: string; text: string }> = []
   on('fs.read', (_, e) => {
@@ -328,10 +338,8 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
     return { value: {} }
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  if (world.root !== undefined) {
-    const root = world.root
-    on('session.root', () => ({ value: root }))
-  }
+  // The session's root: the one a test names, else the repository's folder, which the kit works in.
+  on('session.root', () => ({ value: world.root ?? root }))
   // Beneath the spawns and the steps: what reached them, after the mod's hooks.
   const spawns: Array<{ model?: string; fork: boolean }> = []
   on('agent.spawn', (_, e) => {

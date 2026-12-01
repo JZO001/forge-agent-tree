@@ -353,6 +353,20 @@ export function withLearnMode(policy: string, mode: LearnMode): string | undefin
 }
 
 /**
+ * A project path under the project's root: `$.fs` reads a relative path under the session's working directory, which
+ * follows the shell's `cd`, so a skill that stood in `AI/` made the page read `AI/CLAUDE.md` and show no knowledge base
+ * (the live case of 2026-12-01). An absolute path stays; no root known, the path stays as given.
+ */
+export function projectPath(root: string, path: string): string {
+  if (/^([a-z]:)?[\\/]/i.test(path) || root === '') return path
+  const rel = path.replace(/^\.(?:[\\/]|$)/, '')
+  const base = root.replace(/[\\/]+$/, '')
+  // The root itself: a drive's or the file system's root keeps its slash (`C:` alone is the drive's current folder).
+  if (rel === '') return /^([a-z]:)?$/i.test(base) ? `${base}/` : base
+  return `${base}/${rel}`
+}
+
+/**
  * Whether a file a tool writes belongs to the knowledge base (plan 22 §5): the instruction files at the project's
  * root and the topic files under `AI/`. `cwd` is the project's root; a path outside it is none.
  */

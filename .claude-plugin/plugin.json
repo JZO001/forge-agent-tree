@@ -1,7 +1,7 @@
 {
   "name": "forge-agent-tree",
   "displayName": "Agent Tree // Forge",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Side pane that shows the session's agents as a live tree: models, status, activity, context, advisor calls and a short event log. Switch the session's model, effort and advisor from the pane, choose what new subagents get, and switch a running one; skills that set up, check, grow and optimize a project's knowledge base; and a Token Diet page that measures what every request carries unused and leaves out unused tools on a press; and a context page that says when compacting pays and, on a switch, compacts itself; in 24 languages.",
   "author": {
     "name": "Zoltan Juhasz"

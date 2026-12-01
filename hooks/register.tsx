@@ -102,7 +102,7 @@ import type { UpdateHost } from './update'
 import { stamp } from './kb/check'
 import type { Host } from './kb/files'
 import { POLICY } from './kb/guard'
-import { countedOtherwise, fsHost, isKbFile, kbPage, troubles, withLearnMode } from './kb/page'
+import { countedOtherwise, fsHost, isKbFile, kbPage, projectPath, troubles, withLearnMode } from './kb/page'
 import { limitsOf, withLimits } from './kb/limits'
 import { projectFolder } from './kb/savings'
 import { leftOutNames, measure, serverOf, withGivenBack } from './diet/tools'
@@ -1884,11 +1884,16 @@ let learnDue: number | undefined
 /** The mod's host over `$.fs` (plan 22 §3): read and list in the project's folder, a file over 4 MiB in ranges. */
 function kbHost($: EngineInterface): Host {
   return fsHost({
-    read: path => $.fs.read(path),
-    readRange: (path, offset, length) => $.fs.read(path, { offset, length }),
-    size: async path => (await $.fs.stat(path)).size,
-    list: async dir => (await $.fs.list(dir)).map(e => ({ name: e.name, kind: e.kind })),
+    read: async path => $.fs.read(await inProject($, path)),
+    readRange: async (path, offset, length) => $.fs.read(await inProject($, path), { offset, length }),
+    size: async path => (await $.fs.stat(await inProject($, path))).size,
+    list: async dir => (await $.fs.list(await inProject($, dir))).map(e => ({ name: e.name, kind: e.kind })),
   })
+}
+
+/** A path of the knowledge base under the project's root, never the folder a shell `cd` moved to (`projectPath`). */
+async function inProject($: EngineInterface, path: string): Promise<string> {
+  return projectPath(cwd || (await projectRoot($, await $.session.cwd().catch(() => ''))), path)
 }
 
 /** Whether the automation runs: switched on, with a check that counts (`kbCheck` not `off`; plan 22 §4). */
@@ -2155,8 +2160,8 @@ async function switchLimit($: EngineInterface, which: 'core' | 'topic', kb: numb
   const next = withLimits(policy, core, topic)
   if (next === undefined || next === policy) return
   try {
-    await $.fs.write(`AI/.kb/backup-${stamp(new Date(await $.clock.now()))}/${POLICY}`, policy)
-    await $.fs.write(POLICY, next)
+    await $.fs.write(await inProject($, `AI/.kb/backup-${stamp(new Date(await $.clock.now()))}/${POLICY}`), policy)
+    await $.fs.write(await inProject($, POLICY), next)
   } catch (err) {
     $.ui.toast(`${NAME}: ${String(err)}`)
   }
@@ -2168,8 +2173,8 @@ async function switchMode($: EngineInterface, mode: 'writes' | 'proposes'): Prom
   const next = policy === undefined ? undefined : withLearnMode(policy, mode)
   if (policy === undefined || next === undefined || next === policy) return
   try {
-    await $.fs.write(`AI/.kb/backup-${stamp(new Date(await $.clock.now()))}/${POLICY}`, policy)
-    await $.fs.write(POLICY, next)
+    await $.fs.write(await inProject($, `AI/.kb/backup-${stamp(new Date(await $.clock.now()))}/${POLICY}`), policy)
+    await $.fs.write(await inProject($, POLICY), next)
   } catch (err) {
     $.ui.toast(`${NAME}: ${String(err)}`)
   }

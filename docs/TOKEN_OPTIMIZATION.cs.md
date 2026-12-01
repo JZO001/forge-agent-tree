@@ -12,7 +12,7 @@ Metody jsou psány pro jakýkoli projekt. Čísla pocházejí z projektů, kter�
 |---|---|
 | [Optimalizace znalostní báze](#optimalizace-znalostní-báze) | **V modu od 0.2.0.** Čtyři skilly a stránka v panelu zakládají znalostní bázi projektu, kontrolují ji, udržují ji aktuální a optimalizují ji (viz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md)). Test chování na skutečných úlohách programování ukázal, že dělení je pro kvalitu bezpečné, zatímco jeho úspora závisela na projektu ([Příklad 4](#příklad-4-testy-chování-na-skutečných-úlohách-programování-listopad-2026)) a týden skutečné práce po dělení tohoto repozitáře ušetřil 20 % své ceny ([Příklad 5](#příklad-5-týden-skutečné-práce-po-dělení-listopad-2026)), takže optimalizátor před dělením odhadne bilanci ([Bilance optimalizátoru](#bilance-optimalizátoru)). Níže uvedená metoda funguje i ručně. Nic, co stojí tokeny, neběží, pokud to nespustíte, nebo nezapnete jednu ze dvou voleb, které jsou ve výchozím stavu vypnuté. |
 | [Tokenová dieta](#tokenová-dieta) | **V modu od 0.2.0.** Stránka v panelu měří, co každý požadavek nese a relace projektu nikdy nepoužijí, na stisk nabízí vynechání nepoužívaných nástrojů a serverů MCP a označuje agenta, který stále naráží na stejnou chybu (viz [TOKEN_DIET.md](TOKEN_DIET.cs.md)). Nevolá žádný model a nestojí žádné tokeny. |
-| [Zhuštění u prahu](#zhuštění-u-prahu) | **V modu od 0.2.0.** Na konci kola, kde kontext dosáhl prahu (ve výchozím stavu 50 %) a vzrostl o 200k tokenů nad poslední základ, panel říká, že se zhuštění vyplatí; po zapnutí přepínače, který je ve výchozím stavu vypnutý, zhustí sám (viz [CONTEXT.md](CONTEXT.cs.md)). Přehrání skutečných přepisů odhadlo úsporu při 50 % na 15–18 % nákladů hlavních konverzací, před tím, co zhuštění ztratí. |
+| [Zhuštění u prahu](#zhuštění-u-prahu) | **V modu od 0.2.0.** Na konci kola, kde kontext dosáhl prahu (ve výchozím stavu 50 %) a vzrostl o 200k tokenů nad poslední základ, panel zhustí sám (od 0.2.1 ve výchozím stavu zapnuto), nebo, s vypnutým přepínačem, říká, že se zhuštění vyplatí (viz [CONTEXT.md](CONTEXT.cs.md)). Přehrání skutečných přepisů odhadlo úsporu při 50 % na 15–18 % nákladů hlavních konverzací, před tím, co zhuštění ztratí. |
 | [Nápovědy k delegování: model a effort pro podúlohy](#nápovědy-k-delegování-model-a-effort-pro-podúlohy) | **Výzkum, uzavřený.** Tři kroky jsou změřeny (listopad 2026). Model nápovědu následuje, když deleguje, ale deleguje zřídka a u úloh o jednom promptu delegování nic neušetřilo. U otázek na vyhledávání se malý model se středním effortem vešel do naší laťky velkého modelu za 3 % ceny. V testu A/B na realistických úlohách model delegoval jednou v 60 relacích a cenu nesnížila ani nápověda, ani směrování modem ([Co ukázal test A/B](#co-ukázal-test-ab)). Nic není postaveno. |
 
 ## Optimalizace znalostní báze
@@ -338,6 +338,13 @@ Skill `forge-kb-optimize` (0.2.0) má poučení z Příkladu 4 zabudované. Než
 
 Opraveny byly čtyři drobné závady, které běhy ukázaly: skript spuštěný přes špatný nástroj shellu, subagent, který zkusil příkaz shellu místo čtení, nejasná zpráva u prázdného seznamu úprav a seznam, který ukazoval prvních 80 znaků dlouhého řádku, takže změna uprostřed nebyla vidět.
 
+**Soubory témat nad svým limitem velikosti (0.2.1).** U druhého projektu bylo jádro po dělení v pořádku, ale jeho soubory témat narostly na 1.7 MB, 14 z nich nad svůj limit velikosti 25 KB, a žádné tlačítko na ně nesáhlo. Optimalizátor teď dělí i je, o jednu úroveň a po sekcích, jak to nejdřív na žádost uživatele ručně udělala jedna relace. Co ukázal projekt a jeho validace a živá kontrola na kopii pořízené před tím ručním dělením:
+- **Na místě v jádru záleží.** Na kopii první plán ponechal každý přesun ručního dělení a šel mnohem dál: 62 nových souborů, jejichž věty v mapě by jádro dostaly přes jeho limit velikosti. Zapsány byly čtyři jeho položky. Od té doby se model dozví, kolik místa jádro má, a další plán navrhl 7 nových souborů: jádro vyrostlo z 19.1 na 19.6 KB, pod svým limitem 20 KB. Ze 13 souborů nad limitem jich 5 rozdělil a 8 ponechal celých, každý s důvodem (jedna sekce bez podsekce, nebo ho nečetla žádná zaznamenaná relace).
+- **Dělení souboru tématu přinese v tokenech málo.** Soubor tématu se platí, jen když ho úloha čte. Každé z 5 dělení bylo odhadnuto jako malá ztráta, mezi 8k a 128k tokeny za relaci ($0.00–0.03), a bylo navrženo jen kvůli limitu velikosti. Limit velikosti má přesto svůj důvod: nástroj Read v Claude Code vrátí najednou asi 25k tokenů, takže větší soubor se nikdy nepřečte celý.
+- **Kontrola se točila v kruhu.** Na projektu po ručním dělení napočítala 67 opakování: z toho 42 nadpisů, které dělení záměrně nechává na místě, 4 hlavičkové řádky nových souborů, 1 ukazatel přesunuté sekce, 19 záznamů stejné podoby, které úklid už dvakrát ponechal, a 1 skutečné opakování ponechané záměrně. Kontrola teď nadpisy a hlavičkové řádky vynechává a nález, který úklid ponechá, se zaznamená a vynechá z verdiktu, dokud se jeho text nezmění. Na kopii se po opravách verdikt ustálil po jednom úklidu.
+- **Jedno kolo, ne dvě.** První živý plán po svém dělení nechal 5 souborů nad limitem, takže další kontrola žádala další plán. Dělení, které nechá soubor nad limitem, teď musí buď dělit dál, nebo říct, proč ten soubor zůstává celý, a dělení, které člověk vynechá, se zaznamená jako ponechané celé.
+- **Cena:** validace na kopii $11.21 v bězích bez rozhraní; živá kontrola asi $5.
+
 ### Meze tohoto experimentu
 
 - **Jeden model.** Zkouška kladla krátké otázky; test chování (Příklad 4) dal skutečné úlohy programování, ale jen 2 nebo 3 úlohy na projekt, každá dvakrát na uspořádání.
@@ -456,7 +463,7 @@ Místní přepisy Claude Code zaznamenávají využití každého požadavku a k
 
 Rozhodovací číslo jsme stanovili před přehráním: funkce se postaví, jen pokud práh mezi 30 % a 60 % ušetří víc než 10 % nákladů hlavních konverzací. Splnily to všechny. Pod 40 % úspora skoro neroste, zatímco zhuštění i čekání ano; výchozí hodnotou zůstává 50 %.
 
-**Co přehrání nevidí:** soubory čtené znovu po zhuštění, ztracené podrobnosti a kvalitu odpovědí. Ani čekání na subagenty při práci, které jen snižuje počet zhuštění. Čísla jsou tedy horní mez pro peníze a o kvalitě neříkají nic. Proto panel ve výchozím stavu dává jen tip a zhušťuje sám jen po zapnutí přepínače.
+**Co přehrání nevidí:** soubory čtené znovu po zhuštění, ztracené podrobnosti a kvalitu odpovědí. Ani čekání na subagenty při práci, které jen snižuje počet zhuštění. Čísla jsou tedy horní mez pro peníze a o kvalitě neříkají nic. Proto panel nejdřív vyšel s tipem jako výchozím stavem (0.2.0); od 0.2.1 ve výchozím stavu zhušťuje sám a jeden přepínač tip vrátí.
 
 ### Pravidlo
 
@@ -464,8 +471,8 @@ Rozhodovací číslo jsme stanovili před přehráním: funkce se postaví, jen 
 - **Pojistka:** kontext musí také vzrůst o 200k tokenů nad poslední základ. Základ v přehrání měl 67–139k tokenů, 7–14 % okna 1M, ale 35–70 % okna 200k, takže bez pojistky by nízký práh zhušťoval okno 200k po každém kole. S ní okno 200k skoro nikdy podmínku nesplní a vlastní zhuštění Claude Code tam stačí. V okně 1M na pojistce nad 30 % záleží zřídka.
 - **Nikdy nad 90 %:** tam má přednost vlastní zhuštění Claude Code.
 - **Jen na konci kola, změřeno:** ne když pracuje subagent nebo běh workflow (jeho výsledek by přišel do konverzace, která už je shrnutá), ne když zhuštění čeká nebo běží, a ne do 10 minut od posledního.
-- **Ve výchozím stavu tip:** `▾` v hlavičce pulzuje, stránka kontextu říká, kolik zhuštění teď ušetří na požadavek (tokeny nad základem za cenu čtení z cache), a jednou za cyklus zazní zvuk a přijde toast. Se zapnutým automatickým přepínačem mod sám spustí `/compact`, bez zvuku a toastu.
-- **Dva profily:** globální volby, nebo vlastní nastavení relace. Relace si při svém startu ponechá kopii obou, takže změna provedená v jiné relaci dorazí jen do nových relací a `/resume` pokračuje s tím, co relace měla.
+- **Ve výchozím stavu samo (od 0.2.1):** mod sám spustí `/compact`, bez zvuku a toastu. S vypnutým automatickým přepínačem tip: `▾` v hlavičce pulzuje, stránka kontextu říká, kolik zhuštění teď ušetří na požadavek (tokeny nad základem za cenu čtení z cache), a jednou za cyklus zazní zvuk a přijde toast.
+- **Dva profily:** globální volby, nebo vlastní nastavení relace, které od 0.2.1 platí ve výchozím stavu. Relace si při svém startu ponechá kopii obou, takže změna provedená v jiné relaci dorazí jen do nových relací a `/resume` pokračuje s tím, co relace měla.
 
 ### Co ukázala živá kontrola
 

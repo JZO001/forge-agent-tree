@@ -2,6 +2,8 @@
 
 > **Novo na 0.2.0.** Quatro skills e uma página no painel configuram, analisam, fazem crescer e otimizam as instruções que o Claude Code carrega em cada sessão de um projeto. Só correm quando as inicia, ou quando liga uma de duas opções que vêm desligadas. As partes que ainda não estão construídas estão listadas em [O que ainda não faz](#o-que-ainda-não-faz).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Vídeo: a base de conhecimento, 1 minuto e 19 segundos"></a><br>Um vídeo de 1:19, narrado em inglês.</p>
+
 O Claude Code carrega o ficheiro de instruções de um projeto em cada sessão. É o `CLAUDE.md`, juntamente com todos os ficheiros que ele importa. Cada subagente de uso geral e cada agente de workflow volta a carregá-lo. Um ficheiro assim tende a crescer até a maior parte tratar de tarefas que não são a que se tem entre mãos.
 
 Uma base de conhecimento mantém-no pequeno. Tem duas partes:
@@ -67,12 +69,13 @@ AI/
 1. **Instale o mod** (veja o [README](README.pt.md#instalar)). As skills vêm com ele.
 2. **Abra a página.** Na pasta do projeto, abra o painel e prima `t` (a página de otimizações). Enquanto a base de conhecimento não estiver configurada, a sua linha diz `não configurada · ← comece aqui ▸`. Prima-a.
    - Ou escreva `/forge-agent-tree:forge-kb-init`: o Claude Code lista as skills sob o nome do plugin.
-3. **Siga o bloco `Primeiros passos`.** Numera os passos e marca o que deve dar: o passo pulsa, e uma indicação a seu lado di-lo (`← comece aqui`). Análise, Aprender e Otimizar abrem quando o Init tiver escrito a estrutura.
+3. **Siga o bloco `Primeiros passos`.** Numera os passos e marca o que deve dar: o passo pulsa, e uma indicação a seu lado di-lo (`← comece aqui`). Análise, Aprender e Otimizar abrem quando o Init tiver escrito a estrutura: um núcleo com uma política. Um núcleo sem a regra de aprendizagem também conta; a página diz então que o Claude só aprende quando lhe pedem.
 4. **Prima `► Init`.**
    - Examina o projeto e faz algumas perguntas numa só mensagem. Cada pergunta pode ser saltada, e "as predefinições" também é uma resposta.
    - Depois propõe os ficheiros: a sua árvore, o propósito e o gatilho de cada ficheiro, e um rascunho do núcleo. Ainda não escreve nada.
 5. **Aprove-o.** Leia a proposta e prima `► escrever` (pulsa, `← quando o Claude tiver proposto`), ou corra a skill de novo com `write`.
    - `► escrever` aparece logo que o turno do init termina, também após as suas perguntas: a página não distingue perguntas de uma proposta. Prima-o quando o Claude tiver proposto os ficheiros.
+   - Se um `write` não escreveu nada, `► escrever` volta uma vez, para o caso de o Claude ter proposto em vez de escrever. Um segundo `write` que não escreve nada significa que não havia nada a escrever, e não volta.
    - Porque um segundo toque: as permissões de uma skill duram só o turno em que foi iniciada.
    - Um simples "sim" também serve, mas então o Claude Code pede-lhe permissão antes de cada escrita.
 6. **A partir daí** a página mostra-se inteira:
@@ -155,6 +158,12 @@ Analisa o núcleo e os ficheiros temáticos e dá um veredito.
 - **Os últimos quatro vereditos aplicam-se** quando o núcleo está dentro do seu limite de tamanho, ou acima dele com menos de metade divisível.
 - **Os limiares** (5, 10 e metade) são valores de avaliação. Foram definidos em meia dúzia de projetos e são os mesmos para todos os projetos.
 
+**O que deixa fora do veredito** (novo na 0.2.1):
+- **Os títulos e a linha de cabeçalho de um ficheiro dividido** não contam como repetições: uma divisão deixa de propósito o título de uma secção movida no seu lugar antigo.
+- **Um achado mantido de propósito:** um achado que a arrumação do otimizador manteve como está, com a sua razão, fica registado em `AI/.kb/kept.json`. O relatório lista-o em "Kept on purpose", e o veredito deixa-o de fora até o seu texto mudar. Assim o veredito estabiliza após uma única arrumação.
+- **Uma referência que passa pelo lugar antigo de uma secção movida** ainda lá chega, pela remissão deixada no seu lugar. O relatório lista-a para a arrumação, que a pode apontar para o ficheiro novo.
+- **Os ficheiros temáticos acima do seu limite de tamanho** são listados com o passo que os divide (o `plan` do otimizador). Um ficheiro que um plano manteve inteiro é listado à parte, com a sua razão.
+
 **A poupança estimada.** O relatório estima também o que uma divisão teria poupado. Repete o trabalho interativo registado do projeto a partir das transcrições locais do Claude Code, como se a parte do núcleo que podia ser dividida já estivesse em ficheiros temáticos.
 - É uma projeção, não uma medição, e o veredito não depende dela.
 - Um projeto sem histórico recebe o ganho por evento (um pedido em cache, um arranque a frio, um agente novo) e um dia de exemplo, assim rotulados.
@@ -203,10 +212,10 @@ Analisa o núcleo e os ficheiros temáticos e dá um veredito.
 
 ### forge-kb-optimize: dividi-la onde compensa, arrumá-la
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Faz duas coisas, e só escreve depois de aprovar:
-1. **Dividir:** move do núcleo para ficheiros temáticos, palavra por palavra, o que só algumas tarefas precisam, onde o balanço compensa.
+1. **Dividir:** move do núcleo para ficheiros temáticos, palavra por palavra, o que só algumas tarefas precisam, onde o balanço compensa. Também divide os ficheiros temáticos acima do seu limite de tamanho.
 2. **Arrumar:** corrige o que a análise encontrou (repetições, texto desatualizado, referências mortas) ou, a pedido, percorre todas as linhas.
 
 **Porque estima primeiro.** Mover texto para fora do núcleo poupa os seus tokens em cada pedido de uma sessão que não o lê. Uma sessão que o lê paga de volta os tokens do ficheiro, e cada leitura leva turnos extra, cada um dos quais volta a ler todo o contexto. Nos nossos testes uma divisão poupou 20% num projeto e custou 15% mais noutro: aí, pouco saiu do núcleo, e a maior parte das tarefas voltou a ler os ficheiros novos um a um. Por isso o otimizador estima o balanço antes de propor o que quer que seja, e não propõe nada quando não compensa.
@@ -224,16 +233,25 @@ Faz duas coisas, e só escreve depois de aprovar:
 
 O relatório (`AI/.kb/optimize-<time>.md`) dá o núcleo antes e depois, os ficheiros novos com os seus gatilhos e partes, o que fica no núcleo e porquê, e o balanço. Não mostra o texto de nenhuma tarefa, só contagens e partes.
 
-**`write`** é a aprovação: corra a skill de novo com `write`, ou prima `► escrever`. Um script faz o trabalho, sem modelo:
+**Ficheiros temáticos acima do seu limite de tamanho** (novo na 0.2.1). `plan` também pega em cada ficheiro temático que está acima do seu limite de tamanho, a não ser que um plano o tenha mantido inteiro:
+- **O modelo trabalha a partir do esquema do ficheiro:** as suas secções, e uma secção acima do limite como a sua parte inicial e as suas subsecções. Só lê uma parte onde um título não diz o suficiente, nunca o ficheiro inteiro.
+- **Um só nível, nenhuma árvore.** Um ficheiro novo fica ao lado do seu ficheiro-pai, e o mapa do núcleo nomeia-o na linha do pai, com quando o ler: "Before a dialog read `AI/FRONTEND_DIALOGS.md` as well." O título de uma secção movida fica no seu lugar antigo, com "Moved word for word to `FRONTEND_DIALOGS.md` on …" por baixo, para que as referências antigas ainda lá cheguem.
+- **O limite de tamanho decide o que é proposto; a estimativa só informa.** Cada item diz quanto a divisão pouparia ou custaria em tokens por sessão, ao preço de leitura da cache. Um ficheiro temático só se paga quando uma tarefa o lê, por isso numa base de conhecimento grande uma divisão muitas vezes poupa pouco, e o relatório di-lo: "proposed for the size limit".
+- **O espaço do núcleo.** Cada ficheiro novo acrescenta uma frase ao mapa do núcleo, em cada pedido. O modelo é informado de quanto espaço resta ao núcleo, e prefere poucos ficheiros amplos a muitos estreitos. O relatório indica o tamanho do núcleo com todos os itens: "The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB".
+- **Mantido inteiro:** um ficheiro que não se divide (uma só secção sem subsecções, ou um arquivo que nenhuma tarefa lê) fica inteiro, com a sua razão. Uma divisão que deixaria um ficheiro acima do limite divide-o mais ou diz porque é que esse ficheiro fica inteiro. Uma divisão que deixe de fora dos números também fica inteira, por sua decisão. Cada um é registado em `AI/.kb/kept.json` e não volta a ser proposto até crescer um décimo. Para voltar a planear um, nomeie-o: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Os relatórios mostram esse comando ao lado de cada ficheiro mantido inteiro.
+
+**`write`** é a aprovação: corra a skill de novo com `write`, ou prima `► escrever`. Para manter só alguns itens, indique os seus números: `write 2,4` ou `write 1-5`. Tudo o que não for um número ou um intervalo é recusado, e nada é escrito. Um script faz o trabalho, sem modelo:
 - primeiro uma cópia de segurança;
 - os blocos movem-se palavra por palavra, sob os títulos em que estavam; cada ficheiro novo abre com o seu título e uma linha a dizer quando o ler; o mapa recebe uma linha por ficheiro, só com o ficheiro e o seu gatilho;
 - cada ficheiro mantém os seus fins de linha;
 - **a verificação de linhas:** cada linha do núcleo antigo tem de estar nos ficheiros novos palavra por palavra. Numa falha, ou num erro da guarda, a escrita é desfeita e a cópia de segurança restaurada;
-- não escreve nada se a base de conhecimento mudou desde o plano.
+- não escreve nada se a base de conhecimento mudou desde o plano;
+- após a divisão de um ficheiro temático, lista as referências que chegam a uma secção movida pelo seu lugar antigo (a arrumação seguinte propõe apontá-las para o ficheiro novo), e os ficheiros fora da base de conhecimento que nomeiam um ficheiro dividido, como um comando ou um agente, para verificar à mão.
 
 **`tidy`** parte dos achados da última análise. Se a análise é mais antiga do que a última alteração da base de conhecimento, pede primeiro uma análise.
 - O modelo propõe uma edição para cada achado: o texto antigo exato, o texto novo, o tipo e porquê.
-- **Nunca** inventa uma regra, enfraquece um "tem de", nem remove a decisão de uma pessoa ou uma linha de "não faremos". Uma decisão de design fica mesmo onde o código a cumpre. Uma contradição é listada para si, nunca resolvida.
+- **Nunca** inventa uma regra, enfraquece um "tem de", nem remove a decisão de uma pessoa ou uma linha de "não faremos". Uma decisão de design fica mesmo onde o código a cumpre. Uma contradição é listada para si, nunca resolvida. Onde um dos seus lados é a linha de aprendizagem da política, a linha `Aprendizagem` da página resolve-a com um toque.
+- **Pode manter um achado como está,** com a sua razão: duas entradas da mesma forma que registam coisas diferentes, por exemplo. `tidy write` regista-o, e a análise deixa-o de fora até o seu texto mudar.
 - Recebe uma lista numerada. `tidy write`, com os números a manter (nenhum: todos), ou `► escrever`, aplica-as: uma cópia de segurança, cada edição só onde o seu texto antigo aparece exatamente uma vez, a repetição do registo (as edições aplicadas ao texto antigo têm de dar exatamente o texto novo), a guarda e um registo de alterações (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** é a passagem cuidadosa por todas as linhas de todos os ficheiros, só a pedido: um subagente por ficheiro, com as mesmas regras, e mais uma verificação, a de que cada linha antiga ou se mantém ou é justificada por uma edição.
@@ -241,7 +259,7 @@ O relatório (`AI/.kb/optimize-<time>.md`) dá o núcleo antes e depois, os fich
 - **O que custa:** cerca de $3–6 para uma base de conhecimento de 115 KB, mais para uma maior. Acima de 200 KB pára primeiro com a sua estimativa, e `tidy full go` (ou `► correr` na página) executa-a.
 - **O que vigiar:** leia a lista numerada antes de a aprovar. Reescreve texto, e as contradições são suas para decidir.
 
-**O que não faz:** não divide um ficheiro temático (só o núcleo), não faz commit e não corre por si: nenhuma opção a inicia.
+**O que não faz:** não cria uma árvore (cada ficheiro temático fica a um só nível sob o mapa do núcleo), não faz commit e não corre por si: nenhuma opção a inicia. A passagem completa só reformula: não divide nada.
 
 ## Prova das regras
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Linha | O que mostra |
 |---|---|
 | `Sempre carregado` | Os ficheiros do núcleo, o seu tamanho e uma estimativa dos seus tokens. Sob ela, `▲ acima do limite de tamanho de 15 KB` quando o núcleo está acima do seu limite. |
-| `Tópicos` | Quantos há, onde, e o seu tamanho. `▲ 1 acima de 25 KB` quando um ficheiro está acima do seu limite. |
-| `Última análise` | O veredito com o seu sinal, e quando correu. Sob ela, a poupança estimada, `automático · ≈$0.31` quando o mod iniciou ele próprio a análise, e a [prova das regras](#prova-das-regras) (`regras  12 vigiadas · ▲ 1 contradita`) onde a aprendizagem escreveu detetores. |
+| `Tópicos` | Quantos há, onde, e o seu tamanho. `▲ 1 acima de 25 KB` quando um ficheiro está acima do seu limite; um ficheiro que um plano manteve inteiro não conta até crescer um décimo. |
+| `Última análise` | O veredito com o seu sinal, e quando correu. Sob ela, a poupança estimada, `automático · ≈$0.31` quando o mod iniciou ele próprio a análise, e a [prova das regras](#prova-das-regras) (`regras  12 vigiadas · ▲ 1 contradita`) onde a aprendizagem escreveu detetores. Uma contradição aparece sob ela como `▲ 1 contradição · decisão sua`; onde um dos lados é a linha de aprendizagem da política, uma linha diz que a linha `Aprendizagem` a resolve com um toque. Enquanto houver uma contradição, o veredito nunca é marcado como feito. |
 | `Alterado depois` | Os ficheiros editados desde que a base de conhecimento foi registada, e os novos (`+AI/x.md`). `▲ uma secção nova no fim: …` quando o núcleo cresceu no seu fim, que não é onde deve ir o conhecimento novo. |
 | `Análise  ► rápida  ► completa` | Corre a análise. |
 | `Aprender  ► agora  ► propor` | Corre a aprendizagem. `► agora` escreve ou lista, como diz o modo do projeto. Sob ela está a última entrada do registo da aprendizagem (`última vez: ✓ 3 entradas`, ou `última vez: nada guardado`). |
-| `► Init` | Corre o init. A seu lado, `✓ a estrutura está completa`, ou o que falta à estrutura (`falta: a política, …`). |
+| `► Init` | Corre o init. A seu lado, `✓ a estrutura está completa`, ou o que falta à estrutura (`falta: a política, …`). Um núcleo sem a regra de aprendizagem di-lo a azul por baixo: o Claude então só aprende quando lhe pedem, e `► Init` acrescenta a regra. |
 | `► escrever` | Aparece quando `► Init` ou `► propor` terminou nesta sessão, e aprova o que propôs. |
-| `Otimizar  ► plano  ► arrumar  ► tudo` | Corre o otimizador: o plano de uma divisão com o seu balanço, uma arrumação a partir da última análise, ou a passagem completa. Sob ela, a estimativa da passagem completa a partir do tamanho da base de conhecimento, e o último passo (`última vez: ▲ plano: dividir · 89.5 KB → 10.3 KB · ≈ +50%`, `última vez: ✓ 2 edições escritas`). Os seus botões esperam por uma primeira análise. |
-| `► escrever`, `► correr` (Otimizar) | A aprovação por que espera o último passo do otimizador: `► escrever` após um plano que diz dividir, ou uma lista de edições; `► correr` para a passagem completa que parou na sua estimativa. Pulsa. |
+| `Otimizar  ► plano  ► arrumar  ► tudo` | Corre o otimizador: um plano que divide o núcleo e os ficheiros temáticos acima do seu limite, uma arrumação a partir da última análise, ou a passagem completa, que só reformula. Sob ela, a estimativa da passagem completa a partir do tamanho da base de conhecimento, e o último passo (`última vez: ▲ plano: dividir · 89.5 KB → 10.3 KB · ≈ +50%`, `última vez: ▲ plano: dividir 5 tópicos · 7 novos`, `última vez: ✓ 2 edições escritas`, `última vez: ▲ 31 ficam como estão, por aprovar`, `última vez: nada a corrigir · 1 contradição para si`). Os seus botões esperam por uma primeira análise. |
+| `► escrever`, `► correr` (Otimizar) | A aprovação por que espera o último passo do otimizador: `► escrever` após um plano que diz dividir, uma lista de edições, ou achados mantidos como estão; `► correr` para a passagem completa que parou na sua estimativa. Pulsa. |
 | `Aprendizagem  ● escreve sozinha  ○ propõe primeiro` | O modo de aprendizagem. Um toque altera a linha da política. Mostrada quando o projeto tem uma política. |
 | `Limite de tamanho do núcleo  − 15 KB +` | O limite de tamanho do núcleo. Um toque altera a linha da política. Esbatida, e não um botão, enquanto a política não tiver tal linha. |
 | `Limite de um ficheiro temático  − 25 KB +` | O mesmo, para um ficheiro temático. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - o que se pode premir é ciano;
   - `●` marca o valor em uso, e `○` outro valor;
   - `▲` significa que algo precisa de um olhar.
-- **Sob cada skill** uma linha diz o que ela faz aos ficheiros: `só lê: …` (Análise), `escreve em AGENTS.md ou AI/; ► propor pergunta antes` (Aprender), `planeia, escreve após ► escrever, com cópia` (Otimizar), `propõe, escreve após ► escrever; nunca sobrescreve` (Init).
-- **O que pulsa:** `► plano` num veredito "dividir", `► arrumar` em "arrumar", o `► escrever` ou `► correr` do otimizador enquanto o seu último passo espera por si. `► tudo` nunca pulsa: raramente compensa.
-- **Até a base de conhecimento estar configurada**, um bloco `Primeiros passos` ocupa o lugar das skills:
+- **Sob cada skill** uma linha diz o que ela faz aos ficheiros: `só lê: …` (Análise), `escreve em AGENTS.md ou AI/; ► propor pergunta antes` (Aprender), `divide o que passa o limite ou arruma; ► escrever` e `► tudo: só reformula · ≈ $… · raramente compensa` (Otimizar), `propõe, escreve após ► escrever; nunca sobrescreve` (Init).
+- **O que pulsa**, um de cada vez: o `► escrever` ou `► correr` do otimizador enquanto o seu último passo espera por si; senão `► plano` num veredito "dividir", `► arrumar` em "arrumar" (a não ser que só restem contradições, que só a si cabe resolver), depois `► plano` onde um ficheiro temático está acima do seu limite de tamanho. Depois de o otimizador ter respondido à análise, fica em repouso até à análise seguinte. Enquanto o turno do Claude corre, nada pulsa: um toque só ficaria à espera na fila. `► tudo` nunca pulsa: raramente compensa.
+- **Até a base de conhecimento estar configurada** (um núcleo com uma política), um bloco `Primeiros passos` ocupa o lugar das skills:
   - passos numerados: `► Init`, depois Análise, Aprender e Otimizar, esbatidos e marcados `após Init`, sem botão até o init ter escrito a estrutura;
   - o passo a dar pulsa, e uma indicação por palavras a seu lado di-lo: `← comece aqui` junto a `► Init`, depois `← quando o Claude tiver proposto` junto a `► escrever`;
   - sob `► Init`, o que falta à estrutura (`falta: …`); um projeto sem nenhuma base de conhecimento diz "Ainda nada é carregado em cada sessão." acima do bloco;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## O que ainda não faz
 
 - **O balanço do otimizador é uma estimativa.** Os seus 4 turnos por leitura foram calibrados em dois projetos, e a sua amostra é o juízo do modelo sobre que ficheiros cada tarefa leria. Após uma divisão, a secção "Topic file reads" da análise mostra as leituras reais.
-- **Os ficheiros temáticos não são divididos,** só o núcleo. Um ficheiro temático só se paga quando uma tarefa o lê.
+- **Um ficheiro temático só se divide pelos seus títulos.** Uma secção acima do limite de tamanho sem subsecções não pode ser dividida, e fica inteira; agrupá-la à mão em subsecções permite que um plano posterior a divida.
+- **A divisão de um ficheiro temático serve mais o seu limite de tamanho do que os tokens.** Um ficheiro temático só se paga quando uma tarefa o lê, por isso a sua estimativa é uma orientação: no nosso segundo projeto, a estimativa de cada divisão proposta foi uma pequena perda.
 - **Os limiares e os limites de tamanho predefinidos são valores de avaliação.** Vêm de meia dúzia de projetos, de um vazio a um cujo núcleo tinha crescido além de 50 KB.
 - **A parte do modelo de uma análise pode diferir entre execuções.** A parte do script é exata.

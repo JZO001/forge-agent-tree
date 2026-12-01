@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Poglejte vse. Nadzirajte vsakega agenta.**
+**Poglejte vse. Nadzirajte vsakega agenta. Porabite manj žetonov.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Opazovanje v realnem času · Interaktivno upravljanje agentov · Izvorna integr
 **Agent Tree // Forge** je mod (vtičnik) za [Claude Code](https://claude.com/claude-code), ki njegovemu terminalu doda stransko ploščo v živo. Plošča prikaže vse, kar teče v trenutni seji, kot eno drevo: glavni pogovor, vse podagente in zagone workflowov ter klice advisorja. Vsak ima svoj model, effort, stanje, trenutno orodje in porabo konteksta, nad njimi pa je glava s kontekstom seje, omejitvami porabe in stroški.
 
 **Za kaj je dober**
-- **Za pogled na to, kaj Claude počne med delom:** kateri agenti tečejo, na katerem modelu, kaj vsak počne zdaj ter kateri so končali, čakajo ali so odpovedali.
-- **Za nadzor porabe:** kontekstno okno, 5-urna in 7-dnevna omejitev porabe z urami ponastavitve, ocenjeni strošek in število klicev advisorja.
-- **Za upravljanje s plošče:** zamenjate model, effort ali advisorja seje, izberete, kaj dobijo novi podagenti, tekočega agenta prestavite na drug model, agentu pošljete sporočilo ali stisnete pogovor.
-- **Za ohranjanje navodil projekta majhnih in ažurnih:** skilli, ki postavijo, pregledajo in razširjajo bazo znanja, ki jo Claude Code naloži v vsako sejo, imajo na plošči svojo stran (glej [Baza znanja](#baza-znanja)).
-- **Za manj bremena pri vsaki zahtevi:** stran, ki izmeri, kaj seja naloži, projekt pa tega nikoli ne uporabi, in na pritisk izpusti neuporabljena orodja (glej [Žetonska dieta](#žetonska-dieta)).
-- **Za stiskanje, ko se izplača:** namig, ko kontekst doseže delež, pri katerem stiskanje prihrani več, kot stane, ali pa, ob vklopljenem stikalu, samo stiskanje (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)).
+
+**Poglejte, kam odtekajo vaši žetoni. Nato jih porabite manj.**
+
+V dolgi seji Claude Code vsaka zahteva znova plača za vse, kar nosi: navodila projekta, seznam orodij in ves pogovor. Agent Tree // Forge pokaže, kam gre denar, in odreže, kar ni potrebno.
+
+| Funkcija | Kaj nam je prihranila | Njena cena |
+|---|---|---|
+| [Baza znanja](#baza-znanja): majhno jedro; ostalo prebere le naloga, ki to potrebuje | **20% stroška** v tednu pravega dela ($123 od $604) | zagoni skillov, ko jih zaženete |
+| [Stiskanje pri pragu](#stiskanje-pri-pragu): na oknu 1M stisne samodejno pri 50% | **15–18% stroška glavnih pogovorov** v ponovitvi pravih prepisov (zgornja meja) | en klic povzetka (pri nas približno $0.41, s 452k žetonov na 17k) |
+| [Žetonska dieta](#žetonska-dieta): na pritisk izpusti, česar projekt nikoli ne uporabi | **približno 4.8k žetonov pri vsaki zahtevi**, pri nas približno $9 na teden | nič: ne kliče nobenega modela |
+
+Vse tri krčijo različne dele zahteve (navodila, pogovor, seznam orodij), zato delujejo druga ob drugi, vendar so njihovi deleži od različnih celot in se ne seštevajo. Številke izhajajo iz našega lastnega dela in vaše se lahko razlikujejo: zato optimizator baze znanja najprej iz lastnega dela vašega projekta izračuna, ali se razdelitev izplača. Vsaka meritev je javna, z metodo, stroškom in napakami: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md).
+
+**Spremljajte in upravljajte**
+- **Kaj Claude počne, v živo:** vsak agent, podagent in zagon workflowa v enem drevesu, z modelom, effortom, stanjem in orodjem, ki ga trenutno izvaja.
+- **Poraba na prvi pogled:** kontekstno okno, 5-urna in 7-dnevna omejitev porabe z urami ponastavitve, ocenjeni strošek in klici advisorja.
+- **Upravljanje s plošče:** zamenjate model, effort ali advisorja seje, izberete, kaj dobijo novi podagenti, tekočega agenta prestavite na drug model, agentu pošljete sporočilo ali stisnete na pritisk.
+- **Zataknjen agent:** `↻3` ob agentu, ko se je ista napaka vrnila trikrat, tako da ga opazite, preden zapravi še več žetonov.
+- **Navodila projekta vedno ažurna:** skilli, ki iz samega dela postavijo, pregledajo in razširjajo bazo znanja, ki jo Claude Code naloži v vsako sejo.
 
 **Kje in s čim**
 - Claude Code 2.1.328 ali novejši, v terminalskem vmesniku, na Windows, macOS ali Linuxu. Teče na API-ju modov Claude Code, ki je v zgodnjem dostopu in se lahko med izdajami spremeni.
 - Plošča se zasidra ob pogovor v celozaslonskem načinu, kadar je terminal dovolj širok (okoli 110 stolpcev); sicer jo odpre `/tree` (glej [Plošča se ne pokaže?](#plošča-se-ne-pokaže-vnesite-tree)).
 - Vmesnik govori 24 jezikov. Na voljo je v znanstvenofantastičnem videzu, Forge HUD, ali v klasičnem, z neobveznimi zvoki in obvestili.
 
-Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje, ki ga Žetonska dieta izpusti, le na vaš pritisk). Sam ne kliče nobenega modela: skilli baze znanja in `/compact` tečejo v vaši seji, ko jih pritisnete, ali pa, pri eni od treh nastavitev, ki so privzeto izklopljene, ko mod sam zažene skill ali stisne pogovor pri pragu. Njegov edini omrežni klic je dnevno preverjanje lastne posodobitve, ki ga lahko izklopite (glej [Posodobitve](#posodobitve) in [PRIVACY.md](../PRIVACY.md)).
+Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje, ki ga Žetonska dieta izpusti, le na vaš pritisk). Sam ne kliče nobenega modela: skilli baze znanja in `/compact` tečejo v vaši seji, ko jih pritisnete, ko mod stisne pogovor pri pragu (privzeto vklopljeno; izklopi ga eno stikalo), ali pa, pri eni od dveh nastavitev, ki sta privzeto izklopljeni, ko mod sam zažene skill. Njegov edini omrežni klic je dnevno preverjanje lastne posodobitve, ki ga lahko izklopite (glej [Posodobitve](#posodobitve) in [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Samo opazuje in nič ne spremeni, če na plošči ne izberete česa (tudi orodje
 Kaj se je spremenilo v posamezni različici, najnovejše prvo, je v [RELEASE_NOTES.md](RELEASE_NOTES.sl.md). Vodniki po skillih baze znanja, po Žetonski dieti in po strani konteksta so tudi v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md), [TOKEN_DIET.md](TOKEN_DIET.sl.md), [CONTEXT.md](CONTEXT.sl.md) ter kako merimo, kaj prihranijo, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md).
 
 ## Poglejte v akciji
+
+**Video.** Kratek video z angleško pripovedjo prikazuje drevo agentov pri delu. S klikom na sliko se video odpre na YouTubu. Baza znanja, Žetonska dieta in stran konteksta imajo vsaka svoj video v svojem razdelku spodaj.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: drevo agentov, 1 minuta 24 sekund"></a></p>
+
+**Drevo** (1:24). Vsi agenti v enem drevesu, glava, agent, ki čaka na odobritev ali obtiči pri napaki, upravljanje s plošče, zagon workflowa.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD med delom Claudea: glava z modelom, kontekstom, omejitvami in advisorjem; drevo agentov s kometom, ki teče po njegovih črtah; dnevnik, ki tipka svojo najnovejšo vrstico"></p>
 
@@ -129,11 +148,11 @@ Mod opazuje. Nekaj spremeni le, če to izberete na plošči:
 - sporočilo, ki ga s plošče pošljete agentu, in effort, s katerim gre;
 - lastne nastavitve moda, na njegovi strani nastavitev (kot jih nastavi `/config`);
 - stiskanje pogovora, ko ga potrdite v njegovi plošči (zažene `/compact`, kot da bi ga vtipkali; tekoči krog ga zadrži do svojega konca);
-- stiskanje pri pragu, ki ga nastavite, le z vklopljenim stikalom `Samodejno` (privzeto izklopljeno; glej [Stiskanje pri pragu](#stiskanje-pri-pragu));
+- stiskanje pri pragu, ki ga nastavite, z vklopljenim stikalom `Samodejno` (privzeto vklopljeno; ko je izklopljeno, namesto tega pride namig; glej [Stiskanje pri pragu](#stiskanje-pri-pragu));
 - skill baze znanja, s `►` na njegovi strani (zažene skill, kot da bi ga vtipkali);
 - obe nastavitvi pravilnika baze znanja projekta (`AI/README.md`): način učenja in omejitve velikosti, vsako s predhodno varnostno kopijo.
 
-Le tri nastavitve, vse privzeto izklopljene, dovolijo, da mod sam kaj zažene: dve skill baze znanja (glej [Baza znanja](#baza-znanja)), ena stiskanje (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)). Vsak drug hook svoj dogodek preda naprej nespremenjen, in enako velja za napako v modu.
+Le tri nastavitve dovolijo, da mod sam kaj zažene: dve skill baze znanja, obe privzeto izklopljeni (glej [Baza znanja](#baza-znanja)), in ena stiskanje, privzeto vklopljena (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)). Vsak drug hook svoj dogodek preda naprej nespremenjen, in enako velja za napako v modu.
 
 ## Videz in zvok
 
@@ -242,7 +261,7 @@ Nastavljajo se na strani nastavitev plošče (`o`) ali iz `/config`; obe jih shr
 | Žetonska dieta: znak zanke | on | `↻n` ob agentu, ko se je ista napaka vrnila n-krat v njegovih zadnjih 40 klicih; samo opazuje |
 | Žetonska dieta: izpusti orodja | on | Predlaga orodja in strežnike MCP, ki jih projekt ni nikoli uporabil; `► izpusti` enega vzame iz sej tega projekta, `↺ vrni` ga vrne. Izklop: nič se ne predlaga ali izpusti |
 | Stiskanje: prag | 50 | Ob koncu kroga, od tega deleža (%) kontekstnega okna, plošča pove, da se stiskanje izplača: `▾` v glavi utripa, enkrat se oglasita zvok in toast. Od 20 do 90 v korakih po 5 ali izklop; nikoli, preden kontekst nad zadnjim dnom zraste za 200k žetonov (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)) |
-| Stiskanje: samodejno | off | Pri pragu mod ob koncu kroga sam zažene `/compact`, namesto namiga; nikoli, medtem ko dela podagent ali zagon workflowa. Stane en klic povzetka, podrobnosti pa se izgubijo |
+| Stiskanje: samodejno | on | Pri pragu mod ob koncu kroga sam zažene `/compact`, namesto namiga; nikoli, medtem ko dela podagent ali zagon workflowa. Stane en klic povzetka, podrobnosti pa se izgubijo |
 | Stiskanje: toast | on | Toast namiga, enkrat na cikel; nobenega, ko mod stiska sam. Njegov zvok je na strani zvokov (`Stiskanje`) |
 
 ### Globalno ali samo ta seja
@@ -262,7 +281,7 @@ Kaj plošča nastavi in kako dolgo traja:
 | **Samo ta seja** | model in effort, ki ju dobijo novi podagenti (`agenti  model: ▾auto   effort: ▾auto`) | lastna shramba moda, po seji: `/resume` ju vrne, nova seja začne na `auto` |
 | | tekoči podagent, preklopljen na drug model | ta agent, dokler teče |
 | | effort, poslan s sporočilom podagentu | naslednje zahteve tega agenta |
-| | nastavitve stiskanja, kjer na strani konteksta velja `Ta seja` | zapis seje: `/resume` jih vrne; nova seja začne z globalnimi |
+| | nastavitve stiskanja, kjer na strani konteksta velja `Ta seja` (privzeto) | zapis seje: `/resume` jih vrne; nova seja začne s kopijo globalnih |
 | | odprti ali zloženi zagoni workflowov, prikazani pogled (drevo, pomoč, stran) | do konca seje |
 
 ## Posodobitve
@@ -287,9 +306,13 @@ Claude Code v vsako sejo in vsakega agenta, ki ga zažene, naloži navodilno dat
 - **`forge-kb-init`** postavi majhno jedro (`AGENTS.md`) s kazalom datotek tem, ki jih naloga prebere le, ko jih potrebuje, pravilnik in pravilo učenja. Zastavi nekaj vprašanj, predlaga datoteke in jih zapiše šele po vaši odobritvi. Nikoli ne prepiše.
 - **`forge-kb-check`** pregleda velikost, ponovitve, zastarelo besedilo, protislovja in mrtve reference ter pove, ali naj pustite tako, uredite ali razdelite. Samo bere.
 - **`forge-kb-learn`** ohrani, kar je seja naučila, po strogem merilu in z dokazi. Piše sam in to zabeleži ali pa najprej predlaga, kot določa pravilnik projekta.
-- **`forge-kb-optimize`** razdeli jedro, kjer se splača: najprej iz nedavnih nalog projekta oceni, kaj zapusti jedro in koliko bi ga naloge prebrale nazaj, in besedilo premakne od besede do besede le, kjer se ravnotežje splača. Uredi tudi, kar je našel pregled, in na zahtevo gre skozi vsako vrstico. Piše šele po vaši odobritvi, z varnostno kopijo.
+- **`forge-kb-optimize`** razdeli jedro, kjer se splača: najprej iz nedavnih nalog projekta oceni, kaj zapusti jedro in koliko bi ga naloge prebrale nazaj, in besedilo premakne od besede do besede le, kjer se ravnotežje splača. Razdeli tudi datoteke tem, ki presegajo svojo omejitev velikosti, za eno raven in po razdelkih, uredi, kar je našel pregled, in na zahtevo gre skozi vsako vrstico. Piše šele po vaši odobritvi, z varnostno kopijo.
 
 Pritisnite `t`, nato `Baza znanja`. Stran kaže, kaj naloži vsaka seja, oceno zadnjega pregleda in kaj se je od takrat spremenilo, z gumbom za vsak skill, ter način učenja in omejitve velikosti iz pravilnika. Dokler baza znanja ni postavljena, blok `Prvi koraki` na njenem mestu oštevilči korake in označi tistega, ki ga je treba narediti. Zagon je navaden krog vaše seje in stane žetone. Nič ne teče samo, razen če vklopite eno od dveh nastavitev.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: baza znanja, 1 minuta 19 sekund"></a></p>
+
+**Baza znanja** (1:19). Init vpraša in predlaga, pregled poda oceno, delo jo dopolnjuje, optimizator pa načrtuje razdelitev.
 
 Vse o njej, od prve postavitve do ocen, je v [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md).
 
@@ -301,16 +324,24 @@ Vsaka zahteva nosi orodja seje, seznam orodij, ki jih lahko naloži po potrebi, 
 - **Znak zanke:** `↻3` ob agentu, ko se je ista napaka v njegovih zadnjih klicih vrnila trikrat. Samo opazuje.
 - **Brez klica modela, brez žetonov, brez zapisane datoteke.** Delovna površina, vaša lastna orodja in splet se nikoli ne predlagajo.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: Žetonska dieta, 1 minuta 34 sekund"></a></p>
+
+**Žetonska dieta** (1:34). Kar nosi vsaka zahteva, projekt pa tega nikoli ne uporabi: z enim pritiskom se izpusti in prav tako zlahka vrne.
+
 Pritisnite `t`, nato `Žetonska dieta`. Vse o njej je v [TOKEN_DIET.md](TOKEN_DIET.sl.md).
 
 ## Stiskanje pri pragu
 
 Vsaka zahteva prebere ves pogovor iz predpomnilnika poizvedb. Na oknu 1M lahko pogovor zraste na več sto tisoč žetonov, preden ga Claude Code stisne sam (blizu meje okna ali po približno uri mirovanja), in vsaka zahteva plača za vse to. Stiskanje namesto njega pusti povzetek, zato zahteve za njim nosijo manj.
 
-- **Privzeto namig:** ob koncu kroga, kjer je kontekst dosegel prag (privzeto 50%), `▾` v glavi utripa, stran konteksta pove, koliko stiskanje zdaj prihrani na zahtevo, enkrat pa se oglasita zvok in toast. Odločite vi: vrstica `Kontekst` na tej strani stisne po potrditvi.
-- **Samodejno, ob stikalu:** z vklopljenim `Samodejno` (privzeto izklopljeno) mod ob koncu tega kroga sam zažene `/compact`, brez zvoka ali toasta.
+- **Privzeto samodejno:** ob koncu kroga, kjer je kontekst dosegel prag (privzeto 50%), mod sam zažene `/compact`, brez zvoka ali toasta; dnevnik to zabeleži.
+- **Namig, ob stikalu:** z izklopljenim `Samodejno` namesto tega v glavi utripa `▾`, stran konteksta pove, koliko stiskanje zdaj prihrani na zahtevo, enkrat pa se oglasita zvok in toast. Odločite vi: vrstica `Kontekst` na tej strani stisne po potrditvi.
 - **Le kjer se izplača:** nikoli, preden kontekst nad zadnjim dnom zraste za 200k žetonov (dno je to, kar je zahteva nosila takoj po zadnjem stiskanju), nikoli nad 90% (najprej pride lastno stiskanje Claude Code), ne medtem ko dela podagent ali zagon workflowa, in ne v 10 minutah po zadnjem stiskanju. Na oknu 200k to skoraj nikoli ne drži in tam zadošča lastno stiskanje Claude Code.
-- **Globalno ali ta seja:** veljajo globalne nastavitve (`/config`) ali lastne nastavitve te seje. Seja začne z obojimi enakimi in jih obdrži prek `/resume`; sprememba v drugi seji doseže le nove.
+- **Globalno ali ta seja:** veljajo lastne nastavitve te seje (privzeto) ali globalne nastavitve (`/config`). Seja začne z obojimi enakimi in jih obdrži prek `/resume`. Sprememba na strani ostane v tej seji; če jih želite spremeniti za nove seje, najprej izberite `Globalno` ali jih nastavite v `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: stran konteksta, 1 minuta 4 sekunde"></a></p>
+
+**Stran konteksta** (1:04). Kje je pogovor, stiskanje pri pragu ob koncu kroga ali le namig.
 
 Stiskanje stane en klic povzetka, podrobnosti pa se izgubijo: Claude bo morda znova bral datoteke. Pritisnite `t`, nato `Kontekst`. Vse o njem je v [CONTEXT.md](CONTEXT.sl.md); kako smo ga ovrednotili na pravih prepisih, v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md#stiskanje-pri-pragu).
 
@@ -320,7 +351,7 @@ Delamo na načinih, kako porabiti manj žetonov, ne da bi bili odgovori slabši.
 
 - **Optimizacija baze znanja** ohranja majhno, kar naloži vsaka seja: jedro in datoteke tem, ki se preberejo le, ko jih naloga potrebuje. Postavitev, pregled, učenje in optimizator so del moda (glej [Baza znanja](#baza-znanja)); metoda deluje tudi ročno.
 - **Žetonska dieta** izmeri, kaj nosi vsaka zahteva, projekt pa tega nikoli ne uporabi, in na pritisk izpusti neuporabljena orodja (glej [Žetonska dieta](#žetonska-dieta)).
-- **Stiskanje pri pragu** pove, kdaj se stiskanje pogovora izplača, ali ob stikalu stisne samo (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)).
+- **Stiskanje pri pragu** stisne pogovor, ko se stiskanje izplača (privzeto vklopljeno), ali pa, ko je to stikalo izklopljeno, pove, kdaj se izplača (glej [Stiskanje pri pragu](#stiskanje-pri-pragu)).
 - **Namigi za delegiranje** so še v fazi raziskave. Kadar je nalogo mogoče razdeliti, bi model dele predal podagentom, vsakega na modelu in ravni effort, ki ustreza delu.
 
 Dokumentiramo odprto: metoda, meritve, stroški in napake so v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sl.md).

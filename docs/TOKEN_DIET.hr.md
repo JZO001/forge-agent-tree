@@ -2,6 +2,8 @@
 
 > **Novo u 0.2.0.** Stranica u panelu koja mjeri što svaki zahtjev projekta nosi, a da to ne koristi, nudi izostavljanje alata koje projekt nikad ne koristi i označava agenta koji stalno upada u istu grešku. Čita samo datoteke na tvojem računalu, ne poziva nijedan model i ne troši tokene. Nešto mijenja samo kad pritisneš gumb na njezinoj stranici. Dijelovi koji još nisu izgrađeni navedeni su pod [Što još nema](#što-još-nema).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Tokenska dijeta, 1 minuta 34 sekunde"></a><br>Video duljine 1:34 s engleskom naracijom.</p>
+
 Svaki zahtjev koji Claude Code šalje nosi više od tvojeg razgovora: opise svojih alata, popis alata koje može učitati na zahtjev, upute MCP poslužitelja, popis skillova. Većina toga tu je za slučaj da zatreba. U pojedinom projektu velik dio toga nikad ne zatreba.
 
 Tokenska dijeta pogleda što su sesije projekta zaista koristile, usporedi to s onim što svaki zahtjev nosi i pokaže razliku, u tokenima po zahtjevu i kao tjedni trošak. Gdje je dokaz jak, nudi da se alat ili MCP poslužitelj izostavi iz sesija tog projekta.
@@ -72,9 +74,9 @@ Ispod svakog prijedloga:
 
 - **`► izostavi`** uklanja alat, ili svaki alat MCP poslužitelja, iz sesija ovog projekta. Čuva se za projekt u vlastitoj pohrani panela; nijedna se datoteka ne upisuje, ništa se u gitu ne mijenja.
 - **`✕ zadrži`** ga zadržava, a stranica ga više nikad ne predlaže. Njegov `► izostavi` ostaje, ako se predomisliš.
-- **`► izostavi sve`**, gdje postoje dva prijedloga ili više, izostavlja sve prijedloge odjednom.
+- **`► izostavi sve`**, pokraj imena skupine, izostavlja sve prijedloge skupine odjednom.
 
-Što je izostavljeno prikazuje se pod **Izostavljeno**, s onim što štedi po zahtjevu, i s **`↺ vrati`** ispod svakog. Vraćeni alat se vraća i od tada se zadržava.
+Što je izostavljeno prikazuje se pod **Izostavljeno**, s onim što štedi po zahtjevu, i s **`↺ vrati`** ispod svakog; **`↺ vrati sve`** pokraj tog imena vraća sve natrag. Vraćeni alat se vraća i od tada se zadržava.
 
 **Kad stupa na snagu:** popis alata sesije mijenja se odmah, a isto i prekidač na stranici. Razgovor koji je u tijeku zadržava alate koje je već prijavio do sljedećeg sažimanja, pa njegova predmemorija ostaje; alat koji je samo naveden nestaje s popisa uz kratku napomenu modelu. Nova sesija počinje bez njih.
 
@@ -121,8 +123,8 @@ Sve tri prema zadanim su vrijednostima uključene, sve tri su na vrhu stranice T
 - **Redak stranice optimizacija:** `Tokenska dijeta   ~2.4k neiskorištenih po zahtjevu ▸`; dok mjeri, spinner; žuti `▲ 2 nova` za prijedloge koje još nisi vidio, a njegov `▸` pulsira kad ništa drugo na stranici ne pulsira.
 - **Stranica Tokenske dijete**, od vrha:
   - tri prekidača, svaki s retkom o sebi;
-  - **Alati:** `Ovdje neiskorišteno` u tokenima po zahtjevu, tjedna procjena, skupine s alatima i poslužiteljima jedan po jedan, svaki prijedlog s `► izostavi   ✕ zadrži`, zadržani s `zadržano`;
-  - **Izostavljeno**, s `↺ vrati` ispod svakog;
+  - **Alati:** `Ovdje neiskorišteno` u tokenima po zahtjevu, tjedna procjena, skupine s alatima i poslužiteljima jedan po jedan, svaki prijedlog s `► izostavi   ✕ zadrži`, zadržani s `zadržano`, i `► izostavi sve` pokraj skupine s prijedlozima;
+  - **Izostavljeno**, s `↺ vrati sve` pokraj njega i s `↺ vrati` ispod svakog;
   - **Izmjereno:** sesije i dani na kojima počiva te kad je mjereno;
   - napomena.
 - **Na stablu:** `↻n` pokraj agenta i `▲` pokraj `t` dok novi prijedlozi čekaju.

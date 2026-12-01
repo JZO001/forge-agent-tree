@@ -27,7 +27,7 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, NotifyOptions, Register, TextProps, Timer } from 'claude-code'
 
-import type { DietOut, KbFacts, KbSkill, Lang, TreeDiet, TreeKb, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
+import type { DietGroup, DietOut, KbFacts, KbSkill, Lang, TreeDiet, TreeKb, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
 import { EFFORT_LEVELS, LIMIT_THRESHOLDS, TITLE_TEXT, effortLevel, modelEffort } from './format'
 import type { LimitThresholds } from './format'
 import { ADVISOR_OFFER, BAND_GAP, DEFAULT_SETTINGS, KB_WAYS, OPTION_FIELDS, agentOffer, aliasOf, bandLine, fieldKey, hasLiveCell, isButton, layout, runOpen, themeKind } from './layout'
@@ -1338,7 +1338,7 @@ async function pressed($: EngineInterface, press: Press): Promise<void> {
       return
     }
     case 'dietTool': {
-      await dietToolPressed($, press.act, press.name)
+      await dietToolPressed($, press.act, press.name, press.group)
       return
     }
     case 'kbRun': {
@@ -1850,8 +1850,22 @@ const KB_SKILL: Readonly<Record<KbSkill, string>> = { check: 'forge-kb-check', l
 const KB_POLL_MS = 10_000
 /** The tools whose file a turn may write into the knowledge base (plan 22 §5). */
 const KB_WRITERS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
-/** The project's folder, as the session started in it: a written file is the knowledge base's only under it. */
+/**
+ * The project's folder, as the session started in it (`projectRoot`): a written file is the knowledge base's only under
+ * it, and the Token Diet's records and transcripts are keyed by it.
+ */
 let cwd = ''
+
+/**
+ * The session's project folder: its root (`$.session.root()`), which a shell `cd` does not move, else the folder
+ * given. A start's `cwd` is where the shell stands then: an options change reloads the mod and starts it again, and
+ * after a `cd` into a sub-folder that start named the sub-folder, so the Token Diet read no sessions and put the
+ * tools left out back (the live case of 2026-11-30).
+ */
+async function projectRoot($: EngineInterface, given: string): Promise<string> {
+  const root = await $.session.root().catch(() => '')
+  return typeof root === 'string' && root !== '' ? root : given
+}
 /** The page's own start: each boot's (a session's start, a reload's) reads are its own, a lost one's never block it. */
 let kbEpoch = 0
 /** A read of the page's facts under way, of which start and since when: another waits, unless this one hangs (`KB_READ_MS`). */
@@ -1973,12 +1987,13 @@ async function dietSeen($: EngineInterface): Promise<void> {
 
 /**
  * A press on the Token Diet page's tools (plan 33 §5): `► leave out` one proposal or one kept (none named: every
- * proposal, not the kept ones), `✕ keep` one (never proposed again), `↺ give back` one left out (kept from then on,
- * so not proposed again; its `► leave out` stays: the live check of 2026-11-28). Kept in the store for
+ * proposal of the group, not the kept ones, `► leave out all` beside its name), `✕ keep` one (never proposed again),
+ * `↺ give back` one left out (kept from then on, so not proposed again; its `► leave out` stays: the live check of
+ * 2026-11-28; none named: every one, `↺ give back all`; the user's request of 2026-11-30). Kept in the store for
  * the project; the session's tool list is asked again, which a running conversation takes from its next compaction
  * (it keeps what it declared, so its cache holds), a new session at once. The page is measured again.
  */
-async function dietToolPressed($: EngineInterface, act: 'out' | 'keep' | 'back', name: string | undefined): Promise<void> {
+async function dietToolPressed($: EngineInterface, act: 'out' | 'keep' | 'back', name: string | undefined, group?: DietGroup): Promise<void> {
   if (!toolsOn() || !cwd) return
   const items = (await read($, dietAtom)).measure?.items ?? []
   const t = await dietToolsOf($)
@@ -1986,7 +2001,9 @@ async function dietToolPressed($: EngineInterface, act: 'out' | 'keep' | 'back',
   if (act === 'out') {
     const kept = (i: { name: string; kept?: true }): boolean => i.kept === true || t.kept.includes(i.name)
     const chosen = items.filter(
-      i => !t.out.some(o => o.name === i.name) && (name === undefined ? i.proposed === true && !kept(i) : i.name === name && (i.proposed === true || kept(i))),
+      i =>
+        !t.out.some(o => o.name === i.name) &&
+        (name === undefined ? i.proposed === true && !kept(i) && (group === undefined || i.group === group) : i.name === name && (i.proposed === true || kept(i))),
     )
     if (chosen.length === 0) return
     const names = new Set(chosen.map(i => i.name))
@@ -2000,6 +2017,10 @@ async function dietToolPressed($: EngineInterface, act: 'out' | 'keep' | 'back',
     next = act === 'keep' ? { ...t, kept } : { ...t, out: t.out.filter(o => o.name !== name), kept }
     const was = t.out.find(o => o.name === name)
     if (act === 'back' && was) givenBack.set(name, was)
+  } else if (act === 'back') {
+    if (t.out.length === 0) return
+    next = { ...t, out: [], kept: [...new Set([...t.kept, ...t.out.map(o => o.name)])] }
+    for (const o of t.out) givenBack.set(o.name, o)
   } else return
   for (const o of next.out) givenBack.delete(o.name)
   await $.store.set(dietToolsKey(cwd), next).catch(() => undefined)
@@ -2218,7 +2239,7 @@ function style(seg: Seg): TextProps {
 export const register: Register = (on, options: Options) => {
   current = options
   on('session.start', async ($, e, next) => {
-    cwd = typeof e.cwd === 'string' ? e.cwd : ''
+    cwd = await projectRoot($, typeof e.cwd === 'string' ? e.cwd : '')
     const result = await next(e)
     await boot($, e.isInteractive, options).catch(() => undefined)
     // After boot, so its toasts speak the pane's language; not awaited.
@@ -2344,7 +2365,7 @@ export const register: Register = (on, options: Options) => {
   on('tool.list', async ($, e, next) => {
     const listed = await next(e)
     if (listed.value === undefined || !toolsOn()) return listed
-    const dir = cwd || (await $.session.cwd().catch(() => ''))
+    const dir = cwd || (await projectRoot($, await $.session.cwd().catch(() => '')))
     const out = (await dietToolsOf($, dir)).out
     if (out.length === 0) return listed
     const drop = leftOutNames(listed.value, new Set(out.map(o => o.name)))

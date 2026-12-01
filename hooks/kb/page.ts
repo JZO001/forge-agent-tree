@@ -8,6 +8,7 @@ import type { KbFacts, KbMissing } from '../../types'
 import type { Summary } from './check'
 import type { Entry, Host, Snapshot } from './files'
 import { ROOTS, STATE, imports, stateFiles, topicFiles } from './files'
+import { KEPT, keptOf } from './kept'
 import { LEARN_LOG, POLICY } from './guard'
 import { learnMode } from './learn'
 import type { LearnMode } from './learn'
@@ -15,6 +16,7 @@ import { change, size } from './measure'
 import type { Limits } from './limits'
 import { DEFAULT_LIMITS, limitsOf } from './limits'
 import { survey } from './survey'
+import { keptWhole } from './topics'
 import { dirOf, norm, sha256, spans } from './text'
 
 /** The file calls the page's host stands on: the mod's `$.fs` (its paths relative to the working directory). */
@@ -116,7 +118,7 @@ export async function glimpse(host: Host): Promise<Snapshot> {
   for (const d of [...dirs].slice(0, MAX_DIRS)) await list(d)
   const all = [...files].sort()
   for (const f of topicFiles(all, loaded, texts)) await read(f)
-  for (const f of ['.gitignore', STATE, POLICY, CHECK_LATEST, OPTIMIZE_LATEST, LEARN_STATE, LEARN_LOG]) if (files.has(f)) await read(f)
+  for (const f of ['.gitignore', STATE, POLICY, CHECK_LATEST, OPTIMIZE_LATEST, LEARN_STATE, LEARN_LOG, KEPT]) if (files.has(f)) await read(f)
   for (const p of Object.keys(stateFiles(texts.get(STATE)))) await read(p)
   const hashes = new Map<string, string>()
   for (const [path, text] of texts) hashes.set(path, await sha256(text))
@@ -149,7 +151,10 @@ export function optimizeOf(raw: string | undefined): KbFacts['optimize'] {
       step: s.step as NonNullable<KbFacts['optimize']>['step'],
       ...(s['verdict'] === 'split' || s['verdict'] === 'keep' ? { verdict: s['verdict'] } : {}),
       ...num('coreBefore'), ...num('coreAfter'), ...num('ratio'), ...num('edits'), ...num('applied'),
+      // plan 36: the topic files a plan or its write splits, the findings a tidy keeps, the contradictions it left
+      ...num('topics'), ...num('files'), ...num('kept'), ...num('contradictions'),
       ...(s['full'] === true ? { full: true } : {}),
+      ...(s['learning'] === true ? { learning: true as const } : {}),
       ...(wait && typeof wait.bytes === 'number' && typeof wait.low === 'number' && typeof wait.high === 'number' ? { wait: { bytes: wait.bytes, low: wait.low, high: wait.high } } : {}),
     }
   } catch {
@@ -191,9 +196,9 @@ function missingOf(v: ReturnType<typeof survey>, core: string): KbMissing[] {
   if (v.case !== 'none') {
     if (v.agents === null) out.push('core')
     else if (!v.agents.loaded) out.push('import')
-    // A core with its policy and learning rule but no topic file yet is set up: an existing core's init adds the
-    // rules beside it and leaves the splitting to the optimizer (live check, plan 32 §15).
-    if (v.topics.length === 0 && !(v.policy && v.learningRule)) out.push('map')
+    // A core with its policy but no topic file yet is set up: an existing core's init adds the rules beside it and
+    // leaves the splitting to the optimizer (live check, plan 32 §15); the learning rule is no condition (plan 37).
+    if (v.topics.length === 0 && !(v.policy && core.includes(POLICY))) out.push('map')
     if (!v.policy) out.push('policy')
     else if (!core.includes(POLICY)) out.push('policyNamed')
     if (!v.learningRule) out.push('learningRule')
@@ -232,6 +237,9 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
     .map(p => `${p}:${s.hashes.get(p) ?? '-'}`)
     .join('\n')
   const saving = summary?.saving
+  // A file a plan kept whole is no trouble until it grows by a tenth (plan 36 §3.5), as in the check's report.
+  const kept = keptOf(s.texts.get(KEPT))
+  const over = topicSize.files.filter(f => f.bytes > limits.topic && !keptWhole(kept, f.path, f.bytes)).length
   const facts: KbFacts = {
     case: v.case,
     live: o.live,
@@ -239,7 +247,7 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
       ? { files: [...s.loaded], bytes: v.coreBytes, tokens: v.coreTokens }
       : { files: [...s.loaded], ...(summary ? { bytes: summary.bytes, tokens: summary.tokens } : {}) },
     topics: o.live
-      ? { count: v.topics.length, bytes: topicSize.bytes, ...(folders.length === 1 ? { folder: folders[0] } : {}), over: topicSize.files.filter(f => f.bytes > limits.topic).length }
+      ? { count: v.topics.length, bytes: topicSize.bytes, ...(folders.length === 1 ? { folder: folders[0] } : {}), over }
       : summary
         ? { count: summary.topicFiles, bytes: summary.topicBytes, over: summary.oversized, ...(folders.length === 1 ? { folder: folders[0] } : {}) }
         : {},
@@ -278,6 +286,13 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
       ...(summary.rules && typeof summary.rules.watched === 'number' && summary.rules.watched > 0
         ? { rules: { watched: summary.rules.watched, contradicted: typeof summary.rules.contradicted === 'number' ? summary.rules.contradicted : 0 } }
         : {}),
+      ...(typeof summary.contradictions === 'number' && summary.contradictions > 0
+        ? {
+            contradictions: summary.contradictions,
+            others: [summary.verbatim, summary.repeats, summary.stale, summary.dead, summary.drift].reduce((n: number, x) => n + (typeof x === 'number' ? x : 0), 0),
+            ...(summary.learning === true ? { learning: true as const } : {}),
+          }
+        : {}),
       report: summary.report,
     }
   }
@@ -285,7 +300,10 @@ export async function kbPage(host: Host, o: { live: boolean } = { live: true }):
   return facts
 }
 
-/** What the page marks with a yellow `▲` (plan 22 §5): the core or a topic file over its size limit (the project's own, plan 28), a new section at the core's end, a verdict but "leave it". */
+/**
+ * What the page marks with a yellow `▲` (plan 22 §5): the core or a topic file over its size limit (the project's own,
+ * plan 28; a file a plan kept whole aside, plan 36), a new section at the core's end, a verdict but "leave it".
+ */
 export type KbTrouble = 'core' | 'topics' | 'appended' | 'verdict'
 
 /**
@@ -309,12 +327,13 @@ export function troubles(f: KbFacts | undefined): KbTrouble[] {
 /**
  * The last check's verdict carried out (plan 32 §15, the user's decision of 2026-11-28): the optimizer wrote what it
  * asked for after it, the split for "split it", a list of edits for "tidy it". A plan that said keep it, edits still to
- * approve, or the other step leave the verdict open.
+ * approve, or the other step leave the verdict open; so does a contradiction, which only the person settles (plan 36
+ * §4.3).
  */
 export function actedOn(f: KbFacts | undefined): boolean {
   const c = f?.check
   const o = f?.optimize
-  if (!c || !o || o.at < c.at) return false
+  if (!c || !o || o.at < c.at || (c.contradictions ?? 0) > 0) return false
   return (c.verdict === 'split' && o.step === 'write') || (c.verdict === 'tidy' && o.step === 'tidy-write')
 }
 

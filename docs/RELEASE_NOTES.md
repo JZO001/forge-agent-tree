@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.2.1 (2026-11-30)
+
+The context page's defaults, two changes to the Token Diet, and the knowledge base's large topic files.
+
+- **The optimizer splits large topic files:** `► plan` now also takes each topic file over its size limit and splits it by sections, word for word, into files of the same level; the core's map names each new file in its parent's row. A file that does not divide, a file a split would leave over the limit, and a split you leave out are kept whole, and are not proposed again until they grow by a tenth. `plan` with a file's path plans one again (see [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)).
+- **The check settles after one tidy:** headings and a split file's header line no longer count as repeats, and a finding the tidy keeps on purpose is recorded and left out of the verdict until its text changes.
+- **The knowledge base page says what it does:** the optimizer's lines name the topic files' split, and that the full pass only rewords; `► plan` pulses for a topic file over its limit; a contradiction stands under the last check as yours to decide, and where it is the policy's learning line, the page names the `Learning` row that settles it. While Claude's turn runs, nothing on the page pulses.
+- **A core without the learning rule no longer locks the page:** the guided start ends once there is a core with a policy. A blue line says that Claude then learns only when asked. After a `write` that wrote nothing, `► write` comes back only once.
+
+- **Compaction on its own by default:** at the threshold the mod now runs `/compact` itself at the end of a turn (the context page's `On its own` is on). Switch it off for the hint instead. A compaction costs a summary call, and details are lost.
+- **This session's settings rule by default:** a new session starts with `This session` picked on the context page, so a change made there stays in that session. To change the settings for new sessions too, pick `Global` first, or set them in `/config`.
+- **The context page's help** says so.
+- **The Token Diet keeps to the project's folder:** when an option changed while Claude worked in a sub-folder of the project, the mod took that sub-folder for the project. The `Token Diet` page then measured no sessions and showed nothing left out, and the tools left out came back into the session until it was started again. The mod now keeps to the folder the session started in.
+- **The Token Diet, all at once:** on the `Token Diet` page, `► leave out all` beside a group's name leaves all of that group's proposals out, and `↺ give back all` beside `Left out` brings every one back.
+- **Videos:** four short videos, narrated in English, show the agent tree, the knowledge base, the context page and the Token Diet. The README and the three guides link them.
+
 ## 0.2.0 (2026-11-30)
 
 The knowledge base skills, the optimizations page, the Token Diet, and compaction from the pane.

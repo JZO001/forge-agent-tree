@@ -2798,12 +2798,29 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
   const OPT_DONE: TreeKb = { facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy', byHand: true, at: NOW - 5 * 60_000 }, optimize: { at: NOW - 60_000, step: 'tidy-write', edits: 11, applied: 11 } } }
   // The rule evidence under the last check (plan 33 §7): rules watched, one lately contradicted.
   const RULES: TreeKb = { facts: { ...FACTS, check: { ...FACTS.check!, rules: { watched: 12, contradicted: 1 } } } }
-  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write; the optimizer's four; the rule evidence. */
-  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED, OPT_PLAN, OPT_TIDY, OPT_WAIT, OPT_DONE, RULES]
+  // Plan 36: a plan of the topic files alone, waiting for ► write, with topic files over their size limit; a tidy that
+  // keeps findings as they are, after a check whose one other trouble is a contradiction with the policy's learning line.
+  const OPT_TOPICS: TreeKb = { facts: { ...FACTS, topics: { ...FACTS.topics, over: 10 }, optimize: { at: NOW - 60_000, step: 'plan', verdict: 'split', coreBefore: 16_948, coreAfter: 20_681, topics: 10, files: 62 } } }
+  const OPT_KEPT: TreeKb = {
+    facts: {
+      ...FACTS,
+      check: { ...FACTS.check!, verdict: 'tidy', at: NOW - 5 * 60_000, contradictions: 1, others: 0, learning: true },
+      optimize: { at: NOW - 60_000, step: 'tidy', edits: 0, applied: 0, kept: 31, contradictions: 1, learning: true },
+    },
+  }
+  /** No knowledge base; a whole one; one in trouble with runs and approvals; not read yet; a CLAUDE.md alone, idle, its init running, its init waiting for ► write; the optimizer's four; the rule evidence; plan 36's two. */
+  // a core and a policy without the learning rule: set up, the rule's absence said in blue (plan 37)
+  const NO_LEARN: TreeKb = { facts: { ...FACTS, missing: ['learningRule'] } }
+  const STATES: TreeKb[] = [{ facts: NONE }, { facts: FACTS }, BUSY, {}, { facts: FRESH }, FRESH_RUN, FRESH_ASKED, OPT_PLAN, OPT_TIDY, OPT_WAIT, OPT_DONE, RULES, OPT_TOPICS, OPT_KEPT, NO_LEARN]
   const OPT: TreeUi = { ...UI, view: 'optimize' }
   const KNOW: TreeUi = { ...UI, view: 'knowledge' }
-  const page = (ui: TreeUi, kb: TreeKb = { facts: FACTS }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}) =>
-    layout(busyTree(), ui, { cols, rows, now: NOW, frame: 0, animate: false, kb, ...extra })
+  // The page as read between turns: while Claude's turn runs, nothing on it pulses (the last test of this block).
+  const idleTree = (): TreeState => {
+    const s = busyTree()
+    return { ...s, main: { ...s.main, isBusy: false } }
+  }
+  const page = (ui: TreeUi, kb: TreeKb = { facts: FACTS }, cols = 56, rows?: number, extra: Partial<LayoutOptions> = {}, tree: TreeState = idleTree()) =>
+    layout(tree, ui, { cols, rows, now: NOW, frame: 0, animate: false, kb, ...extra })
   const segsOf = (row: Row | undefined) => (row && row.kind !== 'keys' ? row.segs : [])
   const allSegs = (rows: Row[]) => rows.flatMap(segsOf)
   const pressOf = (rows: Row[], key: string) => allSegs(rows).find(x => x.key === key)?.press
@@ -2959,8 +2976,8 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(lines[13]).toMatch(/^  last: ✓ 3 entries +1d ago$/)
     // the optimizer (plan 32): its buttons, what it does, and the full pass's estimate from the size (125 KB)
     expect(lines[14]).toBe('Optimize  ► plan  ► tidy  ► full')
-    expect(lines[15]).toBe('  plans, then writes after ► write, with a backup')
-    expect(lines[16]).toBe('  ► full reads every file · ≈ $3–7 · rarely worth it')
+    expect(lines[15]).toBe('  splits files over their limit, or tidies; ► write')
+    expect(lines[16]).toBe('  ► full: rewording only · ≈ $3–7 · rarely worth it')
     expect(lines[17]).toBe('► Init  ✓ the frame is complete')
     expect(lines[18]).toBe('  proposes, writes after ► write; never overwrites')
     const at = (start: string) => lines.findIndex(l => l.startsWith(start))
@@ -3049,7 +3066,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
       '3  Learn   after Init',
       '   writes to AGENTS.md or AI/; ► propose asks first',
       '4  Optimize after Init',
-      '   plans, then writes after ► write, with a backup',
+      '   splits files over their limit, or tidies; ► write',
     ])
     for (const key of ['kb:check', 'kb:check:quick', 'kb:check:thorough', 'kb:learn', 'kb:learn:now', 'kb:learn:propose']) expect(pressOf(rows, key), key).toBeUndefined()
     expect(pressOf(rows, 'kb:init')).toEqual({ kind: 'kbRun', skill: 'init', args: '' })
@@ -3091,13 +3108,13 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
 
   test('the next step pulses: cyan and the tree’s pulse white by turns (blue on a light theme), live; still and bold without motion, its cue there either way (plan 30)', () => {
     const at = (rows: Row[], key: string) => allSegs(rows).filter(x => x.key === key)
-    const drawn = (kb: TreeKb, frame: number, animate = true) => layout(busyTree(), KNOW, { cols: 56, now: NOW, frame, animate, kb })
+    const drawn = (kb: TreeKb, frame: number, animate = true) => layout(idleTree(), KNOW, { cols: 56, now: NOW, frame, animate, kb })
     // ► Init before anything ran: lit at frame 0, not at frame 4, live both times
     for (const x of at(drawn({ facts: FRESH }, 0), 'kb:init')) expect(x).toMatchObject({ color: PULSE_COLOR, bold: true, live: true })
     for (const x of at(drawn({ facts: FRESH }, 4), 'kb:init')) expect(x).toMatchObject({ color: TITLE_COLOR, bold: true, live: true })
     expect(hasLiveCell(drawn({ facts: FRESH }, 4))).toBe(true)
     // a light theme: blue, where white would wipe the word out
-    const light = layout(busyTree(), KNOW, { cols: 56, now: NOW, frame: 0, animate: true, kb: { facts: FRESH }, theme: 'light' })
+    const light = layout(idleTree(), KNOW, { cols: 56, now: NOW, frame: 0, animate: true, kb: { facts: FRESH }, theme: 'light' })
     for (const x of at(light, 'kb:init')) expect(x).toMatchObject({ color: 'blue', bold: true, live: true })
     // without motion: still, bold, no live cell; the cue's words still there
     const still = drawn({ facts: FRESH }, 0, false)
@@ -3212,7 +3229,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     // the ▲ follows the project's own limit: 20 KB of core over 15 KB, none under 25 KB
     const big = { ...TROUBLE, core: { ...TROUBLE.core, bytes: 20_480 } }
     expect(page(KNOW, { facts: big }).map(lineOf)).toContain('  ▲ over the 15 KB size limit')
-    expect(page(KNOW, { facts: { ...big, limits: { core: 25 * 1024, topic: 25 * 1024, set: true } } }).map(lineOf).some(l => l.includes('over the'))).toBe(false)
+    expect(page(KNOW, { facts: { ...big, limits: { core: 25 * 1024, topic: 25 * 1024, set: true } } }).map(lineOf).some(l => l.includes('▲ over the'))).toBe(false)
     // "leave it, over the limit": green, with its ✓
     const over = page(KNOW, { facts: { ...FACTS, check: { ...FACTS.check!, over: true, raiseTo: 20 } } })
     expect(over.map(lineOf).find(l => l.startsWith('Last check'))).toMatch(/^Last check     ✓ leave it, over the limit +2h ago$/)
@@ -3364,7 +3381,7 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(lastCheck(page(KNOW, { facts: { ...splitDone, check: { ...splitDone.check!, at: splitDone.optimize.at + 1 } } }, 56))).toMatch(/▲ split it further/)
     expect(lastCheck(page(KNOW, { facts: { ...splitDone, optimize: { ...splitDone.optimize, step: 'tidy-write' } } }, 56))).toMatch(/▲ split it further/)
     // the full pass's line: its estimate from the knowledge base's size
-    expect(leave.map(lineOf)).toContain('  ► full reads every file · ≈ $3–7 · rarely worth it')
+    expect(leave.map(lineOf)).toContain('  ► full: rewording only · ≈ $3–7 · rarely worth it')
   })
 
   /** The optimizer's `last:` line: the first under its row (the learning has one of its own above). */
@@ -3401,6 +3418,115 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
     expect(allSegs(clean).find(x => x.text === 'nothing to fix')?.color).toBe('success')
   })
 
+  test('plan 36: ► plan pulses for a topic file over its size limit after the verdict\'s own; a tidy\'s kept findings wait for ► write; a contradiction is yours to decide', () => {
+    const beat = (rows: Row[], key: string) => allSegs(rows).find(x => x.key === key)?.live
+    // "leave it" with a topic file over its limit: ► plan pulses; on "tidy it" ► tidy first, not ► plan
+    const over: KbFacts = { ...FACTS, topics: { ...FACTS.topics, over: 3 } }
+    expect(beat(page(KNOW, { facts: over }, 56, undefined, { animate: true }), 'kb:optimize:plan')).toBe(true)
+    const tidyFirst = page(KNOW, { facts: { ...over, check: { ...over.check!, verdict: 'tidy' } } }, 56, undefined, { animate: true })
+    expect(beat(tidyFirst, 'kb:optimize:tidy')).toBe(true)
+    expect(beat(tidyFirst, 'kb:optimize:plan')).toBeUndefined()
+    // answered since the check (the split written): it rests until a newer check; its words name the topic files
+    const answered = page(KNOW, { facts: { ...over, optimize: { at: NOW - 60_000, step: 'write', verdict: 'split', coreBefore: 16_948, coreAfter: 19_100, topics: 4, files: 46 } } }, 56, undefined, { animate: true })
+    expect(beat(answered, 'kb:optimize:plan')).toBeUndefined()
+    expect(optLast(answered.map(lineOf))).toMatch(/^  last: ✓ split 4 topic files · 46 new +1m ago$/)
+    // the topic files' plan: its own words, its ► write pulsing
+    const plan = page(KNOW, OPT_TOPICS, 56, undefined, { animate: true })
+    expect(optLast(plan.map(lineOf))).toMatch(/^  last: ▲ plan: split 10 topic files · 62 new +1m ago$/)
+    expect(beat(plan, 'kb:optimize:write')).toBe(true)
+    // a tidy that keeps findings as they are: ► write records them; then recorded, green
+    const kept = page(KNOW, OPT_KEPT, 56, undefined, { animate: true })
+    expect(pressOf(kept, 'kb:optimize:tidy-write')).toEqual({ kind: 'kbRun', skill: 'optimize', args: 'tidy write' })
+    expect(optLast(kept.map(lineOf))).toMatch(/^  last: ▲ 31 kept as they are, to approve +1m ago$/)
+    const recorded = page(KNOW, { facts: { ...OPT_KEPT.facts!, optimize: { ...OPT_KEPT.facts!.optimize!, step: 'tidy-write' } } })
+    expect(optLast(recorded.map(lineOf))).toMatch(/^  last: ✓ 31 kept as they are, recorded/)
+    // a contradiction: under the last check, yours to decide, the Learning row named where it settles it
+    const lines = kept.map(lineOf)
+    const at = lines.findIndex(l => l.startsWith('Last check'))
+    expect(lines[at + 1]).toBe('  ▲ 1 contradiction · yours to decide')
+    expect(lines[at + 2]).toBe('  the Learning row below settles it in one press')
+    expect(allSegs(kept).find(x => x.text === '1 contradiction · yours to decide')?.color).toBe('warning')
+    const plain = page(KNOW, { facts: { ...OPT_KEPT.facts!, check: { ...OPT_KEPT.facts!.check!, learning: undefined } } }).map(lineOf)
+    expect(plain).not.toContain('  the Learning row below settles it in one press')
+    // the verdict is never "done" while a contradiction stands
+    const written: KbFacts = { ...OPT_KEPT.facts!, optimize: { at: NOW - 30_000, step: 'tidy-write', edits: 0, applied: 0, kept: 31 } }
+    expect(page(KNOW, { facts: written }).map(lineOf).find(l => l.startsWith('Last check'))).toMatch(/▲ tidy it +5m ago$/)
+    // with only contradictions left, ► tidy does not pulse: the tidy cannot settle them; with other findings it does
+    const fresh: KbFacts = { ...OPT_KEPT.facts!, optimize: undefined }
+    expect(beat(page(KNOW, { facts: fresh }, 56, undefined, { animate: true }), 'kb:optimize:tidy')).toBeUndefined()
+    expect(beat(page(KNOW, { facts: { ...fresh, check: { ...fresh.check!, others: 2 } } }, 56, undefined, { animate: true }), 'kb:optimize:tidy')).toBe(true)
+    // a tidy that left only contradictions waits for the person
+    const forYou = page(KNOW, { facts: { ...FACTS, optimize: { at: NOW - 60_000, step: 'tidy', edits: 0, applied: 0, contradictions: 1 } } })
+    expect(optLast(forYou.map(lineOf))).toMatch(/^  last: ▲ nothing to fix · 1 contradiction yours/)
+  })
+
+  test('plan 36: the optimizer\'s lines and a contradiction\'s stand whole at 56 columns in every language', () => {
+    const states: TreeKb[] = [
+      OPT_TOPICS,
+      OPT_KEPT,
+      { facts: { ...OPT_KEPT.facts!, optimize: { ...OPT_KEPT.facts!.optimize!, step: 'tidy-write' } } },
+      { facts: { ...FACTS, optimize: { at: NOW - 60_000, step: 'tidy', edits: 0, applied: 0, contradictions: 1 } } },
+      { facts: { ...FACTS, optimize: { at: NOW - 60_000, step: 'write', verdict: 'split', coreBefore: 16_948, coreAfter: 19_100, topics: 4, files: 46 } } },
+    ]
+    for (const ui of ALL_LANGS) {
+      const w = wordsFor(ui.lang)
+      for (const kb of states) {
+        const lines = page({ ...KNOW, lang: ui.lang }, kb, 56).map(lineOf)
+        const check = lines.findIndex(l => l.startsWith(w.kb.lastCheck))
+        const from = lines.findIndex(l => l.startsWith(w.kb.opt.label))
+        const to = lines.findIndex(l => l.startsWith(`► ${w.kb.init}`))
+        const watched = [...lines.slice(check + 1, check + 3).filter(l => !/^\S/.test(l)), ...lines.slice(from, to)]
+        for (const l of watched) expect(l.includes('…'), `${ui.lang}: ${l}`).toBe(false)
+      }
+    }
+  })
+
+  test('plan 36: while Claude\'s turn runs nothing on the page pulses; between turns the same buttons do (the live check of 2026-12-01)', () => {
+    const live = (rows: Row[]) => [...new Set(allSegs(rows).filter(x => x.live && x.key?.startsWith('kb:')).map(x => x.key))]
+    const over: TreeKb = { facts: { ...FACTS, topics: { ...FACTS.topics, over: 5 } } }
+    const cases: Array<[TreeKb, string[]]> = [
+      [over, ['kb:optimize:plan']],
+      [{ facts: { ...FACTS, check: { ...FACTS.check!, verdict: 'tidy' } } }, ['kb:optimize:tidy']],
+      [OPT_TOPICS, ['kb:optimize:write']],
+      [{ facts: { ...FACTS, check: undefined } }, ['kb:check:quick']],
+      [{ facts: FRESH }, ['kb:init']],
+      [FRESH_ASKED, ['kb:init:write']],
+    ]
+    for (const [kb, keys] of cases) {
+      expect(live(page(KNOW, kb, 56, undefined, { animate: true }))).toEqual(keys)
+      expect(live(page(KNOW, kb, 56, undefined, { animate: true }, busyTree()))).toEqual([])
+    }
+    // the words beside a step stay: the cue says what the pulse would
+    expect(page(KNOW, { facts: FRESH }, 56, undefined, { animate: true }, busyTree()).map(lineOf).some(l => l.includes('← start here'))).toBe(true)
+  })
+
+  test('plan 37: a core and a policy without the learning rule are set up: no guided start, nothing locked; the rule\'s absence in blue under ► Init, whole in every language', () => {
+    const rows = page(KNOW, NO_LEARN, 56, undefined, { animate: true })
+    const lines = rows.map(lineOf)
+    expect(lines).not.toContain('Getting started')
+    expect(pressOf(rows, 'kb:check:quick')).toBeDefined()
+    expect(pressOf(rows, 'kb:optimize:plan')).toBeDefined()
+    // the Init row: no yellow list, no ✓; the line under it blue, with what it means and the way back
+    const at = lines.findIndex(l => l.startsWith('► Init'))
+    expect(lines[at]).not.toMatch(/missing|✓/)
+    expect(lines[at + 1]).toBe('  no learning rule in the core: Claude learns only when')
+    expect(lines[at + 2]).toBe('  asked; ► Init adds it')
+    expect(allSegs(rows).filter(x => x.text.includes('no learning rule')).every(x => x.color === INFO_COLOR)).toBe(true)
+    // with another part missing too, that one stays yellow and the learning rule is not in its list
+    const both = page(KNOW, { facts: { ...FACTS, missing: ['limits', 'learningRule'] } })
+    expect(allSegs(both).find(x => x.text.startsWith('missing:'))).toMatchObject({ text: 'missing: the size limits', color: 'warning' })
+    // the frame whole: ✓, no blue line
+    expect(page(KNOW).map(lineOf).some(l => l.includes('no learning rule'))).toBe(false)
+    // every language, every width: the line is there whole, wrapped, never cut
+    for (const l of LANGS) for (const cols of [36, 44, 56, 72]) {
+      const w = wordsFor(l.code)
+      const shown = page({ ...KNOW, lang: l.code }, NO_LEARN, cols).map(lineOf)
+      const from = shown.findIndex(x => x.startsWith(`► ${w.kb.init}`))
+      const want = wrapText(w.kb.noLearnRule, cols - 2).map(x => `  ${x}`.trimEnd())
+      expect(shown.slice(from + 1, from + 1 + want.length).map(x => x.trimEnd()), `${l.code} ${cols}`).toEqual(want)
+    }
+  })
+
   test('the optimizer before the frame: a fourth step that waits, with what it will do (plan 32 §6)', () => {
     const rows = page(KNOW, { facts: FRESH })
     expect(rows.map(lineOf)).toContain('4  Optimize after Init')
@@ -3410,10 +3536,10 @@ describe('the optimizations page and the knowledge base page (plan 22)', () => {
   test('the optimizer in Hungarian, and in its help', () => {
     const hu = page({ ...KNOW, lang: 'hu' }, OPT_PLAN).map(lineOf)
     expect(hu.find(l => l.startsWith('Optimalizálás'))).toBe('Optimalizálás  ► terv  ► rendez  ► teljes  ► beír')
-    expect(hu).toContain('  előbb tervez, a ► beír után ír, mentéssel')
+    expect(hu).toContain('  bontja a korlát fölötti fájlokat, vagy rendez; ► beír')
     const help = layout(busyTree(), { ...KNOW, view: 'help', helpFrom: 'knowledge' }, { cols: 56, now: NOW, frame: 0, animate: false, kb: { facts: FACTS } }).map(lineOf)
     expect(help.some(l => l.startsWith('Optimize'))).toBe(true)
-    expect(help.join(' ')).toMatch(/Worth it only\s+after a large rework/)
+    expect(help.join(' ')).toMatch(/Worth it only\s+after\s+a\s+large\s+rework/)
   })
 
   test('the HUD redraws the pages as the others: the title bar, the heading in capitals, the rails', () => {
@@ -3846,9 +3972,18 @@ describe('the Token Diet page (plan 33)', () => {
                 expect(lines.some(l => l.includes(`► ${d.leaveOut}`)), `${which}: ► ${d.leaveOut}`).toBe(true)
                 expect(lines.some(l => l.includes(`✕ ${d.keep}`)), `${which}: ✕ ${d.keep}`).toBe(true)
               }
+              // `► leave out all` beside each group with two proposals (the user's request of 2026-11-30): whole
+              if (diet.out === undefined) {
+                for (const g of ['builtin', 'mcp'] as const) expect(pressOf(all, `diet:out-all:${g}`), `${which}: ${g}`).toEqual({ kind: 'dietTool', act: 'out', group: g })
+                // paged, a row may show on two pages: counted only where the whole page is drawn
+                if (rows === undefined) expect(lines.filter(l => l.includes(`► ${d.leaveAll}`)).length, `${which}: ► ${d.leaveAll}`).toBe(2)
+              }
               if (diet.out) {
                 expect(pressOf(all, 'diet:back:NotebookEdit'), which).toEqual({ kind: 'dietTool', act: 'back', name: 'NotebookEdit' })
                 expect(lines.some(l => l.includes(`↺ ${d.giveBack}`)), `${which}: ↺ ${d.giveBack}`).toBe(true)
+                // `↺ give back all` beside Left out: whole
+                expect(pressOf(all, 'diet:back-all'), which).toEqual({ kind: 'dietTool', act: 'back' })
+                expect(lines.some(l => l.includes(`↺ ${d.giveBackAll}`)), `${which}: ↺ ${d.giveBackAll}`).toBe(true)
               }
               expect(pressOf(all, 'option:dietTools'), which).toEqual({ kind: 'option', field: 'dietTools', value: false })
               // the optimizations page's row with its news fills its width
@@ -3878,18 +4013,26 @@ describe('the Token Diet page (plan 33)', () => {
     // not a proposal: no buttons
     expect(lines[wake + 5]).toMatch(/^MCP servers/)
     expect(lines).toContainEqual(expect.stringMatching(/^  claude_ai_Atlassian_Rovo_2 +41 tools · ~446$/))
-    // two proposals left: `► leave out all`, closing the last group with a proposal (the MCP servers), before the
-    // measured-only groups (the live check of 2026-11-28: under Skills it read as leaving those out)
-    const all = at(/^  ► leave out all$/)
-    expect(all > at(/^  plugin_engineering_datadog /)).toBe(true)
-    expect(lines[all + 1]).toMatch(/^MCP instructions/)
-    // proposals in the built-in tools alone: it closes that group
-    const builtinOnly = page(DIET, { ...CHOSEN, kept: ['ScheduleWakeup', 'claude_ai_Atlassian_Rovo_2'], measure: { ...PROPOSING, items: PROPOSING.items.map(i => (i.group === 'mcp' ? { ...i, proposed: undefined } : i.name === 'ShareOnboardingGuide' ? { ...i, proposed: true as const } : i)) } }).map(lineOf)
-    const allAt = builtinOnly.findIndex(l => /^  ► leave out all$/.test(l))
-    expect(builtinOnly[allAt + 1]).toMatch(/^MCP servers/)
+    // `► leave out all` beside the name of each group that holds a proposal, one too, its value on the right (the
+    // user's request of 2026-11-30), never beside a measured-only group
+    expect(lines).toContainEqual(expect.stringMatching(/^Built-in tools  ► leave out all +4 · ~3\.6k$/))
+    expect(lines.filter(l => /leave out all/.test(l)).length).toBe(2)
+    const fresh = page(DIET, { measure: PROPOSING })
+    const freshLines = fresh.map(lineOf)
+    expect(freshLines).toContainEqual(expect.stringMatching(/^Built-in tools  ► leave out all +4 · ~3\.6k$/))
+    expect(freshLines).toContainEqual(expect.stringMatching(/^MCP servers  ► leave out all +15 · ~1\.2k$/))
+    expect(freshLines.filter(l => /leave out all/.test(l)).length).toBe(2)
+    expect(pressOf(fresh, 'diet:out-all:builtin')).toEqual({ kind: 'dietTool', act: 'out', group: 'builtin' })
+    expect(pressOf(fresh, 'diet:out-all:mcp')).toEqual({ kind: 'dietTool', act: 'out', group: 'mcp' })
+    // where the label, the button and the value do not fit side by side: the button on a row of its own under them
+    const narrow = page(DIET, { measure: PROPOSING }, 36).map(lineOf)
+    const builtin = narrow.findIndex(l => /^Built-in tools/.test(l))
+    expect(narrow[builtin]).toMatch(/^Built-in tools +4 · ~3\.6k$/)
+    expect(narrow[builtin + 1]).toBe('  ► leave out all')
     // the one left out is gone from the unused, and shows under Left out
     expect(lines.filter(l => l.includes('claude_ai_Atlassian_MCP')).length).toBe(1)
-    const left = at(/^Left out +2 · ~904 tokens a request$/)
+    // two left out: `↺ give back all` beside Left out (the user's request of 2026-11-30)
+    const left = at(/^Left out  ↺ give back all +2 · ~904 tokens a request$/)
     expect(left > 0).toBe(true)
     expect(lines[left + 1]).toMatch(/^  from the next session or compaction: /)
     expect(lines).toContainEqual(expect.stringMatching(/^  claude_ai_Atlassian_MCP +28 tools · ~304$/))
@@ -3900,7 +4043,7 @@ describe('the Token Diet page (plan 33)', () => {
     // the presses
     expect(pressOf(rows, 'diet:out:SendFeedback')).toEqual({ kind: 'dietTool', act: 'out', name: 'SendFeedback' })
     expect(pressOf(rows, 'diet:keep:SendFeedback')).toEqual({ kind: 'dietTool', act: 'keep', name: 'SendFeedback' })
-    expect(pressOf(rows, 'diet:out-all')).toEqual({ kind: 'dietTool', act: 'out' })
+    expect(pressOf(rows, 'diet:back-all')).toEqual({ kind: 'dietTool', act: 'back' })
     expect(pressOf(rows, 'diet:back:NotebookEdit')).toEqual({ kind: 'dietTool', act: 'back', name: 'NotebookEdit' })
     expect(pressOf(rows, 'diet:out:ScheduleWakeup')).toEqual({ kind: 'dietTool', act: 'out', name: 'ScheduleWakeup' })
     expect(pressOf(rows, 'diet:keep:ScheduleWakeup')).toBeUndefined()
@@ -3910,13 +4053,15 @@ describe('the Token Diet page (plan 33)', () => {
     expect(segs.find(x => x.text === '✕')?.color).toBe(TITLE_COLOR)
     expect(segs.find(x => x.text === '↺')?.color).toBe(TITLE_COLOR)
     expect(segs.find(x => x.text === 'kept · ')?.color).toBe(INFO_COLOR)
-    // one proposal: no `► leave out all`
-    const one = page(DIET, { ...CHOSEN, kept: ['ScheduleWakeup', 'claude_ai_Atlassian_Rovo_2'] }).map(lineOf)
-    expect(one.some(l => /leave out all/.test(l))).toBe(false)
+    // one left out: `↺ give back all` beside it all the same (the user's request after a live look); no proposal in a
+    // group: no `► leave out all` beside it
+    const one = page(DIET, { ...CHOSEN, out: CHOSEN.out!.slice(0, 1), kept: ['ScheduleWakeup', 'claude_ai_Atlassian_Rovo_2'] }).map(lineOf)
+    expect(one).toContainEqual(expect.stringMatching(/^Left out  ↺ give back all +1 · ~304 tokens a request$/))
+    expect(one).toContainEqual(expect.stringMatching(/^MCP servers +15 · ~1\.2k$/))
     // in Hungarian
     const hu = page({ ...DIET, lang: 'hu' }, CHOSEN).map(lineOf)
     expect(hu).toContainEqual(expect.stringMatching(/^    ► kihagy   ✕ megtart$/))
-    expect(hu).toContainEqual(expect.stringMatching(/^Kihagyva +2 · ~904 token kérésenként$/))
+    expect(hu).toContainEqual(expect.stringMatching(/^Kihagyva  ↺ mindet visszaad +2 · ~904 token kérésenként$/))
   })
 
   test('with the tools part off, or the Token Diet: no buttons and no Left out; its switch dim with the Token Diet off', () => {
@@ -3931,7 +4076,7 @@ describe('the Token Diet page (plan 33)', () => {
     expect(dim.map(lineOf).some(l => /► leave out|^Left out/.test(l))).toBe(false)
     // too few sessions to propose, yet one left out from before still shows, to give back
     const few = page(DIET, FEW_OUT).map(lineOf)
-    expect(few).toContainEqual(expect.stringMatching(/^Left out +1 · ~600 tokens a request$/))
+    expect(few).toContainEqual(expect.stringMatching(/^Left out  ↺ give back all +1 · ~600 tokens a request$/))
   })
 
   test('new proposals: ▲ n new on the optimizations page’s row, its ▸ pulsing, and ▲ beside t; none once seen', () => {
@@ -3962,7 +4107,7 @@ describe('the Token Diet page (plan 33)', () => {
 
   test('the page’s help explains the buttons, Left out, ▲ n new and the switch; the tree’s help the ▲ beside t', () => {
     const help = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'diet' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)
-    for (const re of [/^► leave out +leaves the tool/, /^► leave out all +leaves every proposal/, /^✕ keep +keeps it/, /^Left out +what the pane leaves out/, /^↺ give back +brings it back/, /^▲ 2 new +proposals you have not seen/, /^Leave out tools +off: nothing is proposed/]) {
+    for (const re of [/^► leave out +leaves the tool/, /^► leave out all +beside a group’s name/, /^↺ give back all +brings every one back/, /^✕ keep +keeps it/, /^Left out +what the pane leaves out/, /^↺ give back +brings it back/, /^▲ 2 new +proposals you have not seen/, /^Leave out tools +off: nothing is proposed/]) {
       expect(help, String(re)).toContainEqual(expect.stringMatching(re))
     }
     const opt = layout(busyTree(), { ...UI, view: 'help', helpFrom: 'optimize' }, { cols: 78, now: NOW, frame: 0, animate: false }).map(lineOf)

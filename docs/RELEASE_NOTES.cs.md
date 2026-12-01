@@ -1,5 +1,21 @@
 # Poznámky k vydání
 
+## 0.2.1 (2026-11-30)
+
+Výchozí nastavení stránky kontextu, dvě změny Tokenové diety a velké soubory témat znalostní báze.
+
+- **Optimalizátor dělí velké soubory témat:** `► plán` teď bere také každý soubor tématu nad jeho limitem velikosti a dělí ho po sekcích, slovo od slova, do souborů stejné úrovně; mapa jádra jmenuje každý nový soubor v řádku jeho rodiče. Soubor, který se rozdělit nedá, soubor, který by dělení nechalo nad limitem, a dělení, které vynecháte, zůstanou celé a znovu se nenavrhnou, dokud nevyrostou o desetinu. `plan` s cestou k souboru ho naplánuje znovu (viz [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md)).
+- **Kontrola se ustálí po jednom úklidu:** nadpisy a hlavičkový řádek rozděleného souboru se už nepočítají jako opakování a nález, který úklid záměrně ponechá, se zaznamená a vynechá z verdiktu, dokud se jeho text nezmění.
+- **Stránka znalostní báze říká, co dělá:** řádky optimalizátoru jmenují dělení souborů témat a to, že celý průchod jen přeformulovává; `► plán` pulzuje u souboru tématu nad jeho limitem; rozpor stojí pod poslední kontrolou jako rozhodnutí na vás, a kde je to řádek učení v zásadách, stránka jmenuje řádek `Učení`, který ho vyřeší. Zatímco běží kolo Claude, na stránce nic nepulzuje.
+- **Jádro bez pravidla učení už stránku nezamyká:** vedený start skončí, jakmile existuje jádro se zásadami. Modrý řádek říká, že se Claude pak učí jen na požádání. Po `write`, který nic nezapsal, se `► zapsat` vrátí jen jednou.
+
+- **Zhuštění ve výchozím stavu samo:** u prahu mod teď sám spustí `/compact` na konci kola (přepínač `Samo` na stránce kontextu je zapnutý). Vypněte ho a místo toho dostanete tip. Zhuštění stojí volání shrnutí a podrobnosti se ztratí.
+- **Ve výchozím stavu platí nastavení této relace:** nová relace začíná s volbou `Tato relace` na stránce kontextu, takže změna provedená tam zůstane v té relaci. Chcete-li nastavení změnit i pro nové relace, vyberte nejdřív `Globální`, nebo je nastavte v `/config`.
+- **Nápověda stránky kontextu** to říká.
+- **Tokenová dieta se drží složky projektu:** když se změnila volba, zatímco Claude pracoval v podsložce projektu, mod považoval tu podsložku za projekt. Stránka `Tokenová dieta` pak nezměřila žádné relace a neukazovala nic vynechaného a vynechané nástroje se vrátily do relace až do jejího dalšího spuštění. Mod se teď drží složky, ve které relace začala.
+- **Tokenová dieta, vše najednou:** na stránce `Tokenová dieta` vynechá `► vynechat vše` vedle názvu skupiny všechny návrhy této skupiny a `↺ vrátit vše` vedle `Vynecháno` je všechny vrátí zpět.
+- **Videa:** čtyři krátká videa s anglickým komentářem ukazují strom agentů, znalostní bázi, stránku kontextu a Tokenovou dietu. README a tři průvodci na ně odkazují.
+
 ## 0.2.0 (2026-11-30)
 
 Skilly znalostní báze, stránka optimalizací, Tokenová dieta a zhuštění z panelu.

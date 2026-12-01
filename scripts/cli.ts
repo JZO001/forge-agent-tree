@@ -16,6 +16,7 @@ import { POLICY, gather } from '../hooks/kb/files.ts'
 import { limitsOf } from '../hooks/kb/limits.ts'
 import { topicReads } from '../hooks/kb/reads.ts'
 import { DETECTORS, detectorsOf, ruleEvidence } from '../hooks/kb/detectors.ts'
+import { KEPT, keptOf } from '../hooks/kb/kept.ts'
 import { ignores } from '../hooks/kb/refs.ts'
 import { OPTIMIZE_USAGE, optimizeMain } from './kb-optimize.ts'
 import { WRITE_USAGE, writeMain } from './kb-write.ts'
@@ -93,7 +94,9 @@ export async function main(argv: string[]): Promise<number> {
   // The rule evidence (plan 33 §7): only where the learning wrote detectors.
   const detectors = detectorsOf(await host.read(DETECTORS))
   const rules = detectors.length ? ruleEvidence(detectors, await readShellSessions(root)) : undefined
-  const r = report(m, check(m, parsed.answer), { title: basename(root), at, mode: thorough ? 'thorough' : 'quick', work, ...(reads ? { reads } : {}), ...(rules ? { rules } : {}) })
+  // What a tidy kept on purpose (plan 36 §4.2): listed apart, not counted.
+  const kept = keptOf(await host.read(KEPT))
+  const r = report(m, check(m, parsed.answer), { title: basename(root), at, mode: thorough ? 'thorough' : 'quick', work, ...(reads ? { reads } : {}), ...(rules ? { rules } : {}), kept })
   const warnings = labelWarnings(m.blocks, parsed.answer)
   const paths = reportPaths(at)
   const write = (path: string, text: string) => {

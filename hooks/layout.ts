@@ -172,9 +172,10 @@ export type Press =
   | { kind: 'diet' }
   /**
    * The Token Diet's tools (plan 33 §5): `out` leaves a proposal out (none named: every proposal), `keep` keeps one
-   * (never proposed again), `back` gives one left out back.
+   * (never proposed again), `back` gives one left out back. Without a name: `out` every proposal of `group` (`► leave
+   * out all` beside its name), `back` every one left out (`↺ give back all`; the user's request of 2026-11-30).
    */
-  | { kind: 'dietTool'; act: 'out' | 'keep' | 'back'; name?: string }
+  | { kind: 'dietTool'; act: 'out' | 'keep' | 'back'; name?: string; group?: DietGroup }
   /** Opens the compaction's settings page from the optimizations page (plan 34), or goes back to it. */
   | { kind: 'compactPage' }
   /** Which compaction settings rule in this session (plan 34 §12): the global ones, or the session's own. */
@@ -303,10 +304,10 @@ export const DEFAULT_SETTINGS: Settings['values'] = {
   tokenDiet: true,
   dietLoops: true,
   dietTools: true,
-  // The compaction at a threshold (plan 34, the user's decisions of 2026-11-29): the hint at 50%, its toast on; the
-  // mod compacts on its own only where the person turns it on.
+  // The compaction at a threshold (plan 34, the user's decisions of 2026-11-29): at 50%, its toast on; the mod
+  // compacts on its own unless the person turns it off (the user's decision of 2026-11-30, 0.2.1).
   compactAt: COMPACT_AT,
-  compactAuto: false,
+  compactAuto: true,
   compactToast: true,
 }
 
@@ -1994,10 +1995,11 @@ function pageHelpRows(page: Exclude<HelpPage, 'tree'>, mode: Mode, cols: number,
         ],
         // Leaving tools out (plan 33 §5): the buttons as the page draws them.
         [
-          { label: playLabel(d.leaveOut), said: k.leaveOut },
           { label: playLabel(d.leaveAll), said: k.leaveAll },
+          { label: playLabel(d.leaveOut), said: k.leaveOut },
           { label: signLabel('✕', d.keep), said: k.keep },
           { label: label(d.leftOut), said: k.leftOut },
+          { label: signLabel('↺', d.giveBackAll), said: k.giveBackAll },
           { label: signLabel('↺', d.giveBack), said: k.giveBack },
           { label: [{ text: '▲', color: 'warning' }, { text: ' ' }, { text: d.fresh(2), color: 'warning' }], said: k.fresh },
         ],
@@ -2422,12 +2424,14 @@ export function dietFresh(diet: TreeDiet | undefined, v: Settings['values']): nu
 }
 
 /**
- * The knowledge base's frame set up (plan 30): a core with a policy and the learning rule. Until then the page leads
- * through the init, and the check and the learning wait for it. A core without topic files counts once both are
- * there: an existing core's init adds the rules beside it, and the optimizer splits it (live check, plan 32 §15).
+ * The knowledge base's frame set up (plan 30): a core with a policy. Until then the page leads through the init, and
+ * the check and the learning wait for it. A core without topic files counts once the policy is there: an existing
+ * core's init adds the rules beside it, and the optimizer splits it (live check, plan 32 §15). The learning rule is no
+ * condition (plan 37): a person may leave it out, and the page then said nothing but the init, whose write had nothing
+ * to write (the second project, 2026-12-01).
  */
 export function frameReady(f: KbFacts): boolean {
-  return (f.case === 'kb' || f.case === 'core-without-map') && !f.missing.includes('policy') && !f.missing.includes('learningRule')
+  return (f.case === 'kb' || f.case === 'core-without-map') && !f.missing.includes('policy')
 }
 
 /**
@@ -2479,6 +2483,18 @@ function valueRows(label: string, value: readonly Part[], cols: number): Row[] {
     else groups[groups.length - 1]!.push(p)
   }
   return [head, ...groups.map(g => text(fit([{ text: '  ' }, ...g], [], cols)))]
+}
+
+/**
+ * A label (bold) with a button beside it, two spaces after it, and its value on the right: the Token Diet's `► leave
+ * out all` beside a group and `↺ give back all` beside `Left out` (the user's request of 2026-11-30). Where the three
+ * do not fit side by side, the label and its value as `valueRows` puts them, the button on a row of its own under
+ * them: never cut.
+ */
+function labelButtonRows(label: string, button: Part[], value: readonly Part[], cols: number): Row[] {
+  const left: Part[] = [{ text: label, bold: true }, { text: '  ' }, ...button]
+  if (sum(left) + 1 + sum(value) <= cols) return [text(fit(left, value, cols, true))]
+  return [...valueRows(label, value, cols), ...buttonRows([button], cols, '  ')]
 }
 
 /**
@@ -2647,14 +2663,16 @@ function dietRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: s
   if (on && m && m.sessions >= MIN_MEASURE && m.tokens > 0) {
     if (m.weekly !== undefined) add(text(fit([{ text: '', flex: true }], [info(d.weekly(dollars(m.weekly)))], cols, true)))
     const groups: DietGroup[] = ['builtin', 'mcp', 'instructions', 'skill', 'agent']
-    // `► leave out all` closes the last group that holds a proposal: under a measured-only group (skills) it read as
-    // leaving those out (the live check of 2026-11-28).
-    const lastWith = (['mcp', 'builtin'] as const).find(g => proposals.some(p => p.group === g))
     for (const g of groups) {
       const x = m.groups[g]
       if (!x || x.n === 0) continue
       const value: Part[] = [info(`${x.n} · ~${tokensFine(x.tokens)}`), ...(g === 'builtin' || g === 'mcp' ? [] : [{ text: ` · ${d.measureOnly}`, dim: true }])]
-      add(...valueRows(d.groups[g], value, cols))
+      // `► leave out all` beside the group's name wherever it holds a proposal: its proposals, never a kept one (the
+      // user's request of 2026-11-30; shown from one on, as the user asked after a live look). Only the tools' and the
+      // servers' groups have proposals; the one button closing the last group read, under Skills, as leaving those out
+      // (the live check of 2026-11-28).
+      const mine = proposals.filter(p => p.group === g)
+      add(...(mine.length > 0 ? labelButtonRows(d.groups[g], playButton(d.leaveAll, { kind: 'dietTool', act: 'out', group: g }, `diet:out-all:${g}`), value, cols) : valueRows(d.groups[g], value, cols)))
       // The tools and the servers one by one, the heaviest first: what a later step can leave out.
       for (const item of g === 'builtin' || g === 'mcp' ? m.items.filter(i => i.group === g && !gone.has(i.name)) : []) {
         const isKept = tools && (kept.has(item.name) || item.kept === true)
@@ -2676,13 +2694,14 @@ function dietRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: s
           )
         }
       }
-      if (g === lastWith && proposals.length > 1) add(...buttonRows([playButton(d.leaveAll, { kind: 'dietTool', act: 'out' }, 'diet:out-all')], cols, '  '))
     }
   }
-  // What the person left out (plan 33 §5): its tokens a request, when that takes effect, and `↺ give back` for each.
+  // What the person left out (plan 33 §5): its tokens a request, when that takes effect, `↺ give back all` beside its
+  // name (the user's request of 2026-11-30, from one on) and `↺ give back` for each.
   if (outs.length > 0) {
     const saved = outs.reduce((n, x) => n + x.tokens, 0)
-    add(...valueRows(d.leftOut, [info(`${outs.length} · ${d.perRequest(tokensFine(saved))}`)], cols))
+    const value = [info(`${outs.length} · ${d.perRequest(tokensFine(saved))}`)]
+    add(...labelButtonRows(d.leftOut, signButton('↺', d.giveBackAll, { kind: 'dietTool', act: 'back' }, 'diet:back-all'), value, cols))
     add(...wrapped(d.nextSession, '  '))
     for (const x of outs) {
       add(text(fit([{ text: '  ' }, { text: x.name, flex: true }], [info(`${x.tools !== undefined ? `${w.tools(x.tools)} · ` : ''}~${tokensFine(x.tokens)}`)], cols, true)))
@@ -2803,8 +2822,11 @@ function compactSettingsRow(s: TreeState, cols: number, w: Words, o: LayoutOptio
  * its saving, what changed), the three skills' buttons with a line about each, the learning's mode and the page's
  * options, a note. Taller than the pane, it pages (plan 27): nothing is left out.
  */
-function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: string | undefined, at?: number): Row[] {
+function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, model: string | undefined, at?: number, working = false): Row[] {
   const t = w.kb
+  // While Claude's turn runs, no button pulses: a press would only wait in line, and a check's file is written before
+  // its turn ends (the live check of plan 36, 2026-12-01: ► plan pulsed while the check still wrote its summary).
+  const beat = (parts: Part[]): Part[] => (working ? parts : pulsed(parts, o))
   const kb = o.kb
   const f = kb?.facts
   const v = o.settings?.values ?? DEFAULT_SETTINGS
@@ -2842,6 +2864,12 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     const c = f.check
     const verdict: Part[] = c ? verdictParts(c, w, actedOn(f)).map((p, i) => (i === 2 ? { ...p, flex: true } : p)) : [info(t.noCheck)]
     add(text(fit([column(t.lastCheck, pad), ...verdict], c ? [ago(c.at)] : [], cols)))
+    // A contradiction (plan 36 §4.3): the tidy only lists it, the person settles it; where a side of it is the policy's
+    // learning line, the Learning row below does in one press.
+    if (c && (c.contradictions ?? 0) > 0) {
+      add(trouble(t.decide(c.contradictions ?? 0)))
+      if (c.learning) about(t.decideLearning)
+    }
     // A check the mod started on its own (plan 22 §5): so said, with what it cost.
     const auto = kb?.auto
     if (c && auto && c.at >= auto.at - 60_000) add(text(fit([{ text: '  ' }, info(`${t.byItself}${auto.cost !== undefined ? ` · ${cost(auto.cost)}` : ''}`)], [], cols)))
@@ -2893,7 +2921,7 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     // Set up, and no check yet: `► quick` pulses with its cue until a first verdict (plan 30); nothing waits on it.
     const first = ready && f?.check === undefined && kb?.runs?.check === undefined
     const quick = playButton(t.quick, run('check', checkArgs(false)), 'kb:check:quick')
-    const buttons: Part[] = loaded ? [...(first ? pulsed(quick, o) : quick), gap, ...playButton(t.thorough, run('check', checkArgs(true)), 'kb:check:thorough')] : []
+    const buttons: Part[] = loaded ? [...(first ? beat(quick) : quick), gap, ...playButton(t.thorough, run('check', checkArgs(true)), 'kb:check:thorough')] : []
     skill(name(t.check), buttons, !loaded ? [] : first ? [cue(t.start.next)] : runParts(kb, 'check', w, o, model))
     about(t.checkAbout)
   }
@@ -2923,9 +2951,10 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     }
   }
   // The optimizer's row (plan 32): `► plan`, `► tidy`, `► full`, and the approval its last step waits for: `► write`
-  // for a plan that says split or a list of edits, `► go` for the full pass that stopped at its estimate. That approval
-  // pulses; otherwise `► plan` pulses on a "split it" verdict and `► tidy` on "tidy it"; `► full` never (it rarely
-  // pays). Before a first check the buttons wait, dim, with why.
+  // for a plan that says split, a list of edits or of findings kept as they are, `► go` for the full pass that stopped
+  // at its estimate. That approval pulses; otherwise `► plan` on a "split it" verdict, `► tidy` on "tidy it" unless only
+  // contradictions are left (the person settles those), then `► plan` where a topic file is over its size limit (plan
+  // 36 §5); `► full` never (it rarely pays). Before a first check the buttons wait, dim, with why.
   const optimizeBlock = (): void => {
     const op = t.opt
     const last = f?.optimize
@@ -2935,27 +2964,30 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     const approval =
       last?.step === 'plan' && last.verdict === 'split'
         ? { args: 'write', word: t.write }
-        : last?.step === 'tidy' && (last.applied ?? 0) > 0
+        : last?.step === 'tidy' && ((last.applied ?? 0) > 0 || (last.kept ?? 0) > 0)
           ? { args: 'tidy write', word: t.write }
           : last?.step === 'full-wait'
             ? { args: 'tidy full go', word: op.go }
             : undefined
     const waiting = approval !== undefined && !busy
     const verdict = f?.check?.verdict
-    const button = (word: string, args: string, beat: boolean): Part[] => {
+    const button = (word: string, args: string, lit: boolean): Part[] => {
       const parts = playButton(word, run('optimize', args), `kb:optimize:${args.replace(/ /g, '-') || 'plan'}`)
-      return beat ? pulsed(parts, o) : parts
+      return lit ? beat(parts) : parts
     }
     const dimmed = (word: string): Part[] => [{ text: `► ${word}`, dim: true }]
     // The optimizer answered the latest check already (a plan, its write, a tidy): the verdict's button rests, so a
     // plan that said keep it does not ask for another (live check, plan 32 §15). A newer check lights it again.
     const answered = last !== undefined && f?.check !== undefined && last.at >= f.check.at
     const idle = !waiting && !busy && !answered
+    const decideOnly = (f?.check?.contradictions ?? 0) > 0 && (f?.check?.others ?? 0) === 0
+    const tidyBeats = idle && verdict === 'tidy' && !decideOnly
+    const planBeats = idle && (verdict === 'split' || (!tidyBeats && (f?.topics.over ?? 0) > 0))
     const first: Part[] = !loaded
       ? []
       : !checked
         ? [...dimmed(op.plan), gap, ...dimmed(op.tidy), gap, ...dimmed(op.full)]
-        : [...button(op.plan, '', idle && verdict === 'split'), gap, ...button(op.tidy, 'tidy', idle && verdict === 'tidy'), gap, ...button(op.full, 'tidy full', false)]
+        : [...button(op.plan, '', planBeats), gap, ...button(op.tidy, 'tidy', tidyBeats), gap, ...button(op.full, 'tidy full', false)]
     const second: Part[] = loaded && checked && approval ? button(approval.word, approval.args, waiting) : []
     const right: Part[] = !loaded ? [] : !checked ? [{ text: op.afterCheck, dim: true }] : runParts(kb, 'optimize', w, o, model)
     const all = second.length ? [...first, gap, ...second] : first
@@ -2977,8 +3009,14 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     if (loaded && last) {
       const kbOf = (b: number | undefined): string => (b === undefined ? '?' : kilobytes(b, w.lang))
       const gain = last.ratio !== undefined ? `≈ ${last.ratio >= 0 ? '+' : '−'}${Math.round(Math.abs(last.ratio) * 100)}%` : ''
-      // A step that waits for the person: `▲` yellow; one done or with nothing to do: `✓` green (plan 25).
-      const done = last.step === 'write' || last.step === 'tidy-write' || (last.step === 'plan' && last.verdict !== 'split') || (last.step === 'tidy' && (last.applied ?? 0) === 0)
+      // A step that waits for the person: `▲` yellow; one done or with nothing to do: `✓` green (plan 25). A tidy that
+      // keeps findings waits for its write; one that left only contradictions, for the person (plan 36 §4).
+      const applied = last.applied ?? 0
+      const keeps = last.kept ?? 0
+      const contradictions = last.contradictions ?? 0
+      const done = last.step === 'write' || last.step === 'tidy-write' || (last.step === 'plan' && last.verdict !== 'split') || (last.step === 'tidy' && applied === 0 && keeps === 0 && contradictions === 0)
+      // A plan or a write of the topic files alone: the core only grows by the map's sentences (plan 36 §3).
+      const topicsOnly = (last.topics ?? 0) > 0 && (last.coreAfter ?? 0) >= (last.coreBefore ?? 0)
       const sign = done ? '✓' : '▲'
       const color = done ? 'success' : 'warning'
       // Its words, the fullest first; a narrow pane takes the shorter (the gain left out), then drops the time.
@@ -2986,14 +3024,16 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
       const words: string[] =
         last.step === 'plan'
           ? last.verdict === 'split'
-            ? [op.planned(kbOf(last.coreBefore), kbOf(last.coreAfter), gain), cut(op.planned(kbOf(last.coreBefore), kbOf(last.coreAfter), ''))]
+            ? topicsOnly
+              ? [op.plannedTopics(last.topics ?? 0, last.files ?? 0)]
+              : [op.planned(kbOf(last.coreBefore), kbOf(last.coreAfter), gain), cut(op.planned(kbOf(last.coreBefore), kbOf(last.coreAfter), ''))]
             : [op.keep(gain)]
           : last.step === 'write'
-            ? [op.split(kbOf(last.coreBefore), kbOf(last.coreAfter))]
+            ? [topicsOnly ? op.splitTopics(last.topics ?? 0, last.files ?? 0) : op.split(kbOf(last.coreBefore), kbOf(last.coreAfter))]
             : last.step === 'tidy'
-              ? [(last.applied ?? 0) > 0 ? op.edits(last.applied ?? 0) : op.clean]
+              ? [applied > 0 ? op.edits(applied) : keeps > 0 ? op.keeps(keeps) : contradictions > 0 ? op.forYou(contradictions) : op.clean]
               : last.step === 'tidy-write'
-                ? [op.written(last.applied ?? 0)]
+                ? [applied === 0 && keeps > 0 ? op.recorded(keeps) : op.written(applied)]
                 : [op.waits(kbOf(last.wait?.bytes), dollarRange(last.wait?.low ?? 0, last.wait?.high ?? 0))]
       const lead = `  ${t.last} `
       const when = ago(last.at)
@@ -3006,13 +3046,19 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
   const initBlock = (): void => {
     // The frame's state (plan 25): whole, `✓` green; parts missing, yellow (its word `missing:` the sign: a `▲` would
     // push the list past 56 columns); none yet, the pages' blue.
+    // The learning rule apart (plan 37): without it Claude learns only when asked, which may be the person's choice, so
+    // it is said in the pages' blue on a line of its own, with what it means and the way back.
+    const lacking = f ? f.missing.filter(m => m !== 'learningRule') : []
+    const noLearn = f !== undefined && f.case !== 'none' && f.missing.includes('learningRule')
     const note: Part[] = !f
       ? []
       : f.case === 'none'
         ? [info(t.noKb)]
-        : f.missing.length > 0
-          ? [{ text: t.missing(f.missing.map(m => t.missingItem[m]).join(', ')), color: 'warning', flex: true }]
-          : [{ text: '✓', color: 'success' }, { text: ' ' }, { text: t.complete, color: 'success', flex: true }]
+        : lacking.length > 0
+          ? [{ text: t.missing(lacking.map(m => t.missingItem[m]).join(', ')), color: 'warning', flex: true }]
+          : noLearn
+            ? []
+            : [{ text: '✓', color: 'success' }, { text: ' ' }, { text: t.complete, color: 'success', flex: true }]
     const left: Part[] = [
       ...playButton(t.init, run('init', ''), 'kb:init'),
       { text: ' '.repeat(Math.max(1, pad - width(`► ${t.init}`))) },
@@ -3020,6 +3066,7 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
       ...(note.length > 0 ? note : [{ text: '', flex: true }]),
     ]
     add(text(fit(left, runParts(kb, 'init', w, o, model), cols)))
+    if (noLearn) for (const line of wrapText(t.noLearnRule, Math.max(1, cols - 2))) add(text(fit([{ text: `  ${line}`, color: INFO_COLOR }], [], cols)))
     about(t.initAbout)
   }
   // The guided start (plan 30, the user's request of 2026-11-27): until the frame is set up, the steps in order. The
@@ -3037,7 +3084,7 @@ function knowledgeRows(mode: Mode, cols: number, w: Words, o: LayoutOptions, mod
     const asked = approve.has('init')
     const init = playButton(t.init, run('init', ''), 'kb:init')
     const write = playButton(t.write, run('init', 'write'), 'kb:init:write')
-    const head: Part[] = [{ text: '1  ', bold: true }, ...(running || asked ? init : pulsed(init, o)), ...(asked && !running ? [gap, ...pulsed(write, o)] : [])]
+    const head: Part[] = [{ text: '1  ', bold: true }, ...(running || asked ? init : beat(init)), ...(asked && !running ? [gap, ...beat(write)] : [])]
     const right = running ? runParts(kb, 'init', w, o, model) : []
     const hint = running ? undefined : cue(asked ? s.whenProposed : s.startHere)
     // The cue beside the buttons where it fits, else on a row of its own under them.
@@ -3490,7 +3537,7 @@ function classic(s: TreeState, ui: TreeUi, o: LayoutOptions, cols: number, w: Wo
   if (ui.view === 'sounds') return soundsRows(mode, cols, w, o, ui.pageAt)
   if (ui.view === 'notices') return noticesRows(mode, cols, w, o, ui.pageAt)
   if (ui.view === 'optimize') return optimizeRows(mode, cols, w, o, s, ui)
-  if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt)
+  if (ui.view === 'knowledge') return knowledgeRows(mode, cols, w, o, s.main.model, ui.pageAt, s.main.isBusy)
   if (ui.view === 'diet') return dietRows(mode, cols, w, o, s.main.model, ui.pageAt)
   if (ui.view === 'compact') return compactRows(mode, cols, w, o, s, ui)
   let foot = 2 // a separator and the keys, or the message panel

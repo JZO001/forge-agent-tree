@@ -1,5 +1,21 @@
 # Sürüm notları
 
+## 0.2.1 (2026-11-30)
+
+Bağlam sayfasının varsayılanları, Token Diyeti için iki değişiklik ve bilgi tabanının büyük konu dosyaları.
+
+- **Optimize edici büyük konu dosyalarını böler:** `► plan` artık boyut sınırını aşan her konu dosyasını da alır ve onu bölümlere göre, kelimesi kelimesine, aynı seviyedeki dosyalara böler; çekirdeğin haritası her yeni dosyayı üst dosyasının satırında anar. Bölünemeyen bir dosya, bir bölmenin sınırın üstünde bırakacağı bir dosya ve senin dışarıda bıraktığın bir bölme bütün olarak tutulur ve onda bir büyüyene kadar yeniden önerilmez. Bir dosyanın yoluyla verilen `plan` onu yeniden planlar (bkz. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md)).
+- **Denetim tek bir düzenlemeden sonra durulur:** başlıklar ve bölünmüş bir dosyanın başlık satırı artık tekrar sayılmaz; düzenlemenin bilerek tuttuğu bir bulgu kaydedilir ve metni değişene kadar kararın dışında bırakılır.
+- **Bilgi tabanı sayfası ne yaptığını söyler:** optimize edicinin satırları konu dosyalarının bölünmesini ve tam geçişin yalnızca metni yeniden ifade ettiğini anar; `► plan`, sınırını aşan bir konu dosyası için atar; bir çelişki son denetimin altında kararı sana kalan bir şey olarak durur ve bu politikanın öğrenme satırıysa sayfa onu çözen `Öğrenme` satırını anar. Claude'un turu sürerken sayfada hiçbir şey atmaz.
+- **Öğrenme kuralı olmayan bir çekirdek artık sayfayı kilitlemez:** yönlendirmeli başlangıç, politikası olan bir çekirdek olur olmaz biter. Mavi bir satır, Claude'un o zaman yalnızca istenince öğrendiğini söyler. Hiçbir şey yazmayan bir `write` sonrasında `► yaz` yalnızca bir kez geri gelir.
+
+- **Varsayılan olarak kendiliğinden sıkıştırma:** eşikte mod artık bir turun sonunda `/compact`'ı kendisi çalıştırır (bağlam sayfasındaki `Kendiliğinden` açıktır). Bunun yerine ipucu için onu kapat. Bir sıkıştırma bir özet çağrısına mal olur ve ayrıntılar kaybolur.
+- **Varsayılan olarak bu oturumun ayarları geçerli:** yeni bir oturum, bağlam sayfasında `Bu oturum` seçili olarak başlar; böylece orada yapılan bir değişiklik o oturumda kalır. Ayarları yeni oturumlar için de değiştirmek istersen önce `Genel` seçeneğini seç ya da onları `/config`'te ayarla.
+- **Bağlam sayfasının yardımı** bunu söyler.
+- **Token Diyeti projenin klasörüne bağlı kalır:** Claude projenin bir alt klasöründe çalışırken bir seçenek değiştiğinde mod o alt klasörü proje sanıyordu. `Token Diyeti` sayfası o zaman hiçbir oturumu ölçmüyor ve çıkarılmış hiçbir şey göstermiyordu; çıkarılan araçlar da oturum yeniden başlatılana kadar oturuma geri geliyordu. Mod artık oturumun başladığı klasöre bağlı kalır.
+- **Token Diyeti, hepsi bir kerede:** `Token Diyeti` sayfasında bir grubun adının yanındaki `► tümünü çıkar` o grubun tüm önerilerini çıkarır, `Çıkarılanlar` yanındaki `↺ tümünü geri getir` ise hepsini geri getirir.
+- **Videolar:** İngilizce anlatımlı dört kısa video ajan ağacını, bilgi tabanını, bağlam sayfasını ve Token Diyetini gösterir. README ve üç kılavuz onlara bağlantı verir.
+
 ## 0.2.0 (2026-11-30)
 
 Bilgi tabanı skill'leri, optimizasyonlar sayfası, Token Diyeti ve panelden sıkıştırma.

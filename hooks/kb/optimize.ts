@@ -9,9 +9,11 @@ import type { Findings } from './check'
 import { stamp, when } from './check'
 import type { Block } from './files'
 import { POLICY } from './files'
+import type { Kept } from './kept'
 import type { Limits } from './limits'
 import { BYTES_PER_TOKEN } from './measure'
 import type { Task } from './reads'
+import { learningSide } from './learn'
 import { MODEL_TASKS } from './reads'
 import type { Workload } from './savings'
 import { price } from './savings'
@@ -460,10 +462,14 @@ export type EditKind = 'repeat' | 'stale' | 'reference' | 'verbose' | 'code'
 export const EDIT_KINDS: EditKind[] = ['repeat', 'stale', 'reference', 'verbose', 'code']
 export type Edit = { file: string; kind: EditKind; old: string; new: string; why: string }
 type Quote = { file: string; quote: string }
-export type TidyAnswer = { edits: Edit[]; contradictions: Array<{ a: Quote; b: Quote; note: string }> }
+/** `kept`: the findings, by their number in the tidy's task, the model leaves as they are on purpose (plan 36 §4.2). */
+export type TidyAnswer = { edits: Edit[]; contradictions: Array<{ a: Quote; b: Quote; note: string }>; kept: Array<{ n: number; why: string }> }
 
-/** The model's edits, or what is wrong with their form; `files`: the knowledge base's files it may edit. */
-export function parseTidy(raw: string, files: string[]): { answer?: TidyAnswer; errors: string[] } {
+/**
+ * The model's edits, or what is wrong with their form; `files`: the knowledge base's files it may edit; `keepable`: the
+ * numbers of the findings it may keep (a repeat or stale text). Without them (the full pass) a `kept` list is ignored.
+ */
+export function parseTidy(raw: string, files: string[], keepable?: Set<number>): { answer?: TidyAnswer; errors: string[] } {
   const { value, error } = jsonOf(raw)
   if (error) return { errors: [error] }
   const v = value as Partial<TidyAnswer> | null
@@ -478,7 +484,15 @@ export function parseTidy(raw: string, files: string[]): { answer?: TidyAnswer; 
   })
   const cs = v.contradictions ?? []
   if (!Array.isArray(cs)) err('contradictions: an array is expected')
-  return errors.length ? { errors } : { answer: { edits: v.edits, contradictions: cs as TidyAnswer['contradictions'] }, errors }
+  const ks = keepable ? (v.kept ?? []) : []
+  if (!Array.isArray(ks)) err('kept: an array is expected')
+  else
+    ks.forEach((k, i) => {
+      if (!k || !Number.isInteger(k.n) || !isStr(k.why)) return err(`kept[${i}]: n (a finding's number) and why (a sentence) are expected`)
+      if (!keepable!.has(k.n)) err(`kept[${i}].n: ${k.n} is not a repeat, stale text or reference of the list; only those can be kept`)
+    })
+  const kept = Array.isArray(ks) ? [...new Map(ks.map(k => [k.n, k])).values()] : []
+  return errors.length ? { errors } : { answer: { edits: v.edits, contradictions: cs as TidyAnswer['contradictions'], kept }, errors }
 }
 
 export type Applied = {
@@ -630,10 +644,11 @@ export function planPrompt(o: {
   return L.join('\n')
 }
 
-const EDIT_FORM = (file: string) => [
+const EDIT_FORM = (file: string, kept = false) => [
   '{',
   `  "edits": [{ "file": "${file}", "kind": "repeat", "old": "- Run the tests after every change.", "new": "", "why": "said in full in AGENTS.md" }],`,
-  '  "contradictions": [{ "a": { "file": "AGENTS.md", "quote": "…" }, "b": { "file": "AI/pages.md", "quote": "…" }, "note": "…" }]',
+  `  "contradictions": [{ "a": { "file": "AGENTS.md", "quote": "…" }, "b": { "file": "AI/pages.md", "quote": "…" }, "note": "…" }]${kept ? ',' : ''}`,
+  ...(kept ? ['  "kept": [{ "n": 3, "why": "two log entries of one form about different releases" }]'] : []),
   '}',
 ]
 
@@ -643,36 +658,63 @@ const CAREFUL = [
   "Each edit: `file`; `kind` (repeat, stale, reference, verbose, code); `old`: an exact span of the file, copied character for character, a whole sentence, list item or table row, that stands once in the file; `new`: its replacement (\"\" to remove it); `why`: one sentence, in the knowledge base's language.",
 ]
 
-/** The tidy's task (plan 32 §2.3): an edit for each finding of the last check, or none. */
-export function tidyPrompt(o: { at: string; findings: Findings }): string {
-  const f = o.findings
+/**
+ * The findings as the tidy's task numbers them, from 1: the repeats, the stale text, the dead references, the code's
+ * contradictions, the contradictions. A repeat or stale text carries what kept.json would record for it (plan 36 §4.2).
+ */
+export function numbered(f: Findings): Array<{ text: string; keep?: Pick<Kept, 'kind' | 'a' | 'b'> }> {
   const at = (p: { file: string; line: number }) => `${p.file}:${p.line}`
+  const quote = (p: { file: string; quote: string }) => ({ file: p.file, quote: p.quote })
+  return [
+    ...f.repeats.map(x => ({ text: `repeat: ${at(x.a)} ↔ ${at(x.b)}: ${headOf(x.a.quote)}${x.note ? ` (${x.note})` : ''}`, keep: { kind: 'repeat' as const, a: quote(x.a), b: quote(x.b) } })),
+    ...f.stale.map(x => ({ text: `stale: ${at(x)}: ${headOf(x.quote)} (${x.note})`, keep: { kind: 'stale' as const, a: quote(x) } })),
+    ...f.dead.map(x => ({ text: x.kind === 'section' ? `dead reference: ${x.file}:${x.line} see "${x.ref}", a section now in \`${x.home}\`` : `dead reference: ${x.file}:${x.line} \`${x.ref}\`` })),
+    ...f.drift.map(x => ({ text: `the code contradicts: ${at(x)}: ${headOf(x.quote)}, the code at \`${x.code}\` (${x.note})` })),
+    ...(f.moved ?? []).map(x => ({ text: `through a moved section's old place: ${at(x)} names ${x.ref}, now in \`${x.home}\`: ${headOf(x.quote)}`, keep: { kind: 'moved' as const, a: quote(x) } })),
+    ...f.contradictions.map(x => ({ text: `contradiction (list it, do not edit): ${at(x.a)} ↔ ${at(x.b)} (${x.note})` })),
+  ]
+}
+
+/** The numbers of the findings a tidy may keep: the repeats, the stale text, the references through a moved section's old place. */
+export function keepable(f: Findings): Set<number> {
+  return new Set(numbered(f).flatMap((x, i) => (x.keep ? [i + 1] : [])))
+}
+
+/** What kept.json records for the findings the model kept, by their numbers; `at` the approval's time, ISO 8601. */
+export function keptFrom(f: Findings, picks: TidyAnswer['kept'], at: string): Kept[] {
+  const list = numbered(f)
+  return picks.flatMap(p => {
+    const keep = list[p.n - 1]?.keep
+    return keep ? [{ ...keep, why: p.why, at }] : []
+  })
+}
+
+/** The tidy's task (plan 32 §2.3): an edit for each finding of the last check, or none; plan 36 §4.2 the ones kept. */
+export function tidyPrompt(o: { at: string; findings: Findings }): string {
   const L = [
     `Tidy this project's knowledge base from its last check (${o.at}). Change no file: write the edits as JSON; a script applies them once the user approves the list, and logs them. Read the files around each place first.`,
     '',
     '- A repeat: keep the fuller statement where a reader of its topic stands; replace the other with a short pointer that names the file, or remove it where the pointer adds nothing.',
     '- Stale text: remove it, or bring it to the later decision the knowledge base states.',
     '- A dead reference: name the file that holds it now, or remove the reference. A section named by its title alone keeps its title and gains its file: `see "Sounds" in `AI/sounds.md``.',
+    '- A reference through a moved section\'s old place (`FRONTEND.md` §22, where the section now stands in another file): name the file that holds it now, with the same number (`FRONTEND_COMPONENT_DETAIL.md` §22). Keep it where the line records what was true then (a plan\'s log entry).',
+    '- **Kept as it is:** a repeat, stale text or reference you leave on purpose (two entries of one form about different things, a line the text needs in both places, a numbered step whose removal would renumber what others cite, a record of the past) goes into `kept`, with its number and one sentence why. The check then stops counting it while its text stays as it is. Only these can be kept; a finding you neither edit nor keep counts again in the next check.',
     ...CAREFUL.map(l => '- ' + l),
     '',
-    'Answer with one JSON object of this form, and nothing else (an empty list is a fine answer):',
+    'Answer with one JSON object of this form, and nothing else (empty lists are a fine answer):',
     '```json',
-    ...EDIT_FORM('AI/testing.md'),
+    ...EDIT_FORM('AI/testing.md', true),
     '```',
     '',
     'The findings:',
+    ...numbered(o.findings).map((x, i) => `${i + 1}. ${x.text}`),
   ]
-  for (const x of f.repeats) L.push(`- repeat: ${at(x.a)} ↔ ${at(x.b)}: ${headOf(x.a.quote)}${x.note ? ` (${x.note})` : ''}`)
-  for (const x of f.stale) L.push(`- stale: ${at(x)}: ${headOf(x.quote)} (${x.note})`)
-  for (const x of f.dead) L.push(x.kind === 'section' ? `- dead reference: ${x.file}:${x.line} see "${x.ref}", a section now in \`${x.home}\`` : `- dead reference: ${x.file}:${x.line} \`${x.ref}\``)
-  for (const x of f.drift) L.push(`- the code contradicts: ${at(x)}: ${headOf(x.quote)}, the code at \`${x.code}\` (${x.note})`)
-  for (const x of f.contradictions) L.push(`- contradiction (list it, do not edit): ${at(x.a)} ↔ ${at(x.b)} (${x.note})`)
   return L.join('\n')
 }
 
 /** How many findings a tidy works from. */
 export function findingCount(f: Findings): number {
-  return f.repeats.length + f.stale.length + f.dead.length + f.drift.length + f.contradictions.length
+  return f.repeats.length + f.stale.length + f.dead.length + f.drift.length + f.contradictions.length + (f.moved?.length ?? 0)
 }
 
 /** The full pass's task for one file (plan 32 §2.4; plan 15 §17.2's careful mode), for a subagent of its own. */
@@ -716,6 +758,16 @@ export type OptimizeSummary = {
   edits?: number
   applied?: number
   full?: boolean
+  /** A tidy: the findings it keeps as they are, to record on approval; its write: those recorded (plan 36 §4.2). */
+  kept?: number
+  /** A plan or its write: the topic files over their size limit it splits (plan 36 §3). */
+  topics?: number
+  /**
+   * A tidy or its write: the contradictions it listed for the person to decide, and whether the policy's learning line
+   * is a side of one, which the page's Learning row settles in one press (plan 36 §4.3).
+   */
+  contradictions?: number
+  learning?: true
   /** The full pass waiting to be confirmed: the knowledge base's size and the estimate in dollars. */
   wait?: { bytes: number; low: number; high: number }
   report: string
@@ -759,19 +811,64 @@ export function changed(old: string, now: string, room = 80): { old: string; new
 
 const quoted = (s: string) => '`' + s.replace(/`/g, "'") + '`'
 
-/** The plan's report (plan 32 §2.1/5): no task's text, only counts and shares. */
-export function planReport(o: { title: string; at: Date; d: Draft; b: Balance; work: Work; source: 'transcripts' | 'model'; limits: Limits }): { md: string; summary: OptimizeSummary } {
-  const { d, b } = o
-  const split = b.verdict === 'split'
+/**
+ * The topic files' part of a plan (plan 36 §3.5), from topics.ts: its report lines and numbered items, how many files
+ * it splits and keeps whole, the new files, and what the map's sentences add to the core in bytes.
+ */
+export type TopicPart = { md: string[]; items: string[]; split: number; whole: number; files: number; mapBytes: number }
+
+/**
+ * The plan's report (plan 32 §2.1/5): no task's text, only counts and shares. The core's part where the core was
+ * planned (`d`, `b`), the topic files' part where any is over its size limit (`topics`, plan 36); with both, a
+ * numbered list says what `write` and its numbers approve, the core first.
+ */
+export function planReport(o: { title: string; at: Date; d?: Draft; b?: Balance; work: Work; source: 'transcripts' | 'model'; limits: Limits; topics?: TopicPart; coreBytes?: number }): { md: string; summary: OptimizeSummary } {
+  const tp = o.topics
+  const coreSplit = o.b?.verdict === 'split'
+  const topicSplit = (tp?.split ?? 0) > 0
   const L = [`# Knowledge base split plan: ${o.title}`, '', `Planned on ${when(o.at)}.`, '']
-  L.push(split
-    ? `**▲ SPLIT IT:** the estimated net saving is ${sgn(b.ratio)} of what the always-loaded part costs a session (a split is proposed from ${Math.round(MIN_GAIN * 100)}%).`
-    : `**✓ KEEP IT AS IT IS:** the estimated net saving is ${sgn(b.ratio)} of what the always-loaded part costs a session, under the ${Math.round(MIN_GAIN * 100)}% a split needs.`, '')
-  L.push(split
-    ? 'Next: approve it by running this skill again with `write`. It backs up the knowledge base, moves the text word for word and checks every line. Nothing is committed.'
-    : b.coreBefore > o.limits.core
-      ? `Next: the core stays over its ${o.limits.core / 1024} KB size limit; raise the limit instead (the knowledge base page's Core size limit row, or the line in AI/README.md), and tidy it if the check found anything.`
+  if (tp) {
+    const what = [coreSplit ? `the core, an estimated net saving of ${sgn(o.b!.ratio)} of what it costs a session` : '', topicSplit ? `${tp.split} topic file(s) over their size limit` : ''].filter(Boolean)
+    L.push(what.length
+      ? `**▲ SPLIT IT:** ${what.join('; and ')}.`
+      : `**✓ KEEP IT AS IT IS:** ${o.b ? `the core's estimated net saving, ${sgn(o.b.ratio)}, is under the ${Math.round(MIN_GAIN * 100)}% a split needs` : 'the core needs no split'}, and no topic file is to be split${tp.whole ? ` (${tp.whole} kept whole)` : ''}.`, '')
+    L.push(what.length || tp.whole
+      ? `Next: approve it by running this skill again with \`write\`, and the numbers to keep (none: all). It backs up the knowledge base, moves the text word for word and checks every line${tp.whole ? '; a file kept whole is recorded, so that it is not proposed again until it grows by a tenth' : ''}. Nothing is committed.`
       : 'Next: nothing to split; tidy it if the check found anything.', '')
+    L.push('## What it does', '', ...(o.b ? [`1. The core: ${coreSplit ? `${kb(o.b.coreBefore)} → ${kb(o.b.coreAfter)}, ${o.d!.files.filter(f => !f.existing).length} new file(s)` : `kept as it is (${sgn(o.b.ratio)})`}.`] : []), ...tp.items, '')
+    // The core with every item written: the map's sentences add to it (plan 36 §12, question 11; the second project's
+    // plan of 62 new files took it past its limit, and the report did not say so, plan 36 §15).
+    const before = o.b ? o.b.coreBefore : (o.coreBytes ?? 0)
+    const after = (coreSplit ? o.b!.coreAfter : before) + tp.mapBytes
+    if (topicSplit) {
+      const over = after > o.limits.core
+      L.push(`${over ? '▲ ' : ''}**The core with every item:** ${kb(before)} → ${kb(after)}, its size limit ${o.limits.core / 1024} KB${over ? ': over it. Approve fewer items (each one\'s map sentence is below), or raise the limit (the knowledge base page\'s Core size limit row, or the line in AI/README.md)' : ''}.`, '')
+    }
+    if (!o.b) {
+      L.push(...tp.md)
+      return {
+        md: L.join('\n'),
+        summary: {
+          kind: 'forge-kb-optimize', version: 1, at: o.at.toISOString(), step: 'plan', verdict: topicSplit || tp.whole ? 'split' : 'keep',
+          coreBefore: before, coreAfter: after, files: tp.files, topics: tp.split, report: optimizePaths(o.at, 'plan').md,
+        },
+      }
+    }
+    L.push('## The core', '')
+  }
+  const d = o.d!
+  const b = o.b!
+  const split = b.verdict === 'split'
+  if (!tp) {
+    L.push(split
+      ? `**▲ SPLIT IT:** the estimated net saving is ${sgn(b.ratio)} of what the always-loaded part costs a session (a split is proposed from ${Math.round(MIN_GAIN * 100)}%).`
+      : `**✓ KEEP IT AS IT IS:** the estimated net saving is ${sgn(b.ratio)} of what the always-loaded part costs a session, under the ${Math.round(MIN_GAIN * 100)}% a split needs.`, '')
+    L.push(split
+      ? 'Next: approve it by running this skill again with `write`. It backs up the knowledge base, moves the text word for word and checks every line. Nothing is committed.'
+      : b.coreBefore > o.limits.core
+        ? `Next: the core stays over its ${o.limits.core / 1024} KB size limit; raise the limit instead (the knowledge base page's Core size limit row, or the line in AI/README.md), and tidy it if the check found anything.`
+        : 'Next: nothing to split; tidy it if the check found anything.', '')
+  }
   L.push('| Measure | Value |', '|---|---|')
   L.push(`| The core | ${kb(b.coreBefore)} → ${kb(b.coreAfter)} (its size limit ${o.limits.core / 1024} KB) |`)
   L.push(`| A session | ${o.work.requests} requests, a context of ${Math.round(o.work.ctx / 1000)}k tokens (${o.work.sessions ? `the median of ${o.work.sessions} recorded session(s)` : o.work.few ? `only ${o.work.few} recorded session(s), fewer than ${WORK_MIN}: the defaults` : 'no recorded work: the defaults'}) |`)
@@ -787,10 +884,11 @@ export function planReport(o: { title: string; at: Date; d: Draft; b: Balance; w
   }
   if (d.notes.length) L.push('## Kept in the core, or merged', '', ...d.notes.map(n => `- ${n}`), '')
   L.push('## How this is estimated', '', `A projection, not a measurement. A moved part saves its tokens on every request of a session that does not read its file, and costs ${TURN} turns of the session's context in one that does; each new file's map row costs its tokens on every request. ${TURN} turns a read was calibrated on measured runs of two projects. After a split, the check's "Topic file reads" section counts the real reads.`, '')
+  if (tp) L.push(...tp.md)
   const summary: OptimizeSummary = {
-    kind: 'forge-kb-optimize', version: 1, at: o.at.toISOString(), step: 'plan', verdict: b.verdict,
-    coreBefore: b.coreBefore, coreAfter: b.coreAfter, files: d.files.filter(f => !f.existing).length,
-    ratio: +b.ratio.toFixed(4), usd: +b.usd.net.toFixed(4), report: optimizePaths(o.at, 'plan').md,
+    kind: 'forge-kb-optimize', version: 1, at: o.at.toISOString(), step: 'plan', verdict: split || topicSplit || (tp?.whole ?? 0) > 0 ? 'split' : 'keep',
+    coreBefore: b.coreBefore, coreAfter: tp ? (split ? b.coreAfter : b.coreBefore) + tp.mapBytes : b.coreAfter, files: d.files.filter(f => !f.existing).length + (tp?.files ?? 0),
+    ratio: +b.ratio.toFixed(4), usd: +b.usd.net.toFixed(4), ...(tp ? { topics: tp.split } : {}), report: optimizePaths(o.at, 'plan').md,
   }
   return { md: L.join('\n'), summary }
 }
@@ -805,12 +903,21 @@ export function tidyReport(o: {
   contradictions: TidyAnswer['contradictions']
   unaccounted: Map<string, string[]>
   bytes: { before: number; after: number }
+  /** The findings kept as they are (plan 36 §4.2): their number in the task, where they stand, why. */
+  kept?: Array<{ n: number; text: string; why: string }>
+  /** The policy's text: a contradiction with its learning line names the page's Learning row (plan 36 §4.3). */
+  policy?: string
 }): { md: string; summary: OptimizeSummary } {
+  const kept = o.kept ?? []
+  const learning = o.contradictions.some(c => learningSide([c.a, c.b], o.policy))
   const L = [`# Knowledge base ${o.full ? 'full pass' : 'tidy'}: ${o.title}`, '', `Proposed on ${when(o.at)}. Nothing is changed yet.`, '']
-  L.push(`**${o.dry.applied.length} edit(s)** ready; the knowledge base ${kb(o.bytes.before)} → ${kb(o.bytes.after)}.${o.dry.failed.length ? ` ${o.dry.failed.length} left out: their old text did not stand once in its file.` : ''}`, '')
+  L.push(`**${o.dry.applied.length} edit(s)** ready; the knowledge base ${kb(o.bytes.before)} → ${kb(o.bytes.after)}.${o.dry.failed.length ? ` ${o.dry.failed.length} left out: their old text did not stand once in its file.` : ''}${kept.length ? ` **${kept.length} finding(s) kept as they are.**` : ''}`, '')
+  const keepNote = kept.length ? ` It also records the ${kept.length} finding(s) kept as they are in AI/.kb/kept.json, so that the check stops counting them while their text stays.` : ''
   L.push(o.dry.applied.length
-    ? 'Next: approve them by running this skill again with `tidy write` and the numbers to keep (none: all). It backs up the knowledge base, applies them, replays the log and checks the result. Nothing is committed.'
-    : 'Next: nothing to apply.', '')
+    ? `Next: approve them by running this skill again with \`tidy write\` and the numbers to keep (none: all). It backs up the knowledge base, applies them, replays the log and checks the result.${keepNote} Nothing is committed.`
+    : kept.length
+      ? `Next: no edit to apply. Approve the findings kept as they are by running this skill again with \`tidy write\`: it records them in AI/.kb/kept.json, so that the check stops counting them while their text stays. The knowledge base does not change.`
+      : 'Next: nothing to apply.', '')
   for (const n of o.dry.applied) {
     const e = o.edits[n - 1]!
     const c = changed(e.old, e.new)
@@ -819,11 +926,16 @@ export function tidyReport(o: {
   if (o.dry.failed.length) L.push('', '## Left out', '', ...o.dry.failed.map(f => `- ${f.n}. ${o.edits[f.n - 1]!.file}: ${f.why === 'not found' ? 'the old text was not found word for word' : 'the old text stands more than once'}`))
   const lost = [...o.unaccounted].filter(([, ls]) => ls.length)
   if (lost.length) L.push('', '## Lines no edit accounts for', '', "The full pass's check: these old lines would change without an edit saying so; the file's edits are left out.", ...lost.flatMap(([f, ls]) => ls.map(l => `- ${f}: ${code(l)}`)))
-  if (o.contradictions.length) L.push('', '## Contradictions: yours to decide', '', ...o.contradictions.map(c => `- ${c.a.file} ${code(c.a.quote)} ↔ ${c.b.file} ${code(c.b.quote)}: ${c.note}`))
+  if (kept.length) L.push('', '## Kept as they are', '', 'The check stops counting these once approved, and counts each again when its text changes.', '', ...kept.map(k => `- finding ${k.n}, ${k.text}: ${k.why}`))
+  if (o.contradictions.length) {
+    L.push('', '## Contradictions: yours to decide', '', ...o.contradictions.map(c => `- ${c.a.file} ${code(c.a.quote)} ↔ ${c.b.file} ${code(c.b.quote)}: ${c.note}${learningSide([c.a, c.b], o.policy) ? ' One side is the policy\'s learning line: the knowledge base page\'s Learning row settles it in one press (writes on its own, or proposes first); then reword the other side to match.' : ''}`))
+    L.push('', 'The tidy changes neither side: the check counts a contradiction until one side is changed.')
+  }
   L.push('')
   const summary: OptimizeSummary = {
     kind: 'forge-kb-optimize', version: 1, at: o.at.toISOString(), step: 'tidy', full: o.full,
-    edits: o.edits.length, applied: o.dry.applied.length, report: optimizePaths(o.at, 'tidy').md,
+    edits: o.edits.length, applied: o.dry.applied.length, ...(kept.length ? { kept: kept.length } : {}),
+    ...(o.contradictions.length ? { contradictions: o.contradictions.length } : {}), ...(learning ? { learning: true as const } : {}), report: optimizePaths(o.at, 'tidy').md,
   }
   return { md: L.join('\n'), summary }
 }

@@ -1,6 +1,8 @@
 # Contesto
 
-> **Novità della 0.2.0.** La pagina del contesto nel pannello: il contesto della conversazione a colpo d'occhio, una compattazione con una pressione, e un suggerimento quando il contesto è cresciuto fino al punto in cui compattare conviene, oppure, con un interruttore, la compattazione stessa. Legge ciò che Claude Code riporta sulla sessione. Non esegue nulla che costi token, a meno che tu non confermi una compattazione o attivi la sua modalità automatica, disattivata per impostazione predefinita.
+> **Novità della 0.2.0.** La pagina del contesto nel pannello: il contesto della conversazione a colpo d'occhio, una compattazione con una pressione e, una volta che il contesto è cresciuto fino al punto in cui compattare conviene, la compattazione stessa, oppure, con un interruttore, solo un suggerimento. Legge ciò che Claude Code riporta sulla sessione. Dalla 0.2.1 la sua modalità automatica è attiva per impostazione predefinita: esegue `/compact`, una chiamata di riassunto che costa token. Se la disattivi, la pagina non esegue nulla che costi token, a meno che tu non confermi una compattazione.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: la pagina del contesto, 1 minuto e 4 secondi"></a><br>Un video di 1:04, con narrazione in inglese.</p>
 
 Ogni richiesta che Claude Code invia porta l'intera conversazione. La cache dei prompt rende economico ogni token, ma la conversazione viene riletta a ogni richiesta, così una conversazione lunga costa di più a ogni turno. Una compattazione sostituisce la conversazione con un riassunto, e ogni richiesta successiva porta meno. Claude Code compatta da solo soltanto vicino al limite della finestra di contesto, o dopo circa un'ora di inattività. Su una finestra da 1M questo lascia un lungo tratto in cui ogni richiesta paga diverse centinaia di migliaia di token.
 
@@ -33,11 +35,11 @@ La pagina del contesto mostra a che punto è la conversazione, e dice quando una
 
 ## Primi passi
 
-Premi `t` nel pannello, poi `Contesto`. Non c'è nulla da configurare: per impostazione predefinita il pannello dà solo un suggerimento, al 50%.
+Premi `t` nel pannello, poi `Contesto`. Non c'è nulla da configurare: per impostazione predefinita il pannello compatta da solo al 50%, con le impostazioni proprie di questa sessione.
 
 1. La prima riga della pagina, `Contesto`, mostra la quota e i token. Premila per compattare ora: un pannello ti chiede di confermare (`► compatta ora`).
-2. Quando arriva il suggerimento (un avviso, un rintocco discendente, il `▾` dell'intestazione che pulsa), apri la pagina e decidi.
-3. Per lasciare che il pannello compatti da sé, attiva `Da solo`.
+2. Alla soglia il pannello esegue `/compact` alla fine del turno; il log lo annota.
+3. Per decidere tu, disattiva `Da solo`: arriva invece un suggerimento (un avviso, un rintocco discendente, il `▾` dell'intestazione che pulsa), e tu apri la pagina e decidi.
 
 Il `▾` prima della quota del contesto nell'intestazione apre la stessa conferma dall'albero.
 
@@ -73,7 +75,7 @@ Quindi attivare `Da solo` non avvia nulla di per sé: decide la fine della rispo
 
 ### Il suggerimento
 
-Una volta per ciclo, cioè fino alla compattazione successiva, il pannello dice che compattare conviene:
+Con `Da solo` disattivato, una volta per ciclo, cioè fino alla compattazione successiva, il pannello dice che compattare conviene:
 
 - **un avviso:** `Contesto 52%: compattare ora fa risparmiare ~$0.08 a richiesta · ▾ nell’intestazione`;
 - **un rintocco discendente** (`Compattazione` nella pagina dei suoni);
@@ -84,7 +86,7 @@ Il risparmio sono i token sopra la base al prezzo di lettura della cache del mod
 
 ### Da solo
 
-Con `Da solo` attivo, al punto il pannello esegue da sé `/compact` alla fine del turno, come se lo avessi digitato tu. Non arrivano né avviso né suono; il log lo annota (`compattato (auto · 45%)`). Se il comando non viene eseguito, un avviso dice perché.
+Con `Da solo` attivo (l'impostazione predefinita), al punto il pannello esegue da sé `/compact` alla fine del turno, come se lo avessi digitato tu. Non arrivano né avviso né suono; il log lo annota (`compattato (auto · 45%)`). Se il comando non viene eseguito, un avviso dice perché.
 
 ## Le impostazioni
 
@@ -93,7 +95,7 @@ Nella pagina del contesto, sotto il suo stato:
 | Impostazione | Predefinito | |
 |---|---|---|
 | `Soglia` | 50% | La quota della finestra da cui compattare conviene: dal 20% al 90% a passi di 5, o disattivata. |
-| `Da solo` | off | Al punto il pannello esegue da sé `/compact` alla fine del turno, invece del suggerimento. Costa una chiamata di riassunto. |
+| `Da solo` | on | Al punto il pannello esegue da sé `/compact` alla fine del turno, invece del suggerimento. Costa una chiamata di riassunto. |
 | `Suono` | on | Il rintocco del suggerimento, una volta per ciclo. Lo attiva e disattiva anche la pagina dei suoni (`Compattazione`). |
 | `Avviso` | on | L'avviso del suggerimento, una volta per ciclo. |
 
@@ -101,11 +103,11 @@ Con la soglia disattivata, le altre tre aspettano: sono attenuate e conservano i
 
 ### Globale o questa sessione
 
-La riga sopra di esse, `Impostazioni  ● Globale  ○ Questa sessione`, sceglie quali impostazioni valgono per questa sessione:
+La riga sopra di esse, `Impostazioni  ○ Globale  ● Questa sessione`, sceglie quali impostazioni valgono per questa sessione:
 
 - **Globale:** le opzioni qui sopra, le stesse in ogni sessione, come le conserva `/config`. Una modifica fatta qui va in `/config`.
-- **Questa sessione:** quelle proprie della sessione, separate da `/config`.
-- **Una sessione parte con entrambe uguali**, prese dalle opzioni globali così come sono in quel momento, e le conserva nel suo registro: un `/resume` prosegue con esse. Una modifica fatta in un'altra sessione raggiunge solo le sessioni nuove.
+- **Questa sessione:** quelle proprie della sessione, separate da `/config`. Valgono per impostazione predefinita (dalla 0.2.1), quindi una modifica fatta qui resta in questa sessione.
+- **Una sessione parte con entrambe uguali**, prese dalle opzioni globali così come sono in quel momento, con in vigore le proprie, e le conserva nel suo registro: un `/resume` prosegue con esse. Una modifica fatta in un'altra sessione raggiunge le sessioni nuove solo se è andata in quelle globali.
 
 ## Cosa guadagni, e quando
 
@@ -117,7 +119,7 @@ Un replay delle nostre trascrizioni locali ha stimato la regola prima che veniss
 
 Conviene di più nelle conversazioni lunghe su una finestra da 1M che proseguono dopo la compattazione. Conviene poco o nulla in una conversazione breve, in una sessione che sta per finire, o su una finestra da 200k, dove la guardia la tiene spenta. E può costare più di quanto fa risparmiare dove il lavoro ha bisogno dei dettagli appena discussi: un lungo filo di debug, una modifica a metà su molti file.
 
-Le cifre del replay sono un limite superiore per i soldi: non vede i file riletti dopo una compattazione, i dettagli persi, né la qualità delle risposte. Per questo il pannello per impostazione predefinita dà solo un suggerimento.
+Le cifre del replay sono un limite superiore per i soldi: non vede i file riletti dopo una compattazione, i dettagli persi, né la qualità delle risposte. Dove questi contano di più, disattiva `Da solo`: il pannello allora dà solo un suggerimento.
 
 ## La pagina del pannello
 
@@ -137,7 +139,7 @@ Premi `t`, poi `Contesto`. La pagina, dall'alto:
 
 ## Rischi
 
-- **Una compattazione toglie dettagli.** Il modello potrebbe rileggere dei file, chiedere di nuovo, e a volte sbagliare. Per questo il pannello per impostazione predefinita dà solo un suggerimento, e il suo aiuto lo dice.
+- **Una compattazione toglie dettagli.** Il modello potrebbe rileggere dei file, chiedere di nuovo, e a volte sbagliare. Il pannello compatta da solo per impostazione predefinita, e il suo aiuto dice quanto costa; dove il lavoro ha bisogno dei dettagli, disattiva `Da solo` per avere invece un suggerimento.
 - **L'attesa.** Una compattazione richiede circa 80 secondi. Parte alla fine di un turno, e un messaggio che digiti nel frattempo aspetta in coda.
 - **Il suggerimento potrebbe diventare insistente** se arrivasse spesso. La guardia sopra la base e l'intervallo di 10 minuti lo diradano, e arriva una volta per ciclo.
 - **Claude Code potrebbe cambiare la propria compattazione.** Il tetto del 90% e la misurazione della base non dipendono da come compatta.

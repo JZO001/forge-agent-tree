@@ -1,5 +1,21 @@
 # Bilješke o izdanjima
 
+## 0.2.1 (2026-11-30)
+
+Zadane postavke stranice konteksta, dvije promjene Tokenske dijete i velike datoteke tema baze znanja.
+
+- **Optimizator dijeli velike datoteke tema:** `► plan` sada uzima i svaku datoteku teme iznad njezina ograničenja veličine i dijeli je po odjeljcima, od riječi do riječi, u datoteke iste razine; karta jezgre navodi svaku novu datoteku u retku njezine roditeljske datoteke. Datoteka koja se ne može podijeliti, datoteka koju bi podjela ostavila iznad ograničenja i podjela koju izostaviš zadržavaju se cijele i ne predlažu se ponovno dok ne narastu za desetinu. `plan` sa stazom datoteke ponovno je planira (vidi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md)).
+- **Provjera se ustali nakon jednog sređivanja:** naslovi i uvodni redak podijeljene datoteke više se ne računaju kao ponavljanja, a nalaz koji sređivanje namjerno zadrži bilježi se i ocjena ga izostavlja dok se njegov tekst ne promijeni.
+- **Stranica baze znanja kaže što radi:** retci optimizatora navode podjelu datoteka tema i to da potpuni prolaz samo preoblikuje izričaj; `► plan` pulsira za datoteku teme iznad njezina ograničenja; proturječje stoji ispod zadnje provjere kao tvoje za odluku, a gdje je jedna njegova strana redak učenja u smjernicama, stranica navodi redak `Učenje` koji ga rješava. Dok traje Claudeov krug, ništa na stranici ne pulsira.
+- **Jezgra bez pravila učenja više ne zaključava stranicu:** vođeni početak završava čim postoji jezgra sa smjernicama. Plavi redak kaže da Claude tada uči samo na zahtjev. Nakon `write` koji ništa nije upisao, `► upiši` vraća se samo jednom.
+
+- **Samostalno sažimanje po zadanome:** na pragu mod sada sam pokreće `/compact` na kraju kruga (prekidač `Samo` na stranici konteksta je uključen). Isključi ga ako umjesto toga želiš savjet. Sažimanje košta jedan poziv za sažetak, a pojedinosti se gube.
+- **Po zadanome vrijede postavke ove sesije:** nova sesija počinje s odabranom opcijom `Ova sesija` na stranici konteksta, pa promjena učinjena ondje ostaje u toj sesiji. Da promijeniš postavke i za nove sesije, najprije odaberi `Globalno` ili ih postavi u `/config`.
+- **Pomoć stranice konteksta** to kaže.
+- **Tokenska dijeta drži se mape projekta:** kad se neka postavka promijenila dok je Claude radio u podmapi projekta, mod je tu podmapu smatrao projektom. Stranica `Tokenska dijeta` tada nije izmjerila nijednu sesiju i nije prikazivala ništa kao izostavljeno, a izostavljeni alati vratili su se u sesiju sve dok ona nije ponovno pokrenuta. Mod se sada drži mape u kojoj je sesija započela.
+- **Tokenska dijeta, sve odjednom:** na stranici `Tokenska dijeta` `► izostavi sve` pokraj imena skupine izostavlja sve prijedloge te skupine, a `↺ vrati sve` pokraj `Izostavljeno` vraća sve natrag.
+- **Videi:** četiri kratka videa s engleskom naracijom prikazuju stablo agenata, bazu znanja, stranicu konteksta i Tokensku dijetu. README i tri vodiča povezuju ih.
+
 ## 0.2.0 (2026-11-30)
 
 Skillovi baze znanja, stranica optimizacija, tokenska dijeta i sažimanje iz panela.

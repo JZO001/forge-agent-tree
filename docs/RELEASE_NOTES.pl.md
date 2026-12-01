@@ -1,5 +1,21 @@
 # Informacje o wydaniach
 
+## 0.2.1 (2026-11-30)
+
+Domyślne ustawienia strony kontekstu, dwie zmiany w Diecie tokenowej i duże pliki tematów bazy wiedzy.
+
+- **Optymalizator dzieli duże pliki tematów:** `► plan` bierze teraz także każdy plik tematu ponad jego limitem rozmiaru i dzieli go według sekcji, słowo w słowo, na pliki tego samego poziomu; mapa rdzenia wymienia każdy nowy plik w wierszu jego rodzica. Plik, którego nie da się podzielić, plik, który podział zostawiłby ponad limitem, i podział, który pominiesz, zostają w całości i nie są proponowane ponownie, dopóki nie urosną o jedną dziesiątą. `plan` ze ścieżką pliku planuje go od nowa (zob. [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md)).
+- **Przegląd uspokaja się po jednych porządkach:** nagłówki i wiersz nagłówkowy podzielonego pliku nie liczą się już jako powtórzenia, a ustalenie, które porządki celowo zostawiają, jest odnotowywane i pomijane w ocenie, dopóki jego tekst się nie zmieni.
+- **Strona bazy wiedzy mówi, co robi:** wiersze optymalizatora wymieniają podział plików tematów i to, że pełny przebieg tylko redaguje tekst; `► plan` pulsuje dla pliku tematu ponad jego limitem; sprzeczność stoi pod ostatnim przeglądem jako twoja do rozstrzygnięcia, a tam, gdzie jest nią wiersz nauki w zasadach, strona wskazuje wiersz `Nauka`, który ją rozstrzyga. Gdy trwa tura Claude, nic na stronie nie pulsuje.
+- **Rdzeń bez reguły nauki nie blokuje już strony:** prowadzony start kończy się, gdy jest rdzeń z zasadami. Niebieski wiersz mówi, że Claude uczy się wtedy tylko na prośbę. Po `write`, który niczego nie zapisał, `► zapisz` wraca tylko raz.
+
+- **Kompaktowanie samo, domyślnie włączone:** przy progu mod teraz sam uruchamia `/compact` na końcu tury (`Samo` na stronie kontekstu jest włączone). Wyłącz je, by zamiast tego dostać podpowiedź. Kompaktowanie kosztuje wywołanie podsumowania, a szczegóły przepadają.
+- **Domyślnie obowiązują ustawienia tej sesji:** nowa sesja startuje z wybraną opcją `Ta sesja` na stronie kontekstu, więc zmiana zrobiona tam zostaje w tej sesji. Aby zmienić ustawienia także dla nowych sesji, najpierw wybierz `Globalne` albo ustaw je w `/config`.
+- **Pomoc strony kontekstu** to mówi.
+- **Dieta tokenowa trzyma się folderu projektu:** kiedy zmieniła się opcja, a Claude pracował akurat w podfolderze projektu, mod uznawał ten podfolder za projekt. Strona `Dieta tokenowa` nie mierzyła wtedy żadnych sesji i nie pokazywała nic pominiętego, a pominięte narzędzia wracały do sesji aż do jej ponownego uruchomienia. Mod trzyma się teraz folderu, w którym sesja się zaczęła.
+- **Dieta tokenowa, wszystko naraz:** na stronie `Dieta tokenowa` przycisk `► pomiń wszystkie` obok nazwy grupy pomija wszystkie propozycje tej grupy, a `↺ przywróć wszystkie` obok `Pominięte` przywraca je wszystkie.
+- **Filmy:** cztery krótkie filmy z angielskim komentarzem pokazują drzewo agentów, bazę wiedzy, stronę kontekstu i Dietę tokenową. README i trzy przewodniki do nich odsyłają.
+
 ## 0.2.0 (2026-11-30)
 
 Skille bazy wiedzy, strona optymalizacji, Dieta tokenowa i kompaktowanie z panelu.

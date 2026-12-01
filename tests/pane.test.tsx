@@ -92,6 +92,12 @@ type World = {
   workflowStatus?: string
   /** A Bash call beneath answers an error with this text (the loop sign, plan 33). */
   toolError?: string
+  /**
+   * The session's project root (`session.root` beneath) and the folder its start names (`e.cwd`): an options change's
+   * reload after a shell `cd` starts in a sub-folder of the root. Not given: the kit's own root, and `/`.
+   */
+  root?: string
+  startCwd?: string
   /** The session's tools as the engine built them (`tool.list` beneath; none when not given). */
   toolList?: Array<{ name: string; mcp: boolean }>
   /** No rate limits (an API key, a fresh install): no countdown in the pane. */
@@ -322,6 +328,10 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
     return { value: {} }
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  if (world.root !== undefined) {
+    const root = world.root
+    on('session.root', () => ({ value: root }))
+  }
   // Beneath the spawns and the steps: what reached them, after the mod's hooks.
   const spawns: Array<{ model?: string; fork: boolean }> = []
   on('agent.spawn', (_, e) => {
@@ -360,7 +370,7 @@ async function session($: Engine, on: On, agents: AgentInfo[] = [], world: World
       usage: null,
     }
   })
-  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: world.interactive ?? true })
+  await $.session.start({ cwd: world.startCwd ?? '/', surface: 'terminal', isInteractive: world.interactive ?? true })
   await $.agent.spawn({
     tool_use_id: 'tu1',
     prompt: 'find the auth handlers',
@@ -2739,13 +2749,15 @@ test('the Token Diet’s tools: ► leave out takes a proposal out of the sessio
   const shown = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' | ')
   expect(await ui.find({ key: 'diet:out:CronCreate' }), await shown()).toBeDefined()
   expect(await ui.find({ key: 'diet:keep:azure' })).toBeDefined()
-  expect(await ui.find({ key: 'diet:out-all' })).toBeDefined()
+  // a group with a proposal: `► leave out all` beside its name (the user's request of 2026-11-30)
+  expect(await ui.find({ key: 'diet:out-all:builtin' })).toBeDefined()
   // ► leave out: kept for the project, gone from the session's tools; shown under Left out
   await ui.press({ key: 'diet:out:CronCreate' })
   await clock.advance(1000)
   expect(stored.get(`diet-tools:${cwd}`)).toMatchObject({ out: [{ name: 'CronCreate', group: 'builtin' }] })
   expect(await names()).toEqual(['Bash', 'mcp__azure__acr', 'mcp__azure__aks'])
-  expect(await ui.find({ text: /^Left out +1 · / }), await shown()).toBeDefined()
+  expect(await ui.find({ text: /^Left out  ↺ give back all +1 · / }), await shown()).toBeDefined()
+  expect(await ui.find({ key: 'diet:out-all:builtin' })).toBeUndefined()
   expect(await ui.find({ key: 'diet:back:CronCreate' })).toBeDefined()
   expect(await ui.find({ key: 'diet:out:CronCreate' })).toBeUndefined()
   // ✕ keep: no longer proposed, still in the session; its `► leave out` stays
@@ -2753,7 +2765,7 @@ test('the Token Diet’s tools: ► leave out takes a proposal out of the sessio
   await clock.advance(1000)
   expect(await ui.find({ key: 'diet:keep:azure' })).toBeUndefined()
   expect(await ui.find({ key: 'diet:out:azure' })).toBeDefined()
-  expect(await ui.find({ key: 'diet:out-all' })).toBeUndefined()
+  expect(await ui.find({ key: 'diet:out-all:mcp' })).toBeUndefined()
   expect(await ui.find({ text: /^  azure +kept · 2 tools · ~\d+$/ }), await shown()).toBeDefined()
   expect(await names()).toEqual(['Bash', 'mcp__azure__acr', 'mcp__azure__aks'])
   // ↺ give back: back in the session's tools, and kept from then on
@@ -2802,6 +2814,89 @@ test('the Token Diet’s tools off: the session keeps every tool (plan 33 §5)',
   await ui.unmount()
 })
 
+test('the Token Diet’s ► leave out all beside a group leaves that group’s proposals out; ↺ give back all beside Left out brings every one back, kept (the user’s request of 2026-11-30)', { plugins: [toolProbe] }, async ($, on) => {
+  const files: Record<string, string> = {}
+  const root = 'C:\\proj'
+  const tools = [
+    { name: 'Bash', mcp: false },
+    { name: 'CronCreate', mcp: false },
+    { name: 'ScheduleWakeup', mcp: false },
+    { name: 'mcp__azure__acr', mcp: true },
+    { name: 'mcp__azure__aks', mcp: true },
+    { name: 'mcp__figma__get', mcp: true },
+  ]
+  // 12 sessions over 22 days, each with a prompt and a Bash call: the rest never ran, on enough evidence
+  const dir = `C:/u/.claude/projects/${projectFolder(root)}`
+  for (let i = 0; i < 12; i++) {
+    const ts = new Date(Date.UTC(2026, 10, 1 + i * 2, 10)).toISOString()
+    files[`${dir}/s${i}.jsonl`] =
+      JSON.stringify({ type: 'user', timestamp: ts, entrypoint: 'cli', message: { role: 'user', content: 'go on' } }) +
+      String.fromCharCode(10) +
+      JSON.stringify({ type: 'assistant', timestamp: ts, message: { id: `m${i}`, model: 'claude-opus-5-5', usage: { input_tokens: 1 }, content: [{ type: 'tool_use', id: `t${i}`, name: 'Bash', input: { command: 'ls' } }] } }) +
+      String.fromCharCode(10)
+  }
+  const { clock, stored, toasts } = await session($, on, [], { id: 's1', model: 'claude-opus-5-5', files, env: { USERPROFILE: 'C:/u' }, toolList: tools, root })
+  const tall = { ...pane(56), props: { ...pane(56).props, scroll: { offset: 0, bodyRows: 80 } } }
+  const ui = await $.ui.mount({ ...tall, surface: 'terminal' })
+  const names = (): Promise<string[]> => toolNames($, toasts)
+  const shown = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' | ')
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'diet' })
+  await clock.advance(1000)
+  // two proposals in each group: its `► leave out all` beside its name
+  expect(await ui.find({ key: 'diet:out-all:builtin' }), await shown()).toBeDefined()
+  expect(await ui.find({ key: 'diet:out-all:mcp' })).toBeDefined()
+  // the servers' group: both servers out, the built-in tools stay
+  await ui.press({ key: 'diet:out-all:mcp' })
+  await clock.advance(1000)
+  expect(await names()).toEqual(['Bash', 'CronCreate', 'ScheduleWakeup'])
+  expect((stored.get(`diet-tools:${root}`) as { out: Array<{ name: string }> }).out.map(o => o.name).sort()).toEqual(['azure', 'figma'])
+  expect(await ui.find({ key: 'diet:out-all:mcp' })).toBeUndefined()
+  expect(await ui.find({ key: 'diet:out-all:builtin' })).toBeDefined()
+  // `↺ give back all` beside Left out
+  expect(await ui.find({ key: 'diet:back-all' }), await shown()).toBeDefined()
+  await ui.press({ key: 'diet:out-all:builtin' })
+  await clock.advance(1000)
+  expect(await names()).toEqual(['Bash'])
+  // every one back in the session's tools, each kept from then on: none is proposed again
+  await ui.press({ key: 'diet:back-all' })
+  await clock.advance(1000)
+  expect(await names()).toEqual(tools.map(t => t.name))
+  const back = stored.get(`diet-tools:${root}`) as { out: unknown[]; kept: string[] }
+  expect(back.out).toEqual([])
+  expect([...back.kept].sort()).toEqual(['CronCreate', 'ScheduleWakeup', 'azure', 'figma'])
+  expect(await ui.find({ text: /^Left out/ })).toBeUndefined()
+  expect(await ui.find({ key: 'diet:out-all:builtin' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the Token Diet keeps to the project’s root: a start in a sub-folder (an options change’s reload after a shell cd) reads the root’s records, and its tools stay left out (the live case of 2026-11-30)', { plugins: [toolProbe] }, async ($, on) => {
+  const tools = [{ name: 'Bash', mcp: false }, { name: 'CronCreate', mcp: false }]
+  const root = 'C:\\proj'
+  const { clock, stored, toasts } = await session($, on, [], {
+    id: 's1',
+    model: 'claude-opus-5-5',
+    toolList: tools,
+    env: { USERPROFILE: 'C:/u' },
+    root,
+    startCwd: `${root}\\Mobile.Backend`,
+    store: { language: 'en', [`diet-tools:${root}`]: { out: [{ name: 'CronCreate', group: 'builtin', tokens: 9 }], kept: [], seen: [] } },
+  })
+  // the one left out in the root stays out of the session's tools
+  expect(await toolNames($, toasts)).toEqual(['Bash'])
+  // the page's measurement goes under the root's key, and the page names what was left out
+  const tall = { ...pane(56), props: { ...pane(56).props, scroll: { offset: 0, bodyRows: 80 } } }
+  const ui = await $.ui.mount({ ...tall, surface: 'terminal' })
+  await ui.press({ key: 'key-optimize' })
+  await clock.advance(300)
+  await ui.press({ key: 'diet' })
+  await clock.advance(1000)
+  expect([...stored.keys()].filter(k => k.startsWith('diet')).sort()).toEqual([`diet-tools:${root}`, `diet:${root}`])
+  expect(await ui.find({ text: /CronCreate/ })).toBeDefined()
+  await ui.unmount()
+})
+
 // ── the compaction at a threshold (plan 34) ─────────────────────────────
 
 /** A main turn's end that reached the API: the mod reads the context against the turn before, then decides. */
@@ -2810,7 +2905,7 @@ async function turnEnds($: Engine, turnId: string): Promise<void> {
   await $.turn.complete({ answer: 'done', durationMs: 900, isAborted: false, turnId, reason: 'answer', usage })
 }
 
-test('the compaction’s hint at a turn’s end: under the point nothing; at it the toast once, no /compact; the page says what it saves; a compaction starts a new cycle (plan 34)', async ($, on) => {
+test('the compaction’s hint at a turn’s end: under the point nothing; at it the toast once, no /compact; the page says what it saves; a compaction starts a new cycle (plan 34)', { options: { compactAuto: false } }, async ($, on) => {
   const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
   const { clock, commands, toasts, sounds } = await session($, on, [], world)
   // the session's explorer ends first: nothing compacts while an agent works
@@ -2840,7 +2935,7 @@ test('the compaction’s hint at a turn’s end: under the point nothing; at it 
   await ui.press({ key: 'key-optimize' })
   await clock.advance(300)
   // the optimizations page's Context row: the hint's share first
-  expect(await ui.find({ text: /^Context +▲ 55% · 50% · hint ▸$/ })).toBeDefined()
+  expect(await ui.find({ text: /^Context +▲ 55% · 50% · hint · this session ▸$/ })).toBeDefined()
   // the context page: its Context row first, the hint's line, the state, the settings
   await ui.press({ key: 'compactPage' })
   await clock.advance(300)
@@ -2858,7 +2953,7 @@ test('the compaction’s hint at a turn’s end: under the point nothing; at it 
   await ui.unmount()
 })
 
-test('on its own: at the threshold the mod runs /compact at the turn’s end, with no toast; the log says it was its own (plan 34)', { options: { compactAuto: true } }, async ($, on) => {
+test('on its own, by default (0.2.1): at the threshold the mod runs /compact at the turn’s end, with no toast; the log says it was its own (plan 34)', async ($, on) => {
   const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
   const { clock, commands, toasts } = await session($, on, [], world)
   await $.turn.complete({ answer: 'found', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'answer' })
@@ -2876,7 +2971,7 @@ test('on its own: at the threshold the mod runs /compact at the turn’s end, wi
   await ui.unmount()
 })
 
-test('the hint sounds as the ruling profile says: the session’s own with its sound off, no chime, the toast still; nothing into /config (plan 34 §12)', async ($, on) => {
+test('the hint sounds as the ruling profile says: the session’s own with its sound off, no chime, the toast still; nothing into /config (plan 34 §12)', { options: { compactAuto: false } }, async ($, on) => {
   const world: World = { id: 's1', model: 'claude-opus-5-5', percent: 8, window: 1_000_000 }
   const { clock, toasts, sounds, configSets } = await session($, on, [], world)
   await $.turn.complete({ answer: 'found', durationMs: 10, isAborted: false, turnId: 'x', agentId: 'a1', reason: 'answer' })
@@ -2886,8 +2981,8 @@ test('the hint sounds as the ruling profile says: the session’s own with its s
   await clock.advance(300)
   await ui.press({ key: 'compactPage' })
   await clock.advance(300)
-  await ui.press({ key: 'compact:profile:local' })
-  await clock.advance(300)
+  // the session's own rules from the start (0.2.1)
+  expect(await ui.find({ text: /^Settings +○ Global  ● This session$/ })).toBeDefined()
   await ui.press({ key: 'option:soundCompact' })
   await clock.advance(300)
   expect(await ui.find({ text: /^Sound +○ off$/ })).toBeDefined()
@@ -2901,7 +2996,7 @@ test('the hint sounds as the ruling profile says: the session’s own with its s
   await ui.unmount()
 })
 
-test('the session’s own profile (plan 34 §12): both kept at the session’s start; switched to, its values set; never while an agent works', async ($, on) => {
+test('the session’s own profile (plan 34 §12): both kept at the session’s start, the session’s own ruling (0.2.1); its values set apart from /config; the global ones switched to; never while an agent works', async ($, on) => {
   const a1: AgentInfo = {
     id: 'a1',
     description: 'Find auth handlers',
@@ -2925,17 +3020,22 @@ test('the session’s own profile (plan 34 §12): both kept at the session’s s
   await clock.advance(300)
   await ui.press({ key: 'compactPage' })
   await clock.advance(300)
-  // the session's start kept both profiles at once, alike, the global one ruling
-  const both = { at: 50, auto: false, sound: true, toast: true }
-  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'global', global: both, local: both } })
-  // switch to the session's own, and turn compacting on its own on there: nothing goes into /config
-  await ui.press({ key: 'compact:profile:local' })
-  await clock.advance(300)
+  // the session's start kept both profiles at once, alike, the session's own ruling, compacting on its own (0.2.1)
+  const both = { at: 50, auto: true, sound: true, toast: true }
+  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'local', global: both, local: both } })
+  expect(await ui.find({ text: /^Settings +○ Global  ● This session$/ })).toBeDefined()
+  // turn compacting on its own off in the session's own: nothing goes into /config
   await ui.press({ key: 'option:compactAuto' })
   await clock.advance(300)
-  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'local', global: both, local: { ...both, auto: true } } })
+  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'local', global: both, local: { ...both, auto: false } } })
   expect(configSets).toEqual([])
-  expect(await ui.find({ text: /^Settings +○ Global  ● This session$/ })).toBeDefined()
+  expect(await ui.find({ text: /^On its own +○ off$/ })).toBeDefined()
+  // switch to the global ones: their values rule, still nothing into /config
+  await ui.press({ key: 'compact:profile:global' })
+  await clock.advance(300)
+  expect(stored.get('session:s1')).toMatchObject({ compact: { active: 'global', global: both, local: { ...both, auto: false } } })
+  expect(configSets).toEqual([])
+  expect(await ui.find({ text: /^Settings +● Global  ○ This session$/ })).toBeDefined()
   expect(await ui.find({ text: /^On its own +● on$/ })).toBeDefined()
   // the agent still works: neither a compaction nor a hint
   world.percent = 55

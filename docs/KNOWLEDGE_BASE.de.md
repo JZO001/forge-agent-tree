@@ -2,6 +2,8 @@
 
 > **Neu in 0.2.0.** Vier Skills und eine Seite im Panel richten die Anweisungen ein, prüfen, erweitern und optimieren sie, die Claude Code in jede Sitzung eines Projekts lädt. Sie laufen nur, wenn du sie startest oder wenn du eine von zwei Optionen einschaltest, die standardmäßig aus sind. Was noch nicht gebaut ist, steht unter [Was noch fehlt](#was-noch-fehlt).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: die Wissensbasis, 1 Minute 19 Sekunden"></a><br>Ein Video von 1:19, mit englischem Kommentar.</p>
+
 Claude Code lädt die Anweisungsdatei eines Projekts in jede Sitzung. Das ist `CLAUDE.md` zusammen mit jeder Datei, die sie importiert. Jeder Universal-Subagent und jeder Workflow-Agent lädt sie erneut. Eine solche Datei wächst gern, bis der größte Teil von ihr Aufgaben betrifft, die nicht die gerade anstehende sind.
 
 Eine Wissensbasis hält sie klein. Sie hat zwei Teile:
@@ -67,12 +69,13 @@ AI/
 1. **Installiere den Mod** (siehe die [README](README.de.md#installation)). Die Skills kommen mit.
 2. **Öffne die Seite.** Öffne im Ordner des Projekts das Panel und drücke `t` (die Optimierungsseite). Solange die Wissensbasis nicht eingerichtet ist, sagt ihre Zeile `nicht eingerichtet · ← hier beginnen ▸`. Drücke sie.
    - Oder tippe `/forge-agent-tree:forge-kb-init`: Claude Code listet die Skills unter dem Namen des Plugins auf.
-3. **Folge dem Block `Erste Schritte`.** Er nummeriert die Schritte und markiert den, der dran ist: der Schritt pulsiert, und ein Hinweis daneben sagt es (`← hier beginnen`). Prüfen, Lernen und Optimieren öffnen sich, sobald Init den Rahmen geschrieben hat.
+3. **Folge dem Block `Erste Schritte`.** Er nummeriert die Schritte und markiert den, der dran ist: der Schritt pulsiert, und ein Hinweis daneben sagt es (`← hier beginnen`). Prüfen, Lernen und Optimieren öffnen sich, sobald Init den Rahmen geschrieben hat: einen Kern mit einer Richtlinie. Ein Kern ohne die Lernregel zählt auch; die Seite sagt dann, dass Claude nur auf Anfrage lernt.
 4. **Drücke `► Init`.**
    - Es verschafft sich einen Überblick über das Projekt und stellt in einer Nachricht einige Fragen. Jede Frage lässt sich überspringen, und „die Standardwerte“ ist auch eine Antwort.
    - Dann schlägt es die Dateien vor: ihren Baum, Zweck und Auslöser jeder Datei und einen Entwurf des Kerns. Noch schreibt es nichts.
 5. **Genehmige es.** Lies den Vorschlag, dann drücke `► schreiben` (es pulsiert, `← wenn Claude vorgeschlagen hat`) oder führe den Skill erneut mit `write` aus.
    - `► schreiben` erscheint, sobald die Runde von Init endet, auch nach seinen Fragen: die Seite kann Fragen nicht von einem Vorschlag unterscheiden. Drücke es, sobald Claude die Dateien vorgeschlagen hat.
+   - Hat ein `write` nichts geschrieben, kommt `► schreiben` einmal zurück, falls Claude stattdessen vorgeschlagen hat. Ein zweites `write`, das nichts schreibt, heißt, dass es nichts zu schreiben gab, und es kommt nicht zurück.
    - Warum ein zweiter Druck: die Berechtigungen eines Skills gelten nur für die Runde, in der er gestartet wurde.
    - Ein einfaches „Ja“ funktioniert auch, aber dann fragt Claude Code vor jedem Schreiben um Erlaubnis.
 6. **Von da an** zeigt sich die ganze Seite:
@@ -155,6 +158,12 @@ Er prüft den Kern und die Themendateien und fällt ein Urteil.
 - **Die letzten vier Urteile gelten,** wenn der Kern innerhalb seines Größenlimits liegt oder darüber mit weniger als der Hälfte, die sich aufteilen ließe.
 - **Die Schwellen** (5, 10 und eine Hälfte) sind Erfahrungswerte. Sie wurden an einer Handvoll Projekte festgelegt und gelten für jedes Projekt gleich.
 
+**Was er aus dem Urteil herauslässt** (neu in 0.2.1):
+- **Überschriften und die Kopfzeile einer aufgeteilten Datei** zählen nicht als Wiederholungen: eine Aufteilung lässt die Überschrift eines verschobenen Abschnitts bewusst an ihrer alten Stelle.
+- **Ein bewusst behaltener Fund:** ein Fund, den das Aufräumen des Optimierers mit seinem Grund so belassen hat, wie er ist, wird in `AI/.kb/kept.json` festgehalten. Der Bericht führt ihn unter „Kept on purpose“ auf, und das Urteil lässt ihn heraus, bis sich sein Text ändert. So kommt das Urteil nach einem Aufräumen zur Ruhe.
+- **Ein Verweis über die alte Stelle eines verschobenen Abschnitts** führt durch den an seiner Stelle gelassenen Zeiger weiterhin dorthin. Der Bericht führt ihn für das Aufräumen auf, das ihn auf die neue Datei richten kann.
+- **Themendateien über ihrem Größenlimit** werden mit dem Schritt aufgeführt, der sie aufteilt (`plan` des Optimierers). Eine Datei, die ein Plan ganz gelassen hat, wird getrennt aufgeführt, mit ihrem Grund.
+
 **Die geschätzte Ersparnis.** Der Bericht schätzt auch, was eine Aufteilung gespart hätte. Er spielt die aufgezeichnete interaktive Arbeit des Projekts aus den lokalen Transcripts von Claude Code nach, als wäre der aufteilbare Teil des Kerns schon in Themendateien gewesen.
 - Es ist eine Projektion, keine Messung, und das Urteil hängt nicht von ihr ab.
 - Ein Projekt ohne Verlauf bekommt den Gewinn je Ereignis (eine gecachte Anfrage, ein Kaltstart, ein neuer Agent) und einen Beispieltag, als solche gekennzeichnet.
@@ -203,10 +212,10 @@ Er prüft den Kern und die Themendateien und fällt ein Urteil.
 
 ### forge-kb-optimize: aufteilen, wo es sich lohnt, aufräumen
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Er tut zwei Dinge und schreibt erst, nachdem du genehmigt hast:
-1. **Aufteilen:** er verschiebt, was nur manche Aufgaben brauchen, wortwörtlich aus dem Kern in Themendateien, wo die Bilanz sich lohnt.
+1. **Aufteilen:** er verschiebt, was nur manche Aufgaben brauchen, wortwörtlich aus dem Kern in Themendateien, wo die Bilanz sich lohnt. Er teilt auch die Themendateien auf, die über ihrem Größenlimit liegen.
 2. **Aufräumen:** er behebt, was die Prüfung fand (Wiederholungen, veralteter Text, tote Verweise) oder geht auf Wunsch jede Zeile durch.
 
 **Warum er zuerst schätzt.** Text aus dem Kern zu verschieben spart seine Tokens bei jeder Anfrage einer Sitzung, die ihn nicht liest. Eine Sitzung, die ihn liest, zahlt die Tokens der Datei zurück, und jedes Lesen braucht zusätzliche Runden, von denen jede den ganzen Kontext neu liest. In unseren Tests sparte eine Aufteilung bei einem Projekt 20% und kostete bei einem anderen 15% mehr: dort verließ wenig den Kern, und die meisten Aufgaben lasen die neuen Dateien einzeln zurück. Deshalb schätzt der Optimierer die Bilanz, bevor er etwas vorschlägt, und schlägt nichts vor, wenn es sich nicht lohnt.
@@ -224,16 +233,25 @@ Er tut zwei Dinge und schreibt erst, nachdem du genehmigt hast:
 
 Der Bericht (`AI/.kb/optimize-<time>.md`) nennt den Kern vorher und nachher, die neuen Dateien mit ihren Auslösern und Anteilen, was im Kern bleibt und warum, und die Bilanz. Er zeigt keinen Aufgabentext, nur Zahlen und Anteile.
 
-**`write`** ist die Genehmigung: führe den Skill erneut mit `write` aus oder drücke `► schreiben`. Ein Skript erledigt die Arbeit, ohne Modell:
+**Themendateien über ihrem Größenlimit** (neu in 0.2.1). `plan` nimmt auch jede Themendatei, die über ihrem Größenlimit liegt, es sei denn, ein Plan hat sie ganz gelassen:
+- **Das Modell arbeitet mit der Gliederung der Datei:** ihren Abschnitten, und einen Abschnitt über dem Limit sieht es als seinen einleitenden Teil und seine Unterabschnitte. Es liest einen Teil nur, wo eine Überschrift nicht genug sagt, nie die ganze Datei.
+- **Eine Ebene, kein Baum.** Eine neue Datei steht neben ihrer Elterndatei, und die Karte des Kerns nennt sie in der Zeile der Elterndatei, mit dem, wann sie zu lesen ist: „Vor einem Dialog lies auch `AI/FRONTEND_DIALOGS.md`.“ Die Überschrift eines verschobenen Abschnitts bleibt an ihrer alten Stelle, darunter „Moved word for word to `FRONTEND_DIALOGS.md` on …“, sodass alte Verweise weiterhin dorthin führen.
+- **Das Größenlimit entscheidet, was vorgeschlagen wird; die Schätzung informiert nur.** Jeder Punkt sagt, was die Aufteilung je Sitzung an Tokens sparen oder kosten würde, zum Preis eines Cache-Lesens. Eine Themendatei wird nur bezahlt, wenn eine Aufgabe sie liest, daher spart eine Aufteilung bei einer großen Wissensbasis oft wenig, und der Bericht sagt das: „proposed for the size limit“.
+- **Der Platz im Kern.** Jede neue Datei fügt der Karte des Kerns einen Satz hinzu, bei jeder Anfrage. Das Modell erfährt, wie viel Platz der Kern noch hat, und zieht wenige breite Dateien vielen schmalen vor. Der Bericht nennt bei jedem Punkt die Größe des Kerns: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB“.
+- **Ganz gelassen:** eine Datei, die sich nicht teilen lässt (ein Abschnitt ohne Unterabschnitt oder ein Archiv, das keine Aufgabe liest), bleibt ganz, mit ihrem Grund. Eine Aufteilung, die eine Datei über dem Limit ließe, teilt entweder weiter oder sagt, warum diese Datei ganz bleibt. Eine Aufteilung, die du bei den Nummern auslässt, bleibt ebenfalls ganz, auf dein Wort. Jede wird in `AI/.kb/kept.json` festgehalten und nicht erneut vorgeschlagen, bis sie um ein Zehntel wächst. Um eine erneut zu planen, nenne sie: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Die Berichte drucken diesen Befehl neben jede ganz gelassene Datei.
+
+**`write`** ist die Genehmigung: führe den Skill erneut mit `write` aus oder drücke `► schreiben`. Um nur einige Punkte zu behalten, gib ihre Nummern an: `write 2,4` oder `write 1-5`. Alles, was keine Zahl und kein Bereich ist, wird abgelehnt, und nichts wird geschrieben. Ein Skript erledigt die Arbeit, ohne Modell:
 - erst eine Sicherung;
 - die Blöcke wandern wortwörtlich, unter den Überschriften, unter denen sie standen; jede neue Datei beginnt mit ihrem Titel und einer Zeile, die sagt, wann sie zu lesen ist; die Karte bekommt eine Zeile je Datei, nur mit der Datei und ihrem Auslöser;
 - jede Datei behält ihre Zeilenenden;
 - **die Zeilenprüfung:** jede Zeile des alten Kerns muss wortwörtlich in den neuen Dateien stehen. Bei einem Fehlen oder einem Fehler der Wache wird das Schreiben rückgängig gemacht und die Sicherung wiederhergestellt;
-- es schreibt nichts, wenn sich die Wissensbasis seit dem Plan geändert hat.
+- es schreibt nichts, wenn sich die Wissensbasis seit dem Plan geändert hat;
+- nach der Aufteilung einer Themendatei listet es die Verweise auf, die einen verschobenen Abschnitt über seine alte Stelle erreichen (das nächste Aufräumen bietet an, sie auf die neue Datei zu richten), und die Dateien außerhalb der Wissensbasis, die eine aufgeteilte Datei nennen, etwa ein Befehl oder ein Agent, zum Prüfen von Hand.
 
 **`tidy`** arbeitet mit den Funden der letzten Prüfung. Ist die Prüfung älter als die letzte Änderung der Wissensbasis, verlangt er zuerst eine Prüfung.
 - Das Modell schlägt für jeden Fund eine Änderung vor: der genaue alte Text, der neue Text, die Art und warum.
-- **Er erfindet nie** eine Regel, schwächt kein Muss ab und entfernt nie die Entscheidung eines Menschen oder eine „Won't do“-Zeile. Eine Entwurfsentscheidung bleibt auch dort, wo der Code sie umsetzt. Ein Widerspruch wird für dich aufgelistet, nie entschieden.
+- **Er erfindet nie** eine Regel, schwächt kein Muss ab und entfernt nie die Entscheidung eines Menschen oder eine „Won't do“-Zeile. Eine Entwurfsentscheidung bleibt auch dort, wo der Code sie umsetzt. Ein Widerspruch wird für dich aufgelistet, nie entschieden. Wo eine seiner Seiten die Lernzeile der Richtlinie ist, klärt ihn die Zeile `Lernen` der Seite per Knopfdruck.
+- **Er darf einen Fund so lassen, wie er ist,** mit seinem Grund: etwa zwei Einträge derselben Form, die Verschiedenes festhalten. `tidy write` hält ihn fest, und die Prüfung lässt ihn heraus, bis sich sein Text ändert.
 - Du bekommst eine nummerierte Liste. `tidy write`, mit den Nummern, die du behalten willst (keine: alle), oder `► schreiben` wendet sie an: eine Sicherung, jede Änderung nur dort, wo ihr alter Text genau einmal steht, die Wiedergabe des Logs (die auf den alten Text angewandten Änderungen müssen genau den neuen Text ergeben), die Wache und ein Änderungsprotokoll (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** ist der sorgfältige Durchgang über jede Zeile jeder Datei, nur auf Wunsch: ein Subagent je Datei, mit denselben Regeln und einer weiteren Prüfung, dass jede alte Zeile entweder behalten oder durch eine Änderung erklärt ist.
@@ -241,7 +259,7 @@ Der Bericht (`AI/.kb/optimize-<time>.md`) nennt den Kern vorher und nachher, die
 - **Was es kostet:** etwa $3–6 für eine Wissensbasis von 115 KB, mehr für eine größere. Über 200 KB hält er zuerst mit seiner Schätzung an, und `tidy full go` (oder `► los` auf der Seite) führt ihn aus.
 - **Worauf zu achten ist:** lies die nummerierte Liste, bevor du sie genehmigst. Er schreibt Text um, und über die Widersprüche entscheidest du.
 
-**Was er nicht tut:** er teilt keine Themendatei auf (nur den Kern), committet nicht und läuft nicht von selbst: keine Option startet ihn.
+**Was er nicht tut:** er baut keinen Baum (jede Themendatei bleibt eine Ebene unter der Karte des Kerns), committet nicht und läuft nicht von selbst: keine Option startet ihn. Der volle Durchgang formuliert nur um: er teilt nichts auf.
 
 ## Belege für Regeln
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Zeile | Was sie zeigt |
 |---|---|
 | `Immer geladen` | Die Dateien des Kerns, ihre Größe und eine Schätzung ihrer Tokens. Darunter `▲ über dem Größenlimit von 15 KB`, wenn der Kern über seinem Limit liegt. |
-| `Themendateien` | Wie viele es gibt, wo, und ihre Größe. `▲ 1 über 25 KB`, wenn eine Datei über ihrem Limit liegt. |
-| `Letzte Prüfung` | Das Urteil mit seinem Zeichen und wann sie lief. Darunter die geschätzte Ersparnis, `von selbst · ≈$0.31`, wenn der Mod die Prüfung selbst gestartet hat, und die [Belege für Regeln](#belege-für-regeln) (`Regeln  12 überwacht · ▲ 1 strittig`), wo das Lernen Detektoren geschrieben hat. |
+| `Themendateien` | Wie viele es gibt, wo, und ihre Größe. `▲ 1 über 25 KB`, wenn eine Datei über ihrem Limit liegt; eine Datei, die ein Plan ganz gelassen hat, zählt nicht, bis sie um ein Zehntel wächst. |
+| `Letzte Prüfung` | Das Urteil mit seinem Zeichen und wann sie lief. Darunter die geschätzte Ersparnis, `von selbst · ≈$0.31`, wenn der Mod die Prüfung selbst gestartet hat, und die [Belege für Regeln](#belege-für-regeln) (`Regeln  12 überwacht · ▲ 1 strittig`), wo das Lernen Detektoren geschrieben hat. Ein Widerspruch steht darunter als `▲ 1 Widerspruch · du entscheidest`; wo eine Seite die Lernzeile der Richtlinie ist, sagt eine Zeile, dass die Zeile `Lernen` ihn per Knopfdruck klärt. Solange ein Widerspruch steht, wird das Urteil nie als erledigt markiert. |
 | `Seitdem geändert` | Die Dateien, die bearbeitet wurden, seit die Wissensbasis erfasst wurde, und die neuen (`+AI/x.md`). `▲ neuer Abschnitt am Ende: …`, wenn der Kern an seinem Ende gewachsen ist, was nicht dort ist, wo neues Wissen hingehört. |
 | `Prüfen  ► schnell  ► gründlich` | Führt die Prüfung aus. |
 | `Lernen  ► jetzt  ► vorschlagen` | Führt das Lernen aus. `► jetzt` schreibt oder listet, wie es der Modus des Projekts sagt. Darunter der letzte Eintrag des Lern-Logs (`zuletzt: ✓ 3 Einträge` oder `zuletzt: nichts behalten`). |
-| `► Init` | Führt Init aus. Daneben `✓ der Rahmen ist vollständig` oder was dem Rahmen fehlt (`fehlt: die Richtlinie, …`). |
+| `► Init` | Führt Init aus. Daneben `✓ der Rahmen ist vollständig` oder was dem Rahmen fehlt (`fehlt: die Richtlinie, …`). Ein Kern ohne die Lernregel sagt es in Blau darunter: Claude lernt dann nur auf Anfrage, und `► Init` fügt die Regel hinzu. |
 | `► schreiben` | Erscheint, sobald `► Init` oder `► vorschlagen` in dieser Sitzung fertig ist, und genehmigt, was es vorgeschlagen hat. |
-| `Optimieren  ► planen  ► ordnen  ► voll` | Führt den Optimierer aus: den Plan einer Aufteilung mit ihrer Bilanz, ein Aufräumen nach der letzten Prüfung oder den vollen Durchgang. Darunter die Schätzung des vollen Durchgangs nach der Größe der Wissensbasis und der letzte Schritt (`zuletzt: ▲ Plan: aufteilen · 89.5 KB → 10.3 KB · ≈ +50%`, `zuletzt: ✓ Änderungen geschrieben: 2`). Seine Schaltflächen warten auf eine erste Prüfung. |
-| `► schreiben`, `► los` (Optimieren) | Die Genehmigung, auf die der letzte Schritt des Optimierers wartet: `► schreiben` nach einem Plan, der „aufteilen“ sagt, oder nach einer Liste von Änderungen; `► los` für den vollen Durchgang, der bei seiner Schätzung angehalten hat. Sie pulsiert. |
+| `Optimieren  ► planen  ► ordnen  ► voll` | Führt den Optimierer aus: einen Plan, der den Kern und die Themendateien über ihrem Limit aufteilt, ein Aufräumen nach der letzten Prüfung oder den vollen Durchgang, der nur umformuliert. Darunter die Schätzung des vollen Durchgangs nach der Größe der Wissensbasis und der letzte Schritt (`zuletzt: ▲ Plan: aufteilen · 89.5 KB → 10.3 KB · ≈ +50%`, `zuletzt: ▲ Plan: 5 Themendateien teilen · 7 neue`, `zuletzt: ✓ Änderungen geschrieben: 2`, `zuletzt: ▲ 31 so belassen, zur Freigabe`, `zuletzt: nichts zu beheben · 1 Widerspruch für dich`). Seine Schaltflächen warten auf eine erste Prüfung. |
+| `► schreiben`, `► los` (Optimieren) | Die Genehmigung, auf die der letzte Schritt des Optimierers wartet: `► schreiben` nach einem Plan, der „aufteilen“ sagt, nach einer Liste von Änderungen oder nach Funden, die so belassen werden, wie sie sind; `► los` für den vollen Durchgang, der bei seiner Schätzung angehalten hat. Sie pulsiert. |
 | `Lernen  ● schreibt selbst  ○ schlägt erst vor` | Der Lernmodus. Ein Druck ändert die Zeile der Richtlinie. Gezeigt, sobald das Projekt eine Richtlinie hat. |
 | `Größenlimit des Kerns  − 15 KB +` | Das Größenlimit des Kerns. Ein Druck ändert die Zeile der Richtlinie. Abgeblendet und keine Schaltfläche, solange die Richtlinie keine solche Zeile hat. |
 | `Größenlimit einer Themendatei  − 25 KB +` | Dasselbe für eine Themendatei. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - was gedrückt werden kann, ist cyan;
   - `●` markiert den genutzten Wert und `○` einen anderen Wert;
   - `▲` heißt, dass etwas einen Blick braucht.
-- **Unter jedem Skill** sagt eine Zeile, was er mit den Dateien macht: `liest nur: …` (Prüfen), `schreibt in AGENTS.md/AI/; ► vorschlagen fragt erst` (Lernen), `plant, schreibt nach ► schreiben, mit Sicherung` (Optimieren), `Vorschlag, dann ► schreiben; überschreibt nie` (Init).
-- **Was pulsiert:** `► planen` bei einem Urteil „aufteilen“, `► ordnen` bei „aufräumen“, `► schreiben` oder `► los` des Optimierers, solange sein letzter Schritt auf dich wartet. `► voll` pulsiert nie: es lohnt sich selten.
-- **Solange die Wissensbasis nicht eingerichtet ist,** steht ein Block `Erste Schritte` an der Stelle der Skills:
+- **Unter jedem Skill** sagt eine Zeile, was er mit den Dateien macht: `liest nur: …` (Prüfen), `schreibt in AGENTS.md/AI/; ► vorschlagen fragt erst` (Lernen), `teilt zu große Dateien oder ordnet; ► schreiben` und `► voll: nur Wortlaut · ≈ $… · lohnt sich selten` (Optimieren), `Vorschlag, dann ► schreiben; überschreibt nie` (Init).
+- **Was pulsiert**, immer nur eines: `► schreiben` oder `► los` des Optimierers, solange sein letzter Schritt auf dich wartet; sonst `► planen` bei einem Urteil „aufteilen“, `► ordnen` bei „aufräumen“ (außer wenn nur Widersprüche übrig sind, die nur du klären kannst), dann `► planen`, wo eine Themendatei über ihrem Größenlimit liegt. Sobald der Optimierer auf die Prüfung geantwortet hat, ruht er bis zur nächsten Prüfung. Solange Claudes Runde läuft, pulsiert nichts: ein Druck würde nur in der Warteschlange warten. `► voll` pulsiert nie: es lohnt sich selten.
+- **Solange die Wissensbasis nicht eingerichtet ist** (ein Kern mit einer Richtlinie), steht ein Block `Erste Schritte` an der Stelle der Skills:
   - nummerierte Schritte: `► Init`, dann Prüfen, Lernen und Optimieren, abgeblendet und mit `nach Init` markiert, ohne Schaltfläche, bis Init den Rahmen geschrieben hat;
   - der Schritt, der dran ist, pulsiert, und ein Hinweis in Worten daneben sagt es: `← hier beginnen` neben `► Init`, dann `← wenn Claude vorgeschlagen hat` neben `► schreiben`;
   - unter `► Init`, was dem Rahmen fehlt (`fehlt: …`); ein Projekt ganz ohne Wissensbasis sagt „Noch wird nichts in jede Sitzung geladen.“ über dem Block;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Was noch fehlt
 
 - **Die Bilanz des Optimierers ist eine Schätzung.** Seine 4 Runden je Lesen wurden an zwei Projekten kalibriert, und seine Stichprobe ist das Urteil des Modells, welche Dateien jede Aufgabe lesen würde. Nach einer Aufteilung zeigt der Abschnitt „Topic file reads“ der Prüfung die tatsächlichen Lesezugriffe.
-- **Themendateien werden nicht aufgeteilt,** nur der Kern. Eine Themendatei wird nur bezahlt, wenn eine Aufgabe sie liest.
+- **Eine Themendatei wird nur an ihren Überschriften geteilt.** Ein Abschnitt über dem Größenlimit ohne Unterabschnitt lässt sich nicht teilen und bleibt ganz; gliederst du ihn von Hand in Unterabschnitte, kann ein späterer Plan ihn aufteilen.
+- **Die Aufteilung einer Themendatei dient mehr ihrem Größenlimit als den Tokens.** Eine Themendatei wird nur bezahlt, wenn eine Aufgabe sie liest, daher ist ihre Schätzung nur ein Anhaltspunkt: bei unserem zweiten Projekt war die Schätzung für jede vorgeschlagene Aufteilung ein kleiner Verlust.
 - **Die Schwellen und die Standard-Größenlimits sind Erfahrungswerte.** Sie stammen von einer Handvoll Projekte, von einem leeren bis zu einem, dessen Kern über 50 KB gewachsen war.
 - **Der Modellteil einer Prüfung kann sich von Lauf zu Lauf unterscheiden.** Der Teil des Skripts ist exakt.

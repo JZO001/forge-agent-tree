@@ -49,6 +49,28 @@ export function prose(text: string): Array<[number, string]> {
   return out
 }
 
+/** A split's pointer left where a section stood: "Moved word for word to `X.md` on …" (plan 36 §3.3). */
+export const MOVED = /^\s*Moved word for word to\b/i
+
+/**
+ * The 1-based lines a file's frame repeats by design, never a repeated rule (plan 36 §4.1): every heading (a split
+ * leaves a moved section's heading in its old place, and entries of one form share theirs), the file's header note (the
+ * quoted lines right under its title, "Part of the project's knowledge base … Read this file before …"), and a moved
+ * section's pointer.
+ */
+export function framing(text: string): Set<number> {
+  const out = new Set<number>()
+  const lines = text.split('\n').map(l => l.replace(/\r$/, ''))
+  // The header note: the first quoted lines, after the title and blank lines only.
+  let i = 0
+  while (i < lines.length && lines[i]!.trim() === '') i++
+  if (i < lines.length && /^#\s/.test(lines[i]!)) i++
+  while (i < lines.length && lines[i]!.trim() === '') i++
+  while (i < lines.length && /^\s*>/.test(lines[i]!)) out.add(++i)
+  for (const [n, line] of prose(text)) if (/^#{1,6}\s/.test(line) || MOVED.test(line)) out.add(n)
+  return out
+}
+
 /** Backticked spans of a text outside code fences, with their lines. */
 export function spans(text: string): Array<{ line: number; span: string }> {
   const out: Array<{ line: number; span: string }> = []
@@ -104,4 +126,20 @@ export function locateAll(text: string, quote: string): number[] {
 
 export function locate(text: string, quote: string): number | null {
   return locateAll(text, quote)[0] ?? null
+}
+
+/**
+ * The numbers a person or the model approved: "1,2,5", "1 2 5", ranges "1-53" or "1–53". Anything else is named in
+ * `bad`, and the caller writes nothing: a range read as no number once applied 1 edit of 115 (plan 36 §15).
+ */
+export function numbersOf(s: string): { numbers: number[]; bad: string[] } {
+  const numbers: number[] = []
+  const bad: string[] = []
+  for (const t of s.split(/[,;\s]+/).filter(Boolean)) {
+    const r = /^(\d+)\s*[-–]\s*(\d+)$/.exec(t)
+    if (r && +r[1]! >= 1 && +r[1]! <= +r[2]!) for (let n = +r[1]!; n <= +r[2]!; n++) numbers.push(n)
+    else if (/^\d+$/.test(t) && +t >= 1) numbers.push(+t)
+    else bad.push(t)
+  }
+  return { numbers: [...new Set(numbers)], bad }
 }

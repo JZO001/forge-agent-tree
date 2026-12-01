@@ -2,6 +2,8 @@
 
 > **New in 0.2.0.** A page in the pane that measures what every request of a project carries without using it, offers to leave out the tools the project never uses, and marks an agent that keeps running into the same failure. It reads only files on your machine, calls no model and costs no tokens. It changes something only when you press a button on its page. The parts that are not built yet are listed under [What it is not yet](#what-it-is-not-yet).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: the Token Diet, 1 minute 34 seconds"></a><br>A video of 1:34, narrated in English.</p>
+
 Every request Claude Code sends carries more than your conversation: the descriptions of its tools, the list of the tools it can load on demand, the MCP servers' instructions, the list of skills. Most of it is there in case it is needed. In a given project, much of it never is.
 
 The Token Diet looks at what a project's sessions actually used, compares it with what every request carries, and shows the difference, in tokens a request and as a week's cost. Where the evidence is strong, it offers to leave a tool or an MCP server out of that project's sessions.
@@ -72,9 +74,9 @@ Under each proposal:
 
 - **`► leave out`** takes the tool, or every tool of the MCP server, out of this project's sessions. It is kept for the project in the pane's own store; no file is written, nothing in git changes.
 - **`✕ keep`** keeps it, and the page never proposes it again. Its `► leave out` stays, should you change your mind.
-- **`► leave out all`**, where there are two proposals or more, leaves every proposal out at once.
+- **`► leave out all`**, beside a group's name, leaves all of the group's proposals out at once.
 
-What is left out shows under **Left out**, with what it saves a request, and a **`↺ give back`** under each. Given back, a tool returns and is kept from then on.
+What is left out shows under **Left out**, with what it saves a request, and a **`↺ give back`** under each; **`↺ give back all`** beside its name brings every one back. Given back, a tool returns and is kept from then on.
 
 **When it takes effect:** the session's tool list changes at once, a switch on the page too. A running conversation keeps the tools it has already declared until its next compaction, so its cache holds; a tool it only listed leaves the list with a short note to the model. A new session starts without them.
 
@@ -121,8 +123,8 @@ All three are on by default, and all three are on the Token Diet page's top, and
 - **The optimizations page's row:** `Token Diet   ~2.4k a request unused ▸`; while it measures, a spinner; `▲ 2 new` in yellow for proposals you have not seen yet, and its `▸` pulses when nothing else on the page does.
 - **The Token Diet page**, from the top:
   - the three switches, each with a line about it;
-  - **Tools:** `Unused here` in tokens a request, the week's estimate, the groups with the tools and servers one by one, each proposal with `► leave out   ✕ keep`, a kept one with `kept`;
-  - **Left out**, with `↺ give back` under each;
+  - **Tools:** `Unused here` in tokens a request, the week's estimate, the groups with the tools and servers one by one, each proposal with `► leave out   ✕ keep`, a kept one with `kept`, and `► leave out all` beside a group with proposals;
+  - **Left out**, with `↺ give back all` beside it and `↺ give back` under each;
   - **Measured on:** the sessions and the days it rests on, and when it measured;
   - a note.
 - **On the tree:** `↻n` beside an agent, and a `▲` beside `t` while new proposals wait.

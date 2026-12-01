@@ -1,6 +1,8 @@
 # Contexto
 
-> **Novo na 0.2.0.** A página do contexto no painel: o contexto da conversa num relance, uma compactação a um toque, e uma sugestão quando o contexto cresceu até ao ponto em que compactar compensa, ou, com um interruptor, a própria compactação. Lê o que o Claude Code reporta sobre a sessão. Não corre nada que custe tokens, a menos que confirme uma compactação ou ligue o seu modo automático, que vem desligado por predefinição.
+> **Novo na 0.2.0.** A página do contexto no painel: o contexto da conversa num relance, uma compactação a um toque e, quando o contexto cresceu até ao ponto em que compactar compensa, a própria compactação, ou, com um interruptor, só uma sugestão. Lê o que o Claude Code reporta sobre a sessão. Desde a 0.2.1 o seu modo automático vem ligado por predefinição: corre `/compact`, uma chamada de resumo que custa tokens. Desligado, a página não corre nada que custe tokens, a menos que confirme uma compactação.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Vídeo: a página do contexto, 1 minuto e 4 segundos"></a><br>Um vídeo de 1:04, narrado em inglês.</p>
 
 Cada pedido que o Claude Code envia leva a conversa inteira. A cache de prompts torna cada token barato, mas a conversa é lida de novo em cada pedido, por isso uma conversa longa custa mais a cada turno. Uma compactação substitui a conversa por um resumo, e cada pedido depois dela leva menos. O Claude Code só compacta por si perto do limite da janela de contexto, ou após cerca de uma hora de inatividade. Numa janela de 1M isso deixa um longo trecho em que cada pedido paga várias centenas de milhares de tokens.
 
@@ -33,11 +35,11 @@ A página do contexto mostra em que ponto está a conversa, e diz quando uma com
 
 ## Primeiros passos
 
-Prima `t` no painel, depois `Contexto`. Não há nada a configurar: por predefinição o painel só dá uma sugestão, a 50%.
+Prima `t` no painel, depois `Contexto`. Não há nada a configurar: por predefinição o painel compacta por si a 50%, com as definições próprias desta sessão.
 
 1. A primeira linha da página, `Contexto`, mostra a parte e os tokens. Prima-a para compactar agora: um painel pede-lhe que confirme (`► compactar agora`).
-2. Quando vier a sugestão (um aviso, um sino descendente, o `▾` do cabeçalho a pulsar), abra a página e decida.
-3. Para deixar o painel compactar por si, ligue `Por si`.
+2. No limiar o painel corre `/compact` no fim do turno; o registo anota-o.
+3. Para decidir você, desligue `Por si`: vem uma sugestão em vez disso (um aviso, um sino descendente, o `▾` do cabeçalho a pulsar), e você abre a página e decide.
 
 O `▾` antes da parte do contexto no cabeçalho abre a mesma confirmação a partir da árvore.
 
@@ -73,7 +75,7 @@ Por isso, ligar `Por si` não inicia nada por si só: decide o fim da resposta s
 
 ### A sugestão
 
-Uma vez por ciclo, isto é, até à compactação seguinte, o painel diz que compactar compensa:
+Com `Por si` desligado, uma vez por ciclo, isto é, até à compactação seguinte, o painel diz que compactar compensa:
 
 - **um aviso:** `Contexto 52%: compactar agora poupa ~$0.08 por pedido · ▾ no cabeçalho`;
 - **um sino descendente** (`Compactação` na página de sons);
@@ -84,7 +86,7 @@ A poupança são os tokens acima da base ao preço de leitura da cache do modelo
 
 ### Por si
 
-Com `Por si` ligado, no ponto o painel corre `/compact` ele próprio no fim do turno, como se o tivesse escrito. Não vem nem aviso nem som; o registo anota-o (`compactado (auto · 45%)`). Se o comando não correr, um aviso diz porquê.
+Com `Por si` ligado (a predefinição), no ponto o painel corre `/compact` ele próprio no fim do turno, como se o tivesse escrito. Não vem nem aviso nem som; o registo anota-o (`compactado (auto · 45%)`). Se o comando não correr, um aviso diz porquê.
 
 ## As definições
 
@@ -93,7 +95,7 @@ Na página do contexto, sob o seu estado:
 | Definição | Predefinição | |
 |---|---|---|
 | `Limiar` | 50% | A parte da janela a partir da qual compactar compensa: de 20% a 90% em passos de 5, ou desligado. |
-| `Por si` | off | No ponto o painel corre `/compact` ele próprio no fim do turno, em vez da sugestão. Custa uma chamada de resumo. |
+| `Por si` | on | No ponto o painel corre `/compact` ele próprio no fim do turno, em vez da sugestão. Custa uma chamada de resumo. |
 | `Som` | on | O sino da sugestão, uma vez por ciclo. A página de sons também o liga e desliga (`Compactação`). |
 | `Aviso` | on | O aviso da sugestão, uma vez por ciclo. |
 
@@ -101,11 +103,11 @@ Com o limiar desligado, as outras três esperam: ficam esbatidas e mantêm os se
 
 ### Global ou esta sessão
 
-A linha acima delas, `Definições  ● Global  ○ Esta sessão`, escolhe que definições valem nesta sessão:
+A linha acima delas, `Definições  ○ Global  ● Esta sessão`, escolhe que definições valem nesta sessão:
 
 - **Global:** as opções acima, as mesmas em todas as sessões, tal como o `/config` as guarda. Uma alteração feita aqui vai para o `/config`.
-- **Esta sessão:** as próprias da sessão, à parte do `/config`.
-- **Uma sessão começa com ambas iguais**, tiradas das opções globais tal como estão nesse momento, e guarda-as nos seus dados: um `/resume` continua com elas. Uma alteração feita noutra sessão só chega às sessões novas.
+- **Esta sessão:** as próprias da sessão, à parte do `/config`. Valem por predefinição (desde a 0.2.1), por isso uma alteração feita aqui fica nesta sessão.
+- **Uma sessão começa com ambas iguais**, tiradas das opções globais tal como estão nesse momento, com as próprias em vigor, e guarda-as nos seus dados: um `/resume` continua com elas. Uma alteração feita noutra sessão só chega às sessões novas se tiver ido para as globais.
 
 ## O que ganha, e quando
 
@@ -117,7 +119,7 @@ Uma repetição das nossas próprias transcrições locais pôs um preço na reg
 
 Compensa mais em conversas longas numa janela de 1M que continuam após a compactação. Compensa pouco ou nada numa conversa curta, numa sessão prestes a terminar, ou numa janela de 200k, onde a guarda a mantém desligada. E pode custar mais do que poupa onde o trabalho precisa dos detalhes acabados de discutir: uma longa linha de depuração, uma edição a meio em muitos ficheiros.
 
-Os valores da repetição são um limite superior para o dinheiro: não vê os ficheiros lidos de novo após uma compactação, os detalhes perdidos, nem a qualidade das respostas. É por isso que o painel, por predefinição, só dá uma sugestão.
+Os valores da repetição são um limite superior para o dinheiro: não vê os ficheiros lidos de novo após uma compactação, os detalhes perdidos, nem a qualidade das respostas. Onde isso pesa mais, desligue `Por si`: o painel passa então a dar só uma sugestão.
 
 ## A página do painel
 
@@ -137,7 +139,7 @@ Prima `t`, depois `Contexto`. A página, de cima para baixo:
 
 ## Riscos
 
-- **Uma compactação retira detalhes.** O modelo pode voltar a ler ficheiros, perguntar de novo, e por vezes errar. É por isso que o painel, por predefinição, só dá uma sugestão, e a sua ajuda di-lo.
+- **Uma compactação retira detalhes.** O modelo pode voltar a ler ficheiros, perguntar de novo, e por vezes errar. O painel compacta por si por predefinição, e a sua ajuda diz o que isso custa; onde o trabalho precisa dos detalhes, desligue `Por si` para ter antes uma sugestão.
 - **A espera.** Uma compactação demora cerca de 80 segundos. Começa no fim de um turno, e uma mensagem que escreva entretanto espera na fila.
 - **A sugestão podia tornar-se insistente** se viesse com frequência. A guarda acima da base e o intervalo de 10 minutos tornam-na rara, e vem uma vez por ciclo.
 - **O Claude Code pode mudar a sua própria compactação.** O teto de 90% e a medição da base não dependem de como ele compacta.

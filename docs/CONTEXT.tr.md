@@ -1,6 +1,8 @@
 # Bağlam
 
-> **0.2.0'da yeni.** Paneldeki bağlam sayfası: konuşmanın bağlamı bir bakışta, bir basışla bir sıkıştırma ve bağlam sıkıştırmanın karlı olduğu noktaya büyüdüğünde bir ipucu ya da, bir anahtarla, sıkıştırmanın kendisi. Claude Code'un oturum hakkında bildirdiklerini okur. Bir sıkıştırmayı onaylamadıkça ya da varsayılan olarak kapalı olan otomatik modunu açmadıkça token harcayan hiçbir şey çalıştırmaz.
+> **0.2.0'da yeni.** Paneldeki bağlam sayfası: konuşmanın bağlamı bir bakışta, bir basışla bir sıkıştırma ve bağlam sıkıştırmanın karlı olduğu noktaya büyüdüğünde sıkıştırmanın kendisi ya da, bir anahtarla, yalnızca bir ipucu. Claude Code'un oturum hakkında bildirdiklerini okur. 0.2.1'den beri otomatik modu varsayılan olarak açıktır: token harcayan bir özet çağrısı olan `/compact`'ı çalıştırır. Kapatıldığında sayfa, bir sıkıştırmayı onaylamadıkça token harcayan hiçbir şey çalıştırmaz.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: bağlam sayfası, 1 dakika 4 saniye"></a><br>1:04 uzunluğunda, İngilizce anlatımlı bir video.</p>
 
 Claude Code'un gönderdiği her istek tüm konuşmayı taşır. İstem önbelleği her token'ı ucuz kılar, ama konuşma her istekte yeniden okunur, bu yüzden uzun bir konuşma her turla daha pahalıya gelir. Bir sıkıştırma konuşmanın yerine bir özet koyar ve ondan sonraki her istek daha az taşır. Claude Code yalnızca bağlam penceresinin sınırına yakın ya da yaklaşık bir saat boşta kaldıktan sonra kendiliğinden sıkıştırır. 1M'lik bir pencerede bu, her isteğin birkaç yüz bin token için ödeme yaptığı uzun bir aralık bırakır.
 
@@ -33,11 +35,11 @@ Bağlam sayfası konuşmanın nerede durduğunu gösterir ve bir sıkıştırman
 
 ## Başlarken
 
-Panelde `t`'ye, sonra `Bağlam`'a bas. Kurulacak bir şey yok: varsayılan olarak panel yalnızca %50'de bir ipucu verir.
+Panelde `t`'ye, sonra `Bağlam`'a bas. Kurulacak bir şey yok: varsayılan olarak panel %50'de, bu oturumun kendi ayarlarıyla, kendiliğinden sıkıştırır.
 
 1. Sayfanın ilk satırı, `Bağlam`, payı ve token'ları gösterir. Şimdi sıkıştırmak için ona bas: bir panel onay ister (`► şimdi sıkıştır`).
-2. İpucu geldiğinde (bir toast, alçalan bir çan, başlıktaki `▾`'nin nabız gibi atması), sayfayı aç ve karar ver.
-3. Panelin kendiliğinden sıkıştırması için `Kendiliğinden`'i aç.
+2. Eşikte panel turun sonunda `/compact`'ı çalıştırır; günlük bunu not eder.
+3. Kararı kendin vermek için `Kendiliğinden`'i kapat: bunun yerine bir ipucu gelir (bir toast, alçalan bir çan, başlıktaki `▾`'nin nabız gibi atması), sen de sayfayı açıp karar verirsin.
 
 Başlıkta bağlam payından önceki `▾`, aynı onayı ağaçtan açar.
 
@@ -73,7 +75,7 @@ Yani `Kendiliğinden`'i açmak tek başına hiçbir şey başlatmaz: bir sonraki
 
 ### İpucu
 
-Döngüde bir kez, yani bir sonraki sıkıştırmaya dek, panel sıkıştırmanın karlı olduğunu söyler:
+`Kendiliğinden` kapalıyken, döngüde bir kez, yani bir sonraki sıkıştırmaya dek, panel sıkıştırmanın karlı olduğunu söyler:
 
 - **bir toast:** `Bağlam %52: şimdi sıkıştırmak istek başına ~$0.08 kazandırır · ▾ başlıkta`;
 - **alçalan bir çan** (sesler sayfasında `Sıkıştırma`);
@@ -84,7 +86,7 @@ Tasarruf, tabanın üzerindeki token'ların modelin önbellek okuma fiyatıyla d
 
 ### Kendiliğinden
 
-`Kendiliğinden` açıkken panel, noktada, turun sonunda `/compact`'ı kendisi çalıştırır, sanki sen yazmışsın gibi. Toast ya da ses gelmez; günlük bunu not eder (`sıkıştırıldı (otomatik · %45)`). Komut çalışmazsa bir toast nedenini söyler.
+`Kendiliğinden` açıkken (varsayılan) panel, noktada, turun sonunda `/compact`'ı kendisi çalıştırır, sanki sen yazmışsın gibi. Toast ya da ses gelmez; günlük bunu not eder (`sıkıştırıldı (otomatik · %45)`). Komut çalışmazsa bir toast nedenini söyler.
 
 ## Ayarlar
 
@@ -93,7 +95,7 @@ Bağlam sayfasında, durumunun altında:
 | Ayar | Varsayılan | |
 |---|---|---|
 | `Eşik` | %50 | Pencerenin, sıkıştırmanın karlı olduğu payı: 5'lik adımlarla %20'den %90'a ya da kapalı. |
-| `Kendiliğinden` | kapalı | Noktada panel, ipucu yerine turun sonunda `/compact`'ı kendisi çalıştırır. Bir özet çağrısına mal olur. |
+| `Kendiliğinden` | açık | Noktada panel, ipucu yerine turun sonunda `/compact`'ı kendisi çalıştırır. Bir özet çağrısına mal olur. |
 | `Ses` | açık | İpucunun çanı, döngüde bir kez. Sesler sayfası da onu açıp kapatır (`Sıkıştırma`). |
 | `Toast` | açık | İpucunun toast'u, döngüde bir kez. |
 
@@ -101,11 +103,11 @@ Eşik kapalıyken diğer üçü bekler: soluk görünürler ve değerlerini koru
 
 ### Genel ya da bu oturum
 
-Üstlerindeki satır, `Ayarlar  ● Genel  ○ Bu oturum`, bu oturumda hangi ayarların geçerli olduğunu seçer:
+Üstlerindeki satır, `Ayarlar  ○ Genel  ● Bu oturum`, bu oturumda hangi ayarların geçerli olduğunu seçer:
 
 - **Genel:** yukarıdaki seçenekler, `/config`'in tuttuğu gibi her oturumda aynı. Burada yapılan bir değişiklik `/config`'e gider.
-- **Bu oturum:** oturumun kendi ayarları, `/config`'ten ayrı.
-- **Bir oturum ikisi aynıyken başlar**, o anki halleriyle genel seçeneklerden alınmış olarak, ve onları kendi kaydında tutar: bir `/resume` onlarla devam eder. Başka bir oturumda yapılan bir değişiklik yalnızca yeni oturumlara ulaşır.
+- **Bu oturum:** oturumun kendi ayarları, `/config`'ten ayrı. Varsayılan olarak geçerlidir (0.2.1'den beri), bu yüzden burada yapılan bir değişiklik bu oturumda kalır.
+- **Bir oturum ikisi aynıyken başlar**, o anki halleriyle genel seçeneklerden alınmış olarak ve kendi ayarları geçerli olarak, ve onları kendi kaydında tutar: bir `/resume` onlarla devam eder. Başka bir oturumda yapılan bir değişiklik yeni oturumlara yalnızca genel ayarlara gittiyse ulaşır.
 
 ## Ne kazanırsın ve ne zaman
 
@@ -117,7 +119,7 @@ Kendi yerel dökümlerimizin bir yeniden oynatımı, kuralı yapılmadan önce f
 
 En çok, sıkıştırmadan sonra devam eden, 1M'lik bir penceredeki uzun konuşmalarda kazandırır. Kısa bir konuşmada, bitmek üzere olan bir oturumda ya da korumanın onu kapalı tuttuğu 200k'lık bir pencerede az kazandırır ya da hiç kazandırmaz. Ve işin az önce konuşulan ayrıntılara ihtiyaç duyduğu yerde kazandırdığından fazlasına mal olabilir: uzun bir hata ayıklama dizisi, birçok dosyaya yayılan yarım kalmış bir düzenleme.
 
-Yeniden oynatımın rakamları para için bir üst sınırdır: bir sıkıştırmadan sonra yeniden okunan dosyaları, kaybolan ayrıntıları ya da yanıtların kalitesini görmez. Bu yüzden panel varsayılan olarak yalnızca bir ipucu verir.
+Yeniden oynatımın rakamları para için bir üst sınırdır: bir sıkıştırmadan sonra yeniden okunan dosyaları, kaybolan ayrıntıları ya da yanıtların kalitesini görmez. Bunların daha önemli olduğu yerde `Kendiliğinden`'i kapat: panel o zaman yalnızca bir ipucu verir.
 
 ## Panelin sayfası
 
@@ -137,7 +139,7 @@ Yeniden oynatımın rakamları para için bir üst sınırdır: bir sıkıştır
 
 ## Riskler
 
-- **Bir sıkıştırma ayrıntıları siler.** Model dosyaları yeniden okuyabilir, yeniden sorabilir ve bazen bir hata yapabilir. Bu yüzden panel varsayılan olarak yalnızca bir ipucu verir ve yardımı bunu söyler.
+- **Bir sıkıştırma ayrıntıları siler.** Model dosyaları yeniden okuyabilir, yeniden sorabilir ve bazen bir hata yapabilir. Panel varsayılan olarak kendiliğinden sıkıştırır ve yardımı bunun neye mal olduğunu söyler; işin ayrıntılara ihtiyaç duyduğu yerde, bunun yerine bir ipucu için `Kendiliğinden`'i kapat.
 - **Bekleme.** Bir sıkıştırma yaklaşık 80 saniye sürer. Bir turun sonunda başlar ve bu arada yazdığın bir mesaj sırada bekler.
 - **İpucu sık gelseydi** rahatsız edebilirdi. Tabanın üzerindeki koruma ve 10 dakikalık ara onu seyreltir ve döngüde bir kez gelir.
 - **Claude Code kendi sıkıştırmasını değiştirebilir.** %90 tavanı ve tabanın ölçümü, onun nasıl sıkıştırdığına bağlı değildir.

@@ -2,6 +2,8 @@
 
 > **Nowość w 0.2.0.** Strona w panelu, która mierzy, co każde zapytanie projektu niesie bez używania, proponuje pominięcie narzędzi, których projekt nigdy nie używa, i oznacza agenta, który wciąż wpada w ten sam błąd. Czyta tylko pliki na twoim komputerze, nie wywołuje żadnego modelu i nie kosztuje tokenów. Zmienia coś tylko wtedy, gdy naciśniesz przycisk na jej stronie. Części, których jeszcze nie zbudowano, wymienia rozdział [Czego jeszcze nie ma](#czego-jeszcze-nie-ma).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Film: Dieta tokenowa, 1 minuta 34 sekundy"></a><br>Film trwający 1:34, z angielskim komentarzem.</p>
+
 Każde zapytanie wysyłane przez Claude Code niesie więcej niż twoją rozmowę: opisy jego narzędzi, listę narzędzi, które może wczytać na żądanie, instrukcje serwerów MCP, listę skilli. Większość jest tam na wypadek, gdyby była potrzebna. W danym projekcie wiele z tego nigdy nie jest.
 
 Dieta tokenowa patrzy, czego sesje projektu naprawdę użyły, porównuje to z tym, co niesie każde zapytanie, i pokazuje różnicę, w tokenach na zapytanie oraz jako koszt tygodniowy. Tam, gdzie dowody są mocne, proponuje pominięcie narzędzia lub serwera MCP w sesjach tego projektu.
@@ -72,9 +74,9 @@ Pod każdą propozycją:
 
 - **`► pomiń`** usuwa narzędzie, albo każde narzędzie serwera MCP, z sesji tego projektu. Jest to zapamiętane dla projektu we własnym magazynie panelu; żaden plik nie jest zapisywany, nic w git się nie zmienia.
 - **`✕ zachowaj`** zachowuje je, a strona nigdy więcej go nie proponuje. Jego `► pomiń` zostaje, na wypadek zmiany zdania.
-- **`► pomiń wszystkie`**, gdy są dwie propozycje lub więcej, pomija wszystkie propozycje naraz.
+- **`► pomiń wszystkie`**, obok nazwy grupy, pomija naraz wszystkie propozycje grupy.
 
-To, co pominięto, pokazuje się pod **Pominięte**, z oszczędnością na zapytanie, a pod każdym jest **`↺ przywróć`**. Przywrócone narzędzie wraca i od tej pory jest zachowane.
+To, co pominięto, pokazuje się pod **Pominięte**, z oszczędnością na zapytanie, a pod każdym jest **`↺ przywróć`**; **`↺ przywróć wszystkie`** obok tej nazwy przywraca je wszystkie. Przywrócone narzędzie wraca i od tej pory jest zachowane.
 
 **Kiedy zaczyna działać:** lista narzędzi sesji zmienia się od razu, przełącznik na stronie też. Trwająca rozmowa zachowuje narzędzia, które już zadeklarowała, do następnego kompaktowania, by jej cache się utrzymał; narzędzie, które tylko wymieniła na liście, znika z listy z krótką notką dla modelu. Nowa sesja startuje bez nich.
 
@@ -121,8 +123,8 @@ Wszystkie trzy są domyślnie włączone i wszystkie trzy są na górze strony D
 - **Wiersz strony optymalizacji:** `Dieta tokenowa   ~2.4k nieużywanych na zapytanie ▸`; podczas pomiaru spinner; żółte `▲ 2 nowe` dla propozycji, których jeszcze nie widziałeś, a jego `▸` pulsuje, gdy nic innego na stronie nie pulsuje.
 - **Strona Diety tokenowej**, od góry:
   - trzy przełączniki, każdy z wierszem o sobie;
-  - **Narzędzia:** `Tu nieużywane` w tokenach na zapytanie, szacunek tygodniowy, grupy z narzędziami i serwerami po kolei, każda propozycja z `► pomiń   ✕ zachowaj`, zachowana z `zachowane`;
-  - **Pominięte**, z `↺ przywróć` pod każdym;
+  - **Narzędzia:** `Tu nieużywane` w tokenach na zapytanie, szacunek tygodniowy, grupy z narzędziami i serwerami po kolei, każda propozycja z `► pomiń   ✕ zachowaj`, zachowana z `zachowane`, oraz `► pomiń wszystkie` obok grupy z propozycjami;
+  - **Pominięte**, z `↺ przywróć wszystkie` obok oraz `↺ przywróć` pod każdym;
   - **Zmierzono:** sesje i dni, na których to się opiera, oraz kiedy zmierzono;
   - notka.
 - **Na drzewie:** `↻n` obok agenta oraz `▲` obok `t`, gdy czekają nowe propozycje.

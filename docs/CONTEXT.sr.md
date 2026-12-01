@@ -1,6 +1,8 @@
 # Kontekst
 
-> **Novo u 0.2.0.** Stranica konteksta u panelu: kontekst razgovora na prvi pogled, sažimanje na pritisak i savet kada kontekst naraste do tačke gde se sažimanje isplati, ili, uz prekidač, samo sažimanje. Čita ono što Claude Code javlja o sesiji. Ne pokreće ništa što troši tokene osim ako ne potvrdite sažimanje ili ne uključite njegov automatski režim, koji je podrazumevano isključen.
+> **Novo u 0.2.0.** Stranica konteksta u panelu: kontekst razgovora na prvi pogled, sažimanje na pritisak i, kada kontekst naraste do tačke gde se sažimanje isplati, samostalno sažimanje ili, uz prekidač, samo savet. Čita ono što Claude Code javlja o sesiji. Od 0.2.1 njen automatski režim je podrazumevano uključen: pokreće `/compact`, poziv za sažetak koji troši tokene. Kada je isključen, stranica ne pokreće ništa što troši tokene osim ako ne potvrdite sažimanje.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: stranica konteksta, 1 minut 4 sekunde"></a><br>Video dužine 1:04 sa naracijom na engleskom.</p>
 
 Svaki zahtev koji Claude Code pošalje nosi ceo razgovor. Keš prompta čini svaki token jeftinim, ali se razgovor iznova čita pri svakom zahtevu, pa dug razgovor košta više sa svakim krugom. Sažimanje zamenjuje razgovor sažetkom i svaki zahtev posle njega nosi manje. Claude Code sam sažima samo blizu granice kontekstnog prozora ili posle otprilike sat vremena neaktivnosti. Na prozoru od 1M to ostavlja dug period u kom svaki zahtev plaća nekoliko stotina hiljada tokena.
 
@@ -33,11 +35,11 @@ Stranica konteksta pokazuje gde razgovor stoji i kaže kada bi sažimanje ušted
 
 ## Prvi koraci
 
-Pritisnite `t` u panelu, pa `Kontekst`. Nema ničega za podešavanje: podrazumevano panel samo daje savet, na 50%.
+Pritisnite `t` u panelu, pa `Kontekst`. Nema ničega za podešavanje: podrazumevano panel sam sažima na 50%, sa sopstvenim podešavanjima ove sesije.
 
 1. Prvi red stranice, `Kontekst`, prikazuje udeo i tokene. Pritisnite ga da sažmete odmah: panel traži potvrdu (`► sažmi sada`).
-2. Kada stigne savet (toast, opadajuće zvono, `▾` u zaglavlju koji pulsira), otvorite stranicu i odlučite.
-3. Da bi panel sažimao sam, uključite `Samo`.
+2. Na pragu panel pokreće `/compact` na kraju kruga; dnevnik to beleži.
+3. Da biste odlučivali sami, isključite `Samo`: umesto toga stiže savet (toast, opadajuće zvono, `▾` u zaglavlju koji pulsira), a vi otvarate stranicu i odlučujete.
 
 `▾` ispred udela konteksta u zaglavlju otvara istu potvrdu iz stabla.
 
@@ -73,7 +75,7 @@ Zato uključivanje `Samo` samo po sebi ništa ne pokreće: odlučuje kraj slede�
 
 ### Savet
 
-Jednom po ciklusu, odnosno do sledećeg sažimanja, panel kaže da se sažimanje isplati:
+Sa isključenim `Samo`, jednom po ciklusu, odnosno do sledećeg sažimanja, panel kaže da se sažimanje isplati:
 
 - **toast:** `Kontekst 52%: sažimanje sada štedi ~$0.08 po zahtevu · ▾ u zaglavlju`;
 - **opadajuće zvono** (`Sažimanje` na stranici zvukova);
@@ -84,7 +86,7 @@ Ušteda su tokeni iznad osnove po ceni čitanja iz keša za taj model. To je pro
 
 ### Samo
 
-Sa uključenim `Samo` panel na tački sam pokreće `/compact` na kraju kruga, kao da ste ga ukucali. Ne stižu ni toast ni zvuk; dnevnik to beleži (`kontekst sažet (samo · 45%)`). Ako se komanda ne pokrene, toast kaže zašto.
+Sa uključenim `Samo` (podrazumevano) panel na tački sam pokreće `/compact` na kraju kruga, kao da ste ga ukucali. Ne stižu ni toast ni zvuk; dnevnik to beleži (`kontekst sažet (samo · 45%)`). Ako se komanda ne pokrene, toast kaže zašto.
 
 ## Podešavanja
 
@@ -93,7 +95,7 @@ Na stranici konteksta, ispod njegovog stanja:
 | Podešavanje | Podrazumevano | |
 |---|---|---|
 | `Prag` | 50% | Udeo prozora od kog se sažimanje isplati: od 20% do 90% u koracima od 5, ili isključeno. |
-| `Samo` | isklj. | Na tački panel sam pokreće `/compact` na kraju kruga, umesto saveta. Košta jedan poziv za sažetak. |
+| `Samo` | uklj. | Na tački panel sam pokreće `/compact` na kraju kruga, umesto saveta. Košta jedan poziv za sažetak. |
 | `Zvuk` | uklj. | Zvono saveta, jednom po ciklusu. Uključuje ga i stranica zvukova (`Sažimanje`). |
 | `Toast` | uklj. | Toast saveta, jednom po ciklusu. |
 
@@ -101,11 +103,11 @@ Kada je prag isključen, ostala tri čekaju: zatamnjena su i zadržavaju svoje v
 
 ### Globalno ili ova sesija
 
-Red iznad njih, `Podešavanja  ● Globalno  ○ Ova sesija`, bira koja podešavanja važe za ovu sesiju:
+Red iznad njih, `Podešavanja  ○ Globalno  ● Ova sesija`, bira koja podešavanja važe za ovu sesiju:
 
 - **Globalno:** gornje opcije, iste u svakoj sesiji, kako ih čuva `/config`. Promena ovde ide u `/config`.
-- **Ova sesija:** sopstvena podešavanja sesije, odvojena od `/config`.
-- **Na početku sesije oba su ista**, preuzeta iz globalnih opcija kakve su u tom trenutku, a sesija ih čuva u svom zapisu: `/resume` nastavlja sa njima. Promena napravljena u drugoj sesiji stiže samo do novih sesija.
+- **Ova sesija:** sopstvena podešavanja sesije, odvojena od `/config`. Važi podrazumevano (od 0.2.1), pa promena ovde ostaje u ovoj sesiji.
+- **Na početku sesije oba su ista**, preuzeta iz globalnih opcija kakve su u tom trenutku, pri čemu važe njena sopstvena, a sesija ih čuva u svom zapisu: `/resume` nastavlja sa njima. Promena napravljena u drugoj sesiji stiže do novih sesija samo ako je ušla u globalne opcije.
 
 ## Šta dobijate, i kada
 
@@ -117,7 +119,7 @@ Reprodukcija naših sopstvenih lokalnih zapisa procenila je pravilo pre nego št
 
 Najviše se isplati u dugim razgovorima na prozoru od 1M koji se nastavljaju posle sažimanja. Malo ili nimalo se isplati u kratkom razgovoru, u sesiji koja se bliži kraju ili na prozoru od 200k, gde ga zaštita drži isključenim. A može da košta više nego što uštedi kada rad zahteva upravo pretresene detalje: dugo traženje greške, napola urađena izmena kroz mnogo datoteka.
 
-Brojke reprodukcije su gornja granica za novac: ona ne vidi datoteke ponovo pročitane posle sažimanja, izgubljene detalje ni kvalitet odgovora. Zato panel podrazumevano samo daje savet.
+Brojke reprodukcije su gornja granica za novac: ona ne vidi datoteke ponovo pročitane posle sažimanja, izgubljene detalje ni kvalitet odgovora. Gde su oni važniji, isključite `Samo`: panel tada samo daje savet.
 
 ## Stranica panela
 
@@ -137,7 +139,7 @@ Pritisnite `t`, pa `Kontekst`. Stranica, odozgo:
 
 ## Rizici
 
-- **Sažimanje uklanja detalje.** Model će možda ponovo čitati datoteke, ponovo pitati i ponekad pogrešiti. Zato panel podrazumevano samo daje savet, a njegova pomoć to i kaže.
+- **Sažimanje uklanja detalje.** Model će možda ponovo čitati datoteke, ponovo pitati i ponekad pogrešiti. Panel podrazumevano sažima sam, a njegova pomoć kaže koliko to košta; gde su poslu potrebni detalji, isključite `Samo` i umesto toga dobićete savet.
 - **Čekanje.** Sažimanje traje oko 80 sekundi. Počinje na kraju kruga, a poruka koju u međuvremenu ukucate čeka u redu.
 - **Savet bi mogao da dosađuje** kada bi stizao često. Zaštita iznad osnove i razmak od 10 minuta ga proređuju, a stiže jednom po ciklusu.
 - **Claude Code može da promeni sopstveno sažimanje.** Plafon od 90% i merenje osnove ne zavise od toga kako on sažima.

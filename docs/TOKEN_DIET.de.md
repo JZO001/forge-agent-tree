@@ -2,6 +2,8 @@
 
 > **Neu in 0.2.0.** Eine Seite im Panel, die misst, was jede Anfrage eines Projekts mitträgt, ohne es zu nutzen, die anbietet, die Tools wegzulassen, die das Projekt nie nutzt, und die einen Agenten markiert, der immer wieder in denselben Fehler läuft. Sie liest nur Dateien auf deinem Rechner, ruft kein Modell auf und kostet keine Tokens. Sie ändert nur etwas, wenn du auf ihrer Seite eine Schaltfläche drückst. Was noch nicht gebaut ist, steht unter [Was noch fehlt](#was-noch-fehlt).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: die Token-Diät, 1 Minute 34 Sekunden"></a><br>Ein Video von 1:34, mit englischem Kommentar.</p>
+
 Jede Anfrage, die Claude Code sendet, trägt mehr als deine Unterhaltung: die Beschreibungen seiner Tools, die Liste der Tools, die es bei Bedarf laden kann, die Anweisungen der MCP-Server, die Liste der Skills. Das meiste davon ist da, falls es gebraucht wird. In einem bestimmten Projekt wird vieles davon nie gebraucht.
 
 Die Token-Diät schaut, was die Sitzungen eines Projekts tatsächlich genutzt haben, vergleicht es mit dem, was jede Anfrage mitträgt, und zeigt den Unterschied, in Tokens pro Anfrage und als Kosten pro Woche. Wo die Belege stark sind, bietet sie an, ein Tool oder einen MCP-Server aus den Sitzungen dieses Projekts wegzulassen.
@@ -72,9 +74,9 @@ Unter jedem Vorschlag:
 
 - **`► weglassen`** nimmt das Tool, oder jedes Tool des MCP-Servers, aus den Sitzungen dieses Projekts. Es wird für das Projekt im eigenen Speicher des Panels festgehalten; es wird keine Datei geschrieben, nichts in git ändert sich.
 - **`✕ behalten`** behält es, und die Seite schlägt es nie wieder vor. Sein `► weglassen` bleibt, falls du es dir anders überlegst.
-- **`► alle weglassen`**, wo es zwei oder mehr Vorschläge gibt, lässt alle Vorschläge auf einmal weg.
+- **`► alle weglassen`**, neben dem Namen einer Gruppe, lässt alle Vorschläge der Gruppe auf einmal weg.
 
-Was weggelassen ist, steht unter **Weggelassen**, mit dem, was es pro Anfrage spart, und einem **`↺ zurückholen`** darunter. Zurückgeholt, kehrt ein Tool zurück und wird von da an behalten.
+Was weggelassen ist, steht unter **Weggelassen**, mit dem, was es pro Anfrage spart, und einem **`↺ zurückholen`** darunter; **`↺ alle zurückholen`** neben dieser Überschrift holt alle zurück. Zurückgeholt, kehrt ein Tool zurück und wird von da an behalten.
 
 **Wann es wirkt:** die Tool-Liste der Sitzung ändert sich sofort, ein Schalter auf der Seite ebenso. Eine laufende Unterhaltung behält die Tools, die sie schon deklariert hat, bis zu ihrer nächsten Komprimierung, damit ihr Cache hält; ein Tool, das sie nur aufgelistet hatte, verschwindet mit einem kurzen Hinweis an das Modell aus der Liste. Eine neue Sitzung startet ohne sie.
 
@@ -121,8 +123,8 @@ Alle drei sind standardmäßig an, und alle drei stehen oben auf der Seite der T
 - **Die Zeile der Optimierungsseite:** `Token-Diät   ~2.4k ungenutzt pro Anfrage ▸`; während sie misst, ein Spinner; `▲ 2 neue` in Gelb für Vorschläge, die du noch nicht gesehen hast, und ihr `▸` pulsiert, wenn sonst nichts auf der Seite es tut.
 - **Die Seite der Token-Diät**, von oben:
   - die drei Schalter, je mit einer Zeile dazu;
-  - **Tools:** `Hier ungenutzt` in Tokens pro Anfrage, die Schätzung pro Woche, die Gruppen mit den Tools und Servern einzeln, jeder Vorschlag mit `► weglassen   ✕ behalten`, ein behaltener mit `behalten`;
-  - **Weggelassen**, mit `↺ zurückholen` darunter;
+  - **Tools:** `Hier ungenutzt` in Tokens pro Anfrage, die Schätzung pro Woche, die Gruppen mit den Tools und Servern einzeln, jeder Vorschlag mit `► weglassen   ✕ behalten`, ein behaltener mit `behalten`, und `► alle weglassen` neben einer Gruppe mit Vorschlägen;
+  - **Weggelassen**, mit `↺ alle zurückholen` daneben und `↺ zurückholen` darunter;
   - **Messbasis:** die Sitzungen und die Tage, auf denen sie beruht, und wann gemessen wurde;
   - ein Hinweis.
 - **Im Baum:** `↻n` neben einem Agenten und ein `▲` neben `t`, solange neue Vorschläge warten.

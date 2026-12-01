@@ -2,6 +2,8 @@
 
 > **Novo u 0.2.0.** Četiri skilla i jedna stranica u panelu postavljaju, proveravaju, dopunjuju i optimizuju uputstva koja Claude Code učitava u svaku sesiju projekta. Rade samo kada ih pokrenete ili kada uključite jednu od dve opcije koje su podrazumevano isključene. Delovi koji još nisu napravljeni navedeni su pod [Šta još ne radi](#šta-još-ne-radi).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: baza znanja, 1 minut 19 sekundi"></a><br>Video dužine 1:19 sa naracijom na engleskom.</p>
+
 Claude Code učitava datoteku sa uputstvima projekta u svaku sesiju. To je `CLAUDE.md`, zajedno sa svakom datotekom koju uvozi. Svaki podagent opšte namene i svaki agent workflow-a učitava je ponovo. Takva datoteka ima običaj da raste dok većina nje ne bude o zadacima koji nisu onaj pred vama.
 
 Baza znanja je drži malom. Ima dva dela:
@@ -67,12 +69,13 @@ AI/
 1. **Instalirajte mod** (pogledajte [README](README.sr.md#instalacija)). Skillovi dolaze uz njega.
 2. **Otvorite stranicu.** U fascikli projekta otvorite panel i pritisnite `t` (stranica optimizacija). Dok baza znanja nije postavljena, njen red kaže `nije podešeno · ← počni ovde ▸`. Pritisnite ga.
    - Ili ukucajte `/forge-agent-tree:forge-kb-init`: Claude Code navodi skillove pod imenom plagina.
-3. **Pratite blok `Prvi koraci`.** On numeriše korake i označava onaj koji treba preduzeti: korak pulsira, a znak pored njega to kaže (`← počni ovde`). Provera, Učenje i Optimizacija otvaraju se kad Init upiše okvir.
+3. **Pratite blok `Prvi koraci`.** On numeriše korake i označava onaj koji treba preduzeti: korak pulsira, a znak pored njega to kaže (`← počni ovde`). Provera, Učenje i Optimizacija otvaraju se kad Init upiše okvir: jezgro sa smernicama. Računa se i jezgro bez pravila učenja; stranica tada kaže da Claude uči samo na zahtev.
 4. **Pritisnite `► Init`.**
    - Pregleda projekat i u jednoj poruci postavlja nekoliko pitanja. Svako pitanje može da se preskoči, a i „podrazumevano“ je odgovor.
    - Zatim predlaže datoteke: njihovo stablo, svrhu i okidač svake datoteke i nacrt jezgra. Još ništa ne upisuje.
 5. **Odobrite.** Pročitajte predlog, pa pritisnite `► upiši` (pulsira, `← kad Claude predloži`), ili ponovo pokrenite skill sa `write`.
    - `► upiši` se pojavljuje čim se završi krug inita, i posle njegovih pitanja: stranica ne može da razlikuje pitanja od predloga. Pritisnite ga kad Claude predloži datoteke.
+   - Ako `write` nije ništa upisao, `► upiši` se vraća jednom, za slučaj da je Claude umesto toga predložio. Drugi `write` koji ništa ne upiše znači da nije bilo šta da se upiše, i dugme se više ne vraća.
    - Zašto drugi pritisak: dozvole skilla traju samo za krug u kom je pokrenut.
    - Običan „da“ takođe radi, ali tada Claude Code traži dozvolu pre svakog upisa.
 6. **Od tada** prikazuje se cela stranica:
@@ -155,6 +158,12 @@ Proverava jezgro i datoteke tema i daje presudu.
 - **Poslednje četiri presude važe** kada je jezgro u okviru svog ograničenja veličine, ili preko njega sa manje od polovine koja bi se mogla podeliti.
 - **Pragovi** (5, 10 i polovina) su vrednosti procene. Postavljeni su na nekoliko projekata i isti su za svaki projekat.
 
+**Šta presuda izostavlja** (novo u 0.2.1):
+- **Naslovi i uvodni red podeljene datoteke** ne računaju se kao ponavljanja: podela namerno ostavlja naslov premeštenog odeljka na njegovom starom mestu.
+- **Nalaz zadržan namerno:** nalaz koji je sređivanje optimizatora ostavilo kakav jeste, sa razlogom, beleži se u `AI/.kb/kept.json`. Izveštaj ga navodi pod „Kept on purpose“, a presuda ga izostavlja dok se njegov tekst ne promeni. Tako se presuda ustali posle jednog sređivanja.
+- **Referenca preko starog mesta premeštenog odeljka** i dalje vodi tamo, preko napomene ostavljene na njegovom mestu. Izveštaj je navodi za sređivanje, koje može da je usmeri na novu datoteku.
+- **Datoteke tema preko svog ograničenja veličine** navode se sa korakom koji ih deli (`plan` optimizatora). Datoteka koju je plan zadržao celu navodi se zasebno, sa razlogom.
+
 **Procenjena ušteda.** Izveštaj takođe procenjuje šta bi podela uštedela. Reprodukuje zabeleženi interaktivni rad projekta iz lokalnih zapisa Claude Code-a, kao da je deo jezgra koji bi se mogao podeliti već bio u datotekama tema.
 - To je projekcija, ne merenje, i presuda ne zavisi od nje.
 - Projekat bez istorije dobija dobitak po događaju (keširan zahtev, hladan start, novi agent) i primer dana, tako označene.
@@ -203,10 +212,10 @@ Proverava jezgro i datoteke tema i daje presudu.
 
 ### forge-kb-optimize: podeli gde se isplati, sredi
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Radi dve stvari i upisuje tek pošto odobrite:
-1. **Podela:** premešta iz jezgra u datoteke tema, reč po reč, ono što treba samo nekim zadacima, gde se ravnoteža isplati.
+1. **Podela:** premešta iz jezgra u datoteke tema, reč po reč, ono što treba samo nekim zadacima, gde se ravnoteža isplati. Deli i datoteke tema koje su preko svog ograničenja veličine.
 2. **Sređivanje:** ispravlja ono što je provera našla (ponavljanja, zastareli tekst, mrtve reference) ili, na zahtev, prolazi kroz svaki red.
 
 **Zašto prvo procenjuje.** Premeštanje teksta iz jezgra štedi njegove tokene pri svakom zahtevu sesije koja ga ne čita. Sesija koja ga čita vraća tokene datoteke, a svako čitanje traži dodatne krugove, od kojih svaki ponovo čita ceo kontekst. U našim probama podela je na jednom projektu uštedela 20%, a na drugom koštala 15% više: tamo je malo napustilo jezgro, a većina zadataka čitala je nove datoteke nazad jednu po jednu. Zato optimizator procenjuje ravnotežu pre nego što išta predloži, i ne predlaže ništa kada se ne isplati.
@@ -224,16 +233,25 @@ Radi dve stvari i upisuje tek pošto odobrite:
 
 Izveštaj (`AI/.kb/optimize-<time>.md`) daje jezgro pre i posle, nove datoteke sa okidačima i udelima, šta ostaje u jezgru i zašto, i ravnotežu. Ne prikazuje tekst nijednog zadatka, samo brojeve i udele.
 
-**`write`** je odobrenje: ponovo pokrenite skill sa `write` ili pritisnite `► upiši`. Posao radi skripta, bez modela:
+**Datoteke tema preko svog ograničenja veličine** (novo u 0.2.1). `plan` uzima i svaku datoteku teme koja je preko svog ograničenja veličine, osim ako ju je plan zadržao celu:
+- **Model radi iz strukture datoteke:** njenih odeljaka, a odeljak preko ograničenja vidi kao njegov uvodni deo i njegove pododeljke. Deo čita samo gde naslov ne kaže dovoljno, nikad celu datoteku.
+- **Jedan nivo, bez stabla.** Nova datoteka stoji pored svoje roditeljske, a mapa jezgra je navodi u redu roditeljske datoteke, sa tim kada je čitati: „Before a dialog read `AI/FRONTEND_DIALOGS.md` as well.“ Naslov premeštenog odeljka ostaje na starom mestu, a ispod njega „Moved word for word to `FRONTEND_DIALOGS.md` on …“, pa stare reference i dalje vode tamo.
+- **O predlogu odlučuje ograničenje veličine; procena samo obaveštava.** Svaka stavka kaže koliko bi podela uštedela ili koštala u tokenima po sesiji, po ceni čitanja iz keša. Datoteka teme se plaća samo kada je zadatak čita, pa na velikoj bazi znanja podela često malo uštedi, i izveštaj to kaže: „proposed for the size limit“.
+- **Prostor u jezgru.** Svaka nova datoteka dodaje rečenicu u mapu jezgra, pri svakom zahtevu. Model dobija podatak koliko prostora jezgru ostaje i bira nekoliko širih datoteka umesto mnogo uskih. Izveštaj uz svaku stavku navodi veličinu jezgra: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB“.
+- **Zadržano celo:** datoteka koja se ne može podeliti (jedan odeljak bez pododeljka ili arhiva koju nijedan zadatak ne čita) ostaje cela, sa razlogom. Podela koja bi ostavila datoteku preko ograničenja ili deli dalje ili kaže zašto ta datoteka ostaje cela. I podela koju izostavite iz brojeva zadržava se cela, na vašu reč. Svaka se beleži u `AI/.kb/kept.json` i ne predlaže se ponovo dok datoteka ne naraste za desetinu. Da biste je ponovo planirali, navedite je: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Izveštaji ispisuju tu komandu pored svake datoteke zadržane cele.
+
+**`write`** je odobrenje: ponovo pokrenite skill sa `write` ili pritisnite `► upiši`. Da biste zadržali samo neke stavke, navedite njihove brojeve: `write 2,4` ili `write 1-5`. Sve što nije broj ili opseg odbija se i ništa se ne upisuje. Posao radi skripta, bez modela:
 - prvo rezervna kopija;
 - blokovi se premeštaju reč po reč, pod naslovima pod kojima su stajali; svaka nova datoteka počinje svojim naslovom i redom koji kaže kada je čitati; mapa dobija jedan red po datoteci, samo sa datotekom i njenim okidačem;
 - svaka datoteka zadržava svoje završetke redova;
 - **provera redova:** svaki red starog jezgra mora biti u novim datotekama reč po reč. Pri promašaju ili grešci stražara upis se poništava i rezervna kopija vraća;
-- ne upisuje ništa ako se baza znanja promenila od plana.
+- ne upisuje ništa ako se baza znanja promenila od plana;
+- posle podele datoteke teme navodi reference koje do premeštenog odeljka stižu preko njegovog starog mesta (sledeće sređivanje nudi da ih usmeri na novu datoteku) i datoteke van baze znanja koje pominju podeljenu datoteku, na primer komandu ili agenta, za ručnu proveru.
 
 **`tidy`** radi iz nalaza poslednje provere. Ako je provera starija od poslednje promene baze znanja, traži prvo proveru.
 - Model predlaže izmenu za svaki nalaz: tačan stari tekst, novi tekst, vrstu i razlog.
-- **Nikad** ne izmišlja pravilo, ne slabi „mora“ i ne uklanja odluku osobe ni red „won't do“. Projektna odluka ostaje i gde je kod sprovodi. Protivrečnost se navodi za vas, nikad ne rešava.
+- **Nikad** ne izmišlja pravilo, ne slabi „mora“ i ne uklanja odluku osobe ni red „won't do“. Projektna odluka ostaje i gde je kod sprovodi. Protivrečnost se navodi za vas, nikad ne rešava. Gde je jedna njena strana red učenja u smernicama, red `Učenje` na stranici je rešava jednim pritiskom.
+- **Nalaz može da ostavi kakav jeste,** sa razlogom: na primer dva unosa istog oblika koja beleže različite stvari. `tidy write` ga beleži, a provera ga izostavlja dok se njegov tekst ne promeni.
 - Dobijate numerisanu listu. `tidy write`, sa brojevima koje zadržavate (nijedan: svi), ili `► upiši`, primenjuje ih: rezervna kopija, svaka izmena samo gde stari tekst stoji tačno jednom, reprodukcija dnevnika (izmene primenjene na stari tekst moraju dati novi tekst tačno), stražar i dnevnik izmena (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** je pažljiv prolaz kroz svaki red svake datoteke, samo na zahtev: podagent po datoteci, sa istim pravilima i još jednom proverom, da je svaki stari red ili zadržan ili obuhvaćen izmenom.
@@ -241,7 +259,7 @@ Izveštaj (`AI/.kb/optimize-<time>.md`) daje jezgro pre i posle, nove datoteke s
 - **Šta košta:** oko $3–6 za bazu znanja od 115 KB, više za veću. Preko 200 KB prvo staje sa svojom procenom, a `tidy full go` (ili `► pokreni` na stranici) ga pokreće.
 - **Na šta paziti:** pročitajte numerisanu listu pre nego što je odobrite. Prepisuje tekst, a o protivrečnostima odlučujete vi.
 
-**Šta ne radi:** ne deli datoteku teme (samo jezgro), ne commit-uje i ne pokreće se sam: nijedna opcija ga ne pokreće.
+**Šta ne radi:** ne pravi stablo (svaka datoteka teme ostaje jedan nivo ispod mape jezgra), ne commit-uje i ne pokreće se sam: nijedna opcija ga ne pokreće. Puni prolaz samo preformuliše: ništa ne deli.
 
 ## Dokazi za pravila
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Red | Šta prikazuje |
 |---|---|
 | `Uvek učitano` | Datoteke jezgra, njihova veličina i procena tokena. Ispod, `preko ograničenja veličine od 15 KB` kada je jezgro preko svog ograničenja. |
-| `Datoteke tema` | Koliko ih ima, gde i njihova veličina. `1 preko 25 KB` kada je datoteka preko svog ograničenja. |
-| `Zadnja provera` | Presuda sa svojim znakom i kada je radila. Ispod, procenjena ušteda, `samostalno · ≈$0.31` kada je mod sam pokrenuo proveru, i [dokazi za pravila](#dokazi-za-pravila) (`pravila  12 pod nadzorom · ▲ 1 u sukobu`) gde je učenje upisalo detektore. |
+| `Datoteke tema` | Koliko ih ima, gde i njihova veličina. `1 preko 25 KB` kada je datoteka preko svog ograničenja; datoteka koju je plan zadržao celu ne računa se dok ne naraste za desetinu. |
+| `Zadnja provera` | Presuda sa svojim znakom i kada je radila. Ispod, procenjena ušteda, `samostalno · ≈$0.31` kada je mod sam pokrenuo proveru, i [dokazi za pravila](#dokazi-za-pravila) (`pravila  12 pod nadzorom · ▲ 1 u sukobu`) gde je učenje upisalo detektore. Protivrečnost stoji ispod kao `▲ 1 sukob · odlučuješ ti`; gde je jedna njena strana red učenja u smernicama, red kaže da je red `Učenje` rešava jednim pritiskom. Dok protivrečnost stoji, presuda nikad nije označena kao urađena. |
 | `Promene od tada` | Datoteke izmenjene od kada je baza znanja zabeležena i nove (`+AI/x.md`). `novi odeljak na kraju: …` kada je jezgro poraslo na svom kraju, što nije mesto za novo znanje. |
 | `Provera  ► brza  ► temeljna` | Pokreće proveru. |
 | `Učenje  ► sada  ► predloži` | Pokreće učenje. `► sada` upisuje ili navodi, kako kaže režim projekta. Ispod je poslednji unos dnevnika učenja (`poslednje: ✓ 3 unosa` ili `poslednje: ništa nije zadržano`). |
-| `► Init` | Pokreće init. Pored njega, `okvir je potpun` ili šta okviru nedostaje (`nedostaje: smernice, …`). |
+| `► Init` | Pokreće init. Pored njega, `okvir je potpun` ili šta okviru nedostaje (`nedostaje: smernice, …`). Jezgro bez pravila učenja to kaže plavim redom ispod njega: Claude tada uči samo na zahtev, a `► Init` dodaje pravilo. |
 | `► upiši` | Pojavljuje se kad se `► Init` ili `► predloži` završi u ovoj sesiji i odobrava ono što je predložio. |
-| `Optimizacija  ► plan  ► sredi  ► sve` | Pokreće optimizator: plan podele sa ravnotežom, sređivanje iz poslednje provere ili puni prolaz. Ispod, procena punog prolaza iz veličine baze znanja i poslednji korak (`poslednje: ▲ plan: podeli · 89.5 KB → 10.3 KB · ≈ +50%`, `poslednje: ✓ upisane izmene: 2`). Njegova dugmad čeka prvu proveru. |
-| `► upiši`, `► pokreni` (Optimizacija) | Odobrenje koje poslednji korak optimizatora čeka: `► upiši` posle plana koji kaže podeli ili posle liste izmena; `► pokreni` za puni prolaz koji je stao na svojoj proceni. Pulsira. |
+| `Optimizacija  ► plan  ► sredi  ► sve` | Pokreće optimizator: plan koji deli jezgro i datoteke tema preko ograničenja, sređivanje iz poslednje provere ili puni prolaz, koji samo preformuliše. Ispod, procena punog prolaza iz veličine baze znanja i poslednji korak (`poslednje: ▲ plan: podeli · 89.5 KB → 10.3 KB · ≈ +50%`, `poslednje: ▲ plan: podeli 5 datoteka · 7 novih`, `poslednje: ✓ upisane izmene: 2`, `poslednje: ▲ neizmenjeni nalazi za odobrenje: 31`, `poslednje: nema šta da se popravi · 1 sukob za tebe`). Njegova dugmad čeka prvu proveru. |
+| `► upiši`, `► pokreni` (Optimizacija) | Odobrenje koje poslednji korak optimizatora čeka: `► upiši` posle plana koji kaže podeli, posle liste izmena ili nalaza ostavljenih kakvi jesu; `► pokreni` za puni prolaz koji je stao na svojoj proceni. Pulsira. |
 | `Učenje  ● piše samostalno  ○ prvo predlaže` | Režim učenja. Pritisak menja red smernica. Prikazuje se kada projekat ima smernice. |
 | `Ograničenje veličine jezgra  − 15 KB +` | Ograničenje veličine jezgra. Pritisak menja red smernica. Prigušeno i nije dugme dok smernice nemaju takav red. |
 | `Ograničenje tematske datoteke  − 25 KB +` | Isto, za datoteku teme. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - ono što se može pritisnuti je cijan;
   - `●` označava vrednost koja se koristi, a `○` drugu vrednost;
   - `▲` znači da nešto treba pogledati.
-- **Ispod svakog skilla** red kaže šta radi sa datotekama: `samo čita: …` (Provera), `upisuje u AGENTS.md ili AI/; ► predloži prvo pita` (Učenje), `planira, piše posle ► upiši, uz rezervnu kopiju` (Optimizacija), `predlaže, upisuje posle ► upiši; nikad ne prepisuje` (Init).
-- **Šta pulsira:** `► plan` na presudi „podeli“, `► sredi` na „sredi“, `► upiši` ili `► pokreni` optimizatora dok njegov poslednji korak čeka vas. `► sve` nikad ne pulsira: retko se isplati.
-- **Dok baza znanja nije postavljena,** blok `Prvi koraci` stoji umesto skillova:
+- **Ispod svakog skilla** red kaže šta radi sa datotekama: `samo čita: …` (Provera), `upisuje u AGENTS.md ili AI/; ► predloži prvo pita` (Učenje), `deli prevelike datoteke ili sređuje; ► upiši` i `► sve: samo doteruje · ≈ $… · retko se isplati` (Optimizacija), `predlaže, upisuje posle ► upiši; nikad ne prepisuje` (Init).
+- **Šta pulsira**, uvek samo jedno: `► upiši` ili `► pokreni` optimizatora dok njegov poslednji korak čeka vas; inače `► plan` na presudi „podeli“, `► sredi` na „sredi“ (osim ako su ostale samo protivrečnosti, koje samo vi možete da rešite), zatim `► plan` gde je datoteka teme preko svog ograničenja veličine. Kad optimizator odgovori na proveru, miruje do sledeće provere. Dok traje Claudeov krug, ništa ne pulsira: pritisak bi samo čekao na red. `► sve` nikad ne pulsira: retko se isplati.
+- **Dok baza znanja nije postavljena** (jezgro sa smernicama), blok `Prvi koraci` stoji umesto skillova:
   - numerisani koraci: `► Init`, zatim Provera, Učenje i Optimizacija, prigušeni i označeni sa `posle Init`, bez dugmeta dok init ne upiše okvir;
   - korak koji treba preduzeti pulsira, a znak rečima pored njega to kaže: `← počni ovde` pored `► Init`, zatim `← kad Claude predloži` pored `► upiši`;
   - ispod `► Init`, šta okviru nedostaje (`nedostaje: …`); projekat bez ikakve baze znanja iznad bloka kaže „Još se ništa ne učitava u svaku sesiju.“;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Šta još ne radi
 
 - **Ravnoteža optimizatora je procena.** Njegova 4 kruga po čitanju kalibrisana su na dva projekta, a njegov uzorak je procena modela koje bi datoteke svaki zadatak čitao. Posle podele, odeljak „Topic file reads“ provere prikazuje stvarna čitanja.
-- **Datoteke tema se ne dele,** samo jezgro. Datoteka teme se plaća samo kada je zadatak čita.
+- **Datoteka teme se deli samo na svojim naslovima.** Odeljak preko ograničenja veličine bez pododeljka ne može da se podeli i ostaje ceo; ako ga ručno grupišete u pododeljke, kasniji plan može da ga podeli.
+- **Podela datoteke teme je više zbog njenog ograničenja veličine nego zbog tokena.** Datoteka teme se plaća samo kada je zadatak čita, pa je njena procena samo orijentir: na našem drugom projektu procena za svaku predloženu podelu bila je mali gubitak.
 - **Pragovi i podrazumevana ograničenja veličine su vrednosti procene.** Potiču od nekoliko projekata, od praznog do onog čije je jezgro preraslo 50 KB.
 - **Deo provere koji radi model može se razlikovati između pokretanja.** Deo koji radi skripta je tačan.

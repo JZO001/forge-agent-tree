@@ -1,6 +1,8 @@
 # Kontext
 
-> **Neu in 0.2.0.** Die Seite des Kontexts im Panel: der Kontext der Unterhaltung auf einen Blick, eine Komprimierung auf einen Druck und ein Hinweis, wenn der Kontext so weit gewachsen ist, dass sich Komprimieren lohnt, oder, mit einem Schalter, die Komprimierung selbst. Sie liest, was Claude Code über die Sitzung meldet. Sie führt nichts aus, was Tokens kostet, außer du bestätigst eine Komprimierung oder schaltest ihren automatischen Modus ein, der standardmäßig aus ist.
+> **Neu in 0.2.0.** Die Seite des Kontexts im Panel: der Kontext der Unterhaltung auf einen Blick, eine Komprimierung auf einen Druck und, sobald der Kontext so weit gewachsen ist, dass sich Komprimieren lohnt, die Komprimierung selbst, oder, mit einem Schalter, nur ein Hinweis. Sie liest, was Claude Code über die Sitzung meldet. Seit 0.2.1 ist ihr automatischer Modus standardmäßig an: er führt `/compact` aus, einen Zusammenfassungsaufruf, der Tokens kostet. Ausgeschaltet führt die Seite nichts aus, was Tokens kostet, außer du bestätigst eine Komprimierung.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: die Seite des Kontexts, 1 Minute 4 Sekunden"></a><br>Ein Video von 1:04, mit englischem Kommentar.</p>
 
 Jede Anfrage, die Claude Code sendet, trägt die ganze Unterhaltung mit. Der Prompt-Cache macht jeden Token günstig, aber die Unterhaltung wird bei jeder Anfrage erneut gelesen, sodass eine lange mit jeder Runde mehr kostet. Eine Komprimierung ersetzt die Unterhaltung durch eine Zusammenfassung, und jede Anfrage danach trägt weniger mit. Claude Code komprimiert selbst nur nahe am Limit des Kontextfensters oder nach etwa einer Stunde Leerlauf. Bei einem 1M-Fenster bleibt so eine lange Strecke, auf der jede Anfrage für mehrere hunderttausend Tokens bezahlt.
 
@@ -33,11 +35,11 @@ Die Seite des Kontexts zeigt, wo die Unterhaltung steht, und sagt, wann eine Kom
 
 ## Erste Schritte
 
-Drücke `t` im Panel, dann `Kontext`. Es gibt nichts einzurichten: standardmäßig gibt das Panel nur einen Hinweis, bei 50%.
+Drücke `t` im Panel, dann `Kontext`. Es gibt nichts einzurichten: standardmäßig komprimiert das Panel bei 50% von selbst, mit den eigenen Einstellungen dieser Sitzung.
 
 1. Die erste Zeile der Seite, `Kontext`, zeigt den Anteil und die Tokens. Drücke sie, um jetzt zu komprimieren: ein Panel bittet dich um Bestätigung (`► jetzt komprimieren`).
-2. Wenn der Hinweis kommt (ein Toast, ein fallendes Glockenspiel, das pulsierende `▾` der Kopfzeile), öffne die Seite und entscheide.
-3. Damit das Panel von selbst komprimiert, schalte `Selbst` ein.
+2. An der Schwelle führt das Panel `/compact` am Ende der Runde aus; das Log vermerkt es.
+3. Um selbst zu entscheiden, schalte `Selbst` aus: stattdessen kommt ein Hinweis (ein Toast, ein fallendes Glockenspiel, das pulsierende `▾` der Kopfzeile), und du öffnest die Seite und entscheidest.
 
 Das `▾` vor dem Kontextanteil in der Kopfzeile öffnet dieselbe Bestätigung aus dem Baum.
 
@@ -73,7 +75,7 @@ Das Einschalten von `Selbst` startet also nichts von sich aus: das Ende der näc
 
 ### Der Hinweis
 
-Einmal je Zyklus, also bis zur nächsten Komprimierung, sagt das Panel, dass sich Komprimieren lohnt:
+Mit ausgeschaltetem `Selbst` sagt das Panel einmal je Zyklus, also bis zur nächsten Komprimierung,, dass sich Komprimieren lohnt:
 
 - **ein Toast:** `Kontext 52%: Komprimieren spart jetzt ~$0.08 pro Anfrage · ▾ in der Kopfzeile`;
 - **ein fallendes Glockenspiel** (`Komprimierung` auf der Tonseite);
@@ -84,7 +86,7 @@ Die Ersparnis sind die Tokens über der Basis zum Lesepreis des Caches des Model
 
 ### Von selbst
 
-Mit eingeschaltetem `Selbst` führt das Panel am Punkt `/compact` am Ende der Runde selbst aus, als hättest du es getippt. Kein Toast und kein Ton kommen; das Log vermerkt es (`komprimiert (selbst · 45%)`). Läuft der Befehl nicht, sagt ein Toast, warum.
+Mit eingeschaltetem `Selbst` (dem Standard) führt das Panel am Punkt `/compact` am Ende der Runde selbst aus, als hättest du es getippt. Kein Toast und kein Ton kommen; das Log vermerkt es (`komprimiert (selbst · 45%)`). Läuft der Befehl nicht, sagt ein Toast, warum.
 
 ## Die Einstellungen
 
@@ -93,7 +95,7 @@ Auf der Seite des Kontexts, unter ihrem Zustand:
 | Einstellung | Standard | |
 |---|---|---|
 | `Schwelle` | 50% | Der Anteil des Fensters, ab dem sich Komprimieren lohnt: 20% bis 90% in Schritten von 5, oder aus. |
-| `Selbst` | aus | Am Punkt führt das Panel `/compact` am Ende der Runde selbst aus, statt des Hinweises. Es kostet einen Zusammenfassungsaufruf. |
+| `Selbst` | an | Am Punkt führt das Panel `/compact` am Ende der Runde selbst aus, statt des Hinweises. Es kostet einen Zusammenfassungsaufruf. |
 | `Ton` | an | Das Glockenspiel des Hinweises, einmal je Zyklus. Die Tonseite schaltet es auch (`Komprimierung`). |
 | `Toast` | an | Der Toast des Hinweises, einmal je Zyklus. |
 
@@ -101,11 +103,11 @@ Mit ausgeschalteter Schwelle warten die anderen drei: sie sind gedimmt und behal
 
 ### Global oder diese Sitzung
 
-Die Zeile darüber, `Einstellungen  ● Global  ○ Diese Sitzung`, wählt, welche Einstellungen in dieser Sitzung gelten:
+Die Zeile darüber, `Einstellungen  ○ Global  ● Diese Sitzung`, wählt, welche Einstellungen in dieser Sitzung gelten:
 
 - **Global:** die Optionen oben, in jeder Sitzung gleich, wie `/config` sie speichert. Eine Änderung hier geht in `/config`.
-- **Diese Sitzung:** die eigenen der Sitzung, getrennt von `/config`.
-- **Eine Sitzung startet mit beiden gleich**, übernommen aus den globalen Optionen, wie sie dann stehen, und behält sie in ihrer Aufzeichnung: ein `/resume` macht mit ihnen weiter. Eine Änderung in einer anderen Sitzung erreicht nur neue Sitzungen.
+- **Diese Sitzung:** die eigenen der Sitzung, getrennt von `/config`. Sie gelten standardmäßig (seit 0.2.1), also bleibt eine Änderung hier in dieser Sitzung.
+- **Eine Sitzung startet mit beiden gleich**, übernommen aus den globalen Optionen, wie sie dann stehen, wobei ihre eigenen gelten, und behält sie in ihrer Aufzeichnung: ein `/resume` macht mit ihnen weiter. Eine Änderung in einer anderen Sitzung erreicht neue Sitzungen nur, wo sie in die globalen ging.
 
 ## Was du gewinnst, und wann
 
@@ -117,7 +119,7 @@ Ein Nachspielen unserer eigenen lokalen Transcripts bewertete die Regel, bevor s
 
 Am meisten lohnt sie sich in langen Unterhaltungen auf einem 1M-Fenster, die nach der Komprimierung weitergehen. Wenig oder nichts bringt sie in einer kurzen Unterhaltung, in einer Sitzung kurz vor ihrem Ende oder auf einem 200k-Fenster, wo die Schutzgrenze sie fernhält. Und sie kann mehr kosten, als sie spart, wo die Arbeit die gerade besprochenen Details braucht: ein langer Debugging-Faden, eine halb fertige Änderung über viele Dateien.
 
-Die Zahlen des Nachspielens sind eine Obergrenze für das Geld: es sieht nicht die nach einer Komprimierung erneut gelesenen Dateien, die verlorenen Details oder die Qualität der Antworten. Deshalb gibt das Panel standardmäßig nur einen Hinweis.
+Die Zahlen des Nachspielens sind eine Obergrenze für das Geld: es sieht nicht die nach einer Komprimierung erneut gelesenen Dateien, die verlorenen Details oder die Qualität der Antworten. Wo diese mehr zählen, schalte `Selbst` aus: das Panel gibt dann nur einen Hinweis.
 
 ## Die Seite im Panel
 
@@ -137,7 +139,7 @@ Drücke `t`, dann `Kontext`. Die Seite, von oben:
 
 ## Risiken
 
-- **Eine Komprimierung entfernt Details.** Das Modell liest womöglich Dateien erneut, fragt erneut nach und macht manchmal einen Fehler. Deshalb gibt das Panel standardmäßig nur einen Hinweis, und seine Hilfe sagt das.
+- **Eine Komprimierung entfernt Details.** Das Modell liest womöglich Dateien erneut, fragt erneut nach und macht manchmal einen Fehler. Das Panel komprimiert standardmäßig von selbst, und seine Hilfe sagt, was das kostet; wo die Arbeit die Details braucht, schalte `Selbst` aus, dann kommt stattdessen ein Hinweis.
 - **Das Warten.** Eine Komprimierung dauert etwa 80 Sekunden. Sie startet am Ende einer Runde, und eine Nachricht, die du währenddessen tippst, wartet in der Schlange.
 - **Der Hinweis könnte nerven**, wenn er oft käme. Die Schutzgrenze über der Basis und der 10-Minuten-Abstand dünnen ihn aus, und er kommt einmal je Zyklus.
 - **Claude Code könnte seine eigene Komprimierung ändern.** Die 90%-Decke und die Messung der Basis hängen nicht davon ab, wie es komprimiert.

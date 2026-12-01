@@ -1,7 +1,8 @@
 /**
  * The compaction at a threshold (plan 34, the user's idea of 2026-11-29): at the end of a main turn the context may
- * call for a compaction. By default the pane only says so (the header's `▾` pulses, the optimizations page tells, a
- * sound and a toast once a cycle); with `compactAuto` on the mod runs `/compact` itself, as the panel's button does.
+ * call for a compaction. With `compactAuto` on (the default since 0.2.1) the mod runs `/compact` itself, as the panel's
+ * button does; off, the pane only says so (the header's `▾` pulses, the optimizations page tells, a sound and a toast
+ * once a cycle).
  * Only decisions here, pure; register.tsx acts on them.
  *
  * The replay of 2026-11-29 (plan 34 §9) priced it on the local transcripts: at 50% the net saving was 15–18% of the
@@ -81,13 +82,16 @@ export const COMPACT_FIELD: Readonly<Record<CompactField, keyof CompactValues>> 
 
 /** The options as in effect (`/config`), as a profile's values. */
 export function optionValues(v: Readonly<Record<string, unknown>>): CompactValues {
-  return { at: typeof v.compactAt === 'number' ? v.compactAt : COMPACT_AT, auto: v.compactAuto === true, sound: v.soundCompact !== false, toast: v.compactToast !== false }
+  return { at: typeof v.compactAt === 'number' ? v.compactAt : COMPACT_AT, auto: v.compactAuto !== false, sound: v.soundCompact !== false, toast: v.compactToast !== false }
 }
 
-/** A new session's profiles (plan 34 §12): the global one as the options stand, the session's own alike; global in force. */
+/**
+ * A new session's profiles (plan 34 §12): the global one as the options stand, the session's own alike; the session's
+ * own in force (the user's decision of 2026-11-30, 0.2.1).
+ */
 export function profilesOf(v: Readonly<Record<string, unknown>>): CompactProfiles {
   const now = optionValues(v)
-  return { active: 'global', global: now, local: { ...now } }
+  return { active: 'local', global: now, local: { ...now } }
 }
 
 /**
@@ -104,9 +108,9 @@ export function compactValues(s: TreeState, v: Readonly<Record<string, unknown>>
   return out
 }
 
-/** Whether the session's own profile is in force. */
+/** Whether the session's own profile is in force: by default (no profiles kept yet) it is (0.2.1). */
 export function compactLocal(s: TreeState): boolean {
-  return s.choices?.compact?.active === 'local'
+  return (s.choices?.compact?.active ?? 'local') === 'local'
 }
 
 /** A profile's field set to a value. */

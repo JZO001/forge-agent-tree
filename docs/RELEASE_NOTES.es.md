@@ -1,5 +1,21 @@
 # Notas de la versión
 
+## 0.2.1 (2026-11-30)
+
+Los valores predeterminados de la página del contexto, dos cambios en la dieta de tokens y los archivos de tema grandes de la base de conocimiento.
+
+- **El optimizador divide los archivos de tema grandes:** `► plan` ahora también toma cada archivo de tema que supera su límite de tamaño y lo divide por secciones, palabra por palabra, en archivos del mismo nivel; el mapa del núcleo nombra cada archivo nuevo en la fila de su archivo padre. Un archivo que no se puede dividir, un archivo que una división dejaría por encima del límite y una división que dejas fuera se quedan enteros, y no se vuelven a proponer hasta que crezcan una décima parte. `plan` con la ruta de un archivo lo vuelve a planificar (véase [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md)).
+- **La revisión se asienta tras un orden:** los encabezados y la línea de cabecera de un archivo dividido ya no cuentan como repeticiones, y un hallazgo que el orden conserva a propósito se registra y queda fuera del veredicto hasta que cambie su texto.
+- **La página de la base de conocimiento dice lo que hace:** las líneas del optimizador nombran la división de los archivos de tema, y que la pasada completa solo retoca la redacción; `► plan` late cuando un archivo de tema supera su límite; una contradicción aparece bajo la última revisión como decisión tuya y, donde es la línea de aprendizaje de la política, la página nombra la fila `Aprendizaje` que la zanja. Mientras corre el turno de Claude, nada late en la página.
+- **Un núcleo sin la regla de aprendizaje ya no bloquea la página:** el inicio guiado termina en cuanto hay un núcleo con una política. Una línea azul dice que Claude entonces aprende solo si se le pide. Tras un `write` que no escribió nada, `► escribir` vuelve solo una vez.
+
+- **Compactación por sí sola por defecto:** en el umbral, el mod ahora ejecuta `/compact` por sí mismo al final de un turno (`Por sí solo` está activo en la página del contexto). Apágalo para recibir el aviso en su lugar. Una compactación cuesta una llamada de resumen, y se pierden detalles.
+- **Los ajustes de esta sesión rigen por defecto:** una sesión nueva empieza con `Esta sesión` elegida en la página del contexto, así que un cambio hecho allí se queda en esa sesión. Para cambiar los ajustes también para las sesiones nuevas, elige primero `Global`, o fíjalos en `/config`.
+- **La ayuda de la página del contexto** lo dice.
+- **La dieta de tokens se ciñe a la carpeta del proyecto:** cuando cambiaba una opción mientras Claude trabajaba en una subcarpeta del proyecto, el mod tomaba esa subcarpeta por el proyecto. La página `Dieta de tokens` no medía entonces ninguna sesión ni mostraba nada omitido, y las herramientas omitidas volvían a la sesión hasta que se iniciaba de nuevo. Ahora el mod se ciñe a la carpeta en la que empezó la sesión.
+- **La dieta de tokens, todo de una vez:** en la página `Dieta de tokens`, `► omitir todas` junto al nombre de un grupo omite todas las propuestas de ese grupo, y `↺ devolver todas` junto a `Omitido` las devuelve todas.
+- **Vídeos:** cuatro vídeos cortos, narrados en inglés, muestran el árbol de agentes, la base de conocimiento, la página del contexto y la dieta de tokens. El README y las tres guías los enlazan.
+
 ## 0.2.0 (2026-11-30)
 
 Los skills de la base de conocimiento, la página de optimizaciones, la dieta de tokens y la compactación desde el panel.

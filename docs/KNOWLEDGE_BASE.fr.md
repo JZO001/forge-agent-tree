@@ -2,6 +2,8 @@
 
 > **Nouveau dans la 0.2.0.** Quatre skills et une page du panneau mettent en place, contrôlent, font grandir et optimisent les instructions que Claude Code charge dans chaque session d’un projet. Ils ne tournent que lorsque vous les lancez, ou lorsque vous activez l’une de deux options désactivées par défaut. Les parties qui ne sont pas encore construites sont listées sous [Ce qui manque encore](#ce-qui-manque-encore).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Vidéo : la base de connaissances, 1 minute 19 secondes"></a><br>Une vidéo de 1:19, commentée en anglais.</p>
+
 Claude Code charge le fichier d’instructions d’un projet dans chaque session. C’est `CLAUDE.md`, avec chaque fichier qu’il importe. Chaque sous-agent généraliste et chaque agent de workflow le charge de nouveau. Un tel fichier tend à grossir jusqu’à ce que sa plus grande part concerne d’autres tâches que celle en cours.
 
 Une base de connaissances le garde court. Elle a deux parties :
@@ -67,12 +69,13 @@ AI/
 1. **Installez le mod** (voir le [README](README.fr.md#installation)). Les skills viennent avec.
 2. **Ouvrez la page.** Dans le dossier du projet, ouvrez le panneau et appuyez sur `t` (la page des optimisations). Tant que la base de connaissances n’est pas mise en place, sa ligne dit `non configurée · ← commencez ici ▸`. Appuyez dessus.
    - Ou tapez `/forge-agent-tree:forge-kb-init` : Claude Code liste les skills sous le nom du plugin.
-3. **Suivez le bloc `Premiers pas`.** Il numérote les étapes et marque celle à franchir : l’étape pulse, et une indication à côté le dit (`← commencez ici`). Contrôler, Apprendre et Optimiser s’ouvrent quand Init a écrit le cadre.
+3. **Suivez le bloc `Premiers pas`.** Il numérote les étapes et marque celle à franchir : l’étape pulse, et une indication à côté le dit (`← commencez ici`). Contrôler, Apprendre et Optimiser s’ouvrent quand Init a écrit le cadre : un cœur avec une politique. Un cœur sans la règle d’apprentissage compte aussi ; la page dit alors que Claude n’apprend que sur demande.
 4. **Appuyez sur `► Init`.**
    - Il examine le projet et pose quelques questions en un seul message. Chaque question peut être passée, et « les valeurs par défaut » est une réponse aussi.
    - Puis il propose les fichiers : leur arborescence, le rôle et le déclencheur de chaque fichier, et un brouillon du cœur. Il n’écrit encore rien.
 5. **Approuvez.** Lisez la proposition, puis appuyez sur `► écrire` (il pulse, `← quand Claude aura proposé`), ou relancez le skill avec `write`.
    - `► écrire` apparaît dès que le tour d’init se termine, après ses questions aussi : la page ne sait pas distinguer des questions d’une proposition. Appuyez dessus une fois que Claude a proposé les fichiers.
+   - Si un `write` n’a rien écrit, `► écrire` revient une fois, au cas où Claude aurait proposé à la place. Un second `write` qui n’écrit rien signifie qu’il n’y avait rien à écrire, et il ne revient pas.
    - Pourquoi un second appui : les permissions d’un skill ne durent que le temps du tour où il a été lancé.
    - Un simple « oui » marche aussi, mais Claude Code vous demande alors la permission avant chaque écriture.
 6. **À partir de là**, toute la page s’affiche :
@@ -155,6 +158,12 @@ Il contrôle le cœur et les fichiers thèmes, et rend un verdict.
 - **Les quatre derniers verdicts s’appliquent** quand le cœur est dans sa limite de taille, ou au-delà avec moins de la moitié découpable.
 - **Les seuils** (5, 10 et une moitié) sont des valeurs de jugement. Ils ont été fixés sur une poignée de projets et sont les mêmes pour tous.
 
+**Ce qu’il laisse hors du verdict** (nouveau dans la 0.2.1) :
+- **Les titres et la ligne d’en-tête d’un fichier découpé** ne comptent pas comme des répétitions : un découpage laisse exprès le titre d’une section déplacée à son ancienne place.
+- **Un constat gardé exprès :** un constat que le rangement de l’optimiseur a gardé tel quel, avec sa raison, est enregistré dans `AI/.kb/kept.json`. Le rapport le liste sous « Kept on purpose », et le verdict le laisse de côté jusqu’à ce que son texte change. Le verdict se stabilise ainsi après un seul rangement.
+- **Une référence qui passe par l’ancienne place d’une section déplacée** y mène toujours grâce au renvoi laissé à sa place. Le rapport la liste pour le rangement, qui peut la faire pointer vers le nouveau fichier.
+- **Les fichiers thèmes au-delà de leur limite de taille** sont listés avec l’étape qui les découpe (le `plan` de l’optimiseur). Un fichier qu’un plan a gardé entier est listé à part, avec sa raison.
+
 **L’économie estimée.** Le rapport estime aussi ce qu’un découpage aurait économisé. Il rejoue le travail interactif enregistré du projet à partir des transcriptions locales de Claude Code, comme si la partie du cœur qui pourrait être découpée avait déjà été dans des fichiers thèmes.
 - C’est une projection, pas une mesure, et le verdict n’en dépend pas.
 - Un projet sans historique reçoit le gain par événement (une requête en cache, un démarrage à froid, un nouvel agent) et une journée type, présentés comme tels.
@@ -203,10 +212,10 @@ Il contrôle le cœur et les fichiers thèmes, et rend un verdict.
 
 ### forge-kb-optimize : la découper là où c’est rentable, la ranger
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Il fait deux choses, et n’écrit qu’après votre approbation :
-1. **Découper :** il déplace du cœur vers des fichiers thèmes, mot pour mot, ce dont seules certaines tâches ont besoin, là où le bilan est rentable.
+1. **Découper :** il déplace du cœur vers des fichiers thèmes, mot pour mot, ce dont seules certaines tâches ont besoin, là où le bilan est rentable. Il découpe aussi les fichiers thèmes qui dépassent leur limite de taille.
 2. **Ranger :** il corrige ce que le contrôle a trouvé (répétitions, texte périmé, références mortes), ou, sur demande, parcourt chaque ligne.
 
 **Pourquoi il estime d’abord.** Sortir du texte du cœur économise ses tokens à chaque requête d’une session qui ne le lit pas. Une session qui le lit rembourse les tokens du fichier, et chaque lecture prend des tours en plus, chacun relisant tout le contexte. Dans nos tests, un découpage a économisé 20% sur un projet et coûté 15% de plus sur un autre : là, peu de choses quittaient le cœur, et la plupart des tâches relisaient les nouveaux fichiers un par un. L’optimiseur estime donc le bilan avant de rien proposer, et ne propose rien quand cela ne rapporte pas.
@@ -224,16 +233,25 @@ Il fait deux choses, et n’écrit qu’après votre approbation :
 
 Le rapport (`AI/.kb/optimize-<time>.md`) donne le cœur avant et après, les nouveaux fichiers avec leurs déclencheurs et leurs parts, ce qui reste dans le cœur et pourquoi, et le bilan. Il ne montre le texte d’aucune tâche, seulement des comptes et des parts.
 
-**`write`** est l’approbation : relancez le skill avec `write`, ou appuyez sur `► écrire`. Un script fait le travail, sans modèle :
+**Les fichiers thèmes au-delà de leur limite de taille** (nouveau dans la 0.2.1). `plan` prend aussi chaque fichier thème qui dépasse sa limite de taille, sauf si un plan l’a gardé entier :
+- **Le modèle travaille d’après le sommaire du fichier :** ses sections, et une section au-delà de la limite vue comme sa partie d’ouverture et ses sous-sections. Il ne lit une partie que là où un titre n’en dit pas assez, jamais le fichier entier.
+- **Un seul niveau, pas d’arbre.** Un nouveau fichier se place à côté de son parent, et la carte du cœur le nomme dans la ligne du parent, avec le moment où le lire : « Before a dialog read `AI/FRONTEND_DIALOGS.md` as well. » Le titre d’une section déplacée reste à son ancienne place, avec « Moved word for word to `FRONTEND_DIALOGS.md` on … » en dessous, si bien que les anciennes références y mènent toujours.
+- **La limite de taille décide de ce qui est proposé ; l’estimation ne fait qu’informer.** Chaque élément dit ce que le découpage économiserait ou coûterait en tokens par session, au prix de la lecture en cache. Un fichier thème n’est payé que quand une tâche le lit : sur une grande base de connaissances, un découpage économise donc souvent peu, et le rapport le dit : « proposed for the size limit ».
+- **La place du cœur.** Chaque nouveau fichier ajoute une phrase à la carte du cœur, à chaque requête. Le modèle sait combien de place il reste au cœur, et préfère quelques fichiers larges à beaucoup de fichiers étroits. Le rapport donne la taille du cœur avec chaque élément : « The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB ».
+- **Gardé entier :** un fichier qui ne se divise pas (une seule section sans sous-section, ou une archive qu’aucune tâche ne lit) est gardé entier, avec sa raison. Un découpage qui laisserait un fichier au-delà de la limite soit divise davantage, soit dit pourquoi ce fichier reste entier. Un découpage que vous laissez hors des numéros est aussi gardé entier, sur votre décision. Chacun est enregistré dans `AI/.kb/kept.json` et n’est plus proposé tant qu’il n’a pas grossi d’un dixième. Pour en planifier un de nouveau, nommez-le : `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Les rapports affichent cette commande à côté de chaque fichier gardé entier.
+
+**`write`** est l’approbation : relancez le skill avec `write`, ou appuyez sur `► écrire`. Pour ne garder que certains éléments, donnez leurs numéros : `write 2,4` ou `write 1-5`. Tout ce qui n’est ni un numéro ni une plage est refusé, et rien n’est écrit. Un script fait le travail, sans modèle :
 - une sauvegarde d’abord ;
 - les blocs se déplacent mot pour mot, sous les titres où ils se trouvaient ; chaque nouveau fichier s’ouvre sur son titre et une ligne disant quand le lire ; la carte reçoit une ligne par fichier, avec seulement le fichier et son déclencheur ;
 - chaque fichier garde ses fins de ligne ;
 - **le contrôle des lignes :** chaque ligne de l’ancien cœur doit se retrouver mot pour mot dans les nouveaux fichiers. En cas de manque, ou d’erreur du garde-fou, l’écriture est annulée et la sauvegarde restaurée ;
-- il n’écrit rien si la base de connaissances a changé depuis le plan.
+- il n’écrit rien si la base de connaissances a changé depuis le plan ;
+- après le découpage d’un fichier thème, il liste les références qui atteignent une section déplacée par son ancienne place (le rangement suivant propose de les faire pointer vers le nouveau fichier), et les fichiers hors de la base de connaissances qui nomment un fichier découpé, comme une commande ou un agent, à vérifier à la main.
 
 **`tidy`** part des constats du dernier contrôle. Si le contrôle est plus ancien que le dernier changement de la base de connaissances, il demande d’abord un contrôle.
 - Le modèle propose une modification pour chaque constat : le texte ancien exact, le nouveau texte, la nature et le pourquoi.
-- **Il n’invente jamais** une règle, n’affaiblit jamais un « doit », et ne retire jamais la décision d’une personne ni une ligne « won’t do ». Une décision de conception reste même là où le code l’applique. Une contradiction vous est listée, jamais tranchée.
+- **Il n’invente jamais** une règle, n’affaiblit jamais un « doit », et ne retire jamais la décision d’une personne ni une ligne « won’t do ». Une décision de conception reste même là où le code l’applique. Une contradiction vous est listée, jamais tranchée. Là où l’un de ses côtés est la ligne d’apprentissage de la politique, la ligne `Apprentissage` de la page la tranche d’un seul appui.
+- **Il peut garder un constat tel quel,** avec sa raison : deux entrées de même forme qui consignent des choses différentes, par exemple. `tidy write` l’enregistre, et le contrôle le laisse de côté jusqu’à ce que son texte change.
 - Vous recevez une liste numérotée. `tidy write`, avec les numéros à garder (aucun : tous), ou `► écrire`, les applique : une sauvegarde, chaque modification seulement là où son ancien texte apparaît exactement une fois, le rejeu du journal (les modifications appliquées à l’ancien texte doivent donner exactement le nouveau), le garde-fou, et un journal des changements (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** est la passe soignée sur chaque ligne de chaque fichier, sur demande seulement : un sous-agent par fichier, avec les mêmes règles, et une vérification de plus, que chaque ancienne ligne soit gardée ou justifiée par une modification.
@@ -241,7 +259,7 @@ Le rapport (`AI/.kb/optimize-<time>.md`) donne le cœur avant et après, les nou
 - **Ce que cela coûte :** environ $3–6 pour une base de connaissances de 115 KB, davantage pour une plus grande. Au-delà de 200 KB, il s’arrête d’abord avec son estimation, et `tidy full go` (ou `► go` sur la page) le lance.
 - **Ce qu’il faut surveiller :** lisez la liste numérotée avant d’approuver. Il réécrit du texte, et les contradictions, c’est à vous de les trancher.
 
-**Ce qu’il ne fait pas :** il ne découpe pas un fichier thème (seulement le cœur), ne commite pas, et ne tourne pas de lui-même : aucune option ne le lance.
+**Ce qu’il ne fait pas :** il ne crée pas d’arbre (chaque fichier thème reste à un seul niveau sous la carte du cœur), ne commite pas, et ne tourne pas de lui-même : aucune option ne le lance. La passe complète ne fait que reformuler : elle ne découpe rien.
 
 ## Preuves des règles
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Ligne | Ce qu’elle montre |
 |---|---|
 | `Toujours chargé` | Les fichiers du cœur, leur taille et une estimation de leurs tokens. En dessous, `▲ au-delà de la limite de taille de 15 KB` quand le cœur dépasse sa limite. |
-| `Fichiers thèmes` | Combien il y en a, où, et leur taille. `▲ 1 au-delà de 25 KB` quand un fichier dépasse sa limite. |
-| `Dernier contrôle` | Le verdict avec son signe, et quand il s’est exécuté. En dessous, l’économie estimée, `de lui-même · ≈$0.31` quand le mod a lancé le contrôle lui-même, et les [preuves des règles](#preuves-des-règles) (`règles  12 suivies · ▲ 1 contredite`) là où l’apprentissage a écrit des détecteurs. |
+| `Fichiers thèmes` | Combien il y en a, où, et leur taille. `▲ 1 au-delà de 25 KB` quand un fichier dépasse sa limite ; un fichier qu’un plan a gardé entier ne compte pas tant qu’il n’a pas grossi d’un dixième. |
+| `Dernier contrôle` | Le verdict avec son signe, et quand il s’est exécuté. En dessous, l’économie estimée, `de lui-même · ≈$0.31` quand le mod a lancé le contrôle lui-même, et les [preuves des règles](#preuves-des-règles) (`règles  12 suivies · ▲ 1 contredite`) là où l’apprentissage a écrit des détecteurs. Une contradiction s’affiche en dessous comme `▲ 1 contradiction · à vous de trancher` ; là où l’un de ses côtés est la ligne d’apprentissage de la politique, une ligne dit que la ligne `Apprentissage` la tranche d’un seul appui. Tant qu’une contradiction subsiste, le verdict n’est jamais marqué comme fait. |
 | `Modifié depuis` | Les fichiers modifiés depuis l’enregistrement de la base de connaissances, et les nouveaux (`+AI/x.md`). `▲ nouvelle section à la fin : …` quand le cœur a grossi par la fin, ce qui n’est pas l’endroit où doivent aller les nouvelles connaissances. |
 | `Contrôler  ► rapide  ► à fond` | Lance le contrôle. |
 | `Apprendre  ► maintenant  ► proposer` | Lance l’apprentissage. `► maintenant` écrit ou liste, selon le mode du projet. En dessous se trouve la dernière entrée du journal d’apprentissage (`dernier : ✓ 3 entrées`, ou `dernier : rien retenu`). |
-| `► Init` | Lance l’init. À côté, `✓ le cadre est complet`, ou ce qui manque au cadre (`il manque : la politique, …`). |
+| `► Init` | Lance l’init. À côté, `✓ le cadre est complet`, ou ce qui manque au cadre (`il manque : la politique, …`). Un cœur sans la règle d’apprentissage le dit en bleu en dessous : Claude n’apprend alors que sur demande, et `► Init` ajoute la règle. |
 | `► écrire` | Apparaît dès que `► Init` ou `► proposer` s’est terminé dans cette session, et approuve ce qu’il a proposé. |
-| `Optimiser  ► plan  ► ranger  ► tout` | Lance l’optimiseur : le plan d’un découpage avec son bilan, un rangement d’après le dernier contrôle, ou la passe complète. En dessous, l’estimation de la passe complète d’après la taille de la base de connaissances, et la dernière étape (`dernier : ▲ plan : découper · 89.5 KB → 10.3 KB · ≈ +50%`, `dernier : ✓ modifications écrites : 2`). Ses boutons attendent un premier contrôle. |
-| `► écrire`, `► go` (Optimiser) | L’approbation qu’attend la dernière étape de l’optimiseur : `► écrire` après un plan qui dit de découper, ou une liste de modifications ; `► go` pour la passe complète arrêtée à son estimation. Il pulse. |
+| `Optimiser  ► plan  ► ranger  ► tout` | Lance l’optimiseur : un plan qui découpe le cœur et les fichiers thèmes au-delà de leur limite, un rangement d’après le dernier contrôle, ou la passe complète, qui ne fait que reformuler. En dessous, l’estimation de la passe complète d’après la taille de la base de connaissances, et la dernière étape (`dernier : ▲ plan : découper · 89.5 KB → 10.3 KB · ≈ +50%`, `dernier : ▲ plan : découper 5 thèmes en 7 fichiers`, `dernier : ✓ modifications écrites : 2`, `dernier : ▲ laissés tels quels, à approuver : 31`, `dernier : rien à corriger · 1 contradiction à vous`). Ses boutons attendent un premier contrôle. |
+| `► écrire`, `► go` (Optimiser) | L’approbation qu’attend la dernière étape de l’optimiseur : `► écrire` après un plan qui dit de découper, une liste de modifications, ou des constats gardés tels quels ; `► go` pour la passe complète arrêtée à son estimation. Il pulse. |
 | `Apprentissage  ● écrit seul  ○ propose d’abord` | Le mode d’apprentissage. Un appui change la ligne de la politique. Affiché dès que le projet a une politique. |
 | `Limite de taille du cœur  − 15 KB +` | La limite de taille du cœur. Un appui change la ligne de la politique. Atténuée, et pas un bouton, tant que la politique n’a pas une telle ligne. |
 | `Limite d’un fichier thématique  − 25 KB +` | Pareil, pour un fichier thème. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - ce sur quoi l’on peut appuyer est en cyan ;
   - `●` marque la valeur en usage, et `○` une autre valeur ;
   - `▲` signifie que quelque chose demande un coup d’œil.
-- **Sous chaque skill** une ligne dit ce qu’il fait aux fichiers : `lecture seule : …` (Contrôler), `écrit dans AGENTS.md/AI/ ; ► proposer demande avant` (Apprendre), `planifie, écrit après ► écrire, avec sauvegarde` (Optimiser), `propose, écrit après ► écrire ; n’écrase rien` (Init).
-- **Ce qui pulse :** `► plan` sur un verdict « découper », `► ranger` sur « ranger », le `► écrire` ou `► go` de l’optimiseur tant que sa dernière étape vous attend. `► tout` ne pulse jamais : il est rarement rentable.
-- **Tant que la base de connaissances n’est pas mise en place**, un bloc `Premiers pas` prend la place des skills :
+- **Sous chaque skill** une ligne dit ce qu’il fait aux fichiers : `lecture seule : …` (Contrôler), `écrit dans AGENTS.md/AI/ ; ► proposer demande avant` (Apprendre), `découpe les fichiers trop gros ou range ; ► écrire` et `► tout : reformule · ≈ $… · rarement rentable` (Optimiser), `propose, écrit après ► écrire ; n’écrase rien` (Init).
+- **Ce qui pulse**, un à la fois : le `► écrire` ou `► go` de l’optimiseur tant que sa dernière étape vous attend ; sinon `► plan` sur un verdict « découper », `► ranger` sur « ranger » (sauf s’il ne reste que des contradictions, que vous seul pouvez trancher), puis `► plan` là où un fichier thème dépasse sa limite de taille. Une fois que l’optimiseur a répondu au contrôle, il se repose jusqu’au contrôle suivant. Pendant que le tour de Claude s’exécute, rien ne pulse : un appui ne ferait qu’attendre son tour. `► tout` ne pulse jamais : il est rarement rentable.
+- **Tant que la base de connaissances n’est pas mise en place** (un cœur avec une politique), un bloc `Premiers pas` prend la place des skills :
   - des étapes numérotées : `► Init`, puis Contrôler, Apprendre et Optimiser, atténués et marqués `après Init`, sans bouton tant que l’init n’a pas écrit le cadre ;
   - l’étape à franchir pulse, et une indication en mots à côté le dit : `← commencez ici` à côté de `► Init`, puis `← quand Claude aura proposé` à côté de `► écrire` ;
   - sous `► Init`, ce qui manque au cadre (`il manque : …`) ; un projet sans aucune base de connaissances dit « Rien n’est encore chargé dans chaque session. » au-dessus du bloc ;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Ce qui manque encore
 
 - **Le bilan de l’optimiseur est une estimation.** Ses 4 tours par lecture ont été calibrés sur deux projets, et son échantillon est le jugement du modèle sur les fichiers que chaque tâche lirait. Après un découpage, la section « Topic file reads » du contrôle montre les lectures réelles.
-- **Les fichiers thèmes ne sont pas découpés,** seulement le cœur. Un fichier thème n’est payé que quand une tâche le lit.
+- **Un fichier thème ne se découpe qu’à ses titres.** Une section au-delà de la limite de taille sans sous-section ne peut pas être divisée, et elle est gardée entière ; la regrouper à la main sous des sous-sections permet à un plan ultérieur de la découper.
+- **Le découpage d’un fichier thème sert sa limite de taille plus que les tokens.** Un fichier thème n’est payé que quand une tâche le lit, son estimation n’est donc qu’un repère : sur notre second projet, l’estimation de chaque découpage proposé était une petite perte.
 - **Les seuils et les limites de taille par défaut sont des valeurs de jugement.** Ils viennent d’une poignée de projets, d’un projet vide à un projet dont le cœur avait dépassé 50 KB.
 - **La part du modèle dans un contrôle peut différer d’une exécution à l’autre.** La part du script est exacte.

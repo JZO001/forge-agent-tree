@@ -35,7 +35,7 @@ describe('compaction at a threshold: the decision (plan 34)', () => {
     expect(COMPACT_AT).toBe(50)
     expect(COMPACT_CEILING).toBe(90)
     expect(DEFAULT_SETTINGS.compactAt).toBe(50)
-    expect(DEFAULT_SETTINGS.compactAuto).toBe(false)
+    expect(DEFAULT_SETTINGS.compactAuto).toBe(true)
     expect(DEFAULT_SETTINGS.compactToast).toBe(true)
     expect(DEFAULT_SETTINGS.soundCompact).toBe(true)
     for (const f of COMPACT_OPTIONS) expect(OPTION_FIELDS).toContain(f)
@@ -123,23 +123,27 @@ describe('compaction at a threshold: the state (plan 34)', () => {
     expect(compactAutoDropped(askedCompact(idle(), NOW, 52)).main.compactAskedAuto).toBeUndefined()
   })
 
-  test('two profiles (plan 34 §12): a new session takes both from the options as they stand, Global in force; the ruling one’s values count; kept with the session record', () => {
+  test('two profiles (plan 34 §12): a new session takes both from the options as they stand, the session’s own in force (0.2.1); the ruling one’s values count; kept with the session record', () => {
     const v = { ...DEFAULT_SETTINGS }
-    expect(optionValues(v)).toEqual({ at: 50, auto: false, sound: true, toast: true })
+    expect(optionValues(v)).toEqual({ at: 50, auto: true, sound: true, toast: true })
+    // an option not given takes its default: on its own (0.2.1)
+    expect(optionValues({}).auto).toBe(true)
     const fresh = profilesOf({ ...v, compactAt: 40 })
-    expect(fresh).toEqual({ active: 'global', global: { at: 40, auto: false, sound: true, toast: true }, local: { at: 40, auto: false, sound: true, toast: true } })
-    // no profiles kept yet: the options'
-    expect(compactValues(idle(), { ...v, compactAuto: true }).auto).toBe(true)
+    expect(fresh).toEqual({ active: 'local', global: { at: 40, auto: true, sound: true, toast: true }, local: { at: 40, auto: true, sound: true, toast: true } })
+    // no profiles kept yet: the options', the session's own counted as ruling
+    expect(compactValues(idle(), { ...v, compactAuto: false }).auto).toBe(false)
+    expect(compactLocal(idle())).toBe(true)
     // the session's own in force: its values, whatever the options say since
-    const mine: CompactProfiles = { ...withCompactValue(fresh, 'local', 'compactAuto', true), active: 'local' }
+    const mine: CompactProfiles = withCompactValue(fresh, 'local', 'compactAuto', false)
     const s = { ...idle(), choices: { compact: mine } }
     expect(compactLocal(s)).toBe(true)
-    expect(compactValues(s, { ...v, compactAt: 70 })).toEqual({ at: 40, auto: true, sound: true, toast: true })
+    expect(compactValues(s, { ...v, compactAt: 70 })).toEqual({ at: 40, auto: false, sound: true, toast: true })
     // the global one in force: the session's snapshot of it, not a change made elsewhere since
     const global = { ...idle(), choices: { compact: { ...mine, active: 'global' as const } } }
-    expect(compactValues(global, { ...v, compactAt: 70 })).toEqual({ at: 40, auto: false, sound: true, toast: true })
+    expect(compactLocal(global)).toBe(false)
+    expect(compactValues(global, { ...v, compactAt: 70 })).toEqual({ at: 40, auto: true, sound: true, toast: true })
     // a policy's lock wins in either profile
-    expect(compactValues(s, { ...v, compactAuto: false }, ['compactAuto']).auto).toBe(false)
+    expect(compactValues(s, { ...v, compactAuto: true }, ['compactAuto']).auto).toBe(true)
     // the record keeps them; a broken pair is none
     expect(recordOf({ at: 1, compact: mine })).toEqual({ at: 1, compact: mine })
     expect(recordOf({ at: 1, compact: { active: 'local', global: mine.global } })).toEqual({ at: 1 })
@@ -163,7 +167,11 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
   const segsOf = (row: Row | undefined) => (row && row.kind !== 'keys' ? row.segs : [])
   const pressOf = (rows: Row[], key: string) => rows.flatMap(segsOf).find(x => x.key === key)?.press
   const AUTO: Settings = { values: { ...DEFAULT_SETTINGS, compactAuto: true } }
+  /** The hint instead of the compaction: on its own switched off (on by default since 0.2.1). */
+  const HINT: Settings = { values: { ...DEFAULT_SETTINGS, compactAuto: false } }
   const OFF: Settings = { values: { ...DEFAULT_SETTINGS, compactAt: 0 } }
+  /** The state with the global profile ruling, taken from these options (the hint's by default). */
+  const globalOf = (s: TreeState, values: Settings['values'] = HINT.values): TreeState => ({ ...s, choices: { compact: { ...profilesOf(values), active: 'global' } } })
   /** Unknown context; just compacted, the share an estimate, the floor not yet measured; idle under the point; over it, no hint yet; hinting; a compaction pending; a 200k window; the session's own profile ruling, on its own. */
   const STATES: TreeState[] = [
     { ...idle(), main: { ...idle().main, contextPercent: undefined, contextTokens: undefined, compactFloor: undefined } },
@@ -181,10 +189,10 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
       for (const rows of [undefined, 24, 12]) {
         for (const ui of ALL_LANGS) {
           for (const s of STATES) {
-            for (const settings of [undefined, AUTO, OFF]) {
+            for (const settings of [undefined, HINT, OFF]) {
               for (const [look, theme] of [['classic', 'dark'], ['hud', 'dark'], ['hud', 'light']] as const) {
                 const extra: Partial<LayoutOptions> = { look, theme, rows, ...(settings ? { settings } : {}) }
-                const which = `${ui.lang} ${look}/${theme} ${cols}×${rows ?? 'all'} ${STATES.indexOf(s)} ${settings === AUTO ? 'auto' : settings === OFF ? 'off' : ''}`
+                const which = `${ui.lang} ${look}/${theme} ${cols}×${rows ?? 'all'} ${STATES.indexOf(s)} ${settings === HINT ? 'hint' : settings === OFF ? 'off' : ''}`
                 // every page of the settings page
                 const pages: Row[][] = []
                 for (let at: number | undefined = undefined; pages.length < 40; ) {
@@ -218,15 +226,18 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
 
   test('the optimizations page: the Context row says the threshold and what comes there, the hint’s share first; the context page: the hint’s line under its Context row, yellow', () => {
     const settingsRow = (s: TreeState, settings?: Settings) => lineOf(draw(s, OPT, 56, settings ? { settings } : {}).find(r => r.kind === 'press' && r.key === 'compactPage')!)
-    expect(settingsRow(idle())).toMatch(/^Context +50% · hint ▸$/)
-    expect(settingsRow(idle(), AUTO)).toMatch(/50% · on its own ▸$/)
-    expect(settingsRow({ ...idle(), choices: { compact: { ...withCompactValue(profilesOf(DEFAULT_SETTINGS), 'local', 'compactAuto', true), active: 'local' } } })).toMatch(/50% · on its own · this session ▸$/)
-    expect(settingsRow(idle(), OFF)).toMatch(/off ▸$/)
+    // by default (0.2.1): the session's own rules, and the mod compacts on its own
+    expect(settingsRow(idle())).toMatch(/^Context +50% · on its own · this session ▸$/)
+    expect(settingsRow(idle(), HINT)).toMatch(/^Context +50% · hint · this session ▸$/)
+    expect(settingsRow(globalOf(idle()))).toMatch(/^Context +50% · hint ▸$/)
+    expect(settingsRow(globalOf(idle(), AUTO.values))).toMatch(/^Context +50% · on its own ▸$/)
+    expect(settingsRow(idle(), OFF)).toMatch(/off · this session ▸$/)
+    expect(settingsRow(globalOf(idle(), OFF.values))).toMatch(/^Context +off ▸$/)
     const quiet = draw(idle(), PAGE).map(lineOf)
     expect(quiet.some(l => l.includes('worth compacting'))).toBe(false)
     // the optimizations page: no Context row of its own any more, the hint's share before the state
     expect(draw(idle(), OPT).some(r => r.kind === 'press' && r.key === 'picker:compact')).toBe(false)
-    expect(settingsRow(compactHinted(idle(), NOW))).toMatch(/^Context +▲ 52% · 50% · hint ▸$/)
+    expect(settingsRow(globalOf(compactHinted(idle(), NOW)))).toMatch(/^Context +▲ 52% · 50% · hint ▸$/)
     const rows = draw(compactHinted(idle(), NOW), PAGE)
     const worth = rows.find(r => lineOf(r).includes('worth compacting'))!
     expect(lineOf(worth)).toMatch(/^  ▲ worth compacting: ~\$0\.09 a request less/)
@@ -256,7 +267,17 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
   })
 
   test('the page: the state, then which settings rule, and their threshold, on its own, sound and toast; a press sets the ruling profile', () => {
-    const rows = draw(idle({ lastCompactAt: NOW - 2 * 3_600_000 }), PAGE, 78)
+    // by default (0.2.1): the session's own rules, on its own; the sound and the toast wait on it
+    const fresh = draw(idle(), PAGE, 78)
+    expect(fresh.map(lineOf).some(l => /^Settings +○ Global  ● This session$/.test(l))).toBe(true)
+    expect(fresh.map(lineOf).some(l => /^On its own +● on$/.test(l))).toBe(true)
+    expect(fresh.map(lineOf).some(l => /^Next +at the turn’s end: compaction$/.test(l))).toBe(true)
+    expect(pressOf(fresh, 'compact:profile:global')).toEqual({ kind: 'compactProfile', value: 'global' })
+    expect(pressOf(fresh, 'compact:profile:local')).toBeUndefined()
+    expect(pressOf(fresh, 'option:compactAuto')).toEqual({ kind: 'compactSet', field: 'compactAuto', value: false })
+    expect(pressOf(fresh, 'option:compactToast')).toBeUndefined()
+    // the global ones ruling, the hint's
+    const rows = draw(globalOf(idle({ lastCompactAt: NOW - 2 * 3_600_000 })), PAGE, 78)
     const lines = rows.map(lineOf)
     const at = (re: RegExp) => lines.findIndex(l => re.test(l))
     expect(lines[1]).toBe('Context')
@@ -305,20 +326,21 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
     const next = (s: TreeState, extra: Partial<LayoutOptions> = {}) => draw(s, PAGE, 78, extra).map(lineOf).find(l => l.startsWith('Next'))?.replace(/^Next +/, '')
     // under the point: where it lies
     expect(next(idle({ contextPercent: 30, contextTokens: 300_000 }))).toBe('from ~500.0k')
-    // there, the hint not yet given: the hint at the turn's end; on its own: the compaction
-    expect(next(idle())).toBe('at the turn’s end: hint')
+    // there: on its own (the default since 0.2.1), the compaction at the turn's end; else the hint, not yet given
+    expect(next(idle())).toBe('at the turn’s end: compaction')
     expect(next(idle(), { settings: AUTO })).toBe('at the turn’s end: compaction')
+    expect(next(idle(), { settings: HINT })).toBe('at the turn’s end: hint')
     // the hint given this cycle: reached; a compaction asked: it comes at the turn's end
-    expect(next(compactHinted(idle(), NOW))).toBe('reached')
+    expect(next(compactHinted(idle(), NOW), { settings: HINT })).toBe('reached')
     expect(next(askedCompact(compactHinted(idle(), NOW), NOW))).toBe('at the turn’s end: compaction')
     // the share an estimate (right after a compaction): where it lies; past 90%: Claude Code's own
     expect(next(idle({ contextEstimated: true }))).toBe('from ~500.0k')
     expect(next(idle({ contextPercent: 93, contextTokens: 930_000 }))).toBe('Claude Code’s own, near the limit')
     // Hungarian, the user's words
     const hu = (s: TreeState, extra: Partial<LayoutOptions> = {}) => draw(s, { ...PAGE, lang: 'hu' }, 78, extra).map(lineOf).find(l => l.startsWith('Következő'))?.replace(/^Következő +/, '')
-    expect(hu(idle())).toBe('a kör végén: jelzés')
-    expect(hu(idle(), { settings: AUTO })).toBe('a kör végén: tömörítés')
-    expect(hu(compactHinted(idle(), NOW))).toBe('elérve')
+    expect(hu(idle(), { settings: HINT })).toBe('a kör végén: jelzés')
+    expect(hu(idle())).toBe('a kör végén: tömörítés')
+    expect(hu(compactHinted(idle(), NOW), { settings: HINT })).toBe('elérve')
   })
 
   test('the log’s line of the mod’s own compaction keeps its share whole at 56 columns, in every language (the live check of 2026-11-29)', () => {
@@ -349,7 +371,10 @@ describe('compaction at a threshold: the pane (plan 34)', () => {
     const page = help('compact')
     for (const label of ['Context', 'Floor', 'Next', 'Last compaction', 'Settings', 'Threshold', 'On its own', 'Sound', 'Toast']) expect(page).toContain(label)
     expect(page.split('\n').map(l => l.trim()).join(' ')).toContain('a change made in another session reaches only new ones')
-    expect(page).toMatch(/the hint, on by default: the header’s ▾ pulses/)
+    // the defaults since 0.2.1: the session's own rules, on its own is on, the hint comes with it off
+    expect(page.split('\n').map(l => l.trim()).join(' ')).toContain('a session starts on This session, both alike')
+    expect(page).toMatch(/on \(the default\): at a turn’s end the pane runs \/compact/)
+    expect(page).toMatch(/the hint, with On its own off: the header’s ▾ pulses/)
     expect(page).toMatch(/200k tokens over the floor/)
     expect(page.split('\n').map(l => l.trim()).join(' ')).toContain('reached once the hint came')
     expect(page).toMatch(/compacting now saves this much a request/)

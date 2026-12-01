@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Vedi tutto. Controlla ogni agente.**
+**Vedi tutto. Controlla ogni agente. Spendi meno token.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Osservabilità in tempo reale · Gestione interattiva degli agenti · Integrazio
 **Agent Tree // Forge** è un mod (un plugin) per [Claude Code](https://claude.com/claude-code) che aggiunge al suo terminale un pannello laterale dal vivo. Il pannello mostra tutto ciò che la sessione corrente esegue come un unico albero: la conversazione principale, ogni subagente ed esecuzione di workflow, e le chiamate dell'advisor. Ognuno porta con sé il proprio modello, effort, stato, strumento corrente e uso del contesto, sotto un'intestazione con il contesto della sessione, i limiti d'uso e il costo.
 
 **A cosa serve**
-- **Vedere cosa fa Claude mentre lavora:** quali agenti sono in esecuzione, su quale modello, cosa sta facendo ciascuno ora, e quali sono finiti, in attesa o falliti.
-- **Tenere d'occhio il budget:** la finestra di contesto, i limiti d'uso di 5 ore e di 7 giorni con i loro orari di reset, il costo stimato e quante volte è stato chiamato l'advisor.
-- **Guidare dal pannello:** cambiare il modello, l'effort o l'advisor della sessione, scegliere cosa ricevono i nuovi subagenti, spostare un agente in corso su un altro modello, inviare un messaggio a un agente, o compattare la conversazione.
-- **Tenere le istruzioni del progetto piccole e aggiornate:** skill che configurano, verificano e fanno crescere la base di conoscenza che Claude Code carica in ogni sessione, con una pagina tutta loro nel pannello (vedi [Base di conoscenza](#base-di-conoscenza)).
-- **Portare meno peso a ogni richiesta:** una pagina che misura ciò che la sessione carica e il progetto non usa mai, ed esclude gli strumenti inutilizzati con una pressione (vedi [Dieta dei token](#dieta-dei-token)).
-- **Compattare quando conviene:** un suggerimento quando il contesto raggiunge la quota a cui una compattazione fa risparmiare più di quanto costa o, con un interruttore, la compattazione stessa (vedi [Compattazione a una soglia](#compattazione-a-una-soglia)).
+
+**Vedi dove vanno i tuoi token. Poi spendine meno.**
+
+In una lunga sessione di Claude Code ogni richiesta paga di nuovo tutto ciò che porta con sé: le istruzioni del progetto, l'elenco degli strumenti e l'intera conversazione. Agent Tree // Forge mostra dove vanno i soldi, e taglia ciò che non serve.
+
+| Funzione | Cosa ci ha fatto risparmiare | Il suo prezzo |
+|---|---|---|
+| [Base di conoscenza](#base-di-conoscenza): un nucleo piccolo; il resto lo legge solo l'attività che ne ha bisogno | **il 20% del costo** in una settimana di lavoro reale ($123 su $604) | le esecuzioni delle skill, quando le avvii |
+| [Compattazione a una soglia](#compattazione-a-una-soglia): su una finestra da 1M compatta da sé al 50% | **il 15–18% del costo delle conversazioni principali** in un replay di trascrizioni reali (un limite superiore) | una chiamata di riassunto (per noi circa $0.41, da 452k token a 17k) |
+| [Dieta dei token](#dieta-dei-token): con una pressione, esclude ciò che il progetto non usa mai | **circa 4.8k token in meno in ogni richiesta**, per noi circa $9 a settimana | niente: non chiama nessun modello |
+
+Le tre tagliano parti diverse di una richiesta (le istruzioni, la conversazione, l'elenco degli strumenti), quindi lavorano fianco a fianco, ma le loro quote si riferiscono a totali diversi e non si sommano. Le cifre vengono dal nostro lavoro, e le tue possono essere diverse: per questo l'ottimizzatore della base di conoscenza calcola prima, dal lavoro del tuo stesso progetto, se una divisione conviene. Ogni misurazione è pubblica, con il suo metodo, il suo costo e i suoi errori: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md).
+
+**Vedi e guida**
+- **Cosa fa Claude, dal vivo:** ogni agente, subagente ed esecuzione di workflow in un unico albero, con il suo modello, effort, stato e lo strumento che sta eseguendo ora.
+- **L'uso a colpo d'occhio:** la finestra di contesto, i limiti d'uso di 5 ore e di 7 giorni con i loro orari di reset, il costo stimato e le chiamate dell'advisor.
+- **Guidare dal pannello:** cambiare il modello, l'effort o l'advisor della sessione, scegliere cosa ricevono i nuovi subagenti, spostare un agente in corso su un altro modello, inviare un messaggio a un agente, o compattare con una pressione.
+- **Un agente bloccato:** `↻3` accanto a un agente quando lo stesso errore è tornato tre volte, così lo vedi prima che bruci altri token.
+- **Istruzioni del progetto sempre aggiornate:** skill che configurano, verificano e fanno crescere, a partire dal lavoro stesso, la base di conoscenza che Claude Code carica in ogni sessione.
 
 **Dove e con cosa**
 - Claude Code 2.1.328 o successivo, nella sua interfaccia da terminale, su Windows, macOS o Linux. Gira sull'API dei mod di Claude Code, che è in accesso anticipato e può cambiare tra una versione e l'altra.
 - Il pannello si aggancia accanto alla chat in modalità a schermo intero quando il terminale è abbastanza largo (circa 110 colonne); altrimenti lo apre `/tree` (vedi [Il pannello non compare?](#il-pannello-non-compare-digita-tree)).
 - La sua interfaccia parla 24 lingue. Si presenta con un aspetto sci-fi, il Forge HUD, o con uno classico, con suoni e notifiche facoltativi.
 
-Osserva, e non cambia nulla a meno che tu non scelga qualcosa nel pannello (anche uno strumento che la Dieta dei token esclude, solo a una tua pressione). Non fa chiamate al modello per conto proprio: le skill della base di conoscenza e `/compact` girano nella tua sessione quando le premi o, con una delle tre opzioni disattivate per impostazione predefinita, quando è il mod ad avviare una skill o a compattare alla soglia. La sua unica chiamata di rete è una verifica giornaliera del proprio aggiornamento, che puoi disattivare (vedi [Aggiornamenti](#aggiornamenti) e [PRIVACY.md](../PRIVACY.md)).
+Osserva, e non cambia nulla a meno che tu non scelga qualcosa nel pannello (anche uno strumento che la Dieta dei token esclude, solo a una tua pressione). Non fa chiamate al modello per conto proprio: le skill della base di conoscenza e `/compact` girano nella tua sessione quando le premi, quando il mod compatta alla soglia (attivo per impostazione predefinita; un interruttore lo disattiva) o, con una delle due opzioni disattivate per impostazione predefinita, quando è il mod ad avviare una skill. La sua unica chiamata di rete è una verifica giornaliera del proprio aggiornamento, che puoi disattivare (vedi [Aggiornamenti](#aggiornamenti) e [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Osserva, e non cambia nulla a meno che tu non scelga qualcosa nel pannello (anch
 Cosa è cambiato in ogni versione, la più recente per prima, è in [RELEASE_NOTES.md](RELEASE_NOTES.it.md). Anche le guide alle skill della base di conoscenza, alla Dieta dei token e alla pagina del contesto sono in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md), [TOKEN_DIET.md](TOKEN_DIET.it.md), [CONTEXT.md](CONTEXT.it.md), e come misuriamo ciò che fanno risparmiare, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md).
 
 ## Guardalo in azione
+
+**Video.** Un breve video, con narrazione in inglese, mostra l'albero degli agenti al lavoro. Clicca sull'immagine per guardarlo su YouTube. La base di conoscenza, la Dieta dei token e la pagina del contesto hanno ciascuna un video nella propria sezione, più sotto.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: l'albero degli agenti, 1 minuto e 24 secondi"></a></p>
+
+**L'albero** (1:24). Ogni agente in un unico albero, l'intestazione, un agente in attesa di approvazione o bloccato su un errore, il controllo dal pannello, un'esecuzione di workflow.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Il Forge HUD mentre Claude lavora: l'intestazione con modello, contesto, limiti e advisor; l'albero degli agenti con una cometa che scorre lungo le sue linee; il log che scrive la sua riga più recente"></p>
 
@@ -129,11 +148,11 @@ Il mod osserva. Cambia qualcosa solo quando lo scegli nel pannello:
 - un messaggio che invii a un agente dal pannello, e l'effort con cui parte;
 - le opzioni del mod, nella sua pagina delle opzioni (come le imposta `/config`);
 - una compattazione della conversazione, dopo la tua conferma nel suo pannello (esegue `/compact`, come se digitato; un turno in corso la trattiene fino alla sua fine);
-- una compattazione alla soglia che imposti, solo con il suo interruttore `Da solo` attivo (disattivato per impostazione predefinita; vedi [Compattazione a una soglia](#compattazione-a-una-soglia));
+- una compattazione alla soglia che imposti, con il suo interruttore `Da solo` attivo (attivo per impostazione predefinita; se lo disattivi, arriva invece un suggerimento; vedi [Compattazione a una soglia](#compattazione-a-una-soglia));
 - una skill della base di conoscenza, dal `►` della sua pagina (esegue la skill, come se digitata);
 - le due impostazioni della policy della base di conoscenza di un progetto (`AI/README.md`): la modalità di apprendimento e i limiti di dimensione, ciascuna con un backup prima.
 
-Solo tre opzioni, tutte disattivate per impostazione predefinita, lasciano che il mod avvii qualcosa da sé: due una skill della base di conoscenza (vedi [Base di conoscenza](#base-di-conoscenza)), la terza una compattazione (vedi [Compattazione a una soglia](#compattazione-a-una-soglia)). Ogni altro hook passa il suo evento invariato, e così fa un guasto del mod.
+Solo tre opzioni lasciano che il mod avvii qualcosa da sé: due una skill della base di conoscenza, entrambe disattivate per impostazione predefinita (vedi [Base di conoscenza](#base-di-conoscenza)), e la terza una compattazione, attiva per impostazione predefinita (vedi [Compattazione a una soglia](#compattazione-a-una-soglia)). Ogni altro hook passa il suo evento invariato, e così fa un guasto del mod.
 
 ## Aspetto e suono
 
@@ -242,7 +261,7 @@ Si impostano nella pagina delle opzioni del pannello (`o`) o da `/config`; entra
 | Dieta dei token: Segno di ciclo | attiva | `↻n` accanto a un agente quando lo stesso errore è tornato n volte nelle sue ultime 40 chiamate; osserva soltanto |
 | Dieta dei token: Escludi strumenti | attiva | Propone gli strumenti e i server MCP che il progetto non ha mai usato; `► escludi` ne toglie uno dalle sessioni di questo progetto, `↺ ripristina` lo riporta. Disattivata: nulla viene proposto o escluso |
 | Compattazione: Soglia | 50 | A fine turno, da questa quota (%) della finestra di contesto, il pannello dice che compattare conviene: il `▾` dell'intestazione pulsa, un suono e un avviso una volta. Da 20 a 90 a passi di 5, o disattivata; mai prima che il contesto sia cresciuto di 200k token sopra l'ultima base (vedi [Compattazione a una soglia](#compattazione-a-una-soglia)) |
-| Compattazione: Da solo | disattivata | Alla soglia il mod esegue da sé `/compact` a fine turno, invece del suggerimento; mai mentre lavora un subagente o un'esecuzione di workflow. Costa una chiamata di riassunto, e i dettagli vanno persi |
+| Compattazione: Da solo | attiva | Alla soglia il mod esegue da sé `/compact` a fine turno, invece del suggerimento; mai mentre lavora un subagente o un'esecuzione di workflow. Costa una chiamata di riassunto, e i dettagli vanno persi |
 | Compattazione: Avviso | attiva | L'avviso del suggerimento, una volta per ciclo; nessuno mentre il mod compatta da solo. Il suo suono è nella pagina dei suoni (`Compattazione`) |
 
 ### Globale o solo questa sessione
@@ -262,7 +281,7 @@ Cosa imposta il pannello, e quanto dura:
 | **Solo questa sessione** | il modello e l'effort che ricevono i nuovi subagenti (`agenti  modello: ▾auto   effort: ▾auto`) | l'archivio proprio del mod, per sessione: un `/resume` li riporta, una nuova sessione parte su `auto` |
 | | un subagente in corso portato su un altro modello | quell'agente, finché è in esecuzione |
 | | l'effort inviato con un messaggio a un subagente | le richieste successive di quell'agente |
-| | le impostazioni della compattazione, dove nella pagina del contesto vale `Questa sessione` | il registro della sessione: un `/resume` le riporta; una nuova sessione parte con quelle globali |
+| | le impostazioni della compattazione, dove nella pagina del contesto vale `Questa sessione` (l'impostazione predefinita) | il registro della sessione: un `/resume` le riporta; una nuova sessione parte con una copia di quelle globali |
 | | le esecuzioni di workflow aperte o ripiegate, la vista mostrata (albero, un aiuto, una pagina) | fino alla fine della sessione |
 
 ## Aggiornamenti
@@ -287,9 +306,13 @@ Claude Code carica il file di istruzioni di un progetto (`CLAUDE.md`, e ciò che
 - **`forge-kb-init`** imposta un piccolo nucleo (`AGENTS.md`) con una mappa di file tematici, che un'attività legge solo quando le servono, una policy e una regola di apprendimento. Pone qualche domanda, propone i file e li scrive solo dopo la tua approvazione. Non sovrascrive mai.
 - **`forge-kb-check`** verifica dimensioni, ripetizioni, testo vecchio, contraddizioni e riferimenti morti, e dice se lasciarlo, riordinarlo o dividerlo. Legge soltanto.
 - **`forge-kb-learn`** conserva ciò che una sessione ha insegnato, con una soglia rigorosa e con prove. Scrive da sé e lo registra nel log, o prima propone, come dice la policy del progetto.
-- **`forge-kb-optimize`** divide il nucleo dove conviene: prima stima, dalle attività recenti del progetto stesso, ciò che esce dal nucleo contro ciò che le attività rileggerebbero, e sposta il testo parola per parola solo dove il bilancio conviene. Riordina anche ciò che la verifica ha trovato e, su richiesta, passa in rassegna ogni riga. Scrive solo dopo la tua approvazione, con un backup.
+- **`forge-kb-optimize`** divide il nucleo dove conviene: prima stima, dalle attività recenti del progetto stesso, ciò che esce dal nucleo contro ciò che le attività rileggerebbero, e sposta il testo parola per parola solo dove il bilancio conviene. Divide anche i file tematici oltre il loro limite di dimensione, su un solo livello e per sezioni, riordina ciò che la verifica ha trovato e, su richiesta, passa in rassegna ogni riga. Scrive solo dopo la tua approvazione, con un backup.
 
 Premi `t`, poi `Base di conoscenza`. La pagina mostra ciò che ogni sessione carica, il verdetto dell'ultima verifica e cosa è cambiato da allora, con un pulsante per ogni skill, e la modalità di apprendimento e i limiti di dimensione della policy. Finché la base di conoscenza non è configurata, al suo posto un blocco `Primi passi` numera i passi e segna quello da fare. Un'esecuzione è un normale turno della tua sessione e costa token. Nulla parte da sé a meno che tu non attivi una delle due opzioni.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: la base di conoscenza, 1 minuto e 19 secondi"></a></p>
+
+**La base di conoscenza** (1:19). Init chiede e propone, una verifica dà il suo verdetto, il lavoro la arricchisce e l'ottimizzatore pianifica una divisione.
 
 Tutto su di essa, dalla prima configurazione ai verdetti, è in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md).
 
@@ -301,16 +324,24 @@ Ogni richiesta porta gli strumenti della sessione, l'elenco degli strumenti che 
 - **Il segno di ciclo:** `↻3` accanto a un agente quando lo stesso errore è tornato tre volte nelle sue ultime chiamate. Osserva soltanto.
 - **Nessuna chiamata al modello, nessun token, nessun file scritto.** La superficie di lavoro, i tuoi strumenti e il web non vengono mai proposti.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: la Dieta dei token, 1 minuto e 34 secondi"></a></p>
+
+**La Dieta dei token** (1:34). Ciò che ogni richiesta porta e il progetto non usa mai: escluso con una pressione, e restituito con la stessa facilità.
+
 Premi `t`, poi `Dieta dei token`. Tutto su di essa è in [TOKEN_DIET.md](TOKEN_DIET.it.md).
 
 ## Compattazione a una soglia
 
 Ogni richiesta legge l'intera conversazione dalla cache dei prompt. Su una finestra da 1M una conversazione può crescere fino a centinaia di migliaia di token prima che Claude Code la compatti da solo (vicino al limite della finestra, o dopo circa un'ora di inattività), e ogni richiesta la paga tutta. Una compattazione lascia al suo posto un riassunto, così le richieste successive portano meno.
 
-- **Un suggerimento per impostazione predefinita:** a fine turno, dove il contesto ha raggiunto la soglia (50% per impostazione predefinita), il `▾` dell'intestazione pulsa, la pagina del contesto dice quanto fa risparmiare a una richiesta compattare ora, e arrivano una volta un suono e un avviso. Decidi tu: la riga `Contesto` della pagina compatta dopo una conferma.
-- **Da solo, con un interruttore:** con `Da solo` attivo (disattivato per impostazione predefinita), il mod esegue da sé `/compact` alla fine di quel turno, senza suono né avviso.
+- **Da solo per impostazione predefinita:** a fine turno, dove il contesto ha raggiunto la soglia (50% per impostazione predefinita), il mod esegue da sé `/compact`, senza suono né avviso; il log lo annota.
+- **Un suggerimento, con un interruttore:** con `Da solo` disattivato, pulsa invece il `▾` dell'intestazione, la pagina del contesto dice quanto fa risparmiare a una richiesta compattare ora, e arrivano una volta un suono e un avviso. Decidi tu: la riga `Contesto` della pagina compatta dopo una conferma.
 - **Solo dove conviene:** mai prima che il contesto sia cresciuto di 200k token sopra l'ultima base (ciò che una richiesta portava subito dopo l'ultima compattazione), mai sopra il 90% (prima viene quella di Claude Code), non mentre lavora un subagente o un'esecuzione di workflow, e non entro 10 minuti dall'ultima compattazione. Su una finestra da 200k questo non accade quasi mai, e lì basta la compattazione di Claude Code.
-- **Globale o questa sessione:** le impostazioni sono le opzioni globali (`/config`), o quelle proprie di questa sessione. Una sessione parte con entrambe uguali e le conserva attraverso un `/resume`; una modifica fatta in un'altra sessione raggiunge solo quelle nuove.
+- **Globale o questa sessione:** le impostazioni sono quelle proprie di questa sessione (l'impostazione predefinita), o le opzioni globali (`/config`). Una sessione parte con entrambe uguali e le conserva attraverso un `/resume`. Una modifica fatta nella pagina resta in questa sessione; per cambiarle per le nuove sessioni, scegli prima `Globale`, o impostale in `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: la pagina del contesto, 1 minuto e 4 secondi"></a></p>
+
+**La pagina del contesto** (1:04). A che punto è la conversazione, una compattazione alla soglia a fine turno, o solo un suggerimento.
 
 Una compattazione costa una chiamata di riassunto, e i dettagli vanno persi: Claude potrebbe rileggere dei file. Premi `t`, poi `Contesto`. Tutto ciò che la riguarda è in [CONTEXT.md](CONTEXT.it.md); come ne abbiamo fatto i conti su trascrizioni reali, in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md#compattazione-a-una-soglia).
 
@@ -320,7 +351,7 @@ Stiamo lavorando a modi per spendere meno token senza peggiorare le risposte.
 
 - **L'ottimizzazione della base di conoscenza** tiene piccolo ciò che ogni sessione carica: un nucleo, e file tematici letti solo quando un'attività ne ha bisogno. La configurazione, la verifica, l'apprendimento e l'ottimizzatore vengono con il mod (vedi [Base di conoscenza](#base-di-conoscenza)); il metodo funziona anche a mano.
 - **La Dieta dei token** misura ciò che ogni richiesta porta e un progetto non usa mai, ed esclude gli strumenti inutilizzati con una pressione (vedi [Dieta dei token](#dieta-dei-token)).
-- **La compattazione a una soglia** dice quando compattare la conversazione conviene, o compatta con un interruttore (vedi [Compattazione a una soglia](#compattazione-a-una-soglia)).
+- **La compattazione a una soglia** compatta la conversazione appena compattare conviene (attiva per impostazione predefinita) o, con quell'interruttore disattivato, dice quando conviene (vedi [Compattazione a una soglia](#compattazione-a-una-soglia)).
 - **I suggerimenti di delega** sono ancora allo stadio di ricerca. Quando un'attività si può dividere, il modello ne affiderebbe parti a dei subagenti, ciascuno su un modello e un livello di effort adatti alla parte.
 
 La documentiamo apertamente: il metodo, le misurazioni, i costi e gli errori sono in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.it.md).

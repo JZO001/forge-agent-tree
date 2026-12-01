@@ -345,7 +345,7 @@ export type KbFacts = {
   live: boolean
   /** What Claude Code loads into every session: the files, and their bytes and tokens (from the last check's summary where not live; none without one). */
   core: { files: string[]; bytes?: number; tokens?: number }
-  /** The topic files the core names: how many, their bytes, their folder (`AI`), how many are over their budget (none where not counted). */
+  /** The topic files the core names: how many, their bytes, their folder (`AI`), how many are over their size limit, those a plan kept whole aside (plan 36 §3.5; none where not counted). */
   topics: { count?: number; bytes?: number; folder?: string; over?: number }
   /** The last check (`AI/.kb/check-latest.json`): its verdict, when it ran, how, and the estimated saving. */
   check?: {
@@ -361,6 +361,14 @@ export type KbFacts = {
     saving?: { share?: number; net?: number; tokens?: number }
     /** The rule evidence (plan 33 §7): the rules with a detector, and those the sessions lately contradicted; absent without detectors. */
     rules?: { watched: number; contradicted: number }
+    /**
+     * The contradictions it found (plan 36 §4.3): the tidy only lists them, the person decides; with them, its other
+     * findings (repeats, stale text, dead references, drift), and whether the policy's learning line is a side of one;
+     * absent with none.
+     */
+    contradictions?: number
+    others?: number
+    learning?: true
     report: string
   }
   /**
@@ -395,13 +403,21 @@ export type KbFacts = {
     applied?: number
     full?: boolean
     wait?: { bytes: number; low: number; high: number }
+    /** A plan or its write (plan 36 §3): the topic files it splits, and the new files in all. */
+    topics?: number
+    files?: number
+    /** A tidy or its write (plan 36 §4): the findings kept as they are; the contradictions it listed for the person, and whether the policy's learning line is a side of one. */
+    kept?: number
+    contradictions?: number
+    learning?: true
   }
   /** What the skills write, each as a short hash: a change says a run finished. */
   marks: { check?: string; learn?: string; state?: string; optimize?: string }
 }
 
 /** A skill's run the page started (plan 22 §2.4). */
-export type KbRun = { at: number; started?: number; args: string; auto?: true; mark?: string }
+/** `retry`: a `write` pressed on a `► write` that came back after a write that wrote nothing (plan 37). */
+export type KbRun = { at: number; started?: number; args: string; auto?: true; mark?: string; retry?: true }
 
 /**
  * The knowledge base page's state (plan 22): its facts as last read and when, the skills a button started and how
@@ -417,6 +433,8 @@ export type TreeKb = {
   runs?: Partial<Record<KbSkill, KbRun>>
   /** The skills that stop for approval and ran in this session (the init, the proposing learning): their `► write`. */
   approve?: KbSkill[]
+  /** The skills whose `► write` came back after a write that wrote nothing: it comes back once, not again (plan 37). */
+  returned?: KbSkill[]
   /** The last check the mod started on its own: for which state, when, and the session's cost before and after it. */
   auto?: { hash: string; at: number; before?: number; cost?: number }
   /** A compaction of the main conversation seen since the learning last ran: when (plan 22 §5). */

@@ -2,6 +2,8 @@
 
 > **Novo na 0.2.0.** Uma página no painel que mede o que cada pedido de um projeto leva sem usar, propõe omitir as ferramentas que o projeto nunca usa e assinala um agente que continua a esbarrar na mesma falha. Só lê ficheiros na sua máquina, não chama nenhum modelo e não custa tokens. Só altera algo quando prime um botão da sua página. As partes que ainda não estão construídas estão listadas em [O que ainda não faz](#o-que-ainda-não-faz).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Vídeo: a Dieta de tokens, 1 minuto e 34 segundos"></a><br>Um vídeo de 1:34, narrado em inglês.</p>
+
 Cada pedido que o Claude Code envia leva mais do que a sua conversa: as descrições das suas ferramentas, a lista das ferramentas que pode carregar a pedido, as instruções dos servidores MCP, a lista de skills. Quase tudo isso está lá para o caso de ser preciso. Num dado projeto, muito disso nunca é.
 
 A Dieta de tokens olha para o que as sessões de um projeto realmente usaram, compara-o com o que cada pedido leva e mostra a diferença, em tokens por pedido e como custo de uma semana. Onde a prova é forte, propõe omitir uma ferramenta ou um servidor MCP das sessões desse projeto.
@@ -72,9 +74,9 @@ Sob cada proposta:
 
 - **`► omitir`** retira a ferramenta, ou todas as ferramentas do servidor MCP, das sessões deste projeto. Fica guardado para o projeto no próprio armazém do painel; nenhum ficheiro é escrito, nada muda no git.
 - **`✕ manter`** mantém-na, e a página nunca mais a propõe. O seu `► omitir` fica, caso mude de ideias.
-- **`► omitir todas`**, onde há duas propostas ou mais, omite todas as propostas de uma vez.
+- **`► omitir todas`**, junto ao nome de um grupo, omite todas as propostas do grupo de uma vez.
 
-O que está omitido aparece sob **Omitido**, com o que poupa por pedido, e um **`↺ repor`** sob cada um. Reposta, uma ferramenta volta e fica mantida a partir daí.
+O que está omitido aparece sob **Omitido**, com o que poupa por pedido, e um **`↺ repor`** sob cada um; **`↺ repor todas`** junto ao seu nome repõe-nos todos. Reposta, uma ferramenta volta e fica mantida a partir daí.
 
 **Quando faz efeito:** a lista de ferramentas da sessão muda logo, um interruptor da página também. Uma conversa em curso mantém as ferramentas que já declarou até à sua próxima compactação, para que a sua cache aguente; uma ferramenta que só listou sai da lista com uma breve nota ao modelo. Uma sessão nova começa sem elas.
 
@@ -121,8 +123,8 @@ As três vêm ligadas por predefinição, e as três estão no topo da página d
 - **A linha da página de otimizações:** `Dieta de tokens   ~2.4k sem uso por pedido ▸`; enquanto mede, um spinner; `▲ 2 novas` a amarelo para propostas que ainda não viu, e o seu `▸` pulsa quando nada mais na página pulsa.
 - **A página da Dieta de tokens**, de cima para baixo:
   - os três interruptores, cada um com uma linha sobre ele;
-  - **Ferramentas:** `Sem uso aqui` em tokens por pedido, a estimativa da semana, os grupos com as ferramentas e os servidores um a um, cada proposta com `► omitir   ✕ manter`, uma mantida com `mantém-se`;
-  - **Omitido**, com `↺ repor` sob cada um;
+  - **Ferramentas:** `Sem uso aqui` em tokens por pedido, a estimativa da semana, os grupos com as ferramentas e os servidores um a um, cada proposta com `► omitir   ✕ manter`, uma mantida com `mantém-se`, e `► omitir todas` junto a um grupo com propostas;
+  - **Omitido**, com `↺ repor todas` junto a ele e `↺ repor` sob cada um;
   - **Medido em:** as sessões e os dias em que assenta, e quando mediu;
   - uma nota.
 - **Na árvore:** `↻n` junto a um agente, e um `▲` junto a `t` enquanto há propostas novas à espera.

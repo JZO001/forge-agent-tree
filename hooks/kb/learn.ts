@@ -2,7 +2,8 @@
 // lesson can come from (the person's and the model's words, one line a tool call, the errors, the subagents'
 // answers), the window still to read, and the mark of how far a session was harvested. The transcript is fed line by
 // line, as Claude Code writes it, so that the mod can feed one in range reads too.
-import { bytesOf } from './text'
+import { POLICY } from './files'
+import { bytesOf, locate } from './text'
 
 export type LearnMode = 'writes' | 'proposes'
 
@@ -16,6 +17,20 @@ export function learnMode(policy: string | undefined): LearnMode | undefined {
     if (value.includes('writes')) return 'writes'
   }
   return undefined
+}
+
+/**
+ * Whether one of these places is the policy's learning line ("This project's setting is **writes on its own**"): the
+ * knowledge base page's Learning row switches it in one press (plan 36 §4.3; the second project's contradiction of
+ * 2026-12-01 was one). Without the policy's text, the quote's own words tell it.
+ */
+export function learningSide(sides: Array<{ file: string; quote: string }>, policy?: string): boolean {
+  return sides.some(s => {
+    if (s.file !== POLICY) return false
+    const at = policy === undefined ? null : locate(policy, s.quote)
+    if (at !== null) return learnMode(policy!.split(/\r?\n/)[at - 1]) !== undefined
+    return /writes on its own|proposes first/i.test(s.quote)
+  })
 }
 
 export type DigestKind = 'user' | 'assistant' | 'tool' | 'error' | 'agent' | 'note' | 'bound'

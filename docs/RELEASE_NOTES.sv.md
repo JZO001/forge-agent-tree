@@ -1,5 +1,21 @@
 # Versionsanteckningar
 
+## 0.2.1 (2026-11-30)
+
+Kontextsidans standardvärden, två ändringar i Tokendiet och kunskapsbasens stora ämnesfiler.
+
+- **Optimeraren delar upp stora ämnesfiler:** `► plan` tar nu också varje ämnesfil över sin storleksgräns och delar upp den efter avsnitt, ord för ord, i filer på samma nivå; kärnans karta nämner varje ny fil i förälderns rad. En fil som inte går att dela, en fil som en uppdelning skulle lämna över gränsen och en uppdelning som du lämnar utanför behålls hela, och föreslås inte igen förrän de vuxit med en tiondel. `plan` med en fils sökväg planerar en igen (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md)).
+- **Kontrollen blir stabil efter en städning:** rubriker och en uppdelad fils inledningsrad räknas inte längre som upprepningar, och ett fynd som städningen avsiktligt behåller registreras och lämnas utanför omdömet tills dess text ändras.
+- **Kunskapsbassidan säger vad den gör:** optimerarens rader nämner ämnesfilernas uppdelning, och att hela genomgången bara skriver om; `► plan` pulserar för en ämnesfil över sin gräns; en motsägelse står under den senaste kontrollen som din att avgöra, och där den gäller policyns rad för lärande nämner sidan raden `Lärande` som avgör den. Medan Claudes varv pågår pulserar ingenting på sidan.
+- **En kärna utan inlärningsregeln låser inte längre sidan:** den guidade starten slutar när det finns en kärna med en policy. En blå rad säger att Claude då lär sig bara på begäran. Efter ett `write` som inte skrev något kommer `► skriv` tillbaka bara en gång.
+
+- **Komprimering på egen hand som standard:** vid tröskeln kör modden nu `/compact` själv i slutet av ett varv (kontextsidans `Själv` är på). Slå av den för att få tipset i stället. En komprimering kostar ett sammanfattningsanrop, och detaljer går förlorade.
+- **Den här sessionens inställningar gäller som standard:** en ny session startar med `Denna session` vald på kontextsidan, så en ändring gjord där stannar i den sessionen. För att ändra inställningarna även för nya sessioner, välj `Global` först, eller ställ in dem i `/config`.
+- **Kontextsidans hjälp** säger det.
+- **Tokendiet håller sig till projektets mapp:** när ett alternativ ändrades medan Claude arbetade i en undermapp till projektet behandlade modden den undermappen som projektet. Sidan `Tokendiet` mätte då inga sessioner och visade inget utelämnat, och de utelämnade verktygen kom tillbaka in i sessionen tills den startades om. Modden håller sig nu till mappen som sessionen startade i.
+- **Tokendiet, allt på en gång:** på sidan `Tokendiet` utelämnar `► utelämna alla` bredvid en grupps namn alla gruppens förslag, och `↺ återställ alla` bredvid `Utelämnade` återställer alla.
+- **Videor:** fyra korta videor, berättade på engelska, visar agentträdet, kunskapsbasen, kontextsidan och Tokendiet. README och de tre guiderna länkar dem.
+
 ## 0.2.0 (2026-11-30)
 
 Kunskapsbasens skills, optimeringssidan, Tokendiet och komprimering från panelen.

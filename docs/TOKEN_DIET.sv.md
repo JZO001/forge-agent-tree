@@ -2,6 +2,8 @@
 
 > **Nytt i 0.2.0.** En sida i panelen som mäter vad varje anrop i ett projekt bär utan att använda det, erbjuder sig att utelämna de verktyg som projektet aldrig använder och märker en agent som gång på gång kör in i samma fel. Den läser bara filer på din dator, anropar ingen modell och kostar inga tokens. Den ändrar något först när du trycker på en knapp på dess sida. Delarna som ännu inte är byggda finns under [Vad den inte gör ännu](#vad-den-inte-gör-ännu).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Tokendiet, 1 minut 34 sekunder"></a><br>En video på 1:34, berättad på engelska.</p>
+
 Varje anrop som Claude Code skickar bär mer än din konversation: beskrivningarna av dess verktyg, listan över de verktyg som kan läsas in vid behov, MCP-servrarnas instruktioner, listan över skills. Det mesta finns där för säkerhets skull. I ett givet projekt behövs mycket av det aldrig.
 
 Tokendieten tittar på vad ett projekts sessioner faktiskt har använt, jämför det med vad varje anrop bär och visar skillnaden, i tokens per anrop och som en veckokostnad. Där belägget är starkt erbjuder den sig att utelämna ett verktyg eller en MCP-server ur projektets sessioner.
@@ -72,9 +74,9 @@ Under varje förslag:
 
 - **`► utelämna`** tar verktyget, eller varje verktyg i MCP-servern, ur det här projektets sessioner. Det sparas för projektet i panelens egen lagring; ingen fil skrivs, inget ändras i git.
 - **`✕ behåll`** behåller det, och sidan föreslår det aldrig igen. Dess `► utelämna` finns kvar, om du ändrar dig.
-- **`► utelämna alla`**, där det finns två förslag eller fler, utelämnar alla förslag på en gång.
+- **`► utelämna alla`**, bredvid en grupps namn, utelämnar alla gruppens förslag på en gång.
 
-Det som utelämnats visas under **Utelämnade**, med vad det sparar per anrop, och en **`↺ återställ`** under varje. När ett verktyg återställts kommer det tillbaka och behålls från då.
+Det som utelämnats visas under **Utelämnade**, med vad det sparar per anrop, och en **`↺ återställ`** under varje; **`↺ återställ alla`** bredvid dess namn återställer dem alla. När ett verktyg återställts kommer det tillbaka och behålls från då.
 
 **När det träder i kraft:** sessionens verktygslista ändras genast, en brytare på sidan likaså. En pågående konversation behåller de verktyg den redan deklarerat fram till nästa komprimering, så att dess cache håller; ett verktyg som den bara listat försvinner ur listan, med en kort not till modellen. En ny session startar utan dem.
 
@@ -121,8 +123,8 @@ Alla tre är på som standard, och alla tre finns överst på Tokendiet-sidan oc
 - **Optimeringssidans rad:** `Tokendiet   ~2.4k oanvänt per anrop ▸`; medan den mäter en snurra; `▲ 2 nya` i gult för förslag du ännu inte sett, och dess `▸` pulserar när inget annat på sidan gör det.
 - **Tokendiet-sidan**, uppifrån:
   - de tre brytarna, var och en med en rad om sig;
-  - **Verktyg:** `Oanvänt här` i tokens per anrop, veckans uppskattning, grupperna med verktygen och servrarna ett och ett, varje förslag med `► utelämna   ✕ behåll`, ett behållet med `behålls`;
-  - **Utelämnade**, med `↺ återställ` under varje;
+  - **Verktyg:** `Oanvänt här` i tokens per anrop, veckans uppskattning, grupperna med verktygen och servrarna ett och ett, varje förslag med `► utelämna   ✕ behåll`, ett behållet med `behålls`, och `► utelämna alla` bredvid en grupp med förslag;
+  - **Utelämnade**, med `↺ återställ alla` bredvid och `↺ återställ` under varje;
   - **Mätt på:** sessionerna och dagarna den vilar på, och när den mätte;
   - en not.
 - **I trädet:** `↻n` bredvid en agent, och en `▲` bredvid `t` medan nya förslag väntar.

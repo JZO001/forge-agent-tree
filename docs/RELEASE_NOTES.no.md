@@ -1,5 +1,21 @@
 # Utgivelsesnotater
 
+## 0.2.1 (2026-11-30)
+
+Kontekstsidens standardinnstillinger, to endringer i Tokendietten og kunnskapsbasens store emnefiler.
+
+- **Optimalisereren deler opp store emnefiler:** `► plan` tar nå også hver emnefil over størrelsesgrensen sin og deler den opp etter avsnitt, ord for ord, i filer på samme nivå; kjernens kart nevner hver ny fil i forelderens rad. En fil som ikke lar seg dele, en fil som en oppdeling ville etterlate over grensen, og en oppdeling du utelater, beholdes hele og foreslås ikke på nytt før de har vokst med en tidel. `plan` med en fils sti planlegger en på nytt (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.no.md)).
+- **Sjekken faller til ro etter én opprydding:** overskrifter og en oppdelt fils innledende linje teller ikke lenger som gjentakelser, og et funn som oppryddingen beholder med vilje, registreres og holdes utenfor dommen til teksten endres.
+- **Kunnskapsbasesiden sier hva den gjør:** optimalisererens linjer nevner oppdelingen av emnefilene, og at hele gjennomgangen bare skriver om; `► plan` pulserer for en emnefil over grensen sin; en motsigelse står under siste sjekk som din å avgjøre, og der den gjelder policyens læringslinje, nevner siden raden `Læring` som avgjør den. Mens Claudes runde pågår, pulserer ingenting på siden.
+- **En kjerne uten læringsregelen låser ikke lenger siden:** den veiledede starten slutter så snart det finnes en kjerne med en policy. En blå linje sier at Claude da bare lærer på forespørsel. Etter en `write` som ikke skrev noe, kommer `► skriv` tilbake bare én gang.
+
+- **Komprimering av seg selv som standard:** ved terskelen kjører modden nå `/compact` selv ved slutten av en runde (kontekstsidens `Selv` er på). Slå den av for å få tipset i stedet. En komprimering koster et sammendragskall, og detaljer går tapt.
+- **Denne øktens innstillinger gjelder som standard:** en ny økt starter med `Denne økten` valgt på kontekstsiden, så en endring gjort der blir i den økten. For å endre innstillingene også for nye økter, velg `Global` først, eller still dem inn i `/config`.
+- **Kontekstsidens hjelp** sier det.
+- **Tokendietten holder seg til prosjektets mappe:** når en innstilling ble endret mens Claude arbeidet i en undermappe av prosjektet, oppfattet modden den undermappen som prosjektet. `Tokendiett`-siden målte da ingen økter og viste ingenting som utelatt, og de utelatte verktøyene kom tilbake i økten til den ble startet på nytt. Modden holder seg nå til mappen økten startet i.
+- **Tokendietten, alt på én gang:** på `Tokendiett`-siden utelater `► utelat alle` ved siden av navnet på en gruppe alle gruppens forslag, og `↺ gjenopprett alle` ved siden av `Utelatt` gjenoppretter alle sammen.
+- **Videoer:** fire korte videoer, fortalt på engelsk, viser agenttreet, kunnskapsbasen, kontekstsiden og Tokendietten. README og de tre veiledningene lenker til dem.
+
 ## 0.2.0 (2026-11-30)
 
 Kunnskapsbase-skillene, optimeringssiden, Tokendiett og komprimering fra panelet.

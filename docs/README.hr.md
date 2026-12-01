@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Vidi sve. Upravljaj svakim agentom.**
+**Vidi sve. Upravljaj svakim agentom. Troši manje tokena.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Praćenje u stvarnom vremenu · Interaktivno upravljanje agentima · Izvorna int
 **Agent Tree // Forge** je mod (dodatak) za [Claude Code](https://claude.com/claude-code) koji njegovu terminalu dodaje živi bočni panel. Panel prikazuje sve što trenutačna sesija pokreće kao jedno stablo: glavni razgovor, svakog podagenta i svako pokretanje workflowa te pozive advisora. Svaki dolazi sa svojim modelom, effortom, stanjem, trenutačnim alatom i iskorištenošću konteksta, a iznad njih je zaglavlje s kontekstom sesije, limitima korištenja i troškom.
 
 **Čemu služi**
-- **Uvid u to što Claude radi dok radi:** koji agenti rade, na kojem modelu, što svaki trenutačno radi te koji su završili, čekaju ili nisu uspjeli.
-- **Praćenje potrošnje:** kontekstni prozor, limiti korištenja od 5 sati i 7 dana s vremenom resetiranja, procijenjeni trošak i koliko je puta pozvan advisor.
-- **Upravljanje iz panela:** promijeni model, effort ili advisora sesije, odaberi što dobivaju novi podagenti, prebaci aktivnog agenta na drugi model, pošalji agentu poruku ili sažmi razgovor.
-- **Mala i ažurna uputa projekta:** skillovi koji postavljaju, provjeravaju i dopunjuju bazu znanja koju Claude Code učitava u svaku sesiju, s vlastitom stranicom u panelu (vidi [Baza znanja](#baza-znanja)).
-- **Manje tereta u svakom zahtjevu:** stranica koja mjeri ono što sesija učitava, a projekt nikad ne koristi, i jednim pritiskom izostavlja neiskorištene alate (vidi [Tokenska dijeta](#tokenska-dijeta)).
-- **Sažimanje kad se isplati:** savjet kad kontekst dosegne udio pri kojem sažimanje uštedi više nego što košta ili, uz prekidač, samo sažimanje (vidi [Sažimanje na pragu](#sažimanje-na-pragu)).
+
+**Vidi kamo ti odlaze tokeni. Pa ih troši manje.**
+
+U dugoj sesiji Claude Codea svaki zahtjev iznova plaća sve što nosi: upute projekta, popis alata i cijeli razgovor. Agent Tree // Forge pokazuje kamo odlazi novac i reže ono što nije potrebno.
+
+| Značajka | Što nam je uštedjela | Njezina cijena |
+|---|---|---|
+| [Baza znanja](#baza-znanja): mala jezgra; ostatak čita samo zadatak kojemu je potreban | **20% troška** tijekom tjedna stvarnog rada ($123 od $604) | izvođenja skillova, kad ih pokreneš |
+| [Sažimanje na pragu](#sažimanje-na-pragu): na prozoru od 1M samostalno sažima pri 50% | **15–18% troška glavnih razgovora** u ponovnom izvođenju stvarnih zapisa (gornja granica) | jedan poziv za sažetak (kod nas oko $0.41, s 452k tokena na 17k) |
+| [Tokenska dijeta](#tokenska-dijeta): jednim pritiskom izostavlja ono što projekt nikad ne koristi | **oko 4.8k tokena iz svakog zahtjeva**, kod nas oko $9 tjedno | ništa: ne poziva nijedan model |
+
+Sve tri skraćuju različite dijelove zahtjeva (upute, razgovor, popis alata), pa rade jedna uz drugu, ali su njihovi udjeli od različitih cjelina i ne zbrajaju se. Brojke dolaze iz našeg vlastitog rada, a tvoje se mogu razlikovati: zato optimizator baze znanja najprije iz vlastitog rada tvojeg projekta izračunava isplati li se podjela. Svako je mjerenje javno, s metodom, troškom i pogreškama: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md).
+
+**Prati i upravljaj**
+- **Što Claude radi, uživo:** svaki agent, podagent i pokretanje workflowa u jednom stablu, s modelom, effortom, stanjem i alatom koji upravo pokreće.
+- **Potrošnja na prvi pogled:** kontekstni prozor, limiti korištenja od 5 sati i 7 dana s vremenom resetiranja, procijenjeni trošak i pozivi advisora.
+- **Upravljanje iz panela:** promijeni model, effort ili advisora sesije, odaberi što dobivaju novi podagenti, prebaci aktivnog agenta na drugi model, pošalji agentu poruku ili sažmi jednim pritiskom.
+- **Zaglavljen agent:** `↻3` pokraj agenta kad se ista greška vratila tri puta, pa ga vidiš prije nego što potroši još tokena.
+- **Upute projekta uvijek ažurne:** skillovi koji iz samog rada postavljaju, provjeravaju i dopunjuju bazu znanja koju Claude Code učitava u svaku sesiju.
 
 **Gdje i s čime**
 - Claude Code 2.1.328 ili noviji, u svojem terminalskom sučelju, na Windowsima, macOS-u ili Linuxu. Radi na API-ju modova Claude Codea, koji je u ranom pristupu i može se promijeniti između izdanja.
 - Panel se usidri uz razgovor u načinu rada preko cijelog zaslona kad je terminal dovoljno širok (oko 110 stupaca); inače ga otvara `/tree` (vidi [Panel se ne pojavljuje?](#panel-se-ne-pojavljuje-upiši-tree)).
 - Sučelje govori 24 jezika. Dolazi u sci-fi izgledu, Forge HUD-u, ili u klasičnom, uz neobavezne zvukove i obavijesti.
 
-Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji Tokenska dijeta izostavlja, osim na tvoj pritisak). Ne upućuje nikakve vlastite pozive modelu: skillovi baze znanja i `/compact` pokreću se u tvojoj sesiji kad ih pritisneš ili, uz jednu od triju postavki koje su prema zadanim vrijednostima isključene, kad mod sam pokrene skill ili sažme razgovor na pragu. Jedini mu je mrežni poziv dnevna provjera vlastitog ažuriranja, koju možeš isključiti (vidi [Ažuriranja](#ažuriranja) i [PRIVACY.md](../PRIVACY.md)).
+Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji Tokenska dijeta izostavlja, osim na tvoj pritisak). Ne upućuje nikakve vlastite pozive modelu: skillovi baze znanja i `/compact` pokreću se u tvojoj sesiji kad ih pritisneš, kad mod sažme razgovor na pragu (prema zadanim vrijednostima uključeno; isključuje ga jedan prekidač) ili, uz jednu od dviju postavki koje su prema zadanim vrijednostima isključene, kad mod sam pokrene skill. Jedini mu je mrežni poziv dnevna provjera vlastitog ažuriranja, koju možeš isključiti (vidi [Ažuriranja](#ažuriranja) i [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Samo promatra i ništa ne mijenja dok u panelu ne odabereš nešto (ni alat koji
 Što se promijenilo u kojoj verziji, od najnovije prema starijima, nalazi se u [RELEASE_NOTES.md](RELEASE_NOTES.hr.md). Vodiči za skillove baze znanja, Tokensku dijetu i stranicu konteksta također su u mapi [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md), [TOKEN_DIET.md](TOKEN_DIET.hr.md), [CONTEXT.md](CONTEXT.hr.md) te, o tome kako mjerimo što štede, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md).
 
 ## Pogledaj na djelu
+
+**Video.** Kratki video s engleskom naracijom prikazuje stablo agenata na djelu. Klikom na sliku video se otvara na YouTubeu. Baza znanja, Tokenska dijeta i stranica konteksta imaju svaka svoj video u vlastitom odjeljku niže.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: stablo agenata, 1 minuta 24 sekunde"></a></p>
+
+**Stablo** (1:24). Svi agenti u jednom stablu, zaglavlje, agent koji čeka odobrenje ili zapne na pogrešci, upravljanje iz panela, pokretanje workflowa.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD dok Claude radi: zaglavlje s modelom, kontekstom, limitima i advisorom; stablo agenata s kometom koji trči niz njegove linije; dnevnik u kojem se upisuje najnoviji redak"></p>
 
@@ -129,11 +148,11 @@ Mod promatra. Nešto mijenja samo kad to odabereš u panelu:
 - poruku koju iz panela šalješ agentu i effort s kojim ide;
 - vlastite postavke moda, na njegovoj stranici postavki (kao što ih postavlja `/config`);
 - sažimanje razgovora, nakon što ga potvrdiš u njegovu panelu (pokreće `/compact`, kao da je upisan; krug koji je u tijeku drži ga do svojeg kraja);
-- sažimanje na pragu koji postaviš, samo uz uključen prekidač `Samo` (prema zadanim vrijednostima isključen; vidi [Sažimanje na pragu](#sažimanje-na-pragu));
+- sažimanje na pragu koji postaviš, uz uključen prekidač `Samo` (prema zadanim vrijednostima uključen; kad je isključen, umjesto toga stiže savjet; vidi [Sažimanje na pragu](#sažimanje-na-pragu));
 - skill baze znanja, pritiskom na `►` njegove stranice (pokreće skill, kao da je upisan);
 - dvije postavke smjernica baze znanja projekta (`AI/README.md`): način učenja i ograničenja veličine, svaku uz prethodnu sigurnosnu kopiju.
 
-Samo tri postavke, sve prema zadanim vrijednostima isključene, dopuštaju modu da sam nešto pokrene: dvije skill baze znanja (vidi [Baza znanja](#baza-znanja)), jedna sažimanje (vidi [Sažimanje na pragu](#sažimanje-na-pragu)). Svaki drugi hook prosljeđuje svoj događaj nepromijenjen, a isto čini i pri grešci moda.
+Samo tri postavke dopuštaju modu da sam nešto pokrene: dvije skill baze znanja, obje prema zadanim vrijednostima isključene (vidi [Baza znanja](#baza-znanja)), i jedna sažimanje, prema zadanim vrijednostima uključena (vidi [Sažimanje na pragu](#sažimanje-na-pragu)). Svaki drugi hook prosljeđuje svoj događaj nepromijenjen, a isto čini i pri grešci moda.
 
 ## Izgled i zvuk
 
@@ -242,7 +261,7 @@ Postavljaju se na stranici postavki panela (`o`) ili iz `/config`; oboje ih spre
 | Tokenska dijeta: Znak petlje | on | `↻n` pokraj agenta kad se ista greška vratila n puta u njegovih zadnjih 40 poziva; samo promatra |
 | Tokenska dijeta: Izostavljanje alata | on | Predlaže alate i MCP poslužitelje koje projekt nikad nije koristio; `► izostavi` jedan uklanja iz sesija ovog projekta, `↺ vrati` ga vraća. Isključeno: ništa se ne predlaže niti izostavlja |
 | Sažimanje: Prag | 50 | Na kraju kruga, od ovog udjela (%) kontekstnog prozora, panel kaže da se sažimanje isplati: `▾` u zaglavlju pulsira, a zvuk i toast stižu jednom. Od 20 do 90 u koracima od 5 ili isključeno; nikad prije nego što kontekst naraste 200k tokena iznad zadnje osnove (vidi [Sažimanje na pragu](#sažimanje-na-pragu)) |
-| Sažimanje: Samo | off | Na pragu mod na kraju kruga sam pokreće `/compact`, umjesto savjeta; nikad dok radi podagent ili pokretanje workflowa. Košta jedan poziv za sažetak, a pojedinosti se gube |
+| Sažimanje: Samo | on | Na pragu mod na kraju kruga sam pokreće `/compact`, umjesto savjeta; nikad dok radi podagent ili pokretanje workflowa. Košta jedan poziv za sažetak, a pojedinosti se gube |
 | Sažimanje: Toast | on | Toast savjeta, jednom po ciklusu; nijedan dok mod sažima sam. Njegov zvuk je na stranici zvukova (`Sažimanje`) |
 
 ### Globalno ili samo ova sesija
@@ -262,7 +281,7 @@ Postavljaju se na stranici postavki panela (`o`) ili iz `/config`; oboje ih spre
 | **Samo ova sesija** | model i effort koje dobivaju novi podagenti (`agents  model: ▾auto   effort: ▾auto`) | vlastita pohrana moda, po sesiji: `/resume` ih vraća, nova sesija počinje na `auto` |
 | | aktivni podagent prebačen na drugi model | taj agent, dok radi |
 | | effort poslan s porukom podagentu | sljedeći zahtjevi tog agenta |
-| | postavke sažimanja, gdje na stranici konteksta vrijedi `Ova sesija` | evidencija sesije: `/resume` ih vraća; nova sesija počinje s globalnim postavkama |
+| | postavke sažimanja, gdje na stranici konteksta vrijedi `Ova sesija` (zadano) | evidencija sesije: `/resume` ih vraća; nova sesija počinje s kopijom globalnih postavki |
 | | otvorena ili sklopljena pokretanja workflowa, prikazani prikaz (stablo, pomoć, stranica) | dok sesija ne završi |
 
 ## Ažuriranja
@@ -287,9 +306,13 @@ Claude Code u svaku sesiju i svakog agenta koje pokrene učitava projektnu datot
 - **`forge-kb-init`** postavlja malu jezgru (`AGENTS.md`) s kartom datoteka tema, koje zadatak čita samo kad ih treba, te smjernice i pravilo učenja. Postavlja nekoliko pitanja, predlaže datoteke i upisuje ih tek nakon tvojeg odobrenja. Nikad ne prepisuje.
 - **`forge-kb-check`** provjerava veličinu, ponavljanja, zastarjeli tekst, proturječja i mrtve reference te kaže treba li ostaviti tako, srediti ili podijeliti. Samo čita.
 - **`forge-kb-learn`** čuva ono što je sesija naučila, po strogom mjerilu i s dokazima. Piše samostalno i to bilježi ili najprije predlaže, kako kažu smjernice projekta.
-- **`forge-kb-optimize`** dijeli jezgru gdje se to isplati: najprije procjenjuje, iz nedavnih zadataka samog projekta, što napušta jezgru u odnosu na ono što bi zadaci ponovno čitali, i premješta tekst od riječi do riječi samo ondje gdje se ta bilanca isplati. Sređuje i ono što je provjera našla, a na zahtjev prolazi kroz svaki redak. Piše tek nakon tvojeg odobrenja, uz sigurnosnu kopiju.
+- **`forge-kb-optimize`** dijeli jezgru gdje se to isplati: najprije procjenjuje, iz nedavnih zadataka samog projekta, što napušta jezgru u odnosu na ono što bi zadaci ponovno čitali, i premješta tekst od riječi do riječi samo ondje gdje se ta bilanca isplati. Dijeli i datoteke tema koje su iznad svojega ograničenja veličine, za jednu razinu i po odjeljcima, sređuje ono što je provjera našla, a na zahtjev prolazi kroz svaki redak. Piše tek nakon tvojeg odobrenja, uz sigurnosnu kopiju.
 
 Pritisni `t`, zatim `Baza znanja`. Stranica prikazuje što svaka sesija učitava, ocjenu zadnje provjere i što se od tada promijenilo, s gumbom za svaki skill, te način učenja i ograničenja veličine iz smjernica. Dok baza znanja nije postavljena, na njezinu mjestu blok `Prvi koraci` numerira korake i označava onaj koji treba napraviti. Pokretanje je običan krug tvoje sesije i troši tokene. Ništa se ne pokreće samo ako ne uključiš jednu od dviju postavki.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: baza znanja, 1 minuta 19 sekundi"></a></p>
+
+**Baza znanja** (1:19). Init pita i predlaže, provjera daje ocjenu, rad je nadopunjuje, a optimizator planira podjelu.
 
 Sve o tome, od prvog postavljanja do ocjena, nalazi se u [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hr.md).
 
@@ -301,16 +324,24 @@ Svaki zahtjev nosi alate sesije, popis alata koje može učitati na zahtjev, upu
 - **Znak petlje:** `↻3` pokraj agenta kad se ista greška vratila tri puta u njegovim zadnjim pozivima. Samo promatra.
 - **Bez poziva modelu, bez tokena, bez zapisane datoteke.** Radna površina, tvoji vlastiti alati i web nikad se ne predlažu.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: Tokenska dijeta, 1 minuta 34 sekunde"></a></p>
+
+**Tokenska dijeta** (1:34). Što svaki zahtjev nosi, a projekt to nikad ne koristi: izostavlja se jednim pritiskom i jednako lako vraća.
+
 Pritisni `t`, zatim `Tokenska dijeta`. Sve o njoj nalazi se u [TOKEN_DIET.md](TOKEN_DIET.hr.md).
 
 ## Sažimanje na pragu
 
 Svaki zahtjev čita cijeli razgovor iz predmemorije prompta. Na prozoru od 1M razgovor može narasti do stotina tisuća tokena prije nego što ga Claude Code sam sažme (blizu granice prozora ili nakon otprilike sat vremena neaktivnosti), a svaki zahtjev plaća za sve to. Sažimanje umjesto njega ostavlja sažetak, pa zahtjevi nakon njega nose manje.
 
-- **Prema zadanim vrijednostima savjet:** na kraju kruga, gdje je kontekst dosegnuo prag (prema zadanim vrijednostima 50%), `▾` u zaglavlju pulsira, stranica konteksta kaže koliko sažimanje sada štedi po zahtjevu, a zvuk i toast stižu jednom. Ti odlučuješ: redak `Kontekst` na toj stranici sažima nakon potvrde.
-- **Samo, uz prekidač:** uz uključen `Samo` (prema zadanim vrijednostima isključen) mod na kraju tog kruga sam pokreće `/compact`, bez zvuka i toasta.
+- **Prema zadanim vrijednostima samostalno:** na kraju kruga, gdje je kontekst dosegnuo prag (prema zadanim vrijednostima 50%), mod sam pokreće `/compact`, bez zvuka i toasta; dnevnik to bilježi.
+- **Savjet, uz prekidač:** uz isključen `Samo` umjesto toga pulsira `▾` u zaglavlju, stranica konteksta kaže koliko sažimanje sada štedi po zahtjevu, a zvuk i toast stižu jednom. Ti odlučuješ: redak `Kontekst` na toj stranici sažima nakon potvrde.
 - **Samo gdje se isplati:** nikad prije nego što kontekst naraste 200k tokena iznad zadnje osnove (onoga što je zahtjev nosio odmah nakon zadnjeg sažimanja), nikad iznad 90% (prvo dolazi vlastito sažimanje Claude Codea), ne dok radi podagent ili pokretanje workflowa i ne unutar 10 minuta od zadnjeg sažimanja. Na prozoru od 200k to gotovo nikad ne vrijedi, a ondje je dovoljno vlastito sažimanje Claude Codea.
-- **Globalno ili ova sesija:** vrijede globalne postavke (`/config`) ili vlastite postavke ove sesije. Na početku sesije jedne i druge su jednake, a sesija ih zadržava kroz `/resume`; promjena učinjena u drugoj sesiji stiže samo do novih.
+- **Globalno ili ova sesija:** vrijede vlastite postavke ove sesije (zadano) ili globalne postavke (`/config`). Na početku sesije jedne i druge su jednake, a sesija ih zadržava kroz `/resume`. Promjena učinjena na stranici ostaje u ovoj sesiji; da ih promijeniš za nove sesije, najprije odaberi `Globalno` ili ih postavi u `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: stranica konteksta, 1 minuta 4 sekunde"></a></p>
+
+**Stranica konteksta** (1:04). Gdje razgovor stoji, sažimanje na pragu na kraju kruga ili samo savjet.
 
 Sažimanje košta jedan poziv za sažetak, a pojedinosti se gube: Claude će možda ponovno čitati datoteke. Pritisni `t`, zatim `Kontekst`. Sve o njemu nalazi se u [CONTEXT.md](CONTEXT.hr.md); kako smo ga procijenili na stvarnim zapisima, u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md#sažimanje-na-pragu).
 
@@ -320,7 +351,7 @@ Radimo na načinima da se potroši manje tokena bez lošijih odgovora.
 
 - **Optimizacija baze znanja** drži malim ono što svaka sesija učitava: jezgru i datoteke tema koje se čitaju samo kad ih zadatak treba. Postavljanje, provjera, učenje i optimizator isporučuju se s modom (vidi [Baza znanja](#baza-znanja)); metoda radi i ručno.
 - **Tokenska dijeta** mjeri što svaki zahtjev nosi, a projekt nikad ne koristi, i jednim pritiskom izostavlja neiskorištene alate (vidi [Tokenska dijeta](#tokenska-dijeta)).
-- **Sažimanje na pragu** kaže kad se sažimanje razgovora isplati ili uz prekidač sažima samo (vidi [Sažimanje na pragu](#sažimanje-na-pragu)).
+- **Sažimanje na pragu** sažima razgovor čim se sažimanje isplati (prema zadanim vrijednostima uključeno) ili, kad je taj prekidač isključen, kaže kad se isplati (vidi [Sažimanje na pragu](#sažimanje-na-pragu)).
 - **Naputci za delegiranje** još su u fazi istraživanja. Kad se zadatak može podijeliti, model bi dijelove prepuštao podagentima, svakog na modelu i razini effort koji odgovaraju tom dijelu.
 
 Dokumentiramo to otvoreno: metoda, mjerenja, troškovi i pogreške nalaze se u [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.hr.md).

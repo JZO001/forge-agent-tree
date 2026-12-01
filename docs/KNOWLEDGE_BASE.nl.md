@@ -2,6 +2,8 @@
 
 > **Nieuw in 0.2.0.** Vier skills en een pagina in het paneel zetten de instructies op, controleren, laten groeien en optimaliseren de instructies die Claude Code in elke sessie van een project laadt. Ze draaien alleen als je ze start, of als je een van twee opties aanzet die standaard uit staan. De onderdelen die nog niet gebouwd zijn, staan onder [Wat het nog niet is](#wat-het-nog-niet-is).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: de kennisbank, 1 minuut 19 seconden"></a><br>Een video van 1:19 met Engelse uitleg.</p>
+
 Claude Code laadt het instructiebestand van een project in elke sessie. Dat is `CLAUDE.md`, samen met elk bestand dat het importeert. Elke algemene subagent en elke workflow-agent laadt het opnieuw. Zo'n bestand groeit meestal tot het grootste deel over andere taken gaat dan die van het moment.
 
 Een kennisbank houdt het klein. Ze heeft twee delen:
@@ -67,12 +69,13 @@ AI/
 1. **Installeer de mod** (zie de [README](README.nl.md#installeren)). De skills komen ermee mee.
 2. **Open de pagina.** Open in de map van het project het paneel en druk op `t` (de optimalisatiepagina). Zolang de kennisbank niet is opgezet, zegt zijn rij `niet ingesteld · ← begin hier ▸`. Druk erop.
    - Of typ `/forge-agent-tree:forge-kb-init`: Claude Code toont de skills onder de naam van de plugin.
-3. **Volg het blok `Aan de slag`.** Het nummert de stappen en markeert de stap die aan de beurt is: de stap pulseert, en een aanwijzing ernaast zegt het (`← begin hier`). Controle, Leren en Optimaliseren gaan open zodra Init het kader heeft geschreven.
+3. **Volg het blok `Aan de slag`.** Het nummert de stappen en markeert de stap die aan de beurt is: de stap pulseert, en een aanwijzing ernaast zegt het (`← begin hier`). Controle, Leren en Optimaliseren gaan open zodra Init het kader heeft geschreven: een kern met een beleid. Een kern zonder de leerregel telt ook; de pagina zegt dan dat Claude alleen op verzoek leert.
 4. **Druk op `► Init`.**
    - Het verkent het project en stelt in één bericht een paar vragen. Elke vraag mag worden overgeslagen, en „de standaardwaarden” is ook een antwoord.
    - Dan stelt het de bestanden voor: hun boom, het doel en de trigger van elk bestand, en een ontwerp van de kern. Het schrijft nog niets.
 5. **Keur het goed.** Lees het voorstel en druk dan op `► schrijven` (het pulseert, `← als Claude heeft voorgesteld`), of voer de skill opnieuw uit met `write`.
    - `► schrijven` verschijnt zodra de beurt van de init eindigt, ook na zijn vragen: de pagina kan vragen niet van een voorstel onderscheiden. Druk erop zodra Claude de bestanden heeft voorgesteld.
+   - Als een `write` niets schreef, komt `► schrijven` één keer terug, voor het geval Claude in plaats daarvan voorstelde. Een tweede `write` die niets schrijft, betekent dat er niets te schrijven was, en dan komt hij niet terug.
    - Waarom een tweede druk: de rechten van een skill gelden alleen voor de beurt waarin hij werd gestart.
    - Een gewoon „ja” werkt ook, maar dan vraagt Claude Code je vóór elke schrijfactie om toestemming.
 6. **Vanaf dan** toont de hele pagina:
@@ -155,6 +158,12 @@ Het controleert de kern en de themabestanden, en geeft een oordeel.
 - **De laatste vier oordelen gelden** als de kern binnen zijn groottelimiet is, of erboven met minder dan de helft die kan worden gesplitst.
 - **De drempels** (5, 10 en een half) zijn oordeelswaarden. Ze zijn vastgesteld op een handvol projecten en zijn voor elk project hetzelfde.
 
+**Wat hij buiten het oordeel laat** (nieuw in 0.2.1):
+- **Koppen en de kopregel van een gesplitst bestand** tellen niet als herhalingen: een splitsing laat de kop van een verplaatste sectie bewust op zijn oude plek staan.
+- **Een bevinding die bewust blijft:** een bevinding die de opruiming van de optimalisator liet zoals ze is, met haar reden, wordt vastgelegd in `AI/.kb/kept.json`. Het rapport somt haar op onder „Kept on purpose”, en het oordeel laat haar buiten beschouwing tot haar tekst verandert. Zo komt het oordeel na één opruiming tot rust.
+- **Een verwijzing via de oude plek van een verplaatste sectie** leidt er nog steeds heen, via de verwijzer die op die plek achterbleef. Het rapport somt haar op voor de opruiming, die haar naar het nieuwe bestand kan laten wijzen.
+- **Themabestanden boven hun groottelimiet** worden opgesomd met de stap die ze splitst (de `plan` van de optimalisator). Een bestand dat een plan heel liet, wordt apart opgesomd, met zijn reden.
+
 **De geschatte besparing.** Het rapport schat ook wat een splitsing had bespaard. Het speelt het vastgelegde interactieve werk van het project opnieuw af uit de lokale transcripten van Claude Code, alsof het deel van de kern dat kan worden gesplitst al in themabestanden had gestaan.
 - Het is een projectie, geen meting, en het oordeel hangt er niet van af.
 - Een project zonder geschiedenis krijgt de winst per gebeurtenis (een verzoek uit de cache, een koude start, een nieuwe agent) en een voorbeelddag, als zodanig gelabeld.
@@ -203,10 +212,10 @@ Het controleert de kern en de themabestanden, en geeft een oordeel.
 
 ### forge-kb-optimize: splitsen waar het loont, opruimen
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [nummers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [themabestanden] | write [nummers] | tidy | tidy full [go] | tidy write [nummers]]`
 
 Hij doet twee dingen, en schrijft pas nadat je goedkeurt:
-1. **Splitsen:** hij verplaatst wat alleen sommige taken nodig hebben uit de kern naar themabestanden, woord voor woord, waar de balans loont.
+1. **Splitsen:** hij verplaatst wat alleen sommige taken nodig hebben uit de kern naar themabestanden, woord voor woord, waar de balans loont. Hij splitst ook de themabestanden die boven hun groottelimiet zitten.
 2. **Opruimen:** hij herstelt wat de controle vond (herhalingen, verouderde tekst, dode verwijzingen), of loopt op verzoek elke regel door.
 
 **Waarom hij eerst schat.** Tekst uit de kern halen bespaart zijn tokens bij elk verzoek van een sessie die haar niet leest. Een sessie die haar wel leest, betaalt de tokens van het bestand terug, en elke leesactie kost extra beurten, die elk de hele context opnieuw lezen. In onze tests bespaarde een splitsing 20% bij het ene project en kostte ze 15% meer bij een ander: daar verliet weinig de kern, en de meeste taken lazen de nieuwe bestanden een voor een terug. Daarom schat de optimalisator de balans voordat hij iets voorstelt, en stelt hij niets voor als het niet loont.
@@ -224,16 +233,25 @@ Hij doet twee dingen, en schrijft pas nadat je goedkeurt:
 
 Het rapport (`AI/.kb/optimize-<time>.md`) geeft de kern voor en na, de nieuwe bestanden met hun triggers en aandelen, wat in de kern blijft en waarom, en de balans. Het toont de tekst van geen enkele taak, alleen aantallen en aandelen.
 
-**`write`** is de goedkeuring: voer de skill opnieuw uit met `write`, of druk op `► schrijven`. Een script doet het werk, zonder model:
+**Themabestanden boven hun groottelimiet** (nieuw in 0.2.1). `plan` neemt ook elk themabestand dat boven zijn groottelimiet zit, tenzij een plan het heel liet:
+- **Het model werkt vanuit de opbouw van het bestand:** zijn secties, en een sectie boven de limiet als haar openingsdeel en haar subsecties. Het leest een deel alleen waar een kop niet genoeg zegt, nooit het hele bestand.
+- **Eén niveau, geen boom.** Een nieuw bestand staat naast zijn ouder, en de kaart van de kern noemt het in de rij van de ouder, met wanneer het te lezen: „Before a dialog read `AI/FRONTEND_DIALOGS.md` as well.” De kop van een verplaatste sectie blijft op zijn oude plek staan, met „Moved word for word to `FRONTEND_DIALOGS.md` on …” eronder, zodat oude verwijzingen er nog steeds heen leiden.
+- **De groottelimiet bepaalt wat wordt voorgesteld; de schatting informeert alleen.** Elk item zegt wat de splitsing per sessie in tokens zou besparen of kosten, tegen de prijs van lezen uit de cache. Een themabestand wordt alleen betaald als een taak het leest, dus bij een grote kennisbank bespaart een splitsing vaak weinig, en het rapport zegt dat: „proposed for the size limit”.
+- **De ruimte van de kern.** Elk nieuw bestand voegt een zin toe aan de kaart van de kern, bij elk verzoek. Het model krijgt te horen hoeveel ruimte de kern nog heeft, en verkiest een paar brede bestanden boven veel smalle. Het rapport noemt bij elk item de grootte van de kern: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB”.
+- **Heel gelaten:** een bestand dat zich niet laat delen (één sectie zonder subsectie, of een archief dat geen taak leest) blijft heel, met zijn reden. Een splitsing die een bestand boven de limiet zou laten, deelt verder of zegt waarom dat bestand heel blijft. Een splitsing die je buiten de nummers laat, blijft ook heel, op jouw woord. Elk wordt vastgelegd in `AI/.kb/kept.json` en wordt niet opnieuw voorgesteld tot het met een tiende is gegroeid. Om er een opnieuw te plannen, noem je het: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. De rapporten tonen die opdracht naast elk heel gelaten bestand.
+
+**`write`** is de goedkeuring: voer de skill opnieuw uit met `write`, of druk op `► schrijven`. Om maar enkele items te houden, geef je hun nummers: `write 2,4` of `write 1-5`. Alles wat geen nummer of bereik is, wordt geweigerd, en er wordt niets geschreven. Een script doet het werk, zonder model:
 - eerst een back-up;
 - de blokken verhuizen woord voor woord, onder de koppen waaronder ze stonden; elk nieuw bestand opent met zijn titel en een regel die zegt wanneer het te lezen is; de kaart krijgt een rij per bestand, met alleen het bestand en zijn trigger;
 - elk bestand houdt zijn regeleinden;
 - **de regelcontrole:** elke regel van de oude kern moet woord voor woord in de nieuwe bestanden staan. Bij een misser, of een fout van de bewaker, wordt het schrijven ongedaan gemaakt en de back-up hersteld;
-- het schrijft niets als de kennisbank sinds het plan veranderde.
+- het schrijft niets als de kennisbank sinds het plan veranderde;
+- na de splitsing van een themabestand somt het de verwijzingen op die een verplaatste sectie via haar oude plek bereiken (de volgende opruiming biedt aan ze naar het nieuwe bestand te laten wijzen), en de bestanden buiten de kennisbank die een gesplitst bestand noemen, zoals een commando of een agent, om met de hand na te kijken.
 
 **`tidy`** werkt vanuit de bevindingen van de laatste controle. Als de controle ouder is dan de laatste wijziging van de kennisbank, vraagt het eerst om een controle.
 - Het model stelt voor elke bevinding een wijziging voor: de exacte oude tekst, de nieuwe tekst, de soort en waarom.
-- **Het verzint nooit** een regel, verzwakt nooit een moet, en verwijdert nooit het besluit van een mens of een „won't do”-regel. Een ontwerpbesluit blijft, ook waar de code het uitvoert. Een tegenstrijdigheid wordt voor jou opgesomd, nooit beslecht.
+- **Het verzint nooit** een regel, verzwakt nooit een moet, en verwijdert nooit het besluit van een mens of een „won't do”-regel. Een ontwerpbesluit blijft, ook waar de code het uitvoert. Een tegenstrijdigheid wordt voor jou opgesomd, nooit beslecht. Waar een kant ervan de leerregel van het beleid is, beslecht de rij `Leren` van de pagina haar met één druk.
+- **Het mag een bevinding laten zoals ze is,** met haar reden: twee items van dezelfde vorm die verschillende dingen vastleggen, bijvoorbeeld. `tidy write` legt haar vast, en de controle laat haar buiten beschouwing tot haar tekst verandert.
 - Je krijgt een genummerde lijst. `tidy write`, met de nummers die je houdt (geen: alle), of `► schrijven`, past ze toe: een back-up, elke wijziging alleen waar haar oude tekst precies één keer staat, de replay van het log (de wijzigingen toegepast op de oude tekst moeten exact de nieuwe tekst geven), de bewaker, en een wijzigingslog (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** is de zorgvuldige ronde over elke regel van elk bestand, alleen op verzoek: een subagent per bestand, met dezelfde regels, en nog een controle, dat elke oude regel ofwel is behouden ofwel door een wijziging wordt verantwoord.
@@ -241,7 +259,7 @@ Het rapport (`AI/.kb/optimize-<time>.md`) geeft de kern voor en na, de nieuwe be
 - **Wat het kost:** ongeveer $3–6 voor een kennisbank van 115 KB, meer voor een grotere. Boven 200 KB stopt het eerst met zijn schatting, en `tidy full go` (of `► start` op de pagina) voert het uit.
 - **Waar je op moet letten:** lees de genummerde lijst voordat je goedkeurt. Het herschrijft tekst, en over de tegenstrijdigheden beslis jij.
 
-**Wat het niet doet:** het splitst geen themabestand (alleen de kern), commit niet, en draait niet uit zichzelf: geen enkele optie start het.
+**Wat het niet doet:** het maakt geen boom (elk themabestand blijft één niveau onder de kaart van de kern), commit niet, en draait niet uit zichzelf: geen enkele optie start het. De volledige ronde herformuleert alleen: ze splitst niets.
 
 ## Bewijs voor regels
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Rij | Wat ze toont |
 |---|---|
 | `Altijd geladen` | De bestanden van de kern, hun grootte en een schatting van hun tokens. Eronder `▲ boven de groottelimiet van 15 KB` als de kern boven zijn limiet is. |
-| `Themabestanden` | Hoeveel het er zijn, waar, en hun grootte. `▲ 1 boven 25 KB` als een bestand boven zijn limiet is. |
-| `Laatste controle` | Het oordeel met zijn teken, en wanneer het liep. Eronder de geschatte besparing, `uit zichzelf · ≈$0.31` als de mod de controle zelf startte, en het [bewijs voor regels](#bewijs-voor-regels) (`regels  12 bewaakt · ▲ 1 weersproken`) waar het leren detectors schreef. |
+| `Themabestanden` | Hoeveel het er zijn, waar, en hun grootte. `▲ 1 boven 25 KB` als een bestand boven zijn limiet is; een bestand dat een plan heel liet, telt niet mee tot het met een tiende is gegroeid. |
+| `Laatste controle` | Het oordeel met zijn teken, en wanneer het liep. Eronder de geschatte besparing, `uit zichzelf · ≈$0.31` als de mod de controle zelf startte, en het [bewijs voor regels](#bewijs-voor-regels) (`regels  12 bewaakt · ▲ 1 weersproken`) waar het leren detectors schreef. Een tegenstrijdigheid staat eronder als `▲ 1 conflict · jij beslist`; waar een kant ervan de leerregel van het beleid is, zegt een regel dat de rij `Leren` haar met één druk beslecht. Zolang er een tegenstrijdigheid staat, wordt het oordeel nooit als gedaan gemarkeerd. |
 | `Gewijzigd sinds` | De bestanden die zijn bewerkt sinds de kennisbank werd vastgelegd, en de nieuwe (`+AI/x.md`). `▲ nieuwe sectie aan het eind: …` als de kern aan haar eind is gegroeid, wat niet is waar nieuwe kennis heen hoort. |
 | `Controle  ► snel  ► grondig` | Voert de controle uit. |
 | `Leren  ► nu  ► voorstellen` | Voert het leren uit. `► nu` schrijft of somt op, zoals de modus van het project zegt. Eronder het laatste item van het leerlog (`laatst: ✓ 3 items`, of `laatst: niets bewaard`). |
-| `► Init` | Voert de init uit. Ernaast `✓ het kader is compleet`, of wat het kader mist (`ontbreekt: het beleid, …`). |
+| `► Init` | Voert de init uit. Ernaast `✓ het kader is compleet`, of wat het kader mist (`ontbreekt: het beleid, …`). Een kern zonder de leerregel zegt dat in blauw eronder: Claude leert dan alleen op verzoek, en `► Init` voegt de regel toe. |
 | `► schrijven` | Verschijnt zodra `► Init` of `► voorstellen` in deze sessie klaar is, en keurt goed wat het voorstelde. |
-| `Optimaliseren  ► plan  ► opruimen  ► volledig` | Voert de optimalisator uit: het plan van een splitsing met zijn balans, een opruiming vanuit de laatste controle, of de volledige ronde. Eronder de schatting van de volledige ronde uit de grootte van de kennisbank, en de laatste stap (`laatst: ▲ plan: splitsen · 89.5 KB → 10.3 KB · ≈ +50%`, `laatst: ✓ wijzigingen geschreven: 2`). Zijn knoppen wachten op een eerste controle. |
-| `► schrijven`, `► start` (Optimaliseren) | De goedkeuring waarop de laatste stap van de optimalisator wacht: `► schrijven` na een plan dat splitsen zegt, of een lijst met wijzigingen; `► start` voor de volledige ronde die bij zijn schatting stopte. Het pulseert. |
+| `Optimaliseren  ► plan  ► opruimen  ► volledig` | Voert de optimalisator uit: een plan dat de kern en de themabestanden boven hun limiet splitst, een opruiming vanuit de laatste controle, of de volledige ronde, die alleen herformuleert. Eronder de schatting van de volledige ronde uit de grootte van de kennisbank, en de laatste stap (`laatst: ▲ plan: splitsen · 89.5 KB → 10.3 KB · ≈ +50%`, `laatst: ▲ plan: 5 thema’s splitsen · 7 nieuwe`, `laatst: ✓ wijzigingen geschreven: 2`, `laatst: ▲ zo gelaten, ter goedkeuring: 31`, `laatst: niets te herstellen · 1 conflict voor jou`). Zijn knoppen wachten op een eerste controle. |
+| `► schrijven`, `► start` (Optimaliseren) | De goedkeuring waarop de laatste stap van de optimalisator wacht: `► schrijven` na een plan dat splitsen zegt, een lijst met wijzigingen, of bevindingen die zo gelaten zijn; `► start` voor de volledige ronde die bij zijn schatting stopte. Het pulseert. |
 | `Leren  ● schrijft zelf  ○ stelt eerst voor` | De leermodus. Een druk wijzigt de regel van het beleid. Getoond zodra het project een beleid heeft. |
 | `Groottelimiet van de kern  − 15 KB +` | De groottelimiet van de kern. Een druk wijzigt de regel van het beleid. Gedimd, en geen knop, zolang het beleid zo'n regel niet heeft. |
 | `Groottelimiet van een onderwerpbestand  − 25 KB +` | Hetzelfde, voor een themabestand. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - wat kan worden ingedrukt is cyaan;
   - `●` markeert de waarde in gebruik, en `○` een andere waarde;
   - `▲` betekent dat iets aandacht nodig heeft.
-- **Onder elke skill** zegt een regel wat hij met de bestanden doet: `leest alleen: …` (Controle), `schrijft in AGENTS.md/AI/; ► voorstellen vraagt eerst` (Leren), `plant, schrijft na ► schrijven, met back-up` (Optimaliseren), `voorstel, dan ► schrijven; overschrijft nooit` (Init).
-- **Wat pulseert:** `► plan` bij een oordeel „opsplitsen”, `► opruimen` bij „opruimen”, de `► schrijven` of `► start` van de optimalisator terwijl zijn laatste stap op jou wacht. `► volledig` pulseert nooit: het loont zelden.
-- **Tot de kennisbank is opgezet** staat een blok `Aan de slag` op de plaats van de skills:
+- **Onder elke skill** zegt een regel wat hij met de bestanden doet: `leest alleen: …` (Controle), `schrijft in AGENTS.md/AI/; ► voorstellen vraagt eerst` (Leren), `splitst te grote bestanden of ordent; ► schrijven` en `► volledig: redigeert · ≈ $… · zelden de moeite` (Optimaliseren), `voorstel, dan ► schrijven; overschrijft nooit` (Init).
+- **Wat pulseert**, één tegelijk: de `► schrijven` of `► start` van de optimalisator terwijl zijn laatste stap op jou wacht; anders `► plan` bij een oordeel „opsplitsen”, `► opruimen` bij „opruimen” (tenzij er alleen tegenstrijdigheden over zijn, die alleen jij kunt beslechten), dan `► plan` waar een themabestand boven zijn groottelimiet zit. Zodra de optimalisator op de controle heeft geantwoord, rust hij tot de volgende controle. Terwijl de beurt van Claude loopt, pulseert niets: een druk zou alleen in de wachtrij staan. `► volledig` pulseert nooit: het loont zelden.
+- **Tot de kennisbank is opgezet** (een kern met een beleid) staat een blok `Aan de slag` op de plaats van de skills:
   - genummerde stappen: `► Init`, dan Controle, Leren en Optimaliseren, gedimd en gemarkeerd met `na Init`, zonder knop tot de init het kader heeft geschreven;
   - de stap die aan de beurt is pulseert, en een aanwijzing in woorden ernaast zegt het: `← begin hier` naast `► Init`, dan `← als Claude heeft voorgesteld` naast `► schrijven`;
   - onder `► Init`, wat het kader mist (`ontbreekt: …`); een project zonder enige kennisbank zegt „Er wordt nog niets in elke sessie geladen.” boven het blok;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Wat het nog niet is
 
 - **De balans van de optimalisator is een schatting.** Zijn 4 beurten per leesactie werden gekalibreerd op twee projecten, en zijn steekproef is het oordeel van het model over welke bestanden elke taak zou lezen. Na een splitsing toont de sectie „Topic file reads” van de controle de echte leesacties.
-- **Themabestanden worden niet gesplitst,** alleen de kern. Een themabestand wordt alleen betaald als een taak het leest.
+- **Een themabestand wordt alleen bij zijn koppen gesplitst.** Een sectie boven de groottelimiet zonder subsectie kan niet worden gedeeld en blijft heel; haar met de hand onder subsecties groeperen laat een later plan haar splitsen.
+- **De splitsing van een themabestand dient meer zijn groottelimiet dan de tokens.** Een themabestand wordt alleen betaald als een taak het leest, dus zijn schatting is een richtlijn: bij ons tweede project was de schatting voor elke voorgestelde splitsing een klein verlies.
 - **De drempels en de standaard groottelimieten zijn oordeelswaarden.** Ze komen van een handvol projecten, van een leeg tot een waarvan de kern was gegroeid tot boven 50 KB.
 - **Het deel van een controle dat het model doet, kan tussen runs verschillen.** Het deel van het script is exact.

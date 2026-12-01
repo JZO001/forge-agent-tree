@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Näe kaikki. Hallitse jokaista agenttia.**
+**Näe kaikki. Hallitse jokaista agenttia. Kuluta vähemmän tokeneita.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Reaaliaikainen havainnointi · Vuorovaikutteinen agenttien hallinta · Natiivi p
 **Agent Tree // Forge** on [Claude Coden](https://claude.com/claude-code) modi (liitännäinen), joka lisää sen päätteeseen elävän sivupaneelin. Paneeli näyttää kaiken, mitä nykyinen istunto ajaa, yhtenä puuna: pääkeskustelun, jokaisen aliagentin ja workflow-ajon sekä advisorin kutsut. Jokaisella on mallinsa, effortinsa, tilansa, nykyinen työkalunsa ja kontekstin käyttönsä, ylätunnisteen alla, jossa on istunnon konteksti, käyttörajat ja kustannus.
 
 **Mihin se kelpaa**
-- **Näet, mitä Claude tekee työskennellessään:** mitkä agentit ajavat, millä mallilla, mitä kukin tekee juuri nyt ja mitkä ovat valmistuneet, odottavat tai epäonnistuneet.
-- **Pidät budjetin silmällä:** kontekstiikkuna, 5 tunnin ja 7 päivän käyttörajat nollausaikoineen, arvioitu kustannus ja kuinka usein advisoria kutsuttiin.
-- **Ohjaat paneelista:** vaihda istunnon malli, effort tai advisor, valitse, mitä uudet aliagentit saavat, siirrä käynnissä oleva agentti toiselle mallille, lähetä agentille viesti tai tiivistä keskustelu.
-- **Pidät projektin ohjeet pieninä ja ajan tasalla:** skillit, jotka asettavat, tarkistavat ja kasvattavat tietämyskannan, jonka Claude Code lataa jokaiseen istuntoon, omalla sivullaan paneelissa (katso [Tietämyskanta](#tietämyskanta)).
-- **Kannat vähemmän jokaisella pyynnöllä:** sivu, joka mittaa, mitä istunto lataa ja mitä projekti ei koskaan käytä, ja jättää käyttämättömät työkalut pois painalluksesta (katso [Tokenidieetti](#tokenidieetti)).
-- **Tiivistät, kun se kannattaa:** vihje, kun konteksti saavuttaa osuuden, jossa tiivistys säästää enemmän kuin maksaa, tai kytkimellä itse tiivistys (katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä)).
+
+**Näe, mihin tokenisi menevät. Kuluta sitten vähemmän.**
+
+Pitkässä Claude Code -istunnossa jokainen pyyntö maksaa uudelleen kaikesta, mitä se kantaa mukanaan: projektin ohjeista, työkalulistasta ja koko keskustelusta. Agent Tree // Forge näyttää, mihin rahat menevät, ja karsii sen, mitä ei tarvita.
+
+| Ominaisuus | Mitä se säästi meille | Sen hinta |
+|---|---|---|
+| [Tietämyskanta](#tietämyskanta): pieni ydin; muun lukee vain tehtävä, joka sitä tarvitsee | **20% kustannuksista** viikon todellisessa työssä ($123 yhteensä $604:stä) | skillien ajot, kun käynnistät ne |
+| [Tiivistys kynnyksellä](#tiivistys-kynnyksellä): 1M:n ikkunassa se tiivistää itsestään 50%:ssa | **15–18% pääkeskustelujen kustannuksista** oikeiden tallenteiden toistossa (yläraja) | tiivistelmäkutsu (meillä noin $0.41, 452k tokenista 17k:hon) |
+| [Tokenidieetti](#tokenidieetti): painalluksesta se jättää pois sen, mitä projekti ei koskaan käytä | **noin 4.8k tokenia jokaisesta pyynnöstä**, meillä noin $9 viikossa | ei mitään: se ei kutsu mallia |
+
+Nämä kolme karsivat pyynnön eri osia (ohjeita, keskustelua, työkalulistaa), joten ne toimivat rinnakkain, mutta niiden osuudet lasketaan eri kokonaisuuksista eivätkä ne summaudu yhteen. Luvut tulevat omasta työstämme, ja sinun lukusi voivat poiketa niistä: siksi tietämyskannan optimoija laskee ensin projektisi omasta työstä, kannattaako jako. Jokainen mittaus on julkinen, menetelmineen, kustannuksineen ja virheineen: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md).
+
+**Näe ja ohjaa**
+- **Mitä Claude tekee, reaaliajassa:** jokainen agentti, aliagentti ja workflow-ajo yhdessä puussa mallinsa, effortinsa, tilansa ja juuri nyt ajamansa työkalun kera.
+- **Kulutus yhdellä silmäyksellä:** kontekstiikkuna, 5 tunnin ja 7 päivän käyttörajat nollausaikoineen, arvioitu kustannus ja advisorin kutsut.
+- **Ohjaus paneelista:** vaihda istunnon malli, effort tai advisor, valitse, mitä uudet aliagentit saavat, siirrä käynnissä oleva agentti toiselle mallille, lähetä agentille viesti tai tiivistä painalluksella.
+- **Jumiin jäänyt agentti:** `↻3` agentin vieressä, kun sama virhe on palannut kolme kertaa, jotta näet sen ennen kuin se polttaa lisää tokeneita.
+- **Projektin ohjeet pysyvät ajan tasalla:** skillit, jotka itse työn pohjalta asettavat, tarkistavat ja kasvattavat tietämyskannan, jonka Claude Code lataa jokaiseen istuntoon.
 
 **Missä ja millä**
 - Claude Code 2.1.328 tai uudempi, sen päätekäyttöliittymässä, Windowsissa, macOS:ssä tai Linuxissa. Se toimii Claude Coden modi-API:lla, joka on varhaisessa käyttövaiheessa ja voi muuttua julkaisujen välillä.
 - Paneeli kiinnittyy keskustelun viereen kokoruututilassa, kun pääte on riittävän leveä (noin 110 saraketta); muuten `/tree` avaa sen (katso [Paneeli ei näy?](#paneeli-ei-näy-kirjoita-tree)).
 - Sen käyttöliittymä puhuu 24 kieltä. Se tulee scifi-ulkoasulla, Forge HUDilla, tai klassisella, valinnaisilla äänillä ja ilmoituksilla.
 
-Se seuraa, eikä muuta mitään, ellet valitse jotakin paneelissa (Tokenidieetin pois jättämä työkalukin vain painalluksestasi). Se ei tee omia mallikutsuja: tietämyskannan skillit ja `/compact` ajetaan istunnossasi, kun painat niitä, tai, jollakin kolmesta oletuksena pois päältä olevasta asetuksesta, kun modi käynnistää skillin tai tiivistää kynnyksellä. Sen ainoa verkkokutsu on päivittäinen tarkistus omaa päivitystään varten, jonka voi kytkeä pois (katso [Päivitykset](#päivitykset) ja [PRIVACY.md](../PRIVACY.md)).
+Se seuraa, eikä muuta mitään, ellet valitse jotakin paneelissa (Tokenidieetin pois jättämä työkalukin vain painalluksestasi). Se ei tee omia mallikutsuja: tietämyskannan skillit ja `/compact` ajetaan istunnossasi, kun painat niitä, kun modi tiivistää kynnyksellä (oletuksena päällä; yksi kytkin kytkee sen pois), tai, jollakin kahdesta oletuksena pois päältä olevasta asetuksesta, kun modi käynnistää skillin. Sen ainoa verkkokutsu on päivittäinen tarkistus omaa päivitystään varten, jonka voi kytkeä pois (katso [Päivitykset](#päivitykset) ja [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Se seuraa, eikä muuta mitään, ellet valitse jotakin paneelissa (Tokenidieetin
 Mitä kussakin versiossa muuttui, uusin ensin, on sivulla [RELEASE_NOTES.md](RELEASE_NOTES.fi.md). Oppaat tietämyskannan skilleihin, Tokenidieettiin ja kontekstin sivuun ovat myös hakemistossa [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md), [TOKEN_DIET.md](TOKEN_DIET.fi.md), [CONTEXT.md](CONTEXT.fi.md), sekä se, miten mittaamme niiden säästöt, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md).
 
 ## Katso se toiminnassa
+
+**Video.** Lyhyt, englanniksi selostettu video näyttää agenttipuun työssä. Klikkaa kuvaa katsoaksesi sen YouTubessa. Tietämyskannalla, Tokenidieetillä ja kontekstin sivulla on kullakin oma videonsa omassa osiossaan alempana.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: agenttipuu, 1 minuutti 24 sekuntia"></a></p>
+
+**Puu** (1:24). Jokainen agentti yhdessä puussa, otsikko, hyväksyntää odottava tai virheeseen jumiin jäänyt agentti, ohjaus paneelista, workflow-ajo.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD Clauden työskennellessä: ylätunniste malleineen, kontekstineen, rajoineen ja advisoreineen; agenttipuu, jonka linjoja pitkin komeetta kulkee; loki, joka kirjoittaa uusinta riviään"></p>
 
@@ -129,11 +148,11 @@ Modi seuraa. Se muuttaa jotakin vain, kun valitset sen paneelissa:
 - viestin, jonka lähetät agentille paneelista, ja effortin, jolla se menee;
 - modin omat asetukset sen asetussivulla (kuten `/config` asettaa ne);
 - keskustelun tiivistyksen, kun vahvistat sen sen paneelissa (se ajaa `/compact`, ikään kuin kirjoitettuna; käynnissä oleva kierros pidättää sitä loppuunsa asti);
-- tiivistyksen asettamallasi kynnyksellä, vain kun sen kytkin `Itse` on päällä (oletuksena pois; katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä));
+- tiivistyksen asettamallasi kynnyksellä, kun sen kytkin `Itse` on päällä (oletuksena päällä; pois kytkettynä tulee sen sijaan vihje; katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä));
 - tietämyskannan skillin, sen sivun `►`:stä (se ajaa skillin, ikään kuin kirjoitettuna);
 - projektin tietämyskannan käytännön (`AI/README.md`) kaksi asetusta: oppimistilan ja kokorajat, kumpikin varmuuskopion kanssa ensin.
 
-Vain kolme asetusta, kaikki oletuksena pois, antavat modin käynnistää jotakin itse: kaksi tietämyskannan skillin (katso [Tietämyskanta](#tietämyskanta)), yksi tiivistyksen (katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä)). Jokainen muu koukku välittää tapahtumansa eteenpäin muuttumattomana, samoin modin virhe.
+Vain kolme asetusta antavat modin käynnistää jotakin itse: kaksi tietämyskannan skillin, molemmat oletuksena pois (katso [Tietämyskanta](#tietämyskanta)), ja yksi tiivistyksen, oletuksena päällä (katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä)). Jokainen muu koukku välittää tapahtumansa eteenpäin muuttumattomana, samoin modin virhe.
 
 ## Ulkoasu ja ääni
 
@@ -242,7 +261,7 @@ Nämä asetetaan paneelin asetussivulla (`o`) tai `/config`-komennosta; molemmat
 | Tokenidieetti: Silmukkamerkki | päällä | `↻n` agentin vieressä, kun sama virhe palasi n kertaa sen viimeisissä 40 kutsussa; se vain seuraa |
 | Tokenidieetti: Jätä työkaluja pois | päällä | Ehdottaa työkaluja ja MCP-palvelimia, joita projekti ei koskaan käyttänyt; `► jätä pois` ottaa yhden pois tämän projektin istunnoista, `↺ palauta` tuo sen takaisin. Pois: mitään ei ehdoteta eikä jätetä pois |
 | Tiivistys: Kynnys | 50 | Kierroksen lopussa tästä kontekstiikkunan osuudesta (%) alkaen paneeli sanoo, että tiivistäminen kannattaa: ylätunnisteen `▾` sykkii, ääni ja toast kerran. 20–90 5:n askelin, tai pois; ei koskaan ennen kuin konteksti on kasvanut 200k tokenia viimeisimmän pohjan yli (katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä)) |
-| Tiivistys: Itse | pois | Kynnyksellä modi ajaa `/compact` itse kierroksen lopussa vihjeen sijaan; ei koskaan, kun aliagentti tai workflow-ajo työskentelee. Se maksaa tiivistelmäkutsun, ja yksityiskohtia katoaa |
+| Tiivistys: Itse | päällä | Kynnyksellä modi ajaa `/compact` itse kierroksen lopussa vihjeen sijaan; ei koskaan, kun aliagentti tai workflow-ajo työskentelee. Se maksaa tiivistelmäkutsun, ja yksityiskohtia katoaa |
 | Tiivistys: Toast | päällä | Vihjeen toast, kerran jaksossa; ei yhtään, kun modi tiivistää itse. Sen ääni on äänisivulla (`Tiivistys`) |
 
 ### Yleinen vai vain tämä istunto
@@ -262,7 +281,7 @@ Mitä paneeli asettaa ja kuinka kauan se kestää:
 | **Vain tämä istunto** | malli ja effort, jotka uudet aliagentit saavat (`agentit  malli: ▾auto   effort: ▾auto`) | modin oma varasto, istunnon mukaan: `/resume` tuo ne takaisin, uusi istunto alkaa `auto`-tilassa |
 | | toiseen malliin vaihdettu käynnissä oleva aliagentti | kyseinen agentti, sen ajon ajan |
 | | aliagentille viestin mukana lähetetty effort | kyseisen agentin seuraavat pyynnöt |
-| | tiivistyksen asetukset, kun `Tämä istunto` on voimassa kontekstin sivulla | istunnon tallenne: `/resume` tuo ne takaisin; uusi istunto alkaa yleisillä |
+| | tiivistyksen asetukset, kun `Tämä istunto` on voimassa kontekstin sivulla (oletus) | istunnon tallenne: `/resume` tuo ne takaisin; uusi istunto alkaa kopiolla yleisistä |
 | | avatut tai taitetut workflow-ajot, näytetty näkymä (puu, ohje, sivu) | istunnon loppuun asti |
 
 ## Päivitykset
@@ -287,9 +306,13 @@ Claude Code lataa projektin ohjetiedoston (`CLAUDE.md` ja sen tuomat tiedostot) 
 - **`forge-kb-init`** asettaa pienen ytimen (`AGENTS.md`) aihetiedostojen karttoineen, jotka tehtävä lukee vain tarvitessaan niitä, sekä käytännön ja oppimissäännön. Se esittää muutaman kysymyksen, ehdottaa tiedostot ja kirjoittaa ne vasta hyväksyntäsi jälkeen. Se ei koskaan ylikirjoita.
 - **`forge-kb-check`** tarkistaa koon, toistot, vanhentuneen tekstin, ristiriidat ja kuolleet viittaukset ja kertoo, jätetäänkö ennalleen, siivotaanko vai jaetaanko. Se vain lukee.
 - **`forge-kb-learn`** säilyttää sen, mitä istunto opetti, tiukalla kynnyksellä ja todistein. Se kirjoittaa itse ja kirjaa lokiin tai ehdottaa ensin, kuten projektin käytäntö sanoo.
-- **`forge-kb-optimize`** jakaa ytimen, missä se kannattaa: se arvioi ensin projektin omista viimeaikaisista tehtävistä, mitä ytimestä lähtee sitä vastaan, mitä tehtävät lukisivat takaisin, ja siirtää tekstin sanasta sanaan vain, missä tase kannattaa. Se myös siivoaa sen, minkä tarkistus löysi, ja pyynnöstä käy läpi jokaisen rivin. Se kirjoittaa vasta hyväksyntäsi jälkeen, varmuuskopion kanssa.
+- **`forge-kb-optimize`** jakaa ytimen, missä se kannattaa: se arvioi ensin projektin omista viimeaikaisista tehtävistä, mitä ytimestä lähtee sitä vastaan, mitä tehtävät lukisivat takaisin, ja siirtää tekstin sanasta sanaan vain, missä tase kannattaa. Se jakaa myös kokorajansa ylittävät aihetiedostot, yhden tason verran ja osioittain, siivoaa sen, minkä tarkistus löysi, ja pyynnöstä käy läpi jokaisen rivin. Se kirjoittaa vasta hyväksyntäsi jälkeen, varmuuskopion kanssa.
 
 Paina `t`, sitten `Tietämyskanta`. Sivu näyttää, mitä jokainen istunto lataa, viimeisimmän tarkistuksen arvion ja mikä on sen jälkeen muuttunut, painikkeen jokaiselle skillille sekä käytännön oppimistilan ja kokorajat. Kunnes tietämyskanta on asetettu, sen paikalla oleva `Aloitus`-lohko numeroi vaiheet ja merkitsee otettavan. Ajo on istuntosi tavallinen kierros ja kuluttaa tokeneita. Mikään ei ajeta itsestään, ellet kytke päälle jompaakumpaa kahdesta asetuksesta.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: tietämyskanta, 1 minuutti 19 sekuntia"></a></p>
+
+**Tietämyskanta** (1:19). Init kysyy ja ehdottaa, tarkistus antaa arvionsa, työ täydentää kantaa, ja optimoija suunnittelee jaon.
 
 Kaikki siitä, ensimmäisestä asetuksesta arvioihin, on sivulla [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md).
 
@@ -301,16 +324,24 @@ Jokainen pyyntö kantaa istunnon työkalut, listan työkaluista, jotka se voi la
 - **Silmukkamerkki:** `↻3` agentin vieressä, kun sama virhe palasi kolme kertaa sen viimeisissä kutsuissa. Se vain seuraa.
 - **Ei mallikutsua, ei tokeneita, ei kirjoitettua tiedostoa.** Työpintaa, omia työkalujasi ja verkkoa ei koskaan ehdoteta.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: Tokenidieetti, 1 minuutti 34 sekuntia"></a></p>
+
+**Tokenidieetti** (1:34). Se, mitä jokainen pyyntö kantaa mukanaan mutta mitä projekti ei koskaan käytä: jätetään pois painalluksella ja palautetaan yhtä helposti.
+
 Paina `t`, sitten `Tokenidieetti`. Kaikki siitä on sivulla [TOKEN_DIET.md](TOKEN_DIET.fi.md).
 
 ## Tiivistys kynnyksellä
 
 Jokainen pyyntö lukee koko keskustelun kehotteen välimuistista. 1M:n ikkunassa keskustelu voi kasvaa satoihin tuhansiin tokeneihin ennen kuin Claude Code tiivistää sen itse (lähellä ikkunan rajaa tai noin tunnin joutilaisuuden jälkeen), ja jokainen pyyntö maksaa kaikesta siitä. Tiivistys jättää tilalle tiivistelmän, joten sen jälkeiset pyynnöt kantavat vähemmän.
 
-- **Oletuksena vihje:** kierroksen lopussa, kun konteksti on saavuttanut kynnyksen (oletuksena 50%), ylätunnisteen `▾` sykkii, kontekstin sivu kertoo, mitä tiivistäminen nyt säästää pyyntöä kohden, ja ääni ja toast tulevat kerran. Sinä päätät: sivun `Konteksti`-rivi tiivistää vahvistuksen jälkeen.
-- **Itse, kytkimellä:** kun `Itse` on päällä (oletuksena pois), modi ajaa `/compact` itse sen kierroksen lopussa, ilman ääntä tai toastia.
+- **Oletuksena itse:** kierroksen lopussa, kun konteksti on saavuttanut kynnyksen (oletuksena 50%), modi ajaa `/compact` itse, ilman ääntä tai toastia; loki kirjaa sen.
+- **Vihje, kytkimellä:** kun `Itse` on pois, ylätunnisteen `▾` sykkii sen sijaan, kontekstin sivu kertoo, mitä tiivistäminen nyt säästää pyyntöä kohden, ja ääni ja toast tulevat kerran. Sinä päätät: sivun `Konteksti`-rivi tiivistää vahvistuksen jälkeen.
 - **Vain kun se kannattaa:** ei koskaan ennen kuin konteksti on kasvanut 200k tokenia viimeisimmän pohjan yli (sen, mitä pyyntö kantoi heti viimeisimmän tiivistyksen jälkeen), ei koskaan yli 90%:n (Claude Coden oma tulee ensin), ei aliagentin tai workflow-ajon työskennellessä, eikä 10 minuutin sisällä viimeisimmästä tiivistyksestä. 200k:n ikkunassa tämä ei täyty juuri koskaan, ja siellä Claude Coden oma tiivistys riittää.
-- **Yleinen tai tämä istunto:** asetukset ovat yleiset asetukset (`/config`) tai tämän istunnon omat. Istunto alkaa molemmat samanlaisina ja pitää ne `/resume`:n yli; toisessa istunnossa tehty muutos ulottuu vain uusiin.
+- **Yleinen tai tämä istunto:** asetukset ovat tämän istunnon omat (oletus) tai yleiset asetukset (`/config`). Istunto alkaa molemmat samanlaisina ja pitää ne `/resume`:n yli. Sivulla tehty muutos jää tähän istuntoon; jos haluat muuttaa niitä uusille istunnoille, valitse ensin `Yleinen` tai aseta ne komennolla `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: kontekstin sivu, 1 minuutti 4 sekuntia"></a></p>
+
+**Kontekstin sivu** (1:04). Missä keskustelu on menossa, tiivistys kynnyksellä kierroksen lopussa tai pelkkä vihje.
 
 Tiivistys maksaa tiivistelmäkutsun, ja yksityiskohtia katoaa: Claude saattaa lukea tiedostoja uudelleen. Paina `t`, sitten `Konteksti`. Kaikki siitä on sivulla [CONTEXT.md](CONTEXT.fi.md); miten hinnoittelimme sen oikeilla tallenteilla, sivulla [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md#tiivistys-kynnyksellä).
 
@@ -320,7 +351,7 @@ Etsimme tapoja kuluttaa vähemmän tokeneita ilman huonompia vastauksia.
 
 - **Tietämyskannan optimointi** pitää sen, minkä jokainen istunto lataa, pienenä: ydin ja aihetiedostot, jotka luetaan vain, kun tehtävä tarvitsee niitä. Asetus, tarkistus, oppiminen ja optimoija tulevat modin mukana (katso [Tietämyskanta](#tietämyskanta)); menetelmä toimii myös käsin.
 - **Tokenidieetti** mittaa, mitä jokainen pyyntö kantaa ja mitä projekti ei koskaan käytä, ja jättää käyttämättömät työkalut pois painalluksesta (katso [Tokenidieetti](#tokenidieetti)).
-- **Tiivistys kynnyksellä** kertoo, milloin keskustelun tiivistäminen kannattaa, tai tiivistää kytkimellä (katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä)).
+- **Tiivistys kynnyksellä** tiivistää keskustelun heti, kun tiivistäminen kannattaa (oletuksena päällä), tai, kun tuo kytkin on pois, kertoo, milloin se kannattaa (katso [Tiivistys kynnyksellä](#tiivistys-kynnyksellä)).
 - **Delegointivihjeet** ovat yhä tutkimusvaiheessa. Kun tehtävä voidaan jakaa, malli antaisi osia aliagenteille, kullekin osalle sopivalla mallilla ja effort-tasolla.
 
 Dokumentoimme sen avoimesti: menetelmä, mittaukset, kustannukset ja virheet ovat sivulla [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.fi.md).

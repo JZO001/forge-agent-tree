@@ -1,6 +1,8 @@
 # Context
 
-> **Nieuw in 0.2.0.** De contextpagina in het paneel: de context van het gesprek in één oogopslag, een compressie met één druk, en een tip wanneer de context zo ver is gegroeid dat comprimeren loont, of, met een schakelaar, de compressie zelf. Ze leest wat Claude Code over de sessie meldt. Ze voert niets uit dat tokens kost, tenzij je een compressie bevestigt of haar automatische modus aanzet, die standaard uit staat.
+> **Nieuw in 0.2.0.** De contextpagina in het paneel: de context van het gesprek in één oogopslag, een compressie met één druk, en, zodra de context zo ver is gegroeid dat comprimeren loont, de compressie zelf, of, met een schakelaar, alleen een tip. Ze leest wat Claude Code over de sessie meldt. Sinds 0.2.1 staat haar automatische modus standaard aan: die voert `/compact` uit, een samenvattingsaanroep die tokens kost. Uitgeschakeld voert de pagina niets uit dat tokens kost, tenzij je een compressie bevestigt.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: de contextpagina, 1 minuut 4 seconden"></a><br>Een video van 1:04 met Engelse uitleg.</p>
 
 Elk verzoek dat Claude Code verstuurt, draagt het hele gesprek mee. De promptcache maakt elk token goedkoop, maar het gesprek wordt bij elk verzoek opnieuw gelezen, dus een lang gesprek kost met elke beurt meer. Een compressie vervangt het gesprek door een samenvatting, en elk verzoek daarna draagt minder mee. Claude Code comprimeert zelf alleen vlak bij de limiet van het contextvenster, of na ongeveer een uur inactiviteit. Bij een venster van 1M laat dat een lang stuk over waarin elk verzoek voor enkele honderdduizenden tokens betaalt.
 
@@ -33,11 +35,11 @@ De contextpagina toont waar het gesprek staat, en zegt wanneer een compressie me
 
 ## Aan de slag
 
-Druk in het paneel op `t`, dan op `Context`. Er is niets in te stellen: standaard geeft het paneel alleen een tip, bij 50%.
+Druk in het paneel op `t`, dan op `Context`. Er is niets in te stellen: standaard comprimeert het paneel zelf bij 50%, met de eigen instellingen van deze sessie.
 
 1. De eerste rij van de pagina, `Context`, toont het aandeel en de tokens. Druk erop om nu te comprimeren: een paneel vraagt je te bevestigen (`► nu comprimeren`).
-2. Als de tip komt (een toast, een dalend klokkenspel, de pulserende `▾` van de header), open je de pagina en beslis je.
-3. Om het paneel zelf te laten comprimeren, zet je `Zelf` aan.
+2. Bij de drempel voert het paneel aan het eind van de beurt `/compact` uit; het log noteert het.
+3. Om zelf te beslissen, zet je `Zelf` uit: dan komt in plaats daarvan een tip (een toast, een dalend klokkenspel, de pulserende `▾` van de header), en open je de pagina en beslis je.
 
 De `▾` vóór het contextaandeel in de header opent dezelfde bevestiging vanuit de boom.
 
@@ -73,7 +75,7 @@ Het paneel beslist alleen aan het eind van een beurt, en alleen als dit allemaal
 
 ### De tip
 
-Eén keer per cyclus, dus tot de volgende compressie, zegt het paneel dat comprimeren loont:
+Met `Zelf` uit zegt het paneel één keer per cyclus, dus tot de volgende compressie, dat comprimeren loont:
 
 - **een toast:** `Context 52%: nu comprimeren bespaart ~$0.08 per verzoek · ▾ in de kop`;
 - **een dalend klokkenspel** (`Compressie` op de geluidenpagina);
@@ -84,7 +86,7 @@ De besparing is het aantal tokens boven de basis tegen de leesprijs van de cache
 
 ### Uit zichzelf
 
-Met `Zelf` aan voert het paneel bij het punt aan het eind van de beurt zelf `/compact` uit, alsof je het had getypt. Er komt geen toast en geen geluid; het log noteert het (`gecomprimeerd (auto · 45%)`). Als het commando niet loopt, zegt een toast waarom.
+Met `Zelf` aan (de standaard) voert het paneel bij het punt aan het eind van de beurt zelf `/compact` uit, alsof je het had getypt. Er komt geen toast en geen geluid; het log noteert het (`gecomprimeerd (auto · 45%)`). Als het commando niet loopt, zegt een toast waarom.
 
 ## De instellingen
 
@@ -93,7 +95,7 @@ Op de contextpagina, onder haar status:
 | Instelling | Standaard | |
 |---|---|---|
 | `Drempel` | 50% | Het aandeel van het venster vanaf waar comprimeren loont: 20% tot 90% in stappen van 5, of uit. |
-| `Zelf` | uit | Bij het punt voert het paneel aan het eind van de beurt zelf `/compact` uit, in plaats van de tip. Het kost een samenvattingsaanroep. |
+| `Zelf` | aan | Bij het punt voert het paneel aan het eind van de beurt zelf `/compact` uit, in plaats van de tip. Het kost een samenvattingsaanroep. |
 | `Geluid` | aan | Het klokkenspel van de tip, één keer per cyclus. De geluidenpagina schakelt het ook (`Compressie`). |
 | `Toast` | aan | De toast van de tip, één keer per cyclus. |
 
@@ -101,11 +103,11 @@ Met de drempel uit wachten de andere drie: ze zijn gedimd en houden hun waarden.
 
 ### Globaal of deze sessie
 
-De rij erboven, `Instellingen  ● Globaal  ○ Deze sessie`, kiest welke instellingen in deze sessie gelden:
+De rij erboven, `Instellingen  ○ Globaal  ● Deze sessie`, kiest welke instellingen in deze sessie gelden:
 
 - **Globaal:** de opties hierboven, in elke sessie dezelfde, zoals `/config` ze bewaart. Een wijziging hier gaat naar `/config`.
-- **Deze sessie:** de eigen instellingen van de sessie, los van `/config`.
-- **Een sessie start met beide gelijk**, overgenomen uit de globale opties zoals ze op dat moment staan, en bewaart ze in haar gegevens: een `/resume` gaat ermee verder. Een wijziging in een andere sessie bereikt alleen nieuwe sessies.
+- **Deze sessie:** de eigen instellingen van de sessie, los van `/config`. Ze gelden standaard (sinds 0.2.1), dus een wijziging hier blijft in deze sessie.
+- **Een sessie start met beide gelijk**, overgenomen uit de globale opties zoals ze op dat moment staan, waarbij haar eigen instellingen gelden, en bewaart ze in haar gegevens: een `/resume` gaat ermee verder. Een wijziging in een andere sessie bereikt nieuwe sessies alleen als ze in de globale is gemaakt.
 
 ## Wat je wint, en wanneer
 
@@ -117,7 +119,7 @@ Een replay van onze eigen lokale transcripten rekende de regel door voordat hij 
 
 Het loont het meest in lange gesprekken op een venster van 1M die na de compressie doorgaan. Het loont weinig of niets in een kort gesprek, in een sessie die bijna afloopt, of op een venster van 200k, waar de ondergrens het tegenhoudt. En het kan meer kosten dan het bespaart waar het werk de net besproken details nodig heeft: een lang debuggesprek, een half afgemaakte wijziging over veel bestanden.
 
-De cijfers van de replay zijn een bovengrens voor het geld: hij ziet niet de bestanden die na een compressie opnieuw worden gelezen, de verloren details of de kwaliteit van de antwoorden. Daarom geeft het paneel standaard alleen een tip.
+De cijfers van de replay zijn een bovengrens voor het geld: hij ziet niet de bestanden die na een compressie opnieuw worden gelezen, de verloren details of de kwaliteit van de antwoorden. Waar die zwaarder wegen, zet je `Zelf` uit: dan geeft het paneel alleen een tip.
 
 ## De pagina in het paneel
 
@@ -137,7 +139,7 @@ Druk op `t`, dan op `Context`. De pagina, van boven naar beneden:
 
 ## Risico's
 
-- **Een compressie haalt details weg.** Het model leest misschien bestanden opnieuw, vraagt opnieuw, en maakt soms een fout. Daarom geeft het paneel standaard alleen een tip, en zegt de help dat ook.
+- **Een compressie haalt details weg.** Het model leest misschien bestanden opnieuw, vraagt opnieuw, en maakt soms een fout. Standaard comprimeert het paneel zelf, en de help zegt wat dat kost; waar het werk de details nodig heeft, zet je `Zelf` uit voor een tip in plaats daarvan.
 - **Het wachten.** Een compressie duurt ongeveer 80 seconden. Ze start aan het eind van een beurt, en een bericht dat je intussen typt, wacht in de rij.
 - **De tip zou kunnen zeuren** als hij vaak kwam. De ondergrens boven de basis en de tussenpoos van 10 minuten dunnen hem uit, en hij komt één keer per cyclus.
 - **Claude Code kan zijn eigen compressie veranderen.** Het plafond van 90% en de meting van de basis hangen er niet van af hoe het comprimeert.

@@ -2,6 +2,8 @@
 
 > **Uutta versiossa 0.2.0.** Neljä skilliä ja paneelin sivu asettavat, tarkistavat, kasvattavat ja optimoivat ohjeet, jotka Claude Code lataa projektin jokaiseen istuntoon. Ne ajetaan vain, kun käynnistät ne tai kytket päälle jommankumman kahdesta asetuksesta, jotka ovat oletuksena pois päältä. Osat, joita ei ole vielä rakennettu, luetellaan kohdassa [Mitä se ei vielä tee](#mitä-se-ei-vielä-tee).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: tietämyskanta, 1 minuutti 19 sekuntia"></a><br>Video, kesto 1:19, englanninkielinen selostus.</p>
+
 Claude Code lataa projektin ohjetiedoston jokaiseen istuntoon. Se on `CLAUDE.md` sekä jokainen tiedosto, jonka se tuo. Jokainen yleiskäyttöinen aliagentti ja jokainen workflow-agentti lataa sen uudelleen. Tällainen tiedosto kasvaa helposti, kunnes suurin osa siitä koskee muita tehtäviä kuin sitä, joka on käsillä.
 
 Tietämyskanta pitää sen pienenä. Siinä on kaksi osaa:
@@ -67,12 +69,13 @@ AI/
 1. **Asenna modi** (katso [README](README.fi.md#asennus)). Skillit tulevat sen mukana.
 2. **Avaa sivu.** Avaa projektin kansiossa paneeli ja paina `t` (optimointisivu). Kunnes tietämyskanta on asetettu, sen rivi sanoo `ei asetettu · ← aloita tästä ▸`. Paina sitä.
    - Tai kirjoita `/forge-agent-tree:forge-kb-init`: Claude Code listaa skillit liitännäisen nimen alla.
-3. **Seuraa `Aloitus`-lohkoa.** Se numeroi vaiheet ja merkitsee otettavan: vaihe sykkii, ja sen vieressä oleva vihje sanoo sen (`← aloita tästä`). Tarkistus, Oppiminen ja Optimointi aukeavat, kun Init on kirjoittanut kehyksen.
+3. **Seuraa `Aloitus`-lohkoa.** Se numeroi vaiheet ja merkitsee otettavan: vaihe sykkii, ja sen vieressä oleva vihje sanoo sen (`← aloita tästä`). Tarkistus, Oppiminen ja Optimointi aukeavat, kun Init on kirjoittanut kehyksen: ytimen käytäntöineen. Myös ydin ilman oppimissääntöä kelpaa; sivu kertoo silloin, että Claude oppii vain pyydettäessä.
 4. **Paina `► Init`.**
    - Se kartoittaa projektin ja esittää muutaman kysymyksen yhdessä viestissä. Jokaisen kysymyksen voi ohittaa, ja "oletukset" on myös vastaus.
    - Sitten se ehdottaa tiedostot: niiden puun, kunkin tiedoston tarkoituksen ja laukaisimen sekä ytimen luonnoksen. Mitään se ei vielä kirjoita.
 5. **Hyväksy se.** Lue ehdotus ja paina sitten `► kirjoita` (se sykkii, `← kun Claude on ehdottanut`) tai aja skilli uudelleen argumentilla `write`.
    - `► kirjoita` ilmestyy heti, kun initin kierros päättyy, myös kysymysten jälkeen: sivu ei erota kysymyksiä ehdotuksesta. Paina sitä, kun Claude on ehdottanut tiedostot.
+   - Jos `write` ei kirjoittanut mitään, `► kirjoita` palaa kerran siltä varalta, että Claude ehdottikin kirjoittamisen sijaan. Toinen `write`, joka ei kirjoita mitään, tarkoittaa, ettei kirjoitettavaa ollut, eikä painike enää palaa.
    - Miksi toinen painallus: skillin luvat kestävät vain sen kierroksen, jossa se käynnistettiin.
    - Pelkkä "kyllä" toimii myös, mutta silloin Claude Code kysyy sinulta luvan ennen jokaista kirjoitusta.
 6. **Siitä lähtien** koko sivu näkyy:
@@ -155,6 +158,12 @@ Se tarkistaa ytimen ja aihetiedostot ja antaa arvion.
 - **Neljä viimeistä arviota pätevät,** kun ydin on kokorajansa sisällä tai sen yli niin, että alle puolet voitaisiin jakaa.
 - **Kynnykset** (5, 10 ja puolet) ovat harkinta-arvoja. Ne asetettiin kourallisella projekteja, ja ne ovat samat jokaiselle projektille.
 
+**Mitä se jättää arvion ulkopuolelle** (uutta versiossa 0.2.1):
+- **Otsikoita ja jaetun tiedoston alkuriviä** ei lasketa toistoiksi: jako jättää siirretyn osion otsikon tarkoituksella vanhaan paikkaansa.
+- **Tarkoituksella pidetty löydös:** löydös, jonka optimoijan siivous jätti ennalleen perusteluineen, kirjataan tiedostoon `AI/.kb/kept.json`. Raportti listaa sen kohdassa "Kept on purpose", ja arvio jättää sen huomiotta, kunnes sen teksti muuttuu. Näin arvio vakiintuu yhden siivouksen jälkeen.
+- **Viittaus siirretyn osion vanhan paikan kautta** johtaa yhä perille, koska vanhaan paikkaan jätetty viittaus ohjaa eteenpäin. Raportti listaa sen siivousta varten, ja siivous voi ohjata sen uuteen tiedostoon.
+- **Kokorajansa ylittävät aihetiedostot** listataan sen vaiheen kanssa, joka jakaa ne (optimoijan `plan`). Tiedosto, jonka suunnitelma piti kokonaisena, listataan erikseen perusteluineen.
+
 **Arvioitu säästö.** Raportti arvioi myös, mitä jako olisi säästänyt. Se toistaa projektin kirjatun vuorovaikutteisen työn Claude Coden paikallisista tallenteista ikään kuin ytimen jaettavissa oleva osa olisi jo ollut aihetiedostoissa.
 - Se on ennuste, ei mittaus, eikä arvio riipu siitä.
 - Projekti, jolla ei ole historiaa, saa hyödyn tapahtumaa kohden (välimuistissa oleva pyyntö, kylmäkäynnistys, uusi agentti) ja esimerkkipäivän, siten merkittyinä.
@@ -203,10 +212,10 @@ Se tarkistaa ytimen ja aihetiedostot ja antaa arvion.
 
 ### forge-kb-optimize: jaa osiin, missä se kannattaa, siivoa
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Se tekee kaksi asiaa ja kirjoittaa vasta hyväksyntäsi jälkeen:
-1. **Jako:** se siirtää sen, mitä vain jotkin tehtävät tarvitsevat, ytimestä aihetiedostoihin sanasta sanaan, missä tase kannattaa.
+1. **Jako:** se siirtää sen, mitä vain jotkin tehtävät tarvitsevat, ytimestä aihetiedostoihin sanasta sanaan, missä tase kannattaa. Se jakaa myös kokorajansa ylittävät aihetiedostot.
 2. **Siivous:** se korjaa sen, minkä tarkistus löysi (toistot, vanhentunut teksti, kuolleet viittaukset) tai pyynnöstä käy läpi jokaisen rivin.
 
 **Miksi se arvioi ensin.** Tekstin siirtäminen pois ytimestä säästää sen tokenit jokaisella sellaisen istunnon pyynnöllä, joka ei lue sitä. Istunto, joka lukee sen, maksaa tiedoston tokenit takaisin, ja jokainen lukeminen vie lisäkierroksia, joista kukin lukee koko kontekstin uudelleen. Testeissämme jako säästi 20% yhdessä projektissa ja maksoi 15% enemmän toisessa: siellä vain vähän lähti ytimestä, ja useimmat tehtävät lukivat uudet tiedostot takaisin yksi kerrallaan. Siksi optimoija arvioi taseen ennen kuin ehdottaa mitään, eikä ehdota mitään, kun se ei kannata.
@@ -224,16 +233,25 @@ Se tekee kaksi asiaa ja kirjoittaa vasta hyväksyntäsi jälkeen:
 
 Raportti (`AI/.kb/optimize-<time>.md`) antaa ytimen ennen ja jälkeen, uudet tiedostot laukaisimineen ja osuuksineen, mikä jää ytimeen ja miksi, sekä taseen. Se ei näytä minkään tehtävän tekstiä, vain määriä ja osuuksia.
 
-**`write`** on hyväksyntä: aja skilli uudelleen argumentilla `write` tai paina `► kirjoita`. Työn tekee skripti, ilman mallia:
+**Kokorajansa ylittävät aihetiedostot** (uutta versiossa 0.2.1). `plan` ottaa myös jokaisen kokorajansa ylittävän aihetiedoston, ellei jokin suunnitelma pitänyt sitä kokonaisena:
+- **Malli työskentelee tiedoston jäsennyksen pohjalta:** sen osiot, ja rajan ylittävä osio alkuosanaan ja alaosioinaan. Se lukee osan vain, jos otsikko ei kerro tarpeeksi, eikä koskaan koko tiedostoa.
+- **Yksi taso, ei puuta.** Uusi tiedosto sijoittuu emotiedostonsa viereen, ja ytimen kartta nimeää sen emotiedoston rivillä ja kertoo, milloin se luetaan: "Before a dialog read `AI/FRONTEND_DIALOGS.md` as well." Siirretyn osion otsikko jää vanhaan paikkaansa, ja sen alla lukee "Moved word for word to `FRONTEND_DIALOGS.md` on …", joten vanhat viittaukset johtavat yhä perille.
+- **Kokoraja ratkaisee, mitä ehdotetaan; arvio vain kertoo.** Jokainen kohta kertoo, mitä jako säästäisi tai maksaisi tokeneina istuntoa kohden, välimuistiluvun hinnalla laskettuna. Aihetiedostosta maksetaan vain, kun tehtävä lukee sen, joten suuressa tietämyskannassa jako säästää usein vähän, ja raportti sanoo sen: "proposed for the size limit".
+- **Ytimen tila.** Jokainen uusi tiedosto lisää ytimen karttaan lauseen, jokaiseen pyyntöön. Mallille kerrotaan, paljonko tilaa ytimessä on jäljellä, ja se suosii muutamaa laajaa tiedostoa monen kapean sijaan. Raportti kertoo ytimen koon jokaisen kohdan kanssa: "The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB".
+- **Pidetään kokonaisena:** tiedosto, joka ei jakaudu (yksi osio ilman alaosioita tai arkisto, jota mikään tehtävä ei lue), pidetään kokonaisena perusteluineen. Jako, joka jättäisi tiedoston rajan yli, joko jakaa edelleen tai kertoo, miksi tiedosto pysyy kokonaisena. Jako, jonka jätät numeroista pois, pidetään myös kokonaisena, kuten päätit. Jokainen niistä kirjataan tiedostoon `AI/.kb/kept.json`, eikä sitä ehdoteta uudelleen ennen kuin se on kasvanut kymmenesosalla. Jos haluat suunnitella sen uudelleen, nimeä se: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Raportit tulostavat tuon komennon jokaisen kokonaisena pidetyn tiedoston viereen.
+
+**`write`** on hyväksyntä: aja skilli uudelleen argumentilla `write` tai paina `► kirjoita`. Jos haluat pitää vain osan kohdista, anna niiden numerot: `write 2,4` tai `write 1-5`. Kaikki, mikä ei ole numero tai väli, hylätään, eikä mitään kirjoiteta. Työn tekee skripti, ilman mallia:
 - ensin varmuuskopio;
 - lohkot siirtyvät sanasta sanaan otsikoidensa alla; jokainen uusi tiedosto alkaa otsikollaan ja rivillä, joka kertoo, milloin se luetaan; kartta saa yhden rivin tiedostoa kohden, vain tiedosto ja sen laukaisin;
 - jokainen tiedosto säilyttää rivinvaihtonsa;
 - **rivitarkistus:** vanhan ytimen jokaisen rivin on oltava uusissa tiedostoissa sanasta sanaan. Jos jokin puuttuu tai vartija antaa virheen, kirjoitus perutaan ja varmuuskopio palautetaan;
-- se ei kirjoita mitään, jos tietämyskanta muuttui suunnitelman jälkeen.
+- se ei kirjoita mitään, jos tietämyskanta muuttui suunnitelman jälkeen;
+- aihetiedoston jaon jälkeen se listaa viittaukset, jotka osuvat siirrettyyn osioon sen vanhan paikan kautta (seuraava siivous tarjoutuu ohjaamaan ne uuteen tiedostoon), sekä tietämyskannan ulkopuoliset tiedostot, jotka nimeävät jaetun tiedoston, kuten komennon tai agentin, käsin tarkistettaviksi.
 
 **`tidy`** toimii viimeisimmän tarkistuksen löydöistä. Jos tarkistus on vanhempi kuin tietämyskannan viimeisin muutos, se pyytää tarkistusta ensin.
 - Malli ehdottaa muutoksen jokaiseen löytöön: tarkan vanhan tekstin, uuden tekstin, lajin ja syyn.
-- **Se ei koskaan** keksi sääntöä, heikennä pakollista tai poista ihmisen päätöstä tai "ei tehdä" -riviä. Suunnittelupäätös pysyy silloinkin, kun koodi toteuttaa sen. Ristiriita listataan sinulle, sitä ei koskaan ratkaista.
+- **Se ei koskaan** keksi sääntöä, heikennä pakollista tai poista ihmisen päätöstä tai "ei tehdä" -riviä. Suunnittelupäätös pysyy silloinkin, kun koodi toteuttaa sen. Ristiriita listataan sinulle, sitä ei koskaan ratkaista. Kun sen toinen puoli on käytännön oppimisrivi, sivun `Oppiminen`-rivi ratkaisee sen yhdellä painalluksella.
+- **Se voi jättää löydöksen ennalleen** perusteluineen: esimerkiksi kaksi samanmuotoista merkintää, jotka kirjaavat eri asioita. `tidy write` kirjaa sen, ja tarkistus jättää sen huomiotta, kunnes sen teksti muuttuu.
 - Saat numeroidun listan. `tidy write` pidettävien numeroiden kanssa (ei mitään: kaikki) tai `► kirjoita` toteuttaa ne: varmuuskopio, jokainen muutos vain siellä, missä sen vanha teksti on täsmälleen kerran, lokin toisto (vanhaan tekstiin tehtyjen muutosten on tuotettava uusi teksti täsmälleen), vartija ja muutosloki (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** on huolellinen läpikäynti jokaisen tiedoston jokaisen rivin yli, vain pyynnöstä: yksi aliagentti tiedostoa kohden, samoin säännöin ja yhdellä lisätarkistuksella: jokainen vanha rivi on joko säilytetty tai selitetty muutoksella.
@@ -241,7 +259,7 @@ Raportti (`AI/.kb/optimize-<time>.md`) antaa ytimen ennen ja jälkeen, uudet tie
 - **Mitä se maksaa:** noin $3–6 115 KB:n tietämyskannalle, suuremmalle enemmän. Yli 200 KB:ssa se pysähtyy ensin arvioonsa, ja `tidy full go` (tai `► aja` sivulla) ajaa sen.
 - **Mitä seurata:** lue numeroitu lista ennen kuin hyväksyt sen. Se kirjoittaa tekstiä uudelleen, ja ristiriidat ratkaiset sinä.
 
-**Mitä se ei tee:** se ei jaa aihetiedostoa (vain ytimen), ei tee committia eikä aja itsestään: mikään asetus ei käynnistä sitä.
+**Mitä se ei tee:** se ei tee puuta (jokainen aihetiedosto pysyy yhden tason ytimen kartan alla), ei tee committia eikä aja itsestään: mikään asetus ei käynnistä sitä. Täysi läpikäynti vain muotoilee uudelleen: se ei jaa mitään.
 
 ## Sääntöjen näyttö
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Rivi | Mitä se näyttää |
 |---|---|
 | `Aina ladattu` | Ytimen tiedostot, niiden koko ja tokenien arvio. Sen alla `▲ 15 KB:n kokorajan yli`, kun ydin ylittää rajansa. |
-| `Aihetiedostot` | Kuinka monta niitä on, missä ja niiden koko. `▲ 1 yli 25 KB:n`, kun tiedosto ylittää rajansa. |
-| `Tarkistettu` | Arvio merkkineen ja milloin se ajettiin. Sen alla arvioitu säästö, `itsestään · ≈$0.31`, kun modi käynnisti tarkistuksen itse, sekä [sääntöjen näyttö](#sääntöjen-näyttö) (`säännöt  12 seurattua · ▲ 1 kiistettyä`), kun oppiminen on kirjoittanut tunnistimia. |
+| `Aihetiedostot` | Kuinka monta niitä on, missä ja niiden koko. `▲ 1 yli 25 KB:n`, kun tiedosto ylittää rajansa; tiedostoa, jonka suunnitelma piti kokonaisena, ei lasketa, ennen kuin se on kasvanut kymmenesosalla. |
+| `Tarkistettu` | Arvio merkkineen ja milloin se ajettiin. Sen alla arvioitu säästö, `itsestään · ≈$0.31`, kun modi käynnisti tarkistuksen itse, sekä [sääntöjen näyttö](#sääntöjen-näyttö) (`säännöt  12 seurattua · ▲ 1 kiistettyä`), kun oppiminen on kirjoittanut tunnistimia. Ristiriita näkyy sen alla muodossa `▲ 1 ristiriita · sinä ratkaiset`; kun sen toinen puoli on käytännön oppimisrivi, rivi kertoo, että `Oppiminen`-rivi ratkaisee sen yhdellä painalluksella. Niin kauan kuin ristiriita on olemassa, arviota ei koskaan merkitä tehdyksi. |
 | `Muuttuneet` | Tiedostot, joita on muokattu sen jälkeen, kun tietämyskanta kirjattiin, ja uudet (`+AI/x.md`). `▲ uusi osio lopussa: …`, kun ydin on kasvanut loppupäästään, mikä ei ole paikka uudelle tiedolle. |
 | `Tarkistus  ► nopea  ► perusteellinen` | Ajaa tarkistuksen. |
 | `Oppiminen  ► nyt  ► ehdota` | Ajaa oppimisen. `► nyt` kirjoittaa tai listaa, kuten projektin tila sanoo. Sen alla on oppimisloki viimeinen merkintä (`viimeksi: ✓ 3 merkintää` tai `viimeksi: mitään ei säilytetty`). |
-| `► Init` | Ajaa initin. Sen vieressä `✓ kehys on valmis` tai mitä kehyksestä puuttuu (`puuttuu: käytäntö, …`). |
+| `► Init` | Ajaa initin. Sen vieressä `✓ kehys on valmis` tai mitä kehyksestä puuttuu (`puuttuu: käytäntö, …`). Jos ytimestä puuttuu oppimissääntö, sen alla lukee se sinisellä: Claude oppii silloin vain pyydettäessä, ja `► Init` lisää säännön. |
 | `► kirjoita` | Ilmestyy, kun `► Init` tai `► ehdota` on päättynyt tässä istunnossa, ja hyväksyy sen, mitä se ehdotti. |
-| `Optimointi  ► suunnitelma  ► siivous  ► kaikki` | Ajaa optimoijan: jaon suunnitelman taseineen, siivouksen viimeisimmästä tarkistuksesta tai täyden läpikäynnin. Sen alla täyden läpikäynnin arvio tietämyskannan koosta ja viimeisin vaihe (`viimeksi: ▲ suunnitelma: jaa · 89.5 KB → 10.3 KB · ≈ +50%`, `viimeksi: ✓ kirjoitettuja muutoksia: 2`). Sen painikkeet odottavat ensimmäistä tarkistusta. |
-| `► kirjoita`, `► aja` (Optimointi) | Hyväksyntä, jota optimoijan viimeisin vaihe odottaa: `► kirjoita` suunnitelman jälkeen, joka sanoo jaa, tai muutoslistan jälkeen; `► aja` täydelle läpikäynnille, joka pysähtyi arvioonsa. Se sykkii. |
+| `Optimointi  ► suunnitelma  ► siivous  ► kaikki` | Ajaa optimoijan: suunnitelman, joka jakaa ytimen ja rajansa ylittävät aihetiedostot, siivouksen viimeisimmästä tarkistuksesta tai täyden läpikäynnin, joka vain muotoilee uudelleen. Sen alla täyden läpikäynnin arvio tietämyskannan koosta ja viimeisin vaihe (`viimeksi: ▲ suunnitelma: jaa · 89.5 KB → 10.3 KB · ≈ +50%`, `viimeksi: ▲ suunnitelma: jaa 5 tiedostoa · 7 uutta`, `viimeksi: ✓ kirjoitettuja muutoksia: 2`, `viimeksi: ▲ 31 jätettyä ennalleen, hyväksyttäväksi`, `viimeksi: ei korjattavaa · 1 ristiriita on sinun`). Sen painikkeet odottavat ensimmäistä tarkistusta. |
+| `► kirjoita`, `► aja` (Optimointi) | Hyväksyntä, jota optimoijan viimeisin vaihe odottaa: `► kirjoita` suunnitelman jälkeen, joka sanoo jaa, muutoslistan jälkeen tai kun löydöksiä on jätetty ennalleen; `► aja` täydelle läpikäynnille, joka pysähtyi arvioonsa. Se sykkii. |
 | `Oppiminen  ● kirjoittaa itse  ○ ehdottaa ensin` | Oppimistila. Painallus muuttaa käytännön rivin. Näkyy, kun projektilla on käytäntö. |
 | `Ytimen kokoraja  − 15 KB +` | Ytimen kokoraja. Painallus muuttaa käytännön rivin. Himmeä eikä painike, kun käytännössä ei ole tällaista riviä. |
 | `Aihetiedoston kokoraja  − 25 KB +` | Sama aihetiedostolle. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - painettava on syaani;
   - `●` merkitsee käytössä olevaa arvoa ja `○` toista arvoa;
   - `▲` tarkoittaa, että jokin kaipaa katsomista.
-- **Jokaisen skillin alla** rivi kertoo, mitä se tekee tiedostoille: `vain lukee: …` (Tarkistus), `kirjoittaa AGENTS.md:hen tai AI/; ► ehdota kysyy ensin` (Oppiminen), `suunnittelee; ► kirjoita kirjoittaa, kopion kanssa` (Optimointi), `ehdottaa ensin; ► kirjoita kirjoittaa; ei ylikirjoita` (Init).
-- **Mikä sykkii:** `► suunnitelma` arviolla "jaa osiin", `► siivous` arviolla "siisti", optimoijan `► kirjoita` tai `► aja`, kun sen viimeisin vaihe odottaa sinua. `► kaikki` ei koskaan sykki: se kannattaa harvoin.
-- **Kunnes tietämyskanta on asetettu**, `Aloitus`-lohko on skillien paikalla:
+- **Jokaisen skillin alla** rivi kertoo, mitä se tekee tiedostoille: `vain lukee: …` (Tarkistus), `kirjoittaa AGENTS.md:hen tai AI/; ► ehdota kysyy ensin` (Oppiminen), `jakaa ylisuuret tiedostot tai siivoaa; ► kirjoita` ja `► kaikki: sanamuoto · ≈ $… · kannattaa harvoin` (Optimointi), `ehdottaa ensin; ► kirjoita kirjoittaa; ei ylikirjoita` (Init).
+- **Mikä sykkii**, yksi kerrallaan: optimoijan `► kirjoita` tai `► aja`, kun sen viimeisin vaihe odottaa sinua; muuten `► suunnitelma` arviolla "jaa osiin", `► siivous` arviolla "siisti" (ellei jäljellä ole vain ristiriitoja, jotka vain sinä voit ratkaista), sitten `► suunnitelma`, kun aihetiedosto ylittää kokorajansa. Kun optimoija on vastannut tarkistukseen, se lepää seuraavaan tarkistukseen asti. Clauden kierroksen aikana mikään ei syki: painallus vain odottaisi jonossa. `► kaikki` ei koskaan sykki: se kannattaa harvoin.
+- **Kunnes tietämyskanta on asetettu** (ydin käytäntöineen), `Aloitus`-lohko on skillien paikalla:
   - numeroidut vaiheet: `► Init`, sitten Tarkistus, Oppiminen ja Optimointi, himmeinä ja merkittyinä `Initin jälkeen`, ilman painiketta, kunnes init on kirjoittanut kehyksen;
   - otettava vaihe sykkii, ja sanallinen vihje sen vieressä sanoo sen: `← aloita tästä` `► Init`:n vieressä, sitten `← kun Claude on ehdottanut` `► kirjoita`:n vieressä;
   - `► Init`:n alla se, mitä kehyksestä puuttuu (`puuttuu: …`); projekti, jossa ei ole lainkaan tietämyskantaa, saa lohkon yläpuolelle tekstin "Mitään ei vielä ladata jokaiseen istuntoon.";
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Mitä se ei vielä tee
 
 - **Optimoijan tase on arvio.** Sen 4 kierrosta lukemista kohden kalibroitiin kahdella projektilla, ja sen otos on mallin arvio siitä, mitkä tiedostot kukin tehtävä lukisi. Jaon jälkeen tarkistuksen "Topic file reads" -osio näyttää todelliset lukemiset.
-- **Aihetiedostoja ei jaeta,** vain ydin. Aihetiedostosta maksetaan vain, kun tehtävä lukee sen.
+- **Aihetiedosto jakautuu vain otsikoidensa kohdalta.** Kokorajan ylittävää osiota, jolla ei ole alaosioita, ei voi jakaa, ja se pidetään kokonaisena; kun ryhmittelet sen käsin alaosioihin, myöhempi suunnitelma voi jakaa sen.
+- **Aihetiedoston jako tehdään ennemmin kokorajan kuin tokenien vuoksi.** Aihetiedostosta maksetaan vain, kun tehtävä lukee sen, joten sen arvio on suuntaa antava: toisessa projektissamme arvio jokaiselle ehdotetulle jaolle oli pieni tappio.
 - **Kynnykset ja oletuskokorajat ovat harkinta-arvoja.** Ne tulevat kourallisesta projekteja, tyhjästä sellaiseen, jonka ydin oli kasvanut yli 50 KB:n.
 - **Tarkistuksen mallin osa voi vaihdella ajojen välillä.** Skriptin osa on tarkka.

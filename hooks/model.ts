@@ -1205,9 +1205,12 @@ function kbRunOver(kb: TreeKb, skill: KbSkill, cost: number | undefined, unwritt
   const run = kb.runs?.[skill]
   if (!run) return kb
   const { [skill]: _done, ...runs } = kb.runs ?? {}
-  const again = unwritten && skill !== 'optimize' && run.args.split(/\s+/).includes('write')
+  // Once (plan 37): a `write` pressed on a `► write` that came back and again wrote nothing had nothing to write (the
+  // init that keeps a part the person left out), and a third press would write nothing either.
+  const again = unwritten && skill !== 'optimize' && run.args.split(/\s+/).includes('write') && !run.retry
   const approve = asksApproval(skill, run.args) || again ? [...new Set([...(kb.approve ?? []), skill])] : kb.approve
-  const next: TreeKb = { ...kb, runs, ...(approve ? { approve } : {}) }
+  const returned = again ? [...new Set([...(kb.returned ?? []), skill])] : (kb.returned ?? []).filter(x => x !== skill)
+  const next: TreeKb = { ...kb, runs, ...(approve ? { approve } : {}), ...(returned.length || kb.returned ? { returned } : {}) }
   if (skill === 'learn') delete next.compacted
   if (skill === 'check' && run.auto && kb.auto && kb.auto.before !== undefined && cost !== undefined) next.auto = { ...kb.auto, cost: Math.max(0, cost - kb.auto.before) }
   return next
@@ -1219,7 +1222,8 @@ function kbRunOver(kb: TreeKb, skill: KbSkill, cost: number | undefined, unwritt
  */
 export function kbAsked(kb: TreeKb, skill: KbSkill, args: string, now: number, auto = false): TreeKb {
   const mark = kb.facts?.marks[KB_MARK[skill]]
-  const run: KbRun = { at: now, args, ...(auto ? { auto: true as const } : {}), ...(mark !== undefined ? { mark } : {}) }
+  const retry = args.split(/\s+/).includes('write') && (kb.returned ?? []).includes(skill)
+  const run: KbRun = { at: now, args, ...(auto ? { auto: true as const } : {}), ...(mark !== undefined ? { mark } : {}), ...(retry ? { retry: true as const } : {}) }
   const approve = args.split(/\s+/).includes('write') ? (kb.approve ?? []).filter(x => x !== skill) : kb.approve
   return { ...kb, runs: { ...(kb.runs ?? {}), [skill]: run }, ...(approve ? { approve } : {}) }
 }

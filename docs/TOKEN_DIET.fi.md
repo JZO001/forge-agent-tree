@@ -2,6 +2,8 @@
 
 > **Uutta versiossa 0.2.0.** Paneelin sivu, joka mittaa, mitä projektin jokainen pyyntö kantaa käyttämättä sitä, tarjoutuu jättämään pois työkalut, joita projekti ei koskaan käytä, ja merkitsee agentin, joka törmää yhä uudelleen samaan virheeseen. Se lukee vain koneellasi olevia tiedostoja, ei kutsu mallia eikä kuluta tokeneita. Se muuttaa jotakin vain, kun painat sen sivulla painiketta. Osat, joita ei ole vielä rakennettu, luetellaan kohdassa [Mitä se ei vielä tee](#mitä-se-ei-vielä-tee).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Tokenidieetti, 1 minuutti 34 sekuntia"></a><br>Video, kesto 1:34, englanninkielinen selostus.</p>
+
 Jokainen Claude Coden lähettämä pyyntö kantaa muutakin kuin keskustelusi: työkalujensa kuvaukset, listan työkaluista, jotka voi ladata tarvittaessa, MCP-palvelimien ohjeet, skillien listan. Suurin osa on mukana siltä varalta, että sitä tarvitaan. Tietyssä projektissa suurinta osaa ei koskaan tarvita.
 
 Tokenidieetti katsoo, mitä projektin istunnot todella käyttivät, vertaa sitä siihen, mitä jokainen pyyntö kantaa, ja näyttää erotuksen: tokeneina pyyntöä kohden ja viikon kustannuksena. Missä näyttö on vahva, se tarjoutuu jättämään työkalun tai MCP-palvelimen pois kyseisen projektin istunnoista.
@@ -72,9 +74,9 @@ Jokaisen ehdotuksen alla:
 
 - **`► jätä pois`** ottaa työkalun, tai MCP-palvelimen jokaisen työkalun, pois tämän projektin istunnoista. Se säilytetään projektille paneelin omassa varastossa; tiedostoa ei kirjoiteta, gitissä ei muutu mikään.
 - **`✕ pidä`** pitää sen, eikä sivu koskaan ehdota sitä enää. Sen `► jätä pois` jää paikalleen, jos muutat mielesi.
-- **`► jätä kaikki pois`**, kun ehdotuksia on kaksi tai enemmän, jättää kaikki ehdotukset pois kerralla.
+- **`► jätä kaikki pois`**, ryhmän nimen vieressä, jättää kaikki ryhmän ehdotukset pois kerralla.
 
-Pois jätetyt näkyvät kohdassa **Pois jätetyt**, säästön kanssa pyyntöä kohden, ja kunkin alla on **`↺ palauta`**. Palautettu työkalu palaa ja pidetään siitä lähtien.
+Pois jätetyt näkyvät kohdassa **Pois jätetyt**, säästön kanssa pyyntöä kohden, ja kunkin alla on **`↺ palauta`**; kohdan nimen vieressä oleva **`↺ palauta kaikki`** tuo ne kaikki takaisin. Palautettu työkalu palaa ja pidetään siitä lähtien.
 
 **Milloin se tulee voimaan:** istunnon työkalulista muuttuu heti, sivun kytkin myös. Käynnissä oleva keskustelu pitää jo ilmoittamansa työkalut seuraavaan tiivistykseen asti, jotta sen välimuisti säilyy; työkalu, jonka se vain listasi, poistuu listasta lyhyellä huomautuksella mallille. Uusi istunto käynnistyy ilman niitä.
 
@@ -121,8 +123,8 @@ Kaikki kolme ovat oletuksena päällä, ja kaikki kolme ovat Tokenidieetti-sivun
 - **Optimointisivun rivi:** `Tokenidieetti   ~2.4k/pyyntö käyttämättä ▸`; mittauksen aikana pyörivä merkki; `▲ 2 uutta` keltaisena ehdotuksille, joita et ole vielä nähnyt, ja sen `▸` sykkii, kun mikään muu sivulla ei sykki.
 - **Tokenidieetti-sivu**, ylhäältä alkaen:
   - kolme kytkintä, kullakin rivi itsestään;
-  - **Työkalut:** `Käyttämättä täällä` tokeneina pyyntöä kohden, viikon arvio, ryhmät työkaluineen ja palvelimineen yksitellen, kukin ehdotus `► jätä pois   ✕ pidä`, pidetty `pidetty`;
-  - **Pois jätetyt**, kunkin alla `↺ palauta`;
+  - **Työkalut:** `Käyttämättä täällä` tokeneina pyyntöä kohden, viikon arvio, ryhmät työkaluineen ja palvelimineen yksitellen, kukin ehdotus `► jätä pois   ✕ pidä`, pidetty `pidetty`, ja `► jätä kaikki pois` ehdotuksia sisältävän ryhmän vieressä;
+  - **Pois jätetyt**, sen vieressä `↺ palauta kaikki` ja kunkin alla `↺ palauta`;
   - **Mitattu:** istunnot ja päivät, joihin se perustuu, ja milloin se mittasi;
   - huomautus.
 - **Puussa:** `↻n` agentin vieressä ja `▲` `t`:n vieressä, kun uudet ehdotukset odottavat.

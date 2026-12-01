@@ -2,6 +2,8 @@
 
 > **Novo v 0.2.0.** Štirje skilli in stran na plošči postavijo, pregledajo, razširjajo in optimizirajo navodila, ki jih Claude Code naloži v vsako sejo projekta. Tečejo le, ko jih zaženete, ali ko vklopite eno od dveh nastavitev, ki sta privzeto izklopljeni. Dele, ki še niso zgrajeni, navaja [Česa še ni](#česa-še-ni).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: baza znanja, 1 minuta 19 sekund"></a><br>Video dolžine 1:19 z angleško pripovedjo.</p>
+
 Claude Code v vsako sejo naloži navodilno datoteko projekta. To je `CLAUDE.md` skupaj z vsemi datotekami, ki jih uvaža. Vsak splošni podagent in vsak agent workflowa jo naloži znova. Taka datoteka rada raste, dokler večina ni več o drugih nalogah kot tisti, ki je pri roki.
 
 Baza znanja jo ohranja majhno. Ima dva dela:
@@ -67,12 +69,13 @@ AI/
 1. **Namestite mod** (glej [README](README.sl.md#namestitev)). Skilli pridejo z njim.
 2. **Odprite stran.** V mapi projekta odprite ploščo in pritisnite `t` (stran optimizacij). Dokler baza znanja ni postavljena, njena vrstica pravi `ni nastavljena · ← začni tukaj ▸`. Pritisnite jo.
    - Ali vnesite `/forge-agent-tree:forge-kb-init`: Claude Code navede skille pod imenom vtičnika.
-3. **Sledite bloku `Prvi koraki`.** Oštevilči korake in označi tistega, ki ga je treba narediti: korak utripa, ob njem pa to pove opozorilo (`← začni tukaj`). Pregled, Učenje in Optimizacija se odprejo, ko Init zapiše okvir.
+3. **Sledite bloku `Prvi koraki`.** Oštevilči korake in označi tistega, ki ga je treba narediti: korak utripa, ob njem pa to pove opozorilo (`← začni tukaj`). Pregled, Učenje in Optimizacija se odprejo, ko Init zapiše okvir: jedro s pravilnikom. Šteje tudi jedro brez pravila učenja; stran tedaj pove, da se Claude uči le na zahtevo.
 4. **Pritisnite `► Init`.**
    - Pregleda projekt in v enem sporočilu zastavi nekaj vprašanj. Vsako vprašanje je mogoče preskočiti, tudi „privzeto“ je odgovor.
    - Nato predlaga datoteke: njihovo drevo, namen in sprožilec vsake datoteke ter osnutek jedra. Še nič ne zapiše.
 5. **Odobrite.** Preberite predlog, nato pritisnite `► zapiši` (utripa, `← ko bo Claude predlagal`) ali znova zaženite skill z `write`.
    - `► zapiši` se pojavi takoj, ko se konča krog initia, tudi po njegovih vprašanjih: stran ne loči vprašanj od predloga. Pritisnite ga, ko je Claude predlagal datoteke.
+   - Če `write` ni zapisal ničesar, se `► zapiši` enkrat vrne, za primer, da je Claude namesto tega predlagal. Drugi `write`, ki ne zapiše ničesar, pomeni, da ni bilo česa zapisati, in gumb se ne vrne več.
    - Zakaj drugi pritisk: dovoljenja skilla trajajo le za krog, v katerem je bil zagnan.
    - Deluje tudi navaden „da“, vendar vas Claude Code nato vpraša za dovoljenje pred vsakim zapisom.
 6. **Od takrat naprej** se prikaže cela stran:
@@ -155,6 +158,12 @@ Pregleda jedro in datoteke tem ter poda oceno.
 - **Zadnje štiri ocene veljajo,** kadar je jedro znotraj svoje omejitve velikosti ali nad njo, a z manj kot polovico, ki bi jo bilo mogoče razdeliti.
 - **Pragovi** (5, 10 in polovica) so presojene vrednosti. Določeni so bili na peščici projektov in so za vsak projekt enaki.
 
+**Česa ocena ne upošteva** (novo v 0.2.1):
+- **Naslovi in uvodna vrstica razdeljene datoteke** ne štejejo kot ponovitve: razdelitev namenoma pusti naslov premaknjenega razdelka na njegovem starem mestu.
+- **Namenoma ohranjena ugotovitev:** ugotovitev, ki jo je urejanje optimizatorja ohranilo, kakršna je, z razlogom, se zabeleži v `AI/.kb/kept.json`. Poročilo jo navede pod „Kept on purpose“, ocena pa je ne upošteva, dokler se njeno besedilo ne spremeni. Tako se ocena ustali po enem urejanju.
+- **Referenca prek starega mesta premaknjenega razdelka** še vedno vodi tja, prek opombe, ki je ostala na njegovem mestu. Poročilo jo navede za urejanje, ki jo lahko usmeri na novo datoteko.
+- **Datoteke tem nad svojo omejitvijo velikosti** so navedene s korakom, ki jih razdeli (`plan` optimizatorja). Datoteka, ki jo je načrt ohranil celo, je navedena posebej, z razlogom.
+
 **Ocenjeni prihranek.** Poročilo ocenjuje tudi, kaj bi prihranila razdelitev. Ponovi zabeleženo interaktivno delo projekta iz Claude Codovih lokalnih prepisov, kot da bi bil del jedra, ki ga je mogoče razdeliti, že v datotekah tem.
 - Je projekcija, ne meritev, in ocena od nje ni odvisna.
 - Projekt brez zgodovine dobi dobiček na dogodek (zahteva iz predpomnilnika, hladen zagon, nov agent) in primer dneva, kot tak označena.
@@ -203,10 +212,10 @@ Pregleda jedro in datoteke tem ter poda oceno.
 
 ### forge-kb-optimize: razdeli, kjer se splača, uredi
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Dela dvoje in piše šele po vaši odobritvi:
-1. **Razdelitev:** iz jedra v datoteke tem premakne, kar potrebujejo le nekatere naloge, od besede do besede, kjer se ravnotežje splača.
+1. **Razdelitev:** iz jedra v datoteke tem premakne, kar potrebujejo le nekatere naloge, od besede do besede, kjer se ravnotežje splača. Razdeli tudi datoteke tem, ki presegajo svojo omejitev velikosti.
 2. **Urejanje:** popravi, kar je našel pregled (ponovitve, zastarelo besedilo, mrtve reference), ali pa na zahtevo gre skozi vsako vrstico.
 
 **Zakaj najprej oceni.** Premik besedila iz jedra prihrani njegove žetone pri vsaki zahtevi seje, ki ga ne bere. Seja, ki ga bere, plača žetone datoteke nazaj, vsako branje pa vzame dodatne kroge, od katerih vsak znova prebere ves kontekst. Pri naših preizkusih je razdelitev na enem projektu prihranila 20%, na drugem pa stala 15% več: tam je malo besedila zapustilo jedro in večina nalog je nove datoteke prebrala nazaj eno za drugo. Zato optimizator pred vsakim predlogom oceni ravnotežje in ne predlaga ničesar, kadar se ne splača.
@@ -224,16 +233,25 @@ Dela dvoje in piše šele po vaši odobritvi:
 
 Poročilo (`AI/.kb/optimize-<time>.md`) podaja jedro pred in po, nove datoteke z njihovimi sprožilci in deleži, kaj ostane v jedru in zakaj ter ravnotežje. Ne kaže besedila nobene naloge, le števila in deleže.
 
-**`write`** je odobritev: znova zaženite skill z `write` ali pritisnite `► zapiši`. Delo opravi skripta, brez modela:
+**Datoteke tem nad svojo omejitvijo velikosti** (novo v 0.2.1). `plan` vzame tudi vsako datoteko teme, ki presega svojo omejitev velikosti, razen če jo je načrt ohranil celo:
+- **Model dela iz orisa datoteke:** iz njenih razdelkov, razdelek nad omejitvijo pa vidi kot njegov uvodni del in njegove podrazdelke. Del prebere le, kjer naslov ne pove dovolj, nikoli cele datoteke.
+- **Ena raven, brez drevesa.** Nova datoteka stoji ob svoji starševski datoteki, kazalo jedra pa jo imenuje v vrstici starševske datoteke, s tem, kdaj jo prebrati: „Before a dialog read `AI/FRONTEND_DIALOGS.md` as well.“ Naslov premaknjenega razdelka ostane na starem mestu, pod njim pa „Moved word for word to `FRONTEND_DIALOGS.md` on …“, zato stare reference še vedno vodijo tja.
+- **O predlogu odloča omejitev velikosti; ocena le obvešča.** Vsaka postavka pove, kaj bi razdelitev prihranila ali stala v žetonih na sejo, po ceni branja iz predpomnilnika. Datoteka teme se plača le, kadar jo naloga prebere, zato na veliki bazi znanja razdelitev pogosto prihrani malo, in poročilo to pove: „proposed for the size limit“.
+- **Prostor v jedru.** Vsaka nova datoteka doda v kazalo jedra stavek, pri vsaki zahtevi. Model izve, koliko prostora jedru še ostane, in raje izbere nekaj širših datotek kot veliko ozkih. Poročilo ob vsaki postavki pove velikost jedra: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB“.
+- **Ohranjeno celo:** datoteka, ki se ne da razdeliti (en razdelek brez podrazdelka ali arhiv, ki ga ne bere nobena naloga), ostane cela, z razlogom. Razdelitev, ki bi datoteko pustila nad omejitvijo, jo bodisi razdeli dodatno bodisi pove, zakaj ta datoteka ostane cela. Tudi razdelitev, ki jo izpustite iz številk, ostane cela, po vaši besedi. Vsaka se zabeleži v `AI/.kb/kept.json` in se ne predlaga znova, dokler datoteka ne zraste za desetino. Če jo želite znova načrtovati, jo imenujte: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Poročila ob vsaki datoteki, ohranjeni celi, izpišejo ta ukaz.
+
+**`write`** je odobritev: znova zaženite skill z `write` ali pritisnite `► zapiši`. Če želite obdržati le nekatere postavke, navedite njihove številke: `write 2,4` ali `write 1-5`. Vse, kar ni številka ali razpon, se zavrne in nič se ne zapiše. Delo opravi skripta, brez modela:
 - najprej varnostna kopija;
 - bloki se premaknejo od besede do besede, pod naslovi, pod katerimi so stali; vsaka nova datoteka se odpre z naslovom in vrstico, ki pove, kdaj jo prebrati; kazalo dobi eno vrstico na datoteko, samo z datoteko in sprožilcem;
 - vsaka datoteka ohrani svoje konce vrstic;
 - **preverjanje vrstic:** vsaka vrstica starega jedra mora biti v novih datotekah od besede do besede. Ob zgrešku ali napaki varovala se zapis razveljavi in varnostna kopija povrne;
-- ne zapiše ničesar, če se je baza znanja po načrtu spremenila.
+- ne zapiše ničesar, če se je baza znanja po načrtu spremenila;
+- po razdelitvi datoteke teme navede reference, ki do premaknjenega razdelka pridejo prek njegovega starega mesta (naslednje urejanje jih ponudi usmeriti na novo datoteko), in datoteke zunaj baze znanja, ki imenujejo razdeljeno datoteko, na primer ukaz ali agenta, za ročni pregled.
 
 **`tidy`** dela iz ugotovitev zadnjega pregleda. Če je pregled starejši od zadnje spremembe baze znanja, najprej zahteva pregled.
 - Model za vsako ugotovitev predlaga popravek: natančno staro besedilo, novo besedilo, vrsto in zakaj.
-- **Nikoli** ne izmisli pravila, ne omehča „mora“ in ne odstrani odločitve osebe ali vrstice „ne bomo naredili“. Oblikovna odločitev ostane, tudi kjer jo koda izvaja. Protislovje se navede za vas, nikoli ne razreši.
+- **Nikoli** ne izmisli pravila, ne omehča „mora“ in ne odstrani odločitve osebe ali vrstice „ne bomo naredili“. Oblikovna odločitev ostane, tudi kjer jo koda izvaja. Protislovje se navede za vas, nikoli ne razreši. Kjer je ena njegova stran vrstica učenja v pravilniku, ga vrstica `Učenje` na strani razreši z enim pritiskom.
+- **Ugotovitev lahko ohrani, kakršna je,** z razlogom: na primer dva vnosa iste oblike, ki beležita različne stvari. `tidy write` jo zabeleži, pregled pa je ne upošteva, dokler se njeno besedilo ne spremeni.
 - Dobite oštevilčen seznam. `tidy write`, s številkami tistih, ki jih obdržite (brez: vsi), ali `► zapiši` jih uporabi: varnostna kopija, vsak popravek le tam, kjer njegovo staro besedilo stoji natanko enkrat, ponovitev dnevnika (popravki, uporabljeni na staro besedilo, morajo dati novo besedilo natanko), varovalo in dnevnik sprememb (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** je skrbni prehod čez vsako vrstico vsake datoteke, le na zahtevo: podagent na datoteko, z enakimi pravili in še enim preverjanjem, da je vsaka stara vrstica ali ohranjena ali utemeljena s popravkom.
@@ -241,7 +259,7 @@ Poročilo (`AI/.kb/optimize-<time>.md`) podaja jedro pred in po, nove datoteke z
 - **Kaj stane:** okoli $3–6 za bazo znanja velikosti 115 KB, več za večjo. Nad 200 KB se najprej ustavi s svojo oceno, `tidy full go` (ali `► zaženi` na strani) pa ga zažene.
 - **Na kaj paziti:** preberite oštevilčen seznam, preden ga odobrite. Prepisuje besedilo, o protislovjih pa odločate vi.
 
-**Česa ne naredi:** ne razdeli datoteke teme (le jedro), ne commita in ne teče sam: nobena nastavitev ga ne zažene.
+**Česa ne naredi:** ne dela drevesa (vsaka datoteka teme ostane eno raven pod kazalom jedra), ne commita in ne teče sam: nobena nastavitev ga ne zažene. Polni prehod le preoblikuje: ničesar ne razdeli.
 
 ## Dokazi za pravila
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Vrstica | Kaj kaže |
 |---|---|
 | `Vedno naloženo` | Datoteke jedra, njihova velikost in ocena njihovih žetonov. Pod njo `▲ nad omejitvijo velikosti 15 KB`, kadar je jedro nad svojo omejitvijo. |
-| `Datoteke tem` | Koliko jih je, kje in njihova velikost. `▲ 1 nad 25 KB`, kadar je datoteka nad svojo omejitvijo. |
-| `Zadnji pregled` | Ocena z njenim znakom in kdaj je tekel. Pod njo ocenjeni prihranek, `samodejno · ≈$0.31`, kadar je pregled zagnal mod sam, in [dokazi za pravila](#dokazi-za-pravila) (`pravila  12 spremljanih · ▲ 1 sporno`), kjer je učenje zapisalo detektorje. |
+| `Datoteke tem` | Koliko jih je, kje in njihova velikost. `▲ 1 nad 25 KB`, kadar je datoteka nad svojo omejitvijo; datoteka, ki jo je načrt ohranil celo, ne šteje, dokler ne zraste za desetino. |
+| `Zadnji pregled` | Ocena z njenim znakom in kdaj je tekel. Pod njo ocenjeni prihranek, `samodejno · ≈$0.31`, kadar je pregled zagnal mod sam, in [dokazi za pravila](#dokazi-za-pravila) (`pravila  12 spremljanih · ▲ 1 sporno`), kjer je učenje zapisalo detektorje. Protislovje stoji pod njo kot `▲ 1 protislovje · odločiš ti`; kjer je ena njegova stran vrstica učenja v pravilniku, vrstica pove, da ga vrstica `Učenje` razreši z enim pritiskom. Dokler protislovje stoji, ocena nikoli ni označena kot opravljena. |
 | `Nove spremembe` | Datoteke, urejene, odkar je bila baza znanja zabeležena, in nove (`+AI/x.md`). `▲ nov razdelek na koncu: …`, kadar je jedro zraslo na koncu, kar ni mesto za novo znanje. |
 | `Pregled  ► hitro  ► temeljito` | Zažene pregled. |
 | `Učenje  ► zdaj  ► predlagaj` | Zažene učenje. `► zdaj` zapiše ali našteje, kot pravi način projekta. Pod njim je zadnji vnos dnevnika učenja (`zadnje: ✓ 3 vnosi` ali `zadnje: nič ni ostalo`). |
-| `► Init` | Zažene init. Ob njem `✓ okvir je popoln` ali kar okviru manjka (`manjka: pravilnik, …`). |
+| `► Init` | Zažene init. Ob njem `✓ okvir je popoln` ali kar okviru manjka (`manjka: pravilnik, …`). Jedro brez pravila učenja to pove z modro vrstico pod njim: Claude se tedaj uči le na zahtevo, `► Init` pa pravilo doda. |
 | `► zapiši` | Pojavi se, ko se je `► Init` ali `► predlagaj` v tej seji končal, in odobri, kar je predlagal. |
-| `Optimizacija  ► načrt  ► uredi  ► vse` | Zažene optimizator: načrt razdelitve z ravnotežjem, urejanje iz zadnjega pregleda ali polni prehod. Pod njo ocena polnega prehoda iz velikosti baze znanja in zadnji korak (`zadnje: ▲ načrt: razdeli · 89.5 KB → 10.3 KB · ≈ +50%`, `zadnje: ✓ zapisane spremembe: 2`). Njeni gumbi čakajo na prvi pregled. |
-| `► zapiši`, `► zaženi` (Optimizacija) | Odobritev, na katero čaka zadnji korak optimizatorja: `► zapiši` po načrtu, ki pravi razdeli, ali seznamu popravkov; `► zaženi` za polni prehod, ki se je ustavil pri svoji oceni. Utripa. |
+| `Optimizacija  ► načrt  ► uredi  ► vse` | Zažene optimizator: načrt, ki razdeli jedro in datoteke tem nad omejitvijo, urejanje iz zadnjega pregleda ali polni prehod, ki le preoblikuje. Pod njo ocena polnega prehoda iz velikosti baze znanja in zadnji korak (`zadnje: ▲ načrt: razdeli · 89.5 KB → 10.3 KB · ≈ +50%`, `zadnje: ▲ načrt: razdeli 5 datotek · 7 novih`, `zadnje: ✓ zapisane spremembe: 2`, `zadnje: ▲ ohranjene ugotovitve za odobritev: 31`, `zadnje: ni česa popraviti · 1 protislovje zate`). Njeni gumbi čakajo na prvi pregled. |
+| `► zapiši`, `► zaženi` (Optimizacija) | Odobritev, na katero čaka zadnji korak optimizatorja: `► zapiši` po načrtu, ki pravi razdeli, seznamu popravkov ali ugotovitvah, ohranjenih takšnih, kot so; `► zaženi` za polni prehod, ki se je ustavil pri svoji oceni. Utripa. |
 | `Učenje  ● piše samodejno  ○ najprej predlaga` | Način učenja. Pritisk spremeni vrstico pravilnika. Prikazano, ko ima projekt pravilnik. |
 | `Omejitev velikosti jedra  − 15 KB +` | Omejitev velikosti jedra. Pritisk spremeni vrstico pravilnika. Zatemnjena in ne gumb, dokler pravilnik nima take vrstice. |
 | `Omejitev tematske datoteke  − 25 KB +` | Isto, za datoteko teme. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - kar je mogoče pritisniti, je cianasto;
   - `●` označuje vrednost v uporabi, `○` pa drugo vrednost;
   - `▲` pomeni, da je treba nekaj pogledati.
-- **Pod vsakim skillom** vrstica pove, kaj naredi z datotekami: `samo bere: …` (Pregled), `piše v AGENTS.md ali AI/; ► predlagaj najprej vpraša` (Učenje), `načrtuje, piše po ► zapiši, z varnostno kopijo` (Optimizacija), `predlaga, zapiše po ► zapiši; nikoli ne prepiše` (Init).
-- **Kaj utripa:** `► načrt` ob oceni „razdeli“, `► uredi` ob „uredi“, `► zapiši` ali `► zaženi` optimizatorja, medtem ko zadnji korak čaka na vas. `► vse` nikoli ne utripa: redko se splača.
-- **Dokler baza znanja ni postavljena**, blok `Prvi koraki` stoji na mestu skillov:
+- **Pod vsakim skillom** vrstica pove, kaj naredi z datotekami: `samo bere: …` (Pregled), `piše v AGENTS.md ali AI/; ► predlagaj najprej vpraša` (Učenje), `deli datoteke nad omejitvijo ali uredi; ► zapiši` in `► vse: le preoblikuje · ≈ $… · redko se splača` (Optimizacija), `predlaga, zapiše po ► zapiši; nikoli ne prepiše` (Init).
+- **Kaj utripa**, vedno le eno: `► zapiši` ali `► zaženi` optimizatorja, medtem ko zadnji korak čaka na vas; sicer `► načrt` ob oceni „razdeli“, `► uredi` ob „uredi“ (razen če so ostala le protislovja, o katerih lahko odločite le vi), nato `► načrt`, kjer je datoteka teme nad svojo omejitvijo velikosti. Ko je optimizator odgovoril na pregled, miruje do naslednjega pregleda. Medtem ko teče Claudeov krog, nič ne utripa: pritisk bi le čakal v vrsti. `► vse` nikoli ne utripa: redko se splača.
+- **Dokler baza znanja ni postavljena** (jedro s pravilnikom), blok `Prvi koraki` stoji na mestu skillov:
   - oštevilčeni koraki: `► Init`, nato Pregled, Učenje in Optimizacija, zatemnjeni in označeni s `po Init`, brez gumba, dokler init ni zapisal okvirja;
   - korak, ki ga je treba narediti, utripa, ob njem pa to pove opozorilo z besedami: `← začni tukaj` ob `► Init`, nato `← ko bo Claude predlagal` ob `► zapiši`;
   - pod `► Init` kar okviru manjka (`manjka: …`); projekt brez baze znanja sploh nad blokom pravi „V vsako sejo se še nič ne naloži.“;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Česa še ni
 
 - **Ravnotežje optimizatorja je ocena.** Njegovi 4 krogi na branje so bili umerjeni na dveh projektih, njegov vzorec pa je presoja modela, katere datoteke bi prebrala vsaka naloga. Po razdelitvi razdelek pregleda „Topic file reads“ pokaže prava branja.
-- **Datoteke tem se ne razdeljujejo,** le jedro. Datoteka teme se plača le, kadar jo naloga prebere.
+- **Datoteka teme se razdeli le pri svojih naslovih.** Razdelka nad omejitvijo velikosti brez podrazdelka ni mogoče razdeliti in ostane cel; če ga ročno razvrstite v podrazdelke, ga lahko poznejši načrt razdeli.
+- **Razdelitev datoteke teme je bolj zaradi njene omejitve velikosti kot zaradi žetonov.** Datoteka teme se plača le, kadar jo naloga prebere, zato je njena ocena le vodilo: na našem drugem projektu je bila ocena za vsako predlagano razdelitev majhna izguba.
 - **Pragovi in privzete omejitve velikosti so presojene vrednosti.** Izhajajo iz peščice projektov, od praznega do takega, katerega jedro je zraslo čez 50 KB.
 - **Modelov del pregleda se lahko med zagoni razlikuje.** Del skripte je natančen.

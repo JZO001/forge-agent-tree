@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Uvidíte všechno. Ovládáte každého agenta.**
+**Uvidíte všechno. Ovládáte každého agenta. Utratíte méně tokenů.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Pozorování v reálném čase · Interaktivní správa agentů · Nativní inte
 **Agent Tree // Forge** je mod (plugin) pro [Claude Code](https://claude.com/claude-code), který do jeho terminálu přidává živý boční panel. Panel ukazuje vše, co aktuální relace spouští, jako jeden strom: hlavní konverzaci, každého subagenta a každý běh workflow a volání advisora. U každého je jeho model, effort, stav, aktuální nástroj a využití kontextu, a to pod hlavičkou s kontextem relace, limity využití a cenou.
 
 **K čemu je dobrý**
-- **Vidět, co Claude dělá, zatímco pracuje:** kteří agenti běží, na jakém modelu, co právě dělá každý z nich a kteří skončili, čekají nebo selhali.
-- **Hlídat rozpočet:** kontextové okno, 5hodinové a 7denní limity využití s časy obnovy, odhadovanou cenu a to, jak často byl volán advisor.
-- **Řídit z panelu:** přepnout model, effort či advisora relace, zvolit, co dostanou noví subagenti, přesunout běžícího agenta na jiný model, poslat agentovi zprávu nebo zhustit konverzaci.
-- **Udržovat instrukce projektu malé a aktuální:** skilly, které zakládají, kontrolují a rozvíjejí znalostní bázi, již Claude Code načítá do každé relace, s vlastní stránkou v panelu (viz [Znalostní báze](#znalostní-báze)).
-- **Nést s každým požadavkem méně:** stránka, která měří, co relace načítá a projekt nikdy nepoužije, a nepoužívané nástroje na stisk vynechá (viz [Tokenová dieta](#tokenová-dieta)).
-- **Zhušťovat, když se to vyplatí:** tip, když kontext dosáhne podílu, při kterém zhuštění ušetří víc, než stojí, nebo, po zapnutí přepínače, samo zhuštění (viz [Zhuštění u prahu](#zhuštění-u-prahu)).
+
+**Zjistěte, kam mizí vaše tokeny. Pak jich utraťte méně.**
+
+V dlouhé relaci Claude Code platí každý požadavek znovu za všechno, co nese: instrukce projektu, seznam nástrojů a celou konverzaci. Agent Tree // Forge ukazuje, kam jdou peníze, a ořeže, co není potřeba.
+
+| Funkce | Co nám ušetřila | Její cena |
+|---|---|---|
+| [Znalostní báze](#znalostní-báze): malé jádro; zbytek čte jen úkol, který ho potřebuje | **20 % nákladů** za týden skutečné práce ($123 z $604) | běhy skillů, když je spustíte |
+| [Zhuštění u prahu](#zhuštění-u-prahu): v okně 1M zhustí samo při 50 % | **15–18 % nákladů hlavních konverzací** při přehrání skutečných přepisů (horní mez) | volání shrnutí (u nás asi $0.41, z 452k tokenů na 17k) |
+| [Tokenová dieta](#tokenová-dieta): na stisk vynechá, co projekt nikdy nepoužije | **asi 4.8k tokenů z každého požadavku**, u nás asi $9 týdně | nic: nevolá žádný model |
+
+Všechny tři ořezávají jinou část požadavku (instrukce, konverzaci, seznam nástrojů), takže fungují vedle sebe, ale jejich podíly jsou z různých celků a nesčítají se. Čísla pocházejí z naší vlastní práce a u vás se mohou lišit: proto optimalizátor znalostní báze nejdřív z vlastní práce vašeho projektu spočítá, zda se dělení vyplatí. Každé měření je veřejné, se svou metodou, náklady i chybami: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md).
+
+**Vidět a řídit**
+- **Co Claude dělá, živě:** každý agent, subagent a běh workflow v jednom stromu: jeho model, effort, stav a nástroj, který právě spouští.
+- **Využití na první pohled:** kontextové okno, 5hodinové a 7denní limity využití s časy obnovy, odhadovaná cena a volání advisora.
+- **Řízení z panelu:** přepnout model, effort či advisora relace, zvolit, co dostanou noví subagenti, přesunout běžícího agenta na jiný model, poslat agentovi zprávu nebo na stisk zhustit konverzaci.
+- **Zaseknutý agent:** `↻3` vedle agenta, když se stejná chyba vrátila třikrát, takže to uvidíte dřív, než spálí další tokeny.
+- **Instrukce projektu stále aktuální:** skilly, které z práce samotné zakládají, kontrolují a rozvíjejí znalostní bázi, již Claude Code načítá do každé relace.
 
 **Kde a s čím**
 - Claude Code 2.1.328 nebo novější, v jeho terminálovém rozhraní, na Windows, macOS nebo Linuxu. Běží na API modů Claude Code, které je v předběžném přístupu a může se mezi verzemi měnit.
 - Panel se připojí vedle chatu v režimu celé obrazovky, když je terminál dost široký (asi 110 sloupců); jinak ho otevře `/tree` (viz [Panel se nezobrazuje? Napište `/tree`](#panel-se-nezobrazuje-napište-tree)).
 - Rozhraní mluví 24 jazyky. Je ve sci-fi vzhledu, Forge HUD, nebo v klasickém, s volitelnými zvuky a oznámeními.
 
-Pozoruje a nic nemění, dokud v panelu nic nevyberete (ani nástroj, který Tokenová dieta vynechá, se nevynechá bez vašeho stisku). Sám nevolá žádné modely: skilly znalostní báze a `/compact` běží ve vaší relaci, když je stisknete, nebo, se třemi volbami, které jsou ve výchozím stavu vypnuté, když mod skill spustí sám nebo u prahu zhustí konverzaci. Jediné síťové volání je denní kontrola vlastní aktualizace, kterou lze vypnout (viz [Aktualizace](#aktualizace) a [PRIVACY.md](../PRIVACY.md)).
+Pozoruje a nic nemění, dokud v panelu nic nevyberete (ani nástroj, který Tokenová dieta vynechá, se nevynechá bez vašeho stisku). Sám nevolá žádné modely: skilly znalostní báze a `/compact` běží ve vaší relaci, když je stisknete, když mod u prahu zhustí konverzaci (ve výchozím stavu zapnuté; vypne to jeden přepínač), nebo, s jednou ze dvou voleb, které jsou ve výchozím stavu vypnuté, když mod sám spustí skill. Jediné síťové volání je denní kontrola vlastní aktualizace, kterou lze vypnout (viz [Aktualizace](#aktualizace) a [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Pozoruje a nic nemění, dokud v panelu nic nevyberete (ani nástroj, který Tok
 Co se změnilo v každé verzi, od nejnovější, je v [RELEASE_NOTES.md](RELEASE_NOTES.cs.md). Průvodci skilly znalostní báze, Tokenovou dietou a stránkou kontextu jsou také v [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md), [TOKEN_DIET.md](TOKEN_DIET.cs.md), [CONTEXT.md](CONTEXT.cs.md) a jak měříme, co ušetří, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md).
 
 ## Ukázka v akci
+
+**Video.** Krátké video s anglickým komentářem ukazuje strom agentů při práci. Kliknutím na obrázek se video otevře na YouTube. Znalostní báze, Tokenová dieta a stránka kontextu mají každá své video ve vlastní sekci níže.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: strom agentů, 1 minuta 24 sekund"></a></p>
+
+**Strom** (1:24). Všichni agenti v jednom stromu, hlavička, agent čekající na schválení nebo uvízlý na chybě, ovládání z panelu, běh workflow.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD, zatímco Claude pracuje: hlavička s modelem, kontextem, limity a advisorem; strom agentů s kometou, která běží po jeho liniích; log, do něhož se píše nejnovější řádek"></p>
 
@@ -129,11 +148,11 @@ Mod pozoruje. Něco mění, jen když to v panelu vyberete:
 - zprávu, kterou z panelu pošlete agentovi, a effort, s nímž jde;
 - vlastní volby modu na jeho stránce nastavení (jako je nastavuje `/config`);
 - zhuštění konverzace, jakmile ho potvrdíte v jeho panelu (spustí `/compact`, jako byste ho napsali; běžící kolo ho podrží do svého konce);
-- zhuštění u prahu, který nastavíte, jen se zapnutým přepínačem `Samo` (ve výchozím stavu vypnutý; viz [Zhuštění u prahu](#zhuštění-u-prahu));
+- zhuštění u prahu, který nastavíte, se zapnutým přepínačem `Samo` (ve výchozím stavu zapnutý; vypnutý dá místo toho tip; viz [Zhuštění u prahu](#zhuštění-u-prahu));
 - skill znalostní báze z `►` na její stránce (spustí skill, jako byste ho napsali);
 - dvě nastavení zásad znalostní báze projektu (`AI/README.md`): režim učení a limity velikosti, každé nejdřív se zálohou.
 
-Jen tři volby, všechny ve výchozím stavu vypnuté, nechají mod něco spustit samotný: dvě skill znalostní báze (viz [Znalostní báze](#znalostní-báze)), jedna zhuštění (viz [Zhuštění u prahu](#zhuštění-u-prahu)). Každý další hook předá svou událost beze změny, stejně tak chyba v modu.
+Jen tři volby nechají mod něco spustit samotný: dvě skill znalostní báze, obě ve výchozím stavu vypnuté (viz [Znalostní báze](#znalostní-báze)), a jedna zhuštění, ve výchozím stavu zapnutá (viz [Zhuštění u prahu](#zhuštění-u-prahu)). Každý další hook předá svou událost beze změny, stejně tak chyba v modu.
 
 ## Vzhled a zvuk
 
@@ -242,7 +261,7 @@ Nastavují se na stránce nastavení panelu (`o`) nebo z `/config`; obojí je uk
 | Tokenová dieta: Znak smyčky | zap. | `↻n` vedle agenta, když se stejná chyba vrátila n-krát v jeho posledních 40 voláních; jen sleduje |
 | Tokenová dieta: Vynechat nástroje | zap. | Navrhuje nástroje a servery MCP, které projekt nikdy nepoužil; `► vynechat` jeden vyjme z relací tohoto projektu, `↺ vrátit` ho vrátí. Vypnuto: nic se nenavrhuje ani nevynechává |
 | Zhuštění: Práh | 50 | Na konci kola od tohoto podílu (%) kontextového okna panel říká, že se zhuštění vyplatí: `▾` v hlavičce pulzuje, jednou zazní zvuk a přijde toast. 20 až 90 po krocích 5, nebo vypnuto; nikdy dřív, než kontext vzroste o 200k tokenů nad poslední základ (viz [Zhuštění u prahu](#zhuštění-u-prahu)) |
-| Zhuštění: Samo | vyp. | U prahu mod na konci kola sám spustí `/compact` místo tipu; nikdy, když pracuje subagent nebo běh workflow. Stojí to volání shrnutí a podrobnosti se ztratí |
+| Zhuštění: Samo | zap. | U prahu mod na konci kola sám spustí `/compact` místo tipu; nikdy, když pracuje subagent nebo běh workflow. Stojí to volání shrnutí a podrobnosti se ztratí |
 | Zhuštění: Toast | zap. | Toast tipu, jednou za cyklus; žádný, když mod zhušťuje sám. Jeho zvuk je na stránce zvuků (`Zhuštění`) |
 
 ### Globálně, nebo jen pro tuto relaci
@@ -262,7 +281,7 @@ Co panel nastavuje a jak dlouho to vydrží:
 | **Jen tato relace** | model a effort, které dostanou noví subagenti (`agenti  model: ▾auto   effort: ▾auto`) | vlastní úložiště modu, podle relace: `/resume` je vrátí, nová relace začíná na `auto` |
 | | běžící subagent přepnutý na jiný model | ten agent, dokud běží |
 | | effort poslaný se zprávou subagentovi | další požadavky toho agenta |
-| | nastavení zhuštění, kde na stránce kontextu platí `Tato relace` | záznam relace: `/resume` je vrátí; nová relace začíná s globálními |
+| | nastavení zhuštění, kde na stránce kontextu platí `Tato relace` (výchozí stav) | záznam relace: `/resume` je vrátí; nová relace začíná s kopií globálních |
 | | otevřené či složené běhy workflow, zobrazený pohled (strom, nápověda, stránka) | do konce relace |
 
 ## Aktualizace
@@ -287,9 +306,13 @@ Claude Code načítá instrukční soubor projektu (`CLAUDE.md` a to, co importu
 - **`forge-kb-init`** založí malé jádro (`AGENTS.md`) s mapou souborů témat, které úkol čte, jen když je potřebuje, se zásadami a pravidlem učení. Položí pár otázek, navrhne soubory a zapíše je až po vašem schválení. Nikdy nepřepisuje.
 - **`forge-kb-check`** kontroluje velikost, opakování, zastaralý text, rozpory a mrtvé odkazy a říká, zda to nechat být, uklidit, nebo rozdělit. Jen čte.
 - **`forge-kb-learn`** uchovává, co relace naučila, podle přísné laťky a s důkazy. Zapisuje sám a loguje, nebo nejdřív navrhne, jak říkají zásady projektu.
-- **`forge-kb-optimize`** rozdělí jádro tam, kde se to vyplatí: nejdřív z vlastních nedávných úloh projektu odhadne, co z jádra odejde oproti tomu, co by úlohy četly zpět, a text přesune doslova, jen kde se to vyplatí. Také uklidí, co našla kontrola, a na požádání projde každý řádek. Zapisuje jen po vašem schválení, se zálohou.
+- **`forge-kb-optimize`** rozdělí jádro tam, kde se to vyplatí: nejdřív z vlastních nedávných úloh projektu odhadne, co z jádra odejde oproti tomu, co by úlohy četly zpět, a text přesune doslova, jen kde se to vyplatí. Také rozdělí soubory témat, které jsou nad svým limitem velikosti, o jednu úroveň a po sekcích, uklidí, co našla kontrola, a na požádání projde každý řádek. Zapisuje jen po vašem schválení, se zálohou.
 
 Stiskněte `t`, pak `Znalostní báze`. Stránka ukazuje, co načítá každá relace, verdikt poslední kontroly a co se od ní změnilo, s tlačítkem pro každý skill, a režim učení a limity velikosti ze zásad. Dokud znalostní báze není nastavena, místo ní blok `První kroky` očísluje kroky a označí ten, který je na řadě. Běh je obyčejné kolo vaší relace a stojí tokeny. Nic neběží samo, pokud nezapnete jednu ze dvou voleb.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: znalostní báze, 1 minuta 19 sekund"></a></p>
+
+**Znalostní báze** (1:19). Init se ptá a navrhuje, kontrola vynese verdikt, práce ji doplňuje a optimalizátor naplánuje rozdělení.
 
 Vše o ní, od prvního nastavení po verdikty, je v [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.cs.md).
 
@@ -301,16 +324,24 @@ Každý požadavek nese nástroje relace, seznam nástrojů, které lze načíst
 - **Znak smyčky:** `↻3` vedle agenta, když se stejná chyba vrátila třikrát v jeho posledních voláních. Jen sleduje.
 - **Žádné volání modelu, žádné tokeny, žádný zapsaný soubor.** Pracovní plocha, vaše vlastní nástroje a web se nikdy nenavrhují.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: Tokenová dieta, 1 minuta 34 sekund"></a></p>
+
+**Tokenová dieta** (1:34). Co nese každý požadavek, ale projekt to nikdy nepoužije: vynechá se jedním stiskem a stejně snadno se vrátí.
+
 Stiskněte `t`, pak `Tokenová dieta`. Vše o ní je v [TOKEN_DIET.md](TOKEN_DIET.cs.md).
 
 ## Zhuštění u prahu
 
 Každý požadavek čte celou konverzaci z cache promptů. V okně 1M může konverzace narůst na stovky tisíc tokenů, než ji Claude Code zhustí sám (blízko limitu okna nebo asi po hodině nečinnosti), a každý požadavek platí za celou. Zhuštění místo ní nechá shrnutí, takže požadavky po něm nesou méně.
 
-- **Ve výchozím stavu tip:** na konci kola, kde kontext dosáhl prahu (ve výchozím stavu 50 %), `▾` v hlavičce pulzuje, stránka kontextu říká, kolik zhuštění teď ušetří na požadavek, a jednou zazní zvuk a přijde toast. Rozhodujete vy: řádek `Kontext` na stránce po potvrzení konverzaci zhustí.
-- **Samo, po zapnutí přepínače:** se zapnutým `Samo` (ve výchozím stavu vypnuté) mod na konci toho kola sám spustí `/compact`, bez zvuku a toastu.
+- **Ve výchozím stavu samo:** na konci kola, kde kontext dosáhl prahu (ve výchozím stavu 50 %), mod sám spustí `/compact`, bez zvuku a toastu; log to zaznamená.
+- **Tip, po vypnutí přepínače:** s vypnutým `Samo` místo toho pulzuje `▾` v hlavičce, stránka kontextu říká, kolik zhuštění teď ušetří na požadavek, a jednou zazní zvuk a přijde toast. Rozhodujete vy: řádek `Kontext` na stránce po potvrzení konverzaci zhustí.
 - **Jen kde se to vyplatí:** nikdy dřív, než kontext vzroste o 200k tokenů nad poslední základ (co požadavek nesl hned po posledním zhuštění), nikdy nad 90 % (přednost má vlastní zhuštění Claude Code), ne když pracuje subagent nebo běh workflow, a ne do 10 minut od posledního zhuštění. V okně 200k to skoro nikdy nenastane a vlastní zhuštění Claude Code tam stačí.
-- **Globálně, nebo pro tuto relaci:** nastavení jsou globální volby (`/config`), nebo vlastní nastavení této relace. Relace začíná s oběma stejnými a ponechá si je i po `/resume`; změna provedená v jiné relaci dorazí jen do nových.
+- **Globálně, nebo pro tuto relaci:** nastavení jsou vlastní nastavení této relace (výchozí stav), nebo globální volby (`/config`). Relace začíná s oběma stejnými a ponechá si je i po `/resume`. Změna provedená na stránce zůstane v této relaci; chcete-li je změnit pro nové relace, vyberte nejdřív `Globální`, nebo je nastavte v `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: stránka kontextu, 1 minuta 4 sekundy"></a></p>
+
+**Stránka kontextu** (1:04). Kde konverzace stojí, zhuštění u prahu na konci kola, nebo jen tip.
 
 Zhuštění stojí volání shrnutí a podrobnosti se ztratí: Claude možná bude znovu číst soubory. Stiskněte `t`, pak `Kontext`. Vše o něm je v [CONTEXT.md](CONTEXT.cs.md); jak jsme ho ocenili na skutečných přepisech, v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md#zhuštění-u-prahu).
 
@@ -320,7 +351,7 @@ Pracujeme na způsobech, jak utratit méně tokenů bez horších odpovědí.
 
 - **Optimalizace znalostní báze** udržuje malé, co načítá každá relace: jádro a soubory témat, které se čtou, jen když je úkol potřebuje. Nastavení, kontrola, učení i optimalizátor jsou součástí modu (viz [Znalostní báze](#znalostní-báze)); metoda funguje i ručně.
 - **Tokenová dieta** měří, co každý požadavek nese a projekt nikdy nepoužije, a nepoužívané nástroje na stisk vynechá (viz [Tokenová dieta](#tokenová-dieta)).
-- **Zhuštění u prahu** říká, kdy se zhuštění konverzace vyplatí, nebo po zapnutí přepínače zhušťuje samo (viz [Zhuštění u prahu](#zhuštění-u-prahu)).
+- **Zhuštění u prahu** zhustí konverzaci, jakmile se zhuštění vyplatí (ve výchozím stavu zapnuto), nebo, když ten přepínač vypnete, říká, kdy se vyplatí (viz [Zhuštění u prahu](#zhuštění-u-prahu)).
 - **Nápovědy k delegování** jsou zatím ve fázi výzkumu. Když lze úlohu rozdělit, model by části předal subagentům, každému na modelu a úrovni effortu, které k té části sedí.
 
 Dokumentujeme to otevřeně: metoda, měření, náklady i chyby jsou v [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.cs.md).

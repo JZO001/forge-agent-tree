@@ -2,6 +2,8 @@
 
 > **Nové vo verzii 0.2.0.** Stránka v paneli, ktorá meria, čo každá požiadavka projektu nesie bez toho, aby to používala, ponúka vynechať nástroje, ktoré projekt nikdy nepoužíva, a označí agenta, ktorý stále naráža na tú istú chybu. Číta len súbory na vašom počítači, nevolá žiadny model a nestojí žiadne tokeny. Niečo zmení, len keď stlačíte tlačidlo na jej stránke. Časti, ktoré ešte nie sú postavené, sú uvedené v časti [Čo zatiaľ nie je](#čo-zatiaľ-nie-je).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Tokenová diéta, 1 minúta 34 sekúnd"></a><br>Video dĺžky 1:34 s anglickým komentárom.</p>
+
 Každá požiadavka, ktorú Claude Code posiela, nesie viac než vašu konverzáciu: popisy svojich nástrojov, zoznam nástrojov, ktoré vie načítať na požiadanie, inštrukcie serverov MCP, zoznam skillov. Väčšina z toho je tam pre prípad, že to bude treba. V danom projekte sa veľká časť nepoužije nikdy.
 
 Tokenová diéta sa pozrie, čo relácie projektu skutočne použili, porovná to s tým, čo nesie každá požiadavka, a ukáže rozdiel v tokenoch na požiadavku a ako týždenné náklady. Kde sú dôkazy silné, ponúkne vynechať nástroj alebo server MCP z relácií toho projektu.
@@ -72,9 +74,9 @@ Pod každým návrhom:
 
 - **`► vynechať`** vyberie nástroj, alebo každý nástroj servera MCP, z relácií tohto projektu. Uchová sa pre projekt vo vlastnom úložisku panela; nezapíše sa žiadny súbor, v gite sa nič nezmení.
 - **`✕ ponechať`** ho ponechá a stránka ho už nikdy nenavrhne. Jeho `► vynechať` zostane, keby ste si to rozmysleli.
-- **`► vynechať všetky`**, kde sú dva návrhy alebo viac, vynechá všetky návrhy naraz.
+- **`► vynechať všetky`**, vedľa názvu skupiny, vynechá všetky návrhy skupiny naraz.
 
-To, čo je vynechané, sa ukazuje pod **Vynechané**, s tým, čo to ušetrí na požiadavku, a pod každým je **`↺ vrátiť`**. Vrátený nástroj sa vráti a odvtedy sa ponecháva.
+To, čo je vynechané, sa ukazuje pod **Vynechané**, s tým, čo to ušetrí na požiadavku, a pod každým je **`↺ vrátiť`**; **`↺ vrátiť všetky`** vedľa tohto názvu ich vráti všetky. Vrátený nástroj sa vráti a odvtedy sa ponecháva.
 
 **Kedy sa prejaví:** zoznam nástrojov relácie sa zmení hneď, aj prepínač na stránke. Bežiaca konverzácia si ponechá nástroje, ktoré už deklarovala, do svojho ďalšieho zhustenia, takže jej cache vydrží; nástroj, ktorý len uviedla v zozname, zo zoznamu odíde s krátkou poznámkou pre model. Nová relácia začne bez nich.
 
@@ -121,8 +123,8 @@ Všetky tri sú predvolene zapnuté a všetky tri sú na vrchu stránky Tokenove
 - **Riadok stránky optimalizácií:** `Tokenová diéta   ~2.4k nevyužitých na požiadavku ▸`; kým meria, spinner; `▲ 2 nové` žltou pre návrhy, ktoré ste ešte nevideli, a jeho `▸` pulzuje, keď nič iné na stránke nepulzuje.
 - **Stránka Tokenovej diéty**, od vrchu:
   - tri prepínače, každý s riadkom o ňom;
-  - **Nástroje:** `Tu nevyužité` v tokenoch na požiadavku, týždenný odhad, skupiny s nástrojmi a servermi jednotlivo, každý návrh s `► vynechať   ✕ ponechať`, ponechaný s `ponechané`;
-  - **Vynechané**, s `↺ vrátiť` pod každým;
+  - **Nástroje:** `Tu nevyužité` v tokenoch na požiadavku, týždenný odhad, skupiny s nástrojmi a servermi jednotlivo, každý návrh s `► vynechať   ✕ ponechať`, ponechaný s `ponechané`, a `► vynechať všetky` vedľa skupiny s návrhmi;
+  - **Vynechané**, s `↺ vrátiť všetky` vedľa neho a s `↺ vrátiť` pod každým;
   - **Namerané:** relácie a dni, na ktorých spočíva, a kedy sa merala;
   - poznámka.
 - **Na strome:** `↻n` vedľa agenta a `▲` vedľa `t`, kým čakajú nové návrhy.

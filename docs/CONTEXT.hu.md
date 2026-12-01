@@ -1,6 +1,8 @@
 # Kontextus
 
-> **Új a 0.2.0-ban.** A kontextus oldala a panelen: a beszélgetés kontextusa egy pillantással, tömörítés egy gombnyomásra, és jelzés, amikor a kontextus akkorára nőtt, hogy megéri tömöríteni, vagy kapcsolóra maga a tömörítés. Azt olvassa, amit a Claude Code a munkamenetről jelent. Semmit nem futtat, ami tokenbe kerül, hacsak meg nem erősítesz egy tömörítést, vagy be nem kapcsolod az automatikus módját, amely alapból ki van kapcsolva.
+> **Új a 0.2.0-ban.** A kontextus oldala a panelen: a beszélgetés kontextusa egy pillantással, tömörítés egy gombnyomásra, és amikor a kontextus akkorára nőtt, hogy megéri tömöríteni, maga a tömörítés, vagy kapcsolóra csak egy jelzés. Azt olvassa, amit a Claude Code a munkamenetről jelent. A 0.2.1 óta az automatikus módja alapból be van kapcsolva: a `/compact` parancsot futtatja, egy összefoglaló hívást, amely tokenbe kerül. Kikapcsolva az oldal semmit nem futtat, ami tokenbe kerül, hacsak meg nem erősítesz egy tömörítést.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Videó: a kontextus oldal, 1 perc 4 másodperc"></a><br>Egy 1:04 hosszú videó, angol narrációval.</p>
 
 A Claude Code minden kérése viszi az egész beszélgetést. A prompt-cache olcsóvá teszi a tokeneket, de a beszélgetés minden kérésnél újra beolvasódik, így egy hosszú beszélgetés minden körrel többe kerül. A tömörítés egy összefoglalóra cseréli a beszélgetést, és minden utána jövő kérés kevesebbet visz. A Claude Code magától csak a kontextusablak határa közelében tömörít, vagy körülbelül egy óra tétlenség után. Egy 1M-es ablakon így hosszú szakasz marad, amelyben minden kérés több százezer tokenért fizet.
 
@@ -33,11 +35,11 @@ A kontextus oldala megmutatja, hol tart a beszélgetés, és szól, amikor egy t
 
 ## Első lépések
 
-Nyomd meg a panelen a `t`-t, aztán a `Kontextus` sort. Nincs mit beállítani: alapból a panel csak jelez, 50%-nál.
+Nyomd meg a panelen a `t`-t, aztán a `Kontextus` sort. Nincs mit beállítani: alapból a panel magától tömörít 50%-nál, ennek a munkamenetnek a saját beállításaival.
 
 1. Az oldal első sora, a `Kontextus`, az arányt és a tokeneket mutatja. Nyomd meg, ha most tömörítenél: egy panel megerősítést kér (`► tömörítés most`).
-2. Amikor megjön a jelzés (egy buborék, egy ereszkedő csengés, a fejléc lüktető `▾` jele), nyisd meg az oldalt, és dönts.
-3. Ha azt szeretnéd, hogy a panel magától tömörítsen, kapcsold be az `Automatika` beállítást.
+2. A küszöbnél a panel a kör végén futtatja a `/compact` parancsot; a napló feljegyzi.
+3. Ha magad szeretnél dönteni, kapcsold ki az `Automatika` beállítást: ehelyett jelzés jön (egy buborék, egy ereszkedő csengés, a fejléc lüktető `▾` jele), te pedig megnyitod az oldalt, és döntesz.
 
 A fejlécben a kontextus aránya előtti `▾` ugyanezt a megerősítést nyitja meg a fáról.
 
@@ -73,7 +75,7 @@ Az `Automatika` bekapcsolása tehát magában semmit nem indít: a következő v
 
 ### A jelzés
 
-Ciklusonként egyszer, vagyis a következő tömörítésig egyszer, a panel szól, hogy megéri tömöríteni:
+Kikapcsolt `Automatika` mellett ciklusonként egyszer, vagyis a következő tömörítésig egyszer, a panel szól, hogy megéri tömöríteni:
 
 - **egy buborék:** `Kontextus 52%: tömörítéssel most ~$0.08 a megtakarítás kérésenként · ▾ a fejlécben`;
 - **egy ereszkedő csengés** (`Tömörítés` a hangok oldalán);
@@ -84,7 +86,7 @@ A megtakarítás a padló fölötti tokenek, a modell cache-olvasási árán sz�
 
 ### Automatika
 
-Bekapcsolt `Automatika` mellett a panel a ponton, a kör végén maga futtatja a `/compact` parancsot, mintha begépelted volna. Nem jön sem buborék, sem hang; a napló feljegyzi (`tömörítve (automatika · 45%)`). Ha a parancs nem fut le, egy buborék megmondja, miért.
+Bekapcsolt `Automatika` mellett (ez az alapértelmezés) a panel a ponton, a kör végén maga futtatja a `/compact` parancsot, mintha begépelted volna. Nem jön sem buborék, sem hang; a napló feljegyzi (`tömörítve (automatika · 45%)`). Ha a parancs nem fut le, egy buborék megmondja, miért.
 
 ## A beállítások
 
@@ -93,7 +95,7 @@ A kontextus oldalán, az állapota alatt:
 | Beállítás | Alapérték | |
 |---|---|---|
 | `Küszöb` | 50% | Az ablak aránya, ahonnan megéri tömöríteni: 20%-tól 90%-ig, 5-ösével, vagy ki. |
-| `Automatika` | ki | A ponton a panel a kör végén maga futtatja a `/compact` parancsot a jelzés helyett. Egy összefoglaló hívásba kerül. |
+| `Automatika` | be | A ponton a panel a kör végén maga futtatja a `/compact` parancsot a jelzés helyett. Egy összefoglaló hívásba kerül. |
 | `Hang` | be | A jelzés csengése, ciklusonként egyszer. A hangok oldala is kapcsolja (`Tömörítés`). |
 | `Buborék` | be | A jelzés buboréka, ciklusonként egyszer. |
 
@@ -101,11 +103,11 @@ Kikapcsolt küszöbnél a másik három vár: halványak, és megtartják az ér
 
 ### Globális vagy helyi munkamenet
 
-A fölöttük lévő sor, a `Beállítások  ● Globális  ○ Helyi munkamenet`, választja ki, melyik beállítások érvényesek ebben a munkamenetben:
+A fölöttük lévő sor, a `Beállítások  ○ Globális  ● Helyi munkamenet`, választja ki, melyik beállítások érvényesek ebben a munkamenetben:
 
 - **Globális:** a fenti beállítások, minden munkamenetben ugyanazok, ahogy a `/config` tartja őket. Egy itteni változtatás a `/config`-ba kerül.
-- **Helyi munkamenet:** a munkamenet sajátjai, a `/config`-tól függetlenül.
-- **Egy munkamenet a kettőt egyformán kezdi**, a globális beállítások akkori állásából, és a saját adatai között megőrzi őket: egy `/resume` ezekkel folytatja. Egy másik munkamenetben tett változtatás csak az új munkamenetekhez jut el.
+- **Helyi munkamenet:** a munkamenet sajátjai, a `/config`-tól függetlenül. Alapból ez van érvényben (a 0.2.1 óta), így az itt tett változtatás ebben a munkamenetben marad.
+- **Egy munkamenet a kettőt egyformán kezdi**, a globális beállítások akkori állásából, úgy, hogy a sajátjai vannak érvényben, és a saját adatai között megőrzi őket: egy `/resume` ezekkel folytatja. Egy másik munkamenetben tett változtatás csak akkor jut el az új munkamenetekhez, ha a globálisakba került.
 
 ## Mit nyersz, és mikor
 
@@ -117,7 +119,7 @@ A saját helyi átirataink visszajátszása még az elkészülte előtt beárazt
 
 A legtöbbet az 1M-es ablakon futó hosszú beszélgetésekben hozza, amelyek a tömörítés után is folytatódnak. Keveset vagy semmit nem hoz egy rövid beszélgetésben, egy véget érni készülő munkamenetben, vagy egy 200k-s ablakon, ahol a védőfeltétel távol tartja. És többe is kerülhet, mint amennyit spórol, ahol a munkának az épp megbeszélt részletekre van szüksége: egy hosszú hibakeresésnél, egy sok fájlon átívelő, félkész szerkesztésnél.
 
-A visszajátszás számai felső határt adnak a pénzre: nem látja a tömörítés után újraolvasott fájlokat, az elveszett részleteket és a válaszok minőségét. Ezért a panel alapból csak jelez.
+A visszajátszás számai felső határt adnak a pénzre: nem látja a tömörítés után újraolvasott fájlokat, az elveszett részleteket és a válaszok minőségét. Ahol ezek többet számítanak, kapcsold ki az `Automatika` beállítást: a panel ekkor csak jelez.
 
 ## Az oldal a panelen
 
@@ -137,7 +139,7 @@ A `h` megnyitja az oldal súgóját, amely minden sort elmagyaráz; a `t` vissza
 
 ## Kockázatok
 
-- **A tömörítés részleteket töröl.** A modell újraolvashat fájlokat, újra kérdezhet, és néha hibázhat. Ezért a panel alapból csak jelez, és a súgója ezt meg is mondja.
+- **A tömörítés részleteket töröl.** A modell újraolvashat fájlokat, újra kérdezhet, és néha hibázhat. A panel alapból magától tömörít, és a súgója megmondja, mibe kerül ez; ahol a munkához kellenek a részletek, kapcsold ki az `Automatika` beállítást, és helyette jelzést kapsz.
 - **A várakozás.** Egy tömörítés körülbelül 80 másodpercig tart. A kör végén indul, és az az üzenet, amelyet közben begépelsz, sorban áll.
 - **A jelzés zavaró lehetne**, ha gyakran jönne. A padló fölötti védőfeltétel és a 10 perces szünet megritkítja, és ciklusonként egyszer jön.
 - **A Claude Code megváltoztathatja a saját tömörítését.** A 90%-os plafon és a padló mérése nem függ attól, hogyan tömörít.

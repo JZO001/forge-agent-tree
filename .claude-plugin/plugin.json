@@ -1,7 +1,7 @@
 {
   "name": "forge-agent-tree",
   "displayName": "Agent Tree // Forge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Side pane that shows the session's agents as a live tree: models, status, activity, context, advisor calls and a short event log. Switch the session's model, effort and advisor from the pane, choose what new subagents get, and switch a running one; skills that set up, check, grow and optimize a project's knowledge base; and a Token Diet page that measures what every request carries unused and leaves out unused tools on a press; and a context page that says when compacting pays and, on a switch, compacts itself; in 24 languages.",
   "author": {
     "name": "Zoltan Juhasz"
@@ -231,8 +231,8 @@
     "compactAuto": {
       "type": "boolean",
       "title": "Compaction: on its own",
-      "description": "At the threshold the mod runs /compact itself at a turn's end, as the panel's ► compact now does; never while a subagent or a workflow run works. Costs a summary call; details are lost",
-      "default": false
+      "description": "At the threshold the mod runs /compact itself at a turn's end, as the panel's ► compact now does; never while a subagent or a workflow run works. Costs a summary call; details are lost. Off: a hint instead",
+      "default": true
     },
     "compactToast": {
       "type": "boolean",

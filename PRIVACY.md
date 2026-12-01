@@ -6,7 +6,7 @@ Agent Tree // Forge runs inside Claude Code on your machine. It reads what Claud
 
 The mod itself sends nothing except its update check. The check is on by default and you can switch it off. Its notifications go through Claude Code (see [Notifications](#notifications)).
 
-A knowledge base skill, and a compaction you confirm in the pane, run as ordinary turns of your session. Claude Code sends them to the model as it sends any prompt of yours. The mod adds no network call of its own for them.
+A knowledge base skill, and a compaction (one you confirm in the pane, or the mod's own at the threshold, on by default), run as ordinary turns of your session. Claude Code sends them to the model as it sends any prompt of yours. The mod adds no network call of its own for them.
 
 **The update check** runs at most once a day, when an interactive session starts:
 

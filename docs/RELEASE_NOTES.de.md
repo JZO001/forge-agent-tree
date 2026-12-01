@@ -1,5 +1,21 @@
 # Versionshinweise
 
+## 0.2.1 (2026-11-30)
+
+Die Standardwerte der Seite des Kontexts, zwei Änderungen an der Token-Diät und die großen Themendateien der Wissensbasis.
+
+- **Der Optimierer teilt große Themendateien auf:** `► planen` nimmt jetzt auch jede Themendatei über ihrem Größenlimit und teilt sie nach Abschnitten, wortwörtlich, in Dateien derselben Ebene auf; die Karte des Kerns nennt jede neue Datei in der Zeile ihrer Elterndatei. Eine Datei, die sich nicht teilen lässt, eine Datei, die eine Aufteilung über dem Limit ließe, und eine Aufteilung, die du auslässt, bleiben ganz und werden nicht erneut vorgeschlagen, bis sie um ein Zehntel wachsen. `plan` mit dem Pfad einer Datei plant sie erneut (siehe [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md)).
+- **Die Prüfung kommt nach einem Aufräumen zur Ruhe:** Überschriften und die Kopfzeile einer aufgeteilten Datei zählen nicht mehr als Wiederholungen, und ein Fund, den das Aufräumen bewusst behält, wird festgehalten und bleibt aus dem Urteil heraus, bis sich sein Text ändert.
+- **Die Wissensbasis-Seite sagt, was sie tut:** die Zeilen des Optimierers nennen die Aufteilung der Themendateien und dass der volle Durchgang nur umformuliert; `► planen` pulsiert bei einer Themendatei über ihrem Limit; ein Widerspruch steht unter der letzten Prüfung als deine Entscheidung, und wo es die Lernzeile der Richtlinie ist, nennt die Seite die Zeile `Lernen`, die ihn klärt. Solange Claudes Runde läuft, pulsiert nichts auf der Seite.
+- **Ein Kern ohne die Lernregel sperrt die Seite nicht mehr:** der geführte Start endet, sobald es einen Kern mit einer Richtlinie gibt. Eine blaue Zeile sagt, dass Claude dann nur auf Anfrage lernt. Nach einem `write`, das nichts geschrieben hat, kommt `► schreiben` nur einmal zurück.
+
+- **Komprimierung standardmäßig von selbst:** an der Schwelle führt der Mod `/compact` jetzt am Ende einer Runde selbst aus (`Selbst` auf der Seite des Kontexts ist an). Schalte es aus, um stattdessen den Hinweis zu bekommen. Eine Komprimierung kostet einen Zusammenfassungsaufruf, und Details gehen verloren.
+- **Standardmäßig gelten die Einstellungen dieser Sitzung:** eine neue Sitzung startet mit `Diese Sitzung` gewählt auf der Seite des Kontexts, sodass eine Änderung dort in dieser Sitzung bleibt. Um die Einstellungen auch für neue Sitzungen zu ändern, wähle zuerst `Global` oder setze sie in `/config`.
+- **Die Hilfe der Seite des Kontexts** sagt das.
+- **Die Token-Diät bleibt beim Ordner des Projekts:** änderte sich eine Option, während Claude in einem Unterordner des Projekts arbeitete, hielt der Mod diesen Unterordner für das Projekt. Die Seite `Token-Diät` maß dann keine Sitzungen und zeigte nichts als weggelassen, und die weggelassenen Tools kamen in die Sitzung zurück, bis sie neu gestartet wurde. Der Mod bleibt jetzt bei dem Ordner, in dem die Sitzung gestartet wurde.
+- **Die Token-Diät, alles auf einmal:** auf der Seite `Token-Diät` lässt `► alle weglassen` neben dem Namen einer Gruppe alle Vorschläge dieser Gruppe weg, und `↺ alle zurückholen` neben `Weggelassen` holt alle zurück.
+- **Videos:** vier kurze Videos mit englischem Kommentar zeigen den Agentenbaum, die Wissensbasis, die Seite des Kontexts und die Token-Diät. Die README und die drei Anleitungen verlinken sie.
+
 ## 0.2.0 (2026-11-30)
 
 Die Wissensbasis-Skills, die Optimierungsseite, die Token-Diät und das Komprimieren aus dem Panel.

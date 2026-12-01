@@ -2,6 +2,8 @@
 
 > **Nytt i 0.2.0.** Fire skills og en side i panelet setter opp, sjekker, utvider og optimaliserer instruksjonene Claude Code laster inn i hver økt i et prosjekt. De kjører bare når du starter dem, eller når du slår på en av to innstillinger som er av som standard. Delene som ikke er bygd ennå, står oppført under [Hva den ikke gjør ennå](#hva-den-ikke-gjør-ennå).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: kunnskapsbasen, 1 minutt 19 sekunder"></a><br>En video på 1:19, fortalt på engelsk.</p>
+
 Claude Code laster et prosjekts instruksjonsfil inn i hver økt. Det er `CLAUDE.md`, sammen med hver fil den importerer. Hver generelle subagent og hver workflow-agent laster den på nytt. En slik fil har en tendens til å vokse til mesteparten av den handler om andre oppgaver enn den som er for hånden.
 
 En kunnskapsbase holder den liten. Den har to deler:
@@ -67,12 +69,13 @@ AI/
 1. **Installer modden** (se [README](README.no.md#installer)). Skillene følger med.
 2. **Åpne siden.** Åpne panelet i prosjektets mappe og trykk `t` (optimeringssiden). Til kunnskapsbasen er satt opp, står det `ikke satt opp · ← start her ▸` på raden dens. Trykk på den.
    - Eller skriv `/forge-agent-tree:forge-kb-init`: Claude Code lister skillene under pluginens navn.
-3. **Følg blokken `Kom i gang`.** Den nummererer trinnene og markerer det du skal ta: trinnet pulserer, og en tekst ved siden av sier det (`← start her`). Sjekk, Læring og Optimaliser åpner når Init har skrevet rammen.
+3. **Følg blokken `Kom i gang`.** Den nummererer trinnene og markerer det du skal ta: trinnet pulserer, og en tekst ved siden av sier det (`← start her`). Sjekk, Læring og Optimaliser åpner når Init har skrevet rammen: en kjerne med en policy. En kjerne uten læringsregelen teller også; siden sier da at Claude bare lærer på forespørsel.
 4. **Trykk `► Init`.**
    - Den kartlegger prosjektet og stiller noen spørsmål i én melding. Hvert spørsmål kan hoppes over, og «standardverdiene» er også et svar.
    - Så foreslår den filene: treet deres, hver fils formål og trigger, og et utkast til kjernen. Den skriver ingenting ennå.
 5. **Godkjenn det.** Les forslaget, og trykk så `► skriv` (den pulserer, `← når Claude har foreslått`), eller kjør skillen på nytt med `write`.
    - `► skriv` vises så snart initens runde er slutt, også etter spørsmålene: siden kan ikke skille spørsmål fra et forslag. Trykk den når Claude har foreslått filene.
+   - Hvis en `write` ikke skrev noe, kommer `► skriv` tilbake én gang, i tilfelle Claude foreslo i stedet. En andre `write` som ikke skriver noe, betyr at det ikke var noe å skrive, og da kommer den ikke tilbake.
    - Hvorfor et andre trykk: en skills tillatelser varer bare for runden den ble startet i.
    - Et vanlig «ja» virker også, men da ber Claude Code deg om tillatelse før hver skriving.
 6. **Fra da av** viser hele siden:
@@ -155,6 +158,12 @@ Den sjekker kjernen og emnefilene, og gir en dom.
 - **De fire siste dommene gjelder** når kjernen er innenfor størrelsesgrensen sin, eller over den med mindre enn halvparten som kunne deles opp.
 - **Terskelene** (5, 10 og en halv) er skjønnsverdier. De ble satt på en håndfull prosjekter og er de samme for hvert prosjekt.
 
+**Hva den holder utenfor dommen** (nytt i 0.2.1):
+- **Overskrifter og en oppdelt fils innledende linje** telles ikke som gjentakelser: en oppdeling lar med vilje et flyttet avsnitts overskrift stå igjen på det gamle stedet.
+- **Et funn som beholdes med vilje:** et funn som optimalisererens opprydding beholdt som det er, med begrunnelse, registreres i `AI/.kb/kept.json`. Rapporten lister det under «Kept on purpose», og dommen holder det utenfor til teksten endres. Slik faller dommen til ro etter én opprydding.
+- **En henvisning via et flyttet avsnitts gamle sted** leder fortsatt dit, takket være henvisningen som står igjen på stedet. Rapporten lister den for oppryddingen, som kan peke den mot den nye filen.
+- **Emnefiler over størrelsesgrensen sin** listes med trinnet som deler dem opp (optimalisererens `plan`). En fil som en plan beholdt hel, listes for seg, med begrunnelse.
+
 **Den anslåtte besparelsen.** Rapporten anslår også hva en oppdeling ville ha spart. Den spiller av prosjektets registrerte interaktive arbeid fra Claude Codes lokale utskrifter, som om delen av kjernen som kunne deles opp, allerede hadde stått i emnefiler.
 - Det er en projeksjon, ikke en måling, og dommen avhenger ikke av den.
 - Et prosjekt uten historikk får gevinsten per hendelse (en cachet forespørsel, en kald start, en ny agent) og en eksempeldag, merket som det.
@@ -203,10 +212,10 @@ Den sjekker kjernen og emnefilene, og gir en dom.
 
 ### forge-kb-optimize: del den opp der det lønner seg, rydd i den
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Den gjør to ting, og skriver bare etter at du godkjenner:
-1. **Dele opp:** den flytter det bare noen oppgaver trenger, ut av kjernen og inn i emnefiler, ord for ord, der balansen lønner seg.
+1. **Dele opp:** den flytter det bare noen oppgaver trenger, ut av kjernen og inn i emnefiler, ord for ord, der balansen lønner seg. Den deler også opp emnefilene som er over størrelsesgrensen sin.
 2. **Rydde:** den retter det sjekken fant (gjentakelser, utdatert tekst, døde henvisninger), eller, på forespørsel, går gjennom hver linje.
 
 **Hvorfor den anslår først.** Å flytte tekst ut av kjernen sparer tokenene dens i hver forespørsel i en økt som ikke leser den. En økt som leser den, betaler filens tokens tilbake, og hver lesing tar ekstra runder, som hver leser hele konteksten på nytt. I testene våre sparte en oppdeling 20 % på ett prosjekt og kostet 15 % mer på et annet: der forlot lite kjernen, og de fleste oppgavene leste de nye filene tilbake én etter én. Så optimalisereren anslår balansen før den foreslår noe, og foreslår ingenting når det ikke lønner seg.
@@ -224,16 +233,25 @@ Den gjør to ting, og skriver bare etter at du godkjenner:
 
 Rapporten (`AI/.kb/optimize-<time>.md`) gir kjernen før og etter, de nye filene med triggere og andeler, hva som blir i kjernen og hvorfor, og balansen. Den viser ingen oppgaves tekst, bare tall og andeler.
 
-**`write`** er godkjenningen: kjør skillen på nytt med `write`, eller trykk `► skriv`. Et skript gjør arbeidet, uten modell:
+**Emnefiler over størrelsesgrensen sin** (nytt i 0.2.1). `plan` tar også hver emnefil som er over størrelsesgrensen sin, med mindre en plan beholdt den hel:
+- **Modellen arbeider ut fra filens disposisjon:** avsnittene dens, og et avsnitt over grensen som innledningen og underavsnittene dets. Den leser en del bare der en overskrift ikke sier nok, aldri hele filen.
+- **Ett nivå, ikke noe tre.** En ny fil står ved siden av forelderen sin, og kjernens kart nevner den i forelderens rad, med når den skal leses: «Before a dialog read `AI/FRONTEND_DIALOGS.md` as well.» Et flyttet avsnitts overskrift blir stående på det gamle stedet, med «Moved word for word to `FRONTEND_DIALOGS.md` on …» under seg, så gamle henvisninger fortsatt leder dit.
+- **Størrelsesgrensen avgjør hva som foreslås; anslaget bare informerer.** Hvert punkt sier hva oppdelingen ville spare eller koste i tokens per økt, regnet til prisen for cachelesing. En emnefil betales for bare når en oppgave leser den, så på en stor kunnskapsbase sparer en oppdeling ofte lite, og rapporten sier det: «proposed for the size limit».
+- **Kjernens plass.** Hver ny fil legger til en setning i kjernens kart, i hver forespørsel. Modellen får vite hvor mye plass kjernen har igjen, og foretrekker noen få brede filer framfor mange smale. Rapporten oppgir kjernens størrelse ved hvert punkt: «The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB».
+- **Beholdes hel:** en fil som ikke lar seg dele (ett avsnitt uten underavsnitt, eller et arkiv ingen oppgave leser), beholdes hel, med begrunnelse. En oppdeling som ville etterlate en fil over grensen, deler enten videre eller sier hvorfor den filen forblir hel. En oppdeling du utelater fra numrene, beholdes også hel, slik du har bestemt. Hver av dem registreres i `AI/.kb/kept.json` og foreslås ikke på nytt før den har vokst med en tidel. For å planlegge en på nytt, nevn den: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Rapportene skriver ut den kommandoen ved siden av hver fil som beholdes hel.
+
+**`write`** er godkjenningen: kjør skillen på nytt med `write`, eller trykk `► skriv`. For å beholde bare noen punkter, oppgi numrene deres: `write 2,4` eller `write 1-5`. Alt som ikke er et tall eller et intervall, avvises, og ingenting skrives. Et skript gjør arbeidet, uten modell:
 - en sikkerhetskopi først;
 - blokkene flyttes ord for ord, under overskriftene de sto under; hver ny fil åpner med tittelen sin og en linje som sier når den skal leses; kartet får én rad per fil, med bare filen og triggeren;
 - hver fil beholder sine linjeskift;
 - **linjesjekken:** hver linje i den gamle kjernen må finnes i de nye filene ord for ord. Ved en mangel, eller en feil i vakten, angres skrivingen og sikkerhetskopien gjenopprettes;
-- den skriver ingenting hvis kunnskapsbasen er endret siden planen.
+- den skriver ingenting hvis kunnskapsbasen er endret siden planen;
+- etter at en emnefil er delt opp, lister den henvisningene som når et flyttet avsnitt via det gamle stedet (neste opprydding tilbyr å peke dem mot den nye filen), og filene utenfor kunnskapsbasen som nevner en oppdelt fil, for eksempel en kommando eller en agent, som må sjekkes for hånd.
 
 **`tidy`** arbeider ut fra funnene i siste sjekk. Hvis sjekken er eldre enn kunnskapsbasens siste endring, ber den om en sjekk først.
 - Modellen foreslår en endring for hvert funn: den nøyaktige gamle teksten, den nye teksten, typen og hvorfor.
-- **Den** finner aldri på en regel, svekker et «må», eller fjerner en persons beslutning eller en «won't do»-linje. En designbeslutning blir stående selv der koden gjennomfører den. En motsigelse listes for deg, aldri avgjort.
+- **Den** finner aldri på en regel, svekker et «må», eller fjerner en persons beslutning eller en «won't do»-linje. En designbeslutning blir stående selv der koden gjennomfører den. En motsigelse listes for deg, aldri avgjort. Der den ene siden av den er policyens læringslinje, avgjør sidens rad `Læring` den med ett trykk.
+- **Den kan beholde et funn som det er,** med begrunnelse: for eksempel to oppføringer av samme form som registrerer forskjellige ting. `tidy write` registrerer det, og sjekken holder det utenfor til teksten endres.
 - Du får en nummerert liste. `tidy write`, med numrene som skal beholdes (ingen: alle), eller `► skriv`, bruker dem: en sikkerhetskopi, hver endring bare der den gamle teksten står nøyaktig én gang, avspillingen av loggen (endringene brukt på den gamle teksten må gi den nye teksten nøyaktig), vakten, og en endringslogg (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** er den nøye gjennomgangen av hver linje i hver fil, bare på forespørsel: en subagent per fil, med de samme reglene, og én sjekk til, at hver gamle linje enten er beholdt eller forklart av en endring.
@@ -241,7 +259,7 @@ Rapporten (`AI/.kb/optimize-<time>.md`) gir kjernen før og etter, de nye filene
 - **Hva det koster:** omtrent $3–6 for en kunnskapsbase på 115 KB, mer for en større. Over 200 KB stopper den først med overslaget sitt, og `tidy full go` (eller `► kjør` på siden) kjører den.
 - **Hva du bør passe på:** les den nummererte listen før du godkjenner den. Den skriver om tekst, og motsigelsene er opp til deg å avgjøre.
 
-**Hva den ikke gjør:** den deler ikke opp en emnefil (bare kjernen), committer ikke, og kjører ikke av seg selv: ingen innstilling starter den.
+**Hva den ikke gjør:** den lager ikke noe tre (hver emnefil blir stående ett nivå under kjernens kart), committer ikke, og kjører ikke av seg selv: ingen innstilling starter den. Hele gjennomgangen skriver bare om: den deler ikke opp noe.
 
 ## Regelbelegg
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Rad | Hva den viser |
 |---|---|
 | `Alltid lastet` | Kjernens filer, størrelsen deres og et anslag over tokenene deres. Under den, `▲ over størrelsesgrensen på 15 KB` når kjernen er over grensen sin. |
-| `Emnefiler` | Hvor mange det er, hvor, og størrelsen deres. `▲ 1 over 25 KB` når en fil er over grensen sin. |
-| `Siste sjekk` | Dommen med tegnet sitt, og når den kjørte. Under den, den anslåtte besparelsen, `av seg selv · ≈$0.31` når modden startet sjekken selv, og [regelbelegget](#regelbelegg) (`regler  12 overvåkede · ▲ 1 motsagt`) der læringen skrev detektorer. |
+| `Emnefiler` | Hvor mange det er, hvor, og størrelsen deres. `▲ 1 over 25 KB` når en fil er over grensen sin; en fil som en plan beholdt hel, teller ikke før den har vokst med en tidel. |
+| `Siste sjekk` | Dommen med tegnet sitt, og når den kjørte. Under den, den anslåtte besparelsen, `av seg selv · ≈$0.31` når modden startet sjekken selv, og [regelbelegget](#regelbelegg) (`regler  12 overvåkede · ▲ 1 motsagt`) der læringen skrev detektorer. En motsigelse står under den som `▲ 1 motsigelse · du avgjør`; der den ene siden er policyens læringslinje, sier en linje at raden `Læring` avgjør den med ett trykk. Så lenge en motsigelse står, merkes dommen aldri som gjort. |
 | `Endret siden` | Filene som er redigert siden kunnskapsbasen ble registrert, og de nye (`+AI/x.md`). `▲ et nytt avsnitt til slutt: …` når kjernen har vokst på slutten, som ikke er der ny kunnskap skal inn. |
 | `Sjekk  ► rask  ► grundig` | Kjører sjekken. |
 | `Læring  ► nå  ► foreslå` | Kjører læringen. `► nå` skriver eller lister, slik prosjektets modus sier. Under den er læringsloggens siste oppføring (`sist: ✓ 3 oppføringer`, eller `sist: ingenting beholdt`). |
-| `► Init` | Kjører init. Ved siden av, `✓ rammen er komplett`, eller hva rammen mangler (`mangler: policyen, …`). |
+| `► Init` | Kjører init. Ved siden av, `✓ rammen er komplett`, eller hva rammen mangler (`mangler: policyen, …`). En kjerne uten læringsregelen sier det i blått under den: Claude lærer da bare på forespørsel, og `► Init` legger til regelen. |
 | `► skriv` | Vises når `► Init` eller `► foreslå` er ferdig i denne økten, og godkjenner det den foreslo. |
-| `Optimaliser  ► plan  ► rydd  ► alt` | Kjører optimalisereren: en oppdelings plan med balansen, en opprydding fra siste sjekk, eller hele gjennomgangen. Under den, hele gjennomgangens overslag fra kunnskapsbasens størrelse, og det siste trinnet (`sist: ▲ plan: del opp · 89.5 KB → 10.3 KB · ≈ +50%`, `sist: ✓ skrevne endringer: 2`). Knappene dens venter på en første sjekk. |
-| `► skriv`, `► kjør` (Optimaliser) | Godkjenningen optimalisererens siste trinn venter på: `► skriv` etter en plan som sier del opp, eller en liste med endringer; `► kjør` for hele gjennomgangen som stoppet ved overslaget sitt. Den pulserer. |
+| `Optimaliser  ► plan  ► rydd  ► alt` | Kjører optimalisereren: en plan som deler opp kjernen og emnefilene over grensen sin, en opprydding fra siste sjekk, eller hele gjennomgangen, som bare skriver om. Under den, hele gjennomgangens overslag fra kunnskapsbasens størrelse, og det siste trinnet (`sist: ▲ plan: del opp · 89.5 KB → 10.3 KB · ≈ +50%`, `sist: ▲ plan: del opp 5 emnefiler · 7 nye`, `sist: ✓ skrevne endringer: 2`, `sist: ▲ 31 beholdes som de er, til godkjenning`, `sist: ingenting å rette · 1 motsigelse avgjør du`). Knappene dens venter på en første sjekk. |
+| `► skriv`, `► kjør` (Optimaliser) | Godkjenningen optimalisererens siste trinn venter på: `► skriv` etter en plan som sier del opp, en liste med endringer, eller funn som beholdes som de er; `► kjør` for hele gjennomgangen som stoppet ved overslaget sitt. Den pulserer. |
 | `Læring  ● skriver selv  ○ foreslår først` | Læringsmodusen. Et trykk endrer policyens linje. Vises når prosjektet har en policy. |
 | `Kjernens størrelsesgrense  − 15 KB +` | Kjernens størrelsesgrense. Et trykk endrer policyens linje. Dempet, og ikke en knapp, mens policyen ikke har en slik linje. |
 | `Emnefilens størrelsesgrense  − 25 KB +` | Det samme, for en emnefil. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - det som kan trykkes, er cyan;
   - `●` markerer verdien som brukes, og `○` en annen verdi;
   - `▲` betyr at noe trenger et blikk.
-- **Under hver skill** sier en linje hva den gjør med filene: `leser bare: …` (Sjekk), `skriver i AGENTS.md eller AI/; ► foreslå spør først` (Læring), `planlegger, skriver etter ► skriv, med kopi` (Optimaliser), `foreslår, skriver etter ► skriv; overskriver aldri` (Init).
-- **Hva som pulserer:** `► plan` på dommen «del den opp», `► rydd` på «rydd opp i den», optimalisererens `► skriv` eller `► kjør` mens det siste trinnet venter på deg. `► alt` pulserer aldri: det lønner seg sjelden.
-- **Til kunnskapsbasen er satt opp,** står en blokk `Kom i gang` i stedet for skillene:
+- **Under hver skill** sier en linje hva den gjør med filene: `leser bare: …` (Sjekk), `skriver i AGENTS.md eller AI/; ► foreslå spør først` (Læring), `deler filer over grensen eller rydder opp; ► skriv` og `► alt: bare ordlyd · ≈ $… · lønner seg sjelden` (Optimaliser), `foreslår, skriver etter ► skriv; overskriver aldri` (Init).
+- **Hva som pulserer**, én om gangen: optimalisererens `► skriv` eller `► kjør` mens det siste trinnet venter på deg; ellers `► plan` på dommen «del den opp», `► rydd` på «rydd opp i den» (med mindre bare motsigelser er igjen, som bare du kan avgjøre), deretter `► plan` der en emnefil er over størrelsesgrensen sin. Når optimalisereren har svart på sjekken, hviler den til neste sjekk. Mens Claudes runde pågår, pulserer ingenting: et trykk ville bare vente i kø. `► alt` pulserer aldri: det lønner seg sjelden.
+- **Til kunnskapsbasen er satt opp** (en kjerne med en policy), står en blokk `Kom i gang` i stedet for skillene:
   - nummererte trinn: `► Init`, så Sjekk, Læring og Optimaliser, dempet og merket `etter Init`, uten knapp til init har skrevet rammen;
   - trinnet som skal tas, pulserer, og en tekst ved siden av sier det: `← start her` ved siden av `► Init`, så `← når Claude har foreslått` ved siden av `► skriv`;
   - under `► Init`, hva rammen mangler (`mangler: …`); et prosjekt helt uten kunnskapsbase sier «Ingenting lastes inn i hver økt ennå.» over blokken;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Hva den ikke gjør ennå
 
 - **Optimalisererens balanse er et anslag.** De 4 rundene per lesing ble kalibrert på to prosjekter, og utvalget er modellens vurdering av hvilke filer hver oppgave ville lest. Etter en oppdeling viser seksjonen «Topic file reads» i sjekken de virkelige lesingene.
-- **Emnefiler deles ikke opp,** bare kjernen. En emnefil betales for bare når en oppgave leser den.
+- **En emnefil deles bare ved overskriftene sine.** Et avsnitt over størrelsesgrensen uten underavsnitt kan ikke deles, og beholdes helt; grupperer du det under underavsnitt for hånd, kan en senere plan dele det opp.
+- **En emnefils oppdeling handler mer om størrelsesgrensen enn om tokens.** En emnefil betales for bare når en oppgave leser den, så anslaget er en rettesnor: på vårt andre prosjekt var anslaget for hver foreslåtte oppdeling et lite tap.
 - **Tersklene og standard størrelsesgrenser er skjønnsverdier.** De kommer fra en håndfull prosjekter, fra et tomt til et der kjernen hadde vokst forbi 50 KB.
 - **Modellens del av en sjekk kan variere mellom kjøringer.** Skriptets del er nøyaktig.

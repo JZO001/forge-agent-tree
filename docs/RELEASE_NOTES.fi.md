@@ -1,5 +1,21 @@
 # Julkaisutiedot
 
+## 0.2.1 (2026-11-30)
+
+Kontekstin sivun oletukset, kaksi muutosta Tokenidieettiin sekä tietämyskannan suuret aihetiedostot.
+
+- **Optimoija jakaa suuret aihetiedostot:** `► suunnitelma` ottaa nyt myös jokaisen kokorajansa ylittävän aihetiedoston ja jakaa sen osioittain, sanasta sanaan, samantasoisiin tiedostoihin; ytimen kartta nimeää jokaisen uuden tiedoston emotiedoston rivillä. Tiedosto, joka ei jakaudu, tiedosto, jonka jako jättäisi rajan yli, ja jako, jonka jätät pois, pidetään kokonaisina, eikä niitä ehdoteta uudelleen ennen kuin ne ovat kasvaneet kymmenesosalla. `plan` tiedoston polun kanssa suunnittelee sen uudelleen (katso [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fi.md)).
+- **Tarkistus vakiintuu yhden siivouksen jälkeen:** otsikot ja jaetun tiedoston alkurivi eivät enää ole toistoja, ja löydös, jonka siivous jättää tarkoituksella ennalleen, kirjataan ja jätetään arvion ulkopuolelle, kunnes sen teksti muuttuu.
+- **Tietämyskantasivu kertoo, mitä se tekee:** optimoijan rivit mainitsevat aihetiedostojen jaon ja sen, että täysi läpikäynti vain muotoilee uudelleen; `► suunnitelma` sykkii kokorajansa ylittävän aihetiedoston kohdalla; ristiriita näkyy viimeisimmän tarkistuksen alla sinun ratkaistavanasi, ja kun se koskee käytännön oppimisriviä, sivu nimeää `Oppiminen`-rivin, joka ratkaisee sen. Clauden kierroksen aikana mikään sivulla ei syki.
+- **Ydin ilman oppimissääntöä ei enää lukitse sivua:** ohjattu aloitus päättyy, kun on ydin käytäntöineen. Sininen rivi kertoo, että Claude oppii silloin vain pyydettäessä. Kun `write` ei kirjoittanut mitään, `► kirjoita` palaa vain kerran.
+
+- **Tiivistys itsestään oletuksena:** kynnyksellä modi ajaa nyt `/compact` itse kierroksen lopussa (kontekstin sivun `Itse` on päällä). Kytke se pois, niin saat sen sijaan vihjeen. Tiivistys maksaa tiivistelmäkutsun, ja yksityiskohtia katoaa.
+- **Tämän istunnon asetukset ovat oletuksena voimassa:** uusi istunto alkaa niin, että kontekstin sivulla on valittuna `Tämä istunto`, joten siellä tehty muutos jää siihen istuntoon. Jos haluat muuttaa asetuksia myös uusille istunnoille, valitse ensin `Yleinen` tai aseta ne komennolla `/config`.
+- **Kontekstin sivun ohje** kertoo tämän.
+- **Tokenidieetti pitäytyy projektin kansiossa:** kun asetusta muutettiin Clauden työskennellessä projektin alikansiossa, modi piti tätä alikansiota projektina. Silloin `Tokenidieetti`-sivu ei mitannut yhtään istuntoa eikä näyttänyt mitään pois jätettynä, ja pois jätetyt työkalut palasivat istuntoon, kunnes se käynnistettiin uudelleen. Modi pitäytyy nyt kansiossa, jossa istunto alkoi.
+- **Tokenidieetti kerralla:** `Tokenidieetti`-sivulla ryhmän nimen vieressä oleva `► jätä kaikki pois` jättää pois kaikki ryhmän ehdotukset, ja `Pois jätetyt` -kohdan vieressä oleva `↺ palauta kaikki` tuo ne kaikki takaisin.
+- **Videot:** neljä lyhyttä, englanniksi selostettua videota esittelee agenttipuun, tietämyskannan, kontekstin sivun ja Tokenidieetin. README ja kolme opasta linkittävät ne.
+
 ## 0.2.0 (2026-11-30)
 
 Tietämyskannan skillit, optimointisivu, Tokenidieetti ja tiivistys paneelista.

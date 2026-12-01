@@ -1,5 +1,21 @@
 # Poznámky k vydaniam
 
+## 0.2.1 (2026-11-30)
+
+Predvolené nastavenia stránky kontextu, dve zmeny Tokenovej diéty a veľké tematické súbory bázy znalostí.
+
+- **Optimalizátor delí veľké tematické súbory:** `► plán` teraz vezme aj každý tematický súbor nad jeho limitom veľkosti a rozdelí ho po sekciách, slovo za slovom, do súborov rovnakej úrovne; mapa jadra uvedie každý nový súbor v riadku jeho rodiča. Súbor, ktorý sa nedá rozdeliť, súbor, ktorý by rozdelenie nechalo nad limitom, a rozdelenie, ktoré vynecháte, sa ponechajú celé a znova sa nenavrhnú, kým nenarastú o desatinu. `plan` s cestou k súboru ho naplánuje znova (pozri [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sk.md)).
+- **Kontrola sa ustáli po jednom uprataní:** nadpisy a hlavičkový riadok rozdeleného súboru sa už nepočítajú ako opakovania a nález, ktorý upratanie zámerne ponechá, sa zaznamená a verdikt ho vynecháva, kým sa jeho text nezmení.
+- **Stránka bázy znalostí hovorí, čo robí:** riadky optimalizátora menujú delenie tematických súborov a to, že celý priechod len preformuluje; `► plán` pulzuje pri tematickom súbore nad jeho limitom; rozpor stojí pod poslednou kontrolou ako váš na rozhodnutie, a kde je jednou jeho stranou riadok učenia v zásadách, stránka menuje riadok `Učenie`, ktorý ho rozhodne. Kým beží kolo Clauda, na stránke nič nepulzuje.
+- **Jadro bez pravidla učenia už stránku nezamyká:** sprevádzaný začiatok skončí, len čo existuje jadro so zásadami. Modrý riadok hovorí, že Claude sa potom učí len na požiadanie. Po `write`, ktorý nič nezapísal, sa `► zapísať` vráti len raz.
+
+- **Zhustenie predvolene samo:** pri prahu mod teraz spustí `/compact` sám na konci kola (prepínač `Samo` na stránke kontextu je zapnutý). Ak ho vypnete, príde namiesto toho tip. Zhustenie stojí jedno volanie zhrnutia a podrobnosti sa stratia.
+- **Predvolene platia nastavenia tejto relácie:** nová relácia začne so zvolenou možnosťou `Táto relácia` na stránke kontextu, takže zmena urobená tam zostane v tej relácii. Ak chcete zmeniť nastavenia aj pre nové relácie, najprv zvoľte `Globálne`, alebo ich nastavte v `/config`.
+- **Pomocník stránky kontextu** to hovorí.
+- **Tokenová diéta sa drží priečinka projektu:** keď sa zmenilo nastavenie, kým Claude pracoval v podpriečinku projektu, mod považoval tento podpriečinok za projekt. Stránka `Tokenová diéta` potom nemerala žiadne relácie a neukazovala nič ako vynechané, pričom vynechané nástroje sa vrátili do relácie, kým sa znova nespustila. Mod sa teraz drží priečinka, v ktorom sa relácia spustila.
+- **Tokenová diéta, všetko naraz:** na stránke `Tokenová diéta` `► vynechať všetky` vedľa názvu skupiny vynechá všetky návrhy tejto skupiny a `↺ vrátiť všetky` vedľa `Vynechané` ich všetky vráti.
+- **Videá:** štyri krátke videá s anglickým komentárom ukazujú strom agentov, bázu znalostí, stránku kontextu a Tokenovú diétu. README a tri príručky na ne odkazujú.
+
 ## 0.2.0 (2026-11-30)
 
 Skilly bázy znalostí, stránka optimalizácií, Tokenová diéta a zhustenie z panela.

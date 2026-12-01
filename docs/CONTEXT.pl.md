@@ -1,6 +1,8 @@
 # Kontekst
 
-> **Nowość w 0.2.0.** Strona kontekstu w panelu: kontekst rozmowy na pierwszy rzut oka, kompaktowanie po naciśnięciu i podpowiedź, gdy kontekst urósł do punktu, w którym kompaktowanie się opłaca, albo, po włączeniu przełącznika, samo kompaktowanie. Czyta to, co Claude Code zgłasza o sesji. Nie uruchamia niczego, co kosztuje tokeny, chyba że potwierdzisz kompaktowanie albo włączysz jego tryb automatyczny, domyślnie wyłączony.
+> **Nowość w 0.2.0.** Strona kontekstu w panelu: kontekst rozmowy na pierwszy rzut oka, kompaktowanie po naciśnięciu i, gdy kontekst urósł do punktu, w którym kompaktowanie się opłaca, samo kompaktowanie, albo, po wyłączeniu przełącznika, tylko podpowiedź. Czyta to, co Claude Code zgłasza o sesji. Od 0.2.1 jej tryb automatyczny jest domyślnie włączony: uruchamia `/compact`, wywołanie podsumowania, które kosztuje tokeny. Po jego wyłączeniu strona nie uruchamia niczego, co kosztuje tokeny, chyba że potwierdzisz kompaktowanie.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Film: strona kontekstu, 1 minuta 4 sekundy"></a><br>Film trwający 1:04, z angielskim komentarzem.</p>
 
 Każde zapytanie wysyłane przez Claude Code niesie całą rozmowę. Cache promptów sprawia, że każdy token jest tani, ale rozmowa jest czytana ponownie przy każdym zapytaniu, więc długa rozmowa kosztuje więcej z każdą turą. Kompaktowanie zastępuje rozmowę podsumowaniem i każde zapytanie po nim niesie mniej. Claude Code kompaktuje sam tylko blisko limitu okna kontekstu albo po mniej więcej godzinie bezczynności. W oknie 1M zostaje więc długi odcinek, w którym każde zapytanie płaci za kilkaset tysięcy tokenów.
 
@@ -33,11 +35,11 @@ Strona kontekstu pokazuje, gdzie stoi rozmowa, i mówi, kiedy kompaktowanie oszc
 
 ## Pierwsze kroki
 
-Naciśnij w panelu `t`, potem `Kontekst`. Nie ma nic do ustawiania: domyślnie panel daje tylko podpowiedź, przy 50%.
+Naciśnij w panelu `t`, potem `Kontekst`. Nie ma nic do ustawiania: domyślnie panel kompaktuje sam przy 50%, z własnymi ustawieniami tej sesji.
 
 1. Pierwszy wiersz strony, `Kontekst`, pokazuje udział i tokeny. Naciśnij go, by kompaktować teraz: panel poprosi o potwierdzenie (`► kompaktuj teraz`).
-2. Gdy przyjdzie podpowiedź (toast, opadający dzwonek, pulsujące `▾` w nagłówku), otwórz stronę i zdecyduj.
-3. Żeby panel kompaktował sam, włącz `Samo`.
+2. Przy progu panel uruchamia `/compact` na końcu tury; log to odnotowuje.
+3. Żeby decydować samemu, wyłącz `Samo`: zamiast tego przychodzi podpowiedź (toast, opadający dzwonek, pulsujące `▾` w nagłówku), a ty otwierasz stronę i decydujesz.
 
 `▾` przed udziałem kontekstu w nagłówku otwiera to samo potwierdzenie z drzewa.
 
@@ -73,7 +75,7 @@ Włączenie `Samo` samo z siebie niczego więc nie uruchamia: decyduje koniec na
 
 ### Podpowiedź
 
-Raz na cykl, czyli do następnego kompaktowania, panel mówi, że kompaktowanie się opłaca:
+Z wyłączonym `Samo` panel raz na cykl, czyli do następnego kompaktowania, mówi, że kompaktowanie się opłaca:
 
 - **toast:** `Kontekst 52%: kompaktowanie teraz oszczędza ~$0.08 na żądanie · ▾ w nagłówku`;
 - **opadający dzwonek** (`Kompaktowanie` na stronie dźwięków);
@@ -84,7 +86,7 @@ Oszczędność to tokeny ponad podstawą po cenie odczytu z cache danego modelu.
 
 ### Samo
 
-Z włączonym `Samo` panel w punkcie sam uruchamia `/compact` na końcu tury, jakby wpisane. Nie przychodzi ani toast, ani dźwięk; log to odnotowuje (`skompaktowany (samo · 45%)`). Jeśli polecenie się nie uruchomi, toast mówi dlaczego.
+Z włączonym `Samo` (domyślnie) panel w punkcie sam uruchamia `/compact` na końcu tury, jakby wpisane. Nie przychodzi ani toast, ani dźwięk; log to odnotowuje (`skompaktowany (samo · 45%)`). Jeśli polecenie się nie uruchomi, toast mówi dlaczego.
 
 ## Ustawienia
 
@@ -93,7 +95,7 @@ Na stronie kontekstu, pod jej stanem:
 | Ustawienie | Domyślnie | |
 |---|---|---|
 | `Próg` | 50% | Udział okna, od którego kompaktowanie się opłaca: od 20% do 90% co 5, albo wyłączony. |
-| `Samo` | wył. | W punkcie panel sam uruchamia `/compact` na końcu tury, zamiast podpowiedzi. Kosztuje to wywołanie podsumowania. |
+| `Samo` | wł. | W punkcie panel sam uruchamia `/compact` na końcu tury, zamiast podpowiedzi. Kosztuje to wywołanie podsumowania. |
 | `Dźwięk` | wł. | Dzwonek podpowiedzi, raz na cykl. Przełącza go też strona dźwięków (`Kompaktowanie`). |
 | `Toast` | wł. | Toast podpowiedzi, raz na cykl. |
 
@@ -101,11 +103,11 @@ Przy wyłączonym progu pozostałe trzy czekają: są przygaszone i zachowują s
 
 ### Globalnie albo ta sesja
 
-Wiersz nad nimi, `Ustawienia  ● Globalne  ○ Ta sesja`, wybiera, które ustawienia obowiązują w tej sesji:
+Wiersz nad nimi, `Ustawienia  ○ Globalne  ● Ta sesja`, wybiera, które ustawienia obowiązują w tej sesji:
 
 - **Globalne:** opcje powyżej, takie same w każdej sesji, tak jak trzyma je `/config`. Zmiana tutaj trafia do `/config`.
-- **Ta sesja:** własne ustawienia sesji, niezależne od `/config`.
-- **Sesja startuje z obydwoma jednakowymi**, wziętymi z opcji globalnych w ich ówczesnym stanie, i trzyma je w swoim zapisie: `/resume` kontynuuje z nimi. Zmiana zrobiona w innej sesji dociera tylko do nowych sesji.
+- **Ta sesja:** własne ustawienia sesji, niezależne od `/config`. Obowiązują domyślnie (od 0.2.1), więc zmiana zrobiona tutaj zostaje w tej sesji.
+- **Sesja startuje z obydwoma jednakowymi**, wziętymi z opcji globalnych w ich ówczesnym stanie, przy czym obowiązują jej własne, i trzyma je w swoim zapisie: `/resume` kontynuuje z nimi. Zmiana zrobiona w innej sesji dociera do nowych sesji tylko wtedy, gdy trafiła do globalnych.
 
 ## Co zyskujesz i kiedy
 
@@ -117,7 +119,7 @@ Odtworzenie naszych własnych lokalnych transkryptów wyceniło regułę, zanim 
 
 Najbardziej opłaca się w długich rozmowach w oknie 1M, które trwają dalej po kompaktowaniu. Mało albo wcale nie opłaca się w krótkiej rozmowie, w sesji, która zaraz się skończy, ani w oknie 200k, gdzie zabezpieczenie trzyma je wyłączone. Może też kosztować więcej, niż oszczędza, gdy praca potrzebuje właśnie omawianych szczegółów: długi wątek debugowania, niedokończona edycja w wielu plikach.
 
-Liczby z odtworzenia są górną granicą dla pieniędzy: nie widzi ono plików czytanych ponownie po kompaktowaniu, utraconych szczegółów ani jakości odpowiedzi. Dlatego panel domyślnie daje tylko podpowiedź.
+Liczby z odtworzenia są górną granicą dla pieniędzy: nie widzi ono plików czytanych ponownie po kompaktowaniu, utraconych szczegółów ani jakości odpowiedzi. Tam, gdzie one ważą więcej, wyłącz `Samo`: panel daje wtedy tylko podpowiedź.
 
 ## Strona w panelu
 
@@ -137,7 +139,7 @@ Naciśnij `t`, potem `Kontekst`. Strona, od góry:
 
 ## Ryzyka
 
-- **Kompaktowanie usuwa szczegóły.** Model może ponownie czytać pliki, pytać jeszcze raz, a czasem się pomylić. Dlatego panel domyślnie daje tylko podpowiedź, a jego pomoc to mówi.
+- **Kompaktowanie usuwa szczegóły.** Model może ponownie czytać pliki, pytać jeszcze raz, a czasem się pomylić. Domyślnie panel kompaktuje sam, a jego pomoc mówi, ile to kosztuje; tam, gdzie praca potrzebuje szczegółów, wyłącz `Samo`, by zamiast tego dostać podpowiedź.
 - **Czekanie.** Kompaktowanie trwa około 80 sekund. Zaczyna się na końcu tury, a wiadomość wpisana w międzyczasie czeka w kolejce.
 - **Podpowiedź mogłaby być natrętna**, gdyby przychodziła często. Zabezpieczenie ponad podstawą i 10-minutowa przerwa ją przerzedzają, a przychodzi raz na cykl.
 - **Claude Code może zmienić własne kompaktowanie.** Sufit 90% i pomiar podstawy nie zależą od tego, jak kompaktuje.

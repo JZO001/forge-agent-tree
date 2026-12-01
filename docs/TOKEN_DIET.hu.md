@@ -2,6 +2,8 @@
 
 > **Új a 0.2.0-ban.** Egy oldal a panelen, amely megméri, mit visz egy projekt minden kérése anélkül, hogy használná, felajánlja a projektben sosem használt eszközök kihagyását, és megjelöli azt az agentet, amely újra és újra ugyanabba a hibába fut. Csak a gépeden lévő fájlokat olvassa, modellt nem hív, és tokenbe sem kerül. Csak akkor változtat valamit, ha megnyomsz egy gombot az oldalán. A még el nem készült részeket az [Ami még nincs meg](#ami-még-nincs-meg) szakasz sorolja fel.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Videó: a Tokendiéta, 1 perc 34 másodperc"></a><br>Egy 1:34 hosszú videó, angol narrációval.</p>
+
 A Claude Code minden kérése többet visz a beszélgetésednél: az eszközei leírását, az igény szerint betölthető eszközök listáját, az MCP-szerverek utasításait, a skillek listáját. Ennek nagy része arra az esetre van ott, ha szükség lenne rá. Egy adott projektben jó része soha nem kell.
 
 A Tokendiéta megnézi, mit használtak valójában egy projekt munkamenetei, összeveti azzal, amit minden kérés visz, és megmutatja a különbséget: kérésenként tokenben és egy hét költségeként. Ahol a bizonyíték erős, felajánlja, hogy egy eszközt vagy egy MCP-szervert kihagy annak a projektnek a munkameneteiből.
@@ -72,9 +74,9 @@ Minden javaslat alatt:
 
 - **`► kihagy`**: kiveszi az eszközt, vagy az MCP-szerver minden eszközét, ennek a projektnek a munkameneteiből. A projekthez a panel saját tárolójában őrzi; fájlt nem ír, a gitben semmi nem változik.
 - **`✕ megtart`**: megtartja, és az oldal többé nem javasolja. A `► kihagy` gombja megmarad, ha meggondolnád magad.
-- **`► mindet kihagy`**: ahol két vagy több javaslat van, egyszerre kihagy minden javaslatot.
+- **`► mindet kihagy`**: egy csoport neve mellett egyszerre kihagyja a csoport összes javaslatát.
 
-A kihagyott eszközök a **Kihagyva** alatt látszanak, azzal, hogy kérésenként mennyit spórolnak, és mindegyik alatt egy **`↺ visszaad`** gombbal. A visszaadott eszköz visszatér, és onnantól megtartottnak számít.
+A kihagyott eszközök a **Kihagyva** alatt látszanak, azzal, hogy kérésenként mennyit spórolnak, és mindegyik alatt egy **`↺ visszaad`** gombbal; a neve mellett a **`↺ mindet visszaad`** mindet visszahozza. A visszaadott eszköz visszatér, és onnantól megtartottnak számít.
 
 **Mikor lép életbe:** a munkamenet eszközlistája azonnal változik, az oldal egy kapcsolójára is. Egy futó beszélgetés a már deklarált eszközeit a következő tömörítéséig megtartja, így a cache-e megmarad; egy csak listázott eszköz egy rövid, a modellnek szóló megjegyzéssel kikerül a listából. Egy új munkamenet már nélkülük indul.
 
@@ -121,8 +123,8 @@ Mindhárom alapból be van kapcsolva, és mindhárom megtalálható a Tokendiét
 - **Az optimalizálások oldalának sora:** `Tokendiéta   ~2.4k kérésenként fölösleges ▸`; mérés közben egy pörgő jel; `▲ 2 új` sárgán a még nem látott javaslatokért, és a `▸` lüktet, ha az oldalon semmi más nem lüktet.
 - **A Tokendiéta oldala**, felülről:
   - a három kapcsoló, mindegyikhez egy magyarázó sorral;
-  - **Eszközök:** `Itt nem használt` kérésenként tokenben, a heti becslés, a csoportok az eszközökkel és a szerverekkel egyenként, minden javaslat `► kihagy   ✕ megtart` gombokkal, egy megtartott `megtartva` jelzéssel;
-  - **Kihagyva**, mindegyik alatt `↺ visszaad`;
+  - **Eszközök:** `Itt nem használt` kérésenként tokenben, a heti becslés, a csoportok az eszközökkel és a szerverekkel egyenként, minden javaslat `► kihagy   ✕ megtart` gombokkal, egy megtartott `megtartva` jelzéssel, és a `► mindet kihagy` a javaslatot tartó csoportok neve mellett;
+  - **Kihagyva**, mellette `↺ mindet visszaad`, mindegyik alatt `↺ visszaad`;
   - **Mérve:** a munkamenetek és a napok, amelyekre épül, és hogy mikor mért;
   - egy megjegyzés.
 - **A fán:** `↻n` egy agent mellett, és egy `▲` a `t` mellett, amíg új javaslatok várnak.

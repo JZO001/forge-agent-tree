@@ -2,6 +2,8 @@
 
 > **Nyt i 0.2.0.** En side i panelet, der måler, hvad hver anmodning i et projekt bærer uden at bruge det, tilbyder at udelade de værktøjer, projektet aldrig bruger, og markerer en agent, der bliver ved med at løbe ind i den samme fejl. Den læser kun filer på din maskine, kalder ingen model og koster ingen tokens. Den ændrer kun noget, når du trykker på en knap på dens side. De dele, der ikke er bygget endnu, er opført under [Hvad den ikke kan endnu](#hvad-den-ikke-kan-endnu).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Tokendiæten, 1 minut 34 sekunder"></a><br>En video på 1:34, fortalt på engelsk.</p>
+
 Hver anmodning, Claude Code sender, bærer mere end din samtale: beskrivelserne af dens værktøjer, listen over de værktøjer, den kan indlæse efter behov, MCP-serverernes instruktioner, listen over skills. Det meste er der, hvis det skulle blive brug for det. I et givet projekt bliver der ofte aldrig brug for en stor del af det.
 
 Tokendiæten ser på, hvad et projekts sessioner faktisk brugte, sammenligner det med, hvad hver anmodning bærer, og viser forskellen, i tokens pr. anmodning og som en uges omkostning. Hvor beviserne er stærke, tilbyder den at udelade et værktøj eller en MCP-server fra det projekts sessioner.
@@ -72,9 +74,9 @@ Under hvert forslag:
 
 - **`► udelad`** tager værktøjet, eller hvert værktøj på MCP-serveren, ud af dette projekts sessioner. Det gemmes for projektet i panelets eget lager; ingen fil skrives, intet i git ændres.
 - **`✕ behold`** beholder det, og siden foreslår det aldrig igen. Dets `► udelad` bliver stående, hvis du skifter mening.
-- **`► udelad alle`**, hvor der er to forslag eller flere, udelader hvert forslag på én gang.
+- **`► udelad alle`**, ved siden af en gruppes navn, udelader alle gruppens forslag på én gang.
 
-Det udeladte vises under **Udeladt**, med hvad det sparer pr. anmodning, og et **`↺ gendan`** under hvert. Når et værktøj er gendannet, vender det tilbage og beholdes fra da af.
+Det udeladte vises under **Udeladt**, med hvad det sparer pr. anmodning, og et **`↺ gendan`** under hvert; **`↺ gendan alle`** ved siden af dets navn gendanner dem alle. Når et værktøj er gendannet, vender det tilbage og beholdes fra da af.
 
 **Hvornår det træder i kraft:** sessionens værktøjsliste ændres med det samme, et skift på siden også. En kørende samtale beholder de værktøjer, den allerede har erklæret, til sin næste komprimering, så dens cache holder; et værktøj, den kun havde på listen, forlader listen med en kort note til modellen. En ny session starter uden dem.
 
@@ -121,8 +123,8 @@ Alle tre er slået til som standard, og alle tre står øverst på Tokendiæt-si
 - **Optimeringssidens række:** `Tokendiæt   ~2.4k ubrugt pr. kald ▸`; mens den måler, en spinner; `▲ 2 nye` i gult for forslag, du ikke har set endnu, og dens `▸` pulserer, når intet andet på siden gør det.
 - **Tokendiæt-siden**, fra toppen:
   - de tre kontakter, hver med en linje om den;
-  - **Værktøjer:** `Ubrugt her` i tokens pr. anmodning, ugens skøn, grupperne med værktøjerne og serverne et for et, hvert forslag med `► udelad   ✕ behold`, et beholdt med `beholdes`;
-  - **Udeladt**, med `↺ gendan` under hvert;
+  - **Værktøjer:** `Ubrugt her` i tokens pr. anmodning, ugens skøn, grupperne med værktøjerne og serverne et for et, hvert forslag med `► udelad   ✕ behold`, et beholdt med `beholdes`, og `► udelad alle` ved siden af en gruppe med forslag;
+  - **Udeladt**, med `↺ gendan alle` ved siden af og `↺ gendan` under hvert;
   - **Målt på:** de sessioner og de dage, den hviler på, og hvornår den målte;
   - en note.
 - **På træet:** `↻n` ved siden af en agent og et `▲` ved siden af `t`, mens nye forslag venter.

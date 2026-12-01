@@ -2,6 +2,8 @@
 
 > **0.2.0'da yeni.** Panelde, bir projenin her isteğinin kullanmadan taşıdığı yükü ölçen, projenin hiç kullanmadığı araçları dışarıda bırakmayı öneren ve aynı hataya tekrar tekrar çarpan bir ajanı işaretleyen bir sayfa. Yalnızca makinendeki dosyaları okur, hiçbir model çağırmaz ve token harcamaz. Bir şeyi yalnızca sayfasındaki bir düğmeye bastığında değiştirir. Henüz yapılmamış kısımlar [Henüz olmayanlar](#henüz-olmayanlar) bölümünde sıralanmıştır.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Token Diyeti, 1 dakika 34 saniye"></a><br>1:34 uzunluğunda, İngilizce anlatımlı bir video.</p>
+
 Claude Code'un gönderdiği her istek konuşmandan fazlasını taşır: araçlarının açıklamalarını, istenince yüklenebilen araçların listesini, MCP sunucularının talimatlarını, skill listesini. Bunların çoğu gerekirse diye oradadır. Belirli bir projede ise çoğu hiç gerekmez.
 
 Token Diyeti, bir projenin oturumlarının gerçekte neyi kullandığına bakar, bunu her isteğin taşıdığıyla karşılaştırır ve farkı gösterir: istek başına token olarak ve bir haftanın maliyeti olarak. Kanıtın güçlü olduğu yerde, bir aracı ya da MCP sunucusunu o projenin oturumlarından çıkarmayı önerir.
@@ -72,9 +74,9 @@ Her önerinin altında:
 
 - **`► çıkar`** aracı ya da MCP sunucusunun tüm araçlarını bu projenin oturumlarından çıkarır. Proje için panelin kendi deposunda tutulur; hiçbir dosya yazılmaz, git'te hiçbir şey değişmez.
 - **`✕ tut`** onu tutar ve sayfa onu bir daha asla önermez. Fikrini değiştirirsen diye `► çıkar` düğmesi kalır.
-- **`► tümünü çıkar`,** iki ya da daha fazla öneri olduğunda, tüm önerileri bir kerede çıkarır.
+- **`► tümünü çıkar`,** bir grubun adının yanında, o grubun tüm önerilerini bir kerede çıkarır.
 
-Çıkarılanlar **Çıkarılanlar** altında, bir istekte kazandırdıklarıyla görünür; her birinin altında bir **`↺ geri getir`** vardır. Geri getirilen araç döner ve bundan sonra tutulur.
+Çıkarılanlar **Çıkarılanlar** altında, bir istekte kazandırdıklarıyla görünür; her birinin altında bir **`↺ geri getir`** vardır; bu başlığın yanındaki **`↺ tümünü geri getir`** hepsini geri getirir. Geri getirilen araç döner ve bundan sonra tutulur.
 
 **Ne zaman etkili olur:** oturumun araç listesi hemen değişir; sayfadaki bir anahtar da öyle. Süren bir konuşma, sonraki sıkıştırmasına kadar önceden bildirdiği araçları korur, böylece önbelleği yerinde kalır; yalnızca listelediği bir araç, modele kısa bir notla listeden çıkar. Yeni bir oturum onlarsız başlar.
 
@@ -121,8 +123,8 @@ Oturum artık onu sunmaz ve çağrısı bir gerekçeyle reddedilir. Sayfayı aç
 - **Optimizasyonlar sayfasının satırı:** `Token Diyeti   istek başına ~2.4k kullanılmıyor ▸`; ölçerken bir döner işaret; henüz görmediğin öneriler için sarı `▲ 2 yeni`, ve sayfada başka hiçbir şey atmadığında onun `▸` işareti atar.
 - **Token Diyeti sayfası,** yukarıdan:
   - üç anahtar, her birinin hakkında bir satırla;
-  - **Araçlar:** istek başına token olarak `Burada kullanılmayan`, haftanın tahmini, araçların ve sunucuların tek tek göründüğü gruplar, her öneri `► çıkar   ✕ tut` ile, tutulan ise `tutuluyor` ile;
-  - **Çıkarılanlar,** her birinin altında `↺ geri getir` ile;
+  - **Araçlar:** istek başına token olarak `Burada kullanılmayan`, haftanın tahmini, araçların ve sunucuların tek tek göründüğü gruplar, her öneri `► çıkar   ✕ tut` ile, tutulan ise `tutuluyor` ile, öneri içeren bir grubun yanında da `► tümünü çıkar`;
+  - **Çıkarılanlar,** yanında `↺ tümünü geri getir` ile, her birinin altında da `↺ geri getir` ile;
   - **Ölçüm kapsamı:** dayandığı oturumlar ve günler, ve ne zaman ölçtüğü;
   - bir not.
 - **Ağaçta:** bir ajanın yanında `↻n`, ve yeni öneriler beklerken `t` yanında bir `▲`.

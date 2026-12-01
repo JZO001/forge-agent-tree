@@ -2,6 +2,8 @@
 
 > **Nouveau dans la 0.2.0.** Une page du panneau qui mesure ce que chaque requête d’un projet porte sans s’en servir, propose d’écarter les outils que le projet n’utilise jamais, et signale un agent qui retombe sans cesse sur la même erreur. Elle ne lit que des fichiers de votre machine, n’appelle aucun modèle et ne coûte aucun token. Elle ne change quelque chose que lorsque vous appuyez sur un bouton de sa page. Les parties qui ne sont pas encore construites sont listées sous [Ce qui manque encore](#ce-qui-manque-encore).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Vidéo : le régime de tokens, 1 minute 34 secondes"></a><br>Une vidéo de 1:34, commentée en anglais.</p>
+
 Chaque requête qu’envoie Claude Code porte plus que votre conversation : les descriptions de ses outils, la liste des outils qu’il peut charger à la demande, les instructions des serveurs MCP, la liste des skills. Presque tout cela est là au cas où. Dans un projet donné, une bonne part ne sert jamais.
 
 Le Régime de tokens regarde ce que les sessions d’un projet ont réellement utilisé, le compare à ce que chaque requête porte, et montre la différence, en tokens par requête et en coût hebdomadaire. Là où les preuves sont solides, il propose d’écarter un outil ou un serveur MCP des sessions de ce projet.
@@ -72,9 +74,9 @@ Sous chaque proposition :
 
 - **`► écarter`** retire l’outil, ou tous les outils du serveur MCP, des sessions de ce projet. C’est conservé pour le projet dans le stockage propre du panneau ; aucun fichier n’est écrit, rien ne change dans git.
 - **`✕ garder`** le garde, et la page ne le propose plus jamais. Son `► écarter` reste, au cas où vous changeriez d’avis.
-- **`► tout écarter`**, quand il y a deux propositions ou plus, écarte toutes les propositions d’un coup.
+- **`► tout écarter`**, à côté du nom d’un groupe, écarte toutes les propositions du groupe d’un coup.
 
-Ce qui est écarté s’affiche sous **Écartés**, avec ce que cela économise par requête, et un **`↺ rétablir`** sous chacun. Une fois rétabli, un outil revient et est gardé à partir de là.
+Ce qui est écarté s’affiche sous **Écartés**, avec ce que cela économise par requête, et un **`↺ rétablir`** sous chacun ; **`↺ tout rétablir`** à côté de ce titre les rétablit tous. Une fois rétabli, un outil revient et est gardé à partir de là.
 
 **Quand cela prend effet :** la liste des outils de la session change aussitôt, un interrupteur de la page aussi. Une conversation en cours garde les outils qu’elle a déjà déclarés jusqu’à son prochain compactage, si bien que son cache tient ; un outil qu’elle n’a fait que lister quitte la liste avec une courte note au modèle. Une nouvelle session démarre sans eux.
 
@@ -121,8 +123,8 @@ Les trois sont activés par défaut, et les trois se trouvent en haut de la page
 - **La ligne de la page des optimisations :** `Régime de tokens   ~2.4k inutilisés par requête ▸` ; pendant la mesure, un spinner ; `▲ 2 nouvelles` en jaune pour les propositions que vous n’avez pas encore vues, et son `▸` pulse quand rien d’autre sur la page ne le fait.
 - **La page du Régime de tokens**, du haut vers le bas :
   - les trois interrupteurs, chacun avec une ligne à son sujet ;
-  - **Outils :** `Inutilisé ici` en tokens par requête, l’estimation hebdomadaire, les groupes avec les outils et les serveurs un par un, chaque proposition avec `► écarter   ✕ garder`, une proposition gardée avec `gardé` ;
-  - **Écartés**, avec `↺ rétablir` sous chacun ;
+  - **Outils :** `Inutilisé ici` en tokens par requête, l’estimation hebdomadaire, les groupes avec les outils et les serveurs un par un, chaque proposition avec `► écarter   ✕ garder`, une proposition gardée avec `gardé`, et `► tout écarter` à côté d’un groupe qui a des propositions ;
+  - **Écartés**, avec `↺ tout rétablir` à côté et `↺ rétablir` sous chacun ;
   - **Mesuré sur :** les sessions et les jours sur lesquels elle repose, et quand elle a mesuré ;
   - une note.
 - **Sur l’arbre :** `↻n` à côté d’un agent, et un `▲` à côté de `t` tant que de nouvelles propositions attendent.

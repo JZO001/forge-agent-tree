@@ -1,5 +1,21 @@
 # Note di rilascio
 
+## 0.2.1 (2026-11-30)
+
+Le impostazioni predefinite della pagina del contesto, due modifiche alla dieta dei token e i grandi file tematici della base di conoscenza.
+
+- **L'ottimizzatore divide i grandi file tematici:** `► piano` ora prende anche ogni file tematico oltre il suo limite di dimensione e lo divide per sezioni, parola per parola, in file dello stesso livello; la mappa del nucleo nomina ogni nuovo file nella riga del suo genitore. Un file che non si divide, un file che una divisione lascerebbe oltre il limite e una divisione che lasci fuori restano interi, e non vengono riproposti finché non crescono di un decimo. `plan` con il percorso di un file lo ripianifica (vedi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.it.md)).
+- **La verifica si assesta dopo un solo riordino:** i titoli e la riga d'intestazione di un file diviso non contano più come ripetizioni, e un rilievo che il riordino lascia così di proposito viene registrato e lasciato fuori dal verdetto finché il suo testo non cambia.
+- **La pagina della base di conoscenza dice cosa fa:** le righe dell'ottimizzatore nominano la divisione dei file tematici, e che il passaggio completo riformula soltanto; `► piano` pulsa per un file tematico oltre il suo limite; una contraddizione compare sotto l'ultima verifica come decisione tua, e dove è la riga di apprendimento della policy, la pagina nomina la riga `Apprendimento` che la risolve. Mentre gira il turno di Claude, nulla nella pagina pulsa.
+- **Un nucleo senza la regola di apprendimento non blocca più la pagina:** l'avvio guidato finisce quando c'è un nucleo con una policy. Una riga blu dice che Claude allora impara solo su richiesta. Dopo un `write` che non ha scritto nulla, `► scrivi` torna solo una volta.
+
+- **Compattazione da sola per impostazione predefinita:** alla soglia il mod ora esegue da sé `/compact` alla fine di un turno (`Da solo` della pagina del contesto è attivo). Disattivalo per avere invece il suggerimento. Una compattazione costa una chiamata di riassunto, e i dettagli vanno persi.
+- **Valgono per impostazione predefinita le impostazioni di questa sessione:** una nuova sessione parte con `Questa sessione` scelta nella pagina del contesto, quindi una modifica fatta lì resta in quella sessione. Per cambiare le impostazioni anche per le nuove sessioni, scegli prima `Globale`, o impostale in `/config`.
+- **L'aiuto della pagina del contesto** lo dice.
+- **La dieta dei token si attiene alla cartella del progetto:** quando un'opzione cambiava mentre Claude lavorava in una sottocartella del progetto, il mod scambiava quella sottocartella per il progetto. La pagina `Dieta dei token` allora non misurava nessuna sessione e non mostrava nulla di escluso, e gli strumenti esclusi tornavano nella sessione finché questa non veniva riavviata. Ora il mod si attiene alla cartella in cui la sessione è partita.
+- **La dieta dei token, tutto in una volta:** nella pagina `Dieta dei token`, `► escludi tutti` accanto al nome di un gruppo esclude tutte le proposte di quel gruppo, e `↺ ripristina tutti` accanto a `Esclusi` li riporta tutti.
+- **Video:** quattro brevi video, con narrazione in inglese, mostrano l'albero degli agenti, la base di conoscenza, la pagina del contesto e la Dieta dei token. Il README e le tre guide li collegano.
+
 ## 0.2.0 (2026-11-30)
 
 Le skill della base di conoscenza, la pagina delle ottimizzazioni, la dieta dei token e la compattazione dal pannello.

@@ -2,6 +2,8 @@
 
 > **Nou în 0.2.0.** O pagină în panou care măsoară ce poartă fiecare cerere a unui proiect fără să folosească, propune omiterea instrumentelor pe care proiectul nu le folosește niciodată și marchează un agent care dă tot peste aceeași eroare. Citește doar fișiere de pe calculatorul tău, nu apelează niciun model și nu costă tokeni. Schimbă ceva doar când apeși un buton de pe pagina ei. Părțile care nu sunt încă construite sunt listate la [Ce nu este încă](#ce-nu-este-încă).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Videoclip: Dieta de tokeni, 1 minut și 34 de secunde"></a><br>Un videoclip de 1:34, narat în engleză.</p>
+
 Fiecare cerere pe care o trimite Claude Code poartă mai mult decât conversația ta: descrierile instrumentelor lui, lista instrumentelor pe care le poate încărca la cerere, instrucțiunile serverelor MCP, lista skill-urilor. Cea mai mare parte e acolo pentru cazul în care va fi nevoie de ea. Într-un proiect anume, mare parte din ea nu e folosită niciodată.
 
 Dieta de tokeni se uită la ce au folosit efectiv sesiunile unui proiect, compară cu ce poartă fiecare cerere și arată diferența, în tokeni pe cerere și ca cost al unei săptămâni. Unde dovezile sunt puternice, propune omiterea unui instrument sau a unui server MCP din sesiunile acelui proiect.
@@ -72,9 +74,9 @@ Sub fiecare propunere:
 
 - **`► omite`** scoate instrumentul, sau fiecare instrument al serverului MCP, din sesiunile acestui proiect. Se ține pentru proiect în depozitul propriu al panoului; nu se scrie niciun fișier, nimic nu se schimbă în git.
 - **`✕ păstrează`** îl păstrează, iar pagina nu-l mai propune niciodată. `► omite` rămâne, dacă te răzgândești.
-- **`► omite toate`**, unde sunt două propuneri sau mai multe, omite toate propunerile deodată.
+- **`► omite toate`**, lângă numele unei grupe, omite deodată toate propunerile grupei.
 
-Ce este omis se arată sub **Omise**, cu ce economisește pe cerere, și cu un **`↺ readu`** sub fiecare. Readus, un instrument se întoarce și este păstrat de atunci încolo.
+Ce este omis se arată sub **Omise**, cu ce economisește pe cerere, și cu un **`↺ readu`** sub fiecare; **`↺ readu toate`**, lângă acest nume, le readuce pe toate. Readus, un instrument se întoarce și este păstrat de atunci încolo.
 
 **Când intră în vigoare:** lista de instrumente a sesiunii se schimbă imediat, și o comutare de pe pagină la fel. O conversație în curs păstrează instrumentele pe care le-a declarat deja până la următoarea compactare, ca să-i reziste cache-ul; un instrument pe care l-a doar listat iese din listă cu o scurtă notă pentru model. O sesiune nouă pornește fără ele.
 
@@ -121,8 +123,8 @@ Toate trei sunt pornite implicit, și toate trei sunt sus pe pagina Dietei de to
 - **Rândul paginii optimizărilor:** `Dietă de tokeni   ~2.4k nefolosiți pe cerere ▸`; cât măsoară, un spinner; `▲ 2 noi` în galben pentru propuneri pe care nu le-ai văzut încă, iar `▸` pulsează când nimic altceva de pe pagină nu pulsează.
 - **Pagina Dietei de tokeni**, de sus:
   - cele trei comutatoare, fiecare cu o linie despre el;
-  - **Instrumente:** `Nefolosit aici` în tokeni pe cerere, estimarea săptămânii, grupele cu instrumentele și serverele unul câte unul, fiecare propunere cu `► omite   ✕ păstrează`, una păstrată cu `păstrat`;
-  - **Omise**, cu `↺ readu` sub fiecare;
+  - **Instrumente:** `Nefolosit aici` în tokeni pe cerere, estimarea săptămânii, grupele cu instrumentele și serverele unul câte unul, fiecare propunere cu `► omite   ✕ păstrează`, una păstrată cu `păstrat`, și `► omite toate` lângă o grupă cu propuneri;
+  - **Omise**, cu `↺ readu toate` alături și `↺ readu` sub fiecare;
   - **Măsurat pe:** sesiunile și zilele pe care se sprijină și când a măsurat;
   - o notă.
 - **În arbore:** `↻n` lângă un agent și un `▲` lângă `t` cât timp așteaptă propuneri noi.

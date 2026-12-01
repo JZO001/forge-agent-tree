@@ -1,5 +1,21 @@
 # Release-opmerkingen
 
+## 0.2.1 (2026-11-30)
+
+De standaardwaarden van de contextpagina, twee wijzigingen aan het Tokendieet en de grote themabestanden van de kennisbank.
+
+- **De optimalisator splitst grote themabestanden:** `► plan` neemt nu ook elk themabestand boven zijn groottelimiet en splitst het per sectie, woord voor woord, in bestanden op hetzelfde niveau; de kaart van de kern noemt elk nieuw bestand in de rij van zijn ouder. Een bestand dat zich niet laat delen, een bestand dat een splitsing boven de limiet zou laten, en een splitsing die je weglaat, blijven heel, en worden niet opnieuw voorgesteld tot ze met een tiende zijn gegroeid. `plan` met het pad van een bestand plant het opnieuw (zie [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md)).
+- **De controle komt tot rust na één opruiming:** koppen en de kopregel van een gesplitst bestand tellen niet meer als herhalingen, en een bevinding die de opruiming bewust houdt, wordt vastgelegd en buiten het oordeel gelaten tot haar tekst verandert.
+- **De kennisbankpagina zegt wat ze doet:** de regels van de optimalisator noemen de splitsing van de themabestanden, en dat de volledige ronde alleen herformuleert; `► plan` pulseert voor een themabestand boven zijn limiet; een tegenstrijdigheid staat onder de laatste controle als iets waarover jij beslist, en waar het de leerregel van het beleid is, noemt de pagina de rij `Leren` die haar beslecht. Terwijl de beurt van Claude loopt, pulseert er niets op de pagina.
+- **Een kern zonder de leerregel blokkeert de pagina niet meer:** de begeleide start eindigt zodra er een kern met een beleid is. Een blauwe regel zegt dat Claude dan alleen op verzoek leert. Na een `write` die niets schreef, komt `► schrijven` maar één keer terug.
+
+- **Standaard zelf comprimeren:** bij de drempel voert de mod nu aan het eind van een beurt zelf `/compact` uit (`Zelf` op de contextpagina staat aan). Zet het uit voor de tip in plaats daarvan. Een compressie kost een samenvattingsaanroep, en details gaan verloren.
+- **Standaard gelden de instellingen van deze sessie:** een nieuwe sessie start met `Deze sessie` gekozen op de contextpagina, dus een wijziging daar blijft in die sessie. Om de instellingen ook voor nieuwe sessies te wijzigen, kies je eerst `Globaal`, of stel je ze in via `/config`.
+- **De help van de contextpagina** zegt dat ook.
+- **Het Tokendieet houdt zich aan de projectmap:** als er een optie veranderde terwijl Claude in een submap van het project werkte, zag de mod die submap aan voor het project. De pagina `Tokendieet` mat dan geen sessies en toonde niets als weggelaten, en de weggelaten tools kwamen terug in de sessie tot die opnieuw werd gestart. De mod houdt zich nu aan de map waarin de sessie startte.
+- **Het Tokendieet, alles in één keer:** op de pagina `Tokendieet` laat `► alle weglaten` naast de naam van een groep alle voorstellen van die groep weg, en zet `↺ alle terugzetten` naast `Weggelaten` ze allemaal terug.
+- **Video's:** vier korte video's met Engelse uitleg laten de agentboom, de kennisbank, de contextpagina en het Tokendieet zien. De README en de drie gidsen linken ernaar.
+
 ## 0.2.0 (2026-11-30)
 
 De kennisbankskills, de optimalisatiepagina, het Tokendieet en comprimeren vanuit het paneel.

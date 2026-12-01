@@ -1,5 +1,21 @@
 # Note de versiune
 
+## 0.2.1 (2026-11-30)
+
+Valorile implicite ale paginii contextului, două schimbări la Dieta de tokeni și fișierele tematice mari ale bazei de cunoștințe.
+
+- **Optimizatorul împarte fișierele tematice mari:** `► plan` ia acum și fiecare fișier tematic peste limita lui de dimensiune și îl împarte pe secțiuni, cuvânt cu cuvânt, în fișiere de același nivel; harta nucleului numește fiecare fișier nou în rândul părintelui lui. Un fișier care nu se împarte, un fișier pe care o împărțire l-ar lăsa peste limită și o împărțire pe care o lași deoparte sunt păstrate întregi și nu mai sunt propuse până nu cresc cu o zecime. `plan` cu calea unui fișier îl planifică din nou (vezi [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md)).
+- **Analiza se stabilizează după o singură ordonare:** titlurile și linia de antet a unui fișier împărțit nu se mai numără ca repetiții, iar o constatare pe care ordonarea o păstrează intenționat se înregistrează și rămâne în afara verdictului până când textul ei se schimbă.
+- **Pagina bazei de cunoștințe spune ce face:** liniile optimizatorului numesc împărțirea fișierelor tematice și faptul că trecerea completă doar reformulează; `► plan` pulsează pentru un fișier tematic peste limita lui; o contradicție apare sub ultima analiză ca decizia ta, iar unde este linia de învățare a politicii, pagina numește rândul `Învățare` care o rezolvă. Cât rulează tura lui Claude, nimic nu pulsează pe pagină.
+- **Un nucleu fără regula de învățare nu mai blochează pagina:** pornirea ghidată se încheie de îndată ce există un nucleu cu o politică. O linie albastră spune că Claude învață atunci doar la cerere. După un `write` care n-a scris nimic, `► scrie` revine doar o dată.
+
+- **Compactare de la sine, implicit:** la prag modul rulează acum singur `/compact` la sfârșitul unei ture (`Singur` de pe pagina contextului e pornit). Oprește-l ca să primești în schimb sugestia. O compactare costă un apel de rezumat, iar detaliile se pierd.
+- **Setările acestei sesiuni sunt în vigoare implicit:** o sesiune nouă pornește cu `Această sesiune` aleasă pe pagina contextului, așa că o schimbare făcută acolo rămâne în acea sesiune. Ca să schimbi setările și pentru sesiunile noi, alege întâi `Global` sau setează-le în `/config`.
+- **Ajutorul paginii contextului** o spune.
+- **Dieta de tokeni se ține de folderul proiectului:** când se schimba o opțiune în timp ce Claude lucra într-un subfolder al proiectului, modul lua acel subfolder drept proiect. Pagina `Dietă de tokeni` nu măsura atunci nicio sesiune și nu arăta nimic omis, iar instrumentele omise reveneau în sesiune până când aceasta era pornită din nou. Modul se ține acum de folderul în care a pornit sesiunea.
+- **Dieta de tokeni, totul deodată:** pe pagina `Dietă de tokeni`, `► omite toate` lângă numele unei grupe omite toate propunerile acelei grupe, iar `↺ readu toate` lângă `Omise` le readuce pe toate.
+- **Videoclipuri:** patru videoclipuri scurte, narate în engleză, arată arborele de agenți, baza de cunoștințe, pagina contextului și Dieta de tokeni. README-ul și cele trei ghiduri le leagă.
+
 ## 0.2.0 (2026-11-30)
 
 Skill-urile bazei de cunoștințe, pagina de optimizări, Dieta de tokeni și compactarea din panou.

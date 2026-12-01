@@ -2,6 +2,8 @@
 
 > **Nytt i 0.2.0.** En side i panelet som måler hva hver forespørsel i et prosjekt bærer uten å bruke det, tilbyr å utelate verktøyene prosjektet aldri bruker, og markerer en agent som stadig løper inn i samme feil. Den leser bare filer på maskinen din, kaller ingen modell og koster ingen tokens. Den endrer noe bare når du trykker på en knapp på siden dens. Delene som ikke er bygd ennå, står oppført under [Hva den ikke gjør ennå](#hva-den-ikke-gjør-ennå).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Tokendietten, 1 minutt 34 sekunder"></a><br>En video på 1:34, fortalt på engelsk.</p>
+
 Hver forespørsel Claude Code sender, bærer mer enn samtalen din: beskrivelsene av verktøyene, lista over verktøyene den kan laste ved behov, MCP-serverenes instruksjoner, lista over skills. Mesteparten er der i tilfelle den trengs. I et gitt prosjekt trengs mye av den aldri.
 
 Tokendiett ser på hva et prosjekts økter faktisk brukte, sammenligner det med det hver forespørsel bærer, og viser forskjellen, i tokens per forespørsel og som en ukes kostnad. Der belegget er sterkt, tilbyr den å utelate et verktøy eller en MCP-server fra prosjektets økter.
@@ -72,9 +74,9 @@ Under hvert forslag:
 
 - **`► utelat`** tar verktøyet, eller hvert verktøy på MCP-serveren, ut av dette prosjektets økter. Det beholdes for prosjektet i panelets eget lager; ingen fil skrives, ingenting i git endres.
 - **`✕ behold`** beholder det, og siden foreslår det aldri igjen. Dets `► utelat` blir stående, i tilfelle du ombestemmer deg.
-- **`► utelat alle`**, der det er to forslag eller flere, utelater hvert forslag på én gang.
+- **`► utelat alle`**, ved siden av navnet på en gruppe, utelater alle gruppens forslag på én gang.
 
-Det som er utelatt, vises under **Utelatt**, med hva det sparer per forespørsel, og en **`↺ gjenopprett`** under hvert. Når et verktøy gjenopprettes, kommer det tilbake og beholdes fra da av.
+Det som er utelatt, vises under **Utelatt**, med hva det sparer per forespørsel, og en **`↺ gjenopprett`** under hvert; **`↺ gjenopprett alle`** ved siden av navnet gjenoppretter alle sammen. Når et verktøy gjenopprettes, kommer det tilbake og beholdes fra da av.
 
 **Når det trer i kraft:** øktens verktøyliste endres med en gang, en bryter på siden også. En samtale som pågår, beholder verktøyene den allerede har deklarert til neste komprimering, så cachen dens holder; et verktøy den bare listet, forsvinner fra lista med en kort merknad til modellen. En ny økt starter uten dem.
 
@@ -121,8 +123,8 @@ Alle tre er på som standard, og alle tre står øverst på Tokendiett-siden og 
 - **Raden på optimeringssiden:** `Tokendiett   ~2.4k ubrukt per kall ▸`; mens den måler, en spinner; `▲ 2 nye` i gult for forslag du ikke har sett ennå, og dens `▸` pulserer når ingenting annet på siden gjør det.
 - **Tokendiett-siden**, fra toppen:
   - de tre bryterne, hver med en linje om seg;
-  - **Verktøy:** `Ubrukt her` i tokens per forespørsel, ukeanslaget, gruppene med verktøyene og serverne én etter én, hvert forslag med `► utelat   ✕ behold`, et beholdt med `beholdes`;
-  - **Utelatt**, med `↺ gjenopprett` under hvert;
+  - **Verktøy:** `Ubrukt her` i tokens per forespørsel, ukeanslaget, gruppene med verktøyene og serverne én etter én, hvert forslag med `► utelat   ✕ behold`, et beholdt med `beholdes`, og `► utelat alle` ved siden av en gruppe med forslag;
+  - **Utelatt**, med `↺ gjenopprett alle` ved siden av og `↺ gjenopprett` under hvert;
   - **Målt på:** øktene og dagene den hviler på, og når den målte;
   - en merknad.
 - **På treet:** `↻n` ved siden av en agent, og en `▲` ved siden av `t` mens nye forslag venter.

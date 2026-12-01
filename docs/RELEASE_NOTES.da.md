@@ -1,5 +1,21 @@
 # Udgivelsesnoter
 
+## 0.2.1 (2026-11-30)
+
+Kontekstsidens standardindstillinger, to ændringer i Tokendiæten og vidensbasens store emnefiler.
+
+- **Optimereren deler store emnefiler op:** `► plan` tager nu også hver emnefil over sin størrelsesgrænse og deler den op efter afsnit, ord for ord, i filer på samme niveau; kernens kort nævner hver ny fil i forælderens række. En fil, der ikke kan deles, en fil, som en opdeling ville efterlade over grænsen, og en opdeling, du udelader, beholdes hele og foreslås ikke igen, før de er vokset med en tiendedel. `plan` med en fils sti planlægger en igen (se [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.da.md)).
+- **Tjekket falder til ro efter én oprydning:** overskrifter og en opdelt fils indledende linje tæller ikke længere som gentagelser, og et fund, som oprydningen beholder med vilje, registreres og udelades af dommen, indtil dets tekst ændres.
+- **Vidensbasesiden siger, hvad den gør:** optimererens linjer nævner emnefilernes opdeling, og at den fulde gennemgang kun omformulerer; `► plan` pulserer for en emnefil over sin grænse; en modsigelse står under det seneste tjek som din at afgøre, og hvor den gælder politikkens læringslinje, nævner siden rækken `Læring`, der afgør den. Mens Claudes runde kører, pulserer intet på siden.
+- **En kerne uden læringsreglen låser ikke længere siden:** den guidede start slutter, så snart der er en kerne med en politik. En blå linje siger, at Claude så kun lærer på opfordring. Efter en `write`, der ikke skrev noget, kommer `► skriv` kun tilbage én gang.
+
+- **Komprimering af sig selv som standard:** ved tærsklen kører moden nu selv `/compact` ved slutningen af en runde (kontekstsidens `Selv` er slået til). Slå den fra for at få tippet i stedet. En komprimering koster et resumékald, og detaljer går tabt.
+- **Denne sessions indstillinger gælder som standard:** en ny session starter med `Denne session` valgt på kontekstsiden, så en ændring foretaget dér bliver i den session. For også at ændre indstillingerne for nye sessioner skal du vælge `Global` først eller sætte dem i `/config`.
+- **Kontekstsidens hjælp** siger det.
+- **Tokendiæten holder sig til projektets mappe:** når en indstilling blev ændret, mens Claude arbejdede i en undermappe af projektet, opfattede moden den undermappe som projektet. `Tokendiæt`-siden målte så ingen sessioner og viste intet som udeladt, og de udeladte værktøjer kom tilbage i sessionen, indtil den blev startet igen. Moden holder sig nu til den mappe, sessionen startede i.
+- **Tokendiæten, alt på én gang:** på `Tokendiæt`-siden udelader `► udelad alle` ved siden af en gruppes navn alle gruppens forslag, og `↺ gendan alle` ved siden af `Udeladt` gendanner dem alle.
+- **Videoer:** fire korte videoer, fortalt på engelsk, viser agenttræet, vidensbasen, kontekstsiden og Tokendiæten. README og de tre vejledninger linker til dem.
+
 ## 0.2.0 (2026-11-30)
 
 Vidensbase-skillsene, optimeringssiden, Tokendiæten og komprimering fra panelet.

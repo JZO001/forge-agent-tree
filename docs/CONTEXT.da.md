@@ -1,6 +1,8 @@
 # Kontekst
 
-> **Nyt i 0.2.0.** Kontekstsiden i panelet: samtalens kontekst med ét blik, en komprimering ved et tryk og et tip, når konteksten er vokset dertil, hvor det betaler sig at komprimere, eller, med en kontakt, selve komprimeringen. Den læser, hvad Claude Code rapporterer om sessionen. Den kører intet, der koster tokens, medmindre du bekræfter en komprimering eller slår dens automatiske tilstand til, som er slået fra som standard.
+> **Nyt i 0.2.0.** Kontekstsiden i panelet: samtalens kontekst med ét blik, en komprimering ved et tryk og, når konteksten er vokset dertil, hvor det betaler sig at komprimere, selve komprimeringen, eller, med en kontakt, kun et tip. Den læser, hvad Claude Code rapporterer om sessionen. Siden 0.2.1 er dens automatiske tilstand slået til som standard: den kører `/compact`, et resumékald, der koster tokens. Slået fra kører siden intet, der koster tokens, medmindre du bekræfter en komprimering.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: kontekstsiden, 1 minut 4 sekunder"></a><br>En video på 1:04, fortalt på engelsk.</p>
 
 Hver anmodning, Claude Code sender, bærer hele samtalen. Prompt-cachen gør hver token billig, men samtalen læses igen ved hver anmodning, så en lang samtale koster mere for hver runde. En komprimering erstatter samtalen med et resumé, og hver anmodning efter den bærer mindre. Claude Code komprimerer kun selv nær kontekstvinduets grænse eller efter omkring en times inaktivitet. På et vindue på 1M efterlader det en lang strækning, hvor hver anmodning betaler for flere hundredtusinde tokens.
 
@@ -33,11 +35,11 @@ Kontekstsiden viser, hvor samtalen står, og siger, hvornår en komprimering vil
 
 ## Kom i gang
 
-Tryk på `t` i panelet, så `Kontekst`. Der er intet at sætte op: som standard giver panelet kun et tip, ved 50%.
+Tryk på `t` i panelet, så `Kontekst`. Der er intet at sætte op: som standard komprimerer panelet selv ved 50%, med denne sessions egne indstillinger.
 
 1. Sidens første række, `Kontekst`, viser andelen og antallet af tokens. Tryk på den for at komprimere nu: et panel beder dig bekræfte (`► komprimér nu`).
-2. Når tippet kommer (en toast, et faldende klokkespil, headerens `▾`, der pulserer), så åbn siden og beslut dig.
-3. For at lade panelet komprimere selv skal du slå `Selv` til.
+2. Ved tærsklen kører panelet `/compact` ved rundens slut; loggen noterer det.
+3. For at bestemme selv skal du slå `Selv` fra: så kommer der et tip i stedet (en toast, et faldende klokkespil, headerens `▾`, der pulserer), og du åbner siden og beslutter dig.
 
 `▾` foran kontekstandelen i headeren åbner den samme bekræftelse fra træet.
 
@@ -73,7 +75,7 @@ Så at slå `Selv` til starter ikke noget i sig selv: slutningen af det næste s
 
 ### Tippet
 
-Én gang pr. cyklus, det vil sige indtil den næste komprimering, siger panelet, at det betaler sig at komprimere:
+Med `Selv` slået fra siger panelet én gang pr. cyklus, det vil sige indtil den næste komprimering, at det betaler sig at komprimere:
 
 - **en toast:** `Kontekst 52%: at komprimere nu sparer ~$0.08 pr. forespørgsel · ▾ i overskriften`;
 - **et faldende klokkespil** (`Komprimering` på lydsiden);
@@ -84,7 +86,7 @@ Besparelsen er de tokens, der ligger over bunden, til modellens pris for cachel�
 
 ### Selv
 
-Med `Selv` slået til kører panelet selv `/compact` ved punktet, ved rundens slut, som om du havde skrevet det. Ingen toast og ingen lyd kommer; loggen noterer det (`komprimeret (auto · 45%)`). Hvis kommandoen ikke kører, siger en toast hvorfor.
+Med `Selv` slået til (standard) kører panelet selv `/compact` ved punktet, ved rundens slut, som om du havde skrevet det. Ingen toast og ingen lyd kommer; loggen noterer det (`komprimeret (auto · 45%)`). Hvis kommandoen ikke kører, siger en toast hvorfor.
 
 ## Indstillingerne
 
@@ -93,7 +95,7 @@ På kontekstsiden, under dens tilstand:
 | Indstilling | Standard | |
 |---|---|---|
 | `Tærskel` | 50% | Den andel af vinduet, hvorfra det betaler sig at komprimere: 20% til 90% i trin på 5, eller fra. |
-| `Selv` | fra | Ved punktet kører panelet selv `/compact` ved rundens slut i stedet for tippet. Det koster et resumékald. |
+| `Selv` | til | Ved punktet kører panelet selv `/compact` ved rundens slut i stedet for tippet. Det koster et resumékald. |
 | `Lyd` | til | Tippets klokkespil, én gang pr. cyklus. Lydsiden slår det også til og fra (`Komprimering`). |
 | `Toast` | til | Tippets toast, én gang pr. cyklus. |
 
@@ -101,11 +103,11 @@ Med tærsklen slået fra venter de andre tre: de er dæmpede og beholder deres v
 
 ### Globalt eller denne session
 
-Rækken over dem, `Indstillinger  ● Global  ○ Denne session`, vælger, hvilke indstillinger der gælder for denne session:
+Rækken over dem, `Indstillinger  ○ Global  ● Denne session`, vælger, hvilke indstillinger der gælder for denne session:
 
 - **Global:** indstillingerne ovenfor, de samme i hver session, som `/config` gemmer dem. En ændring her går ind i `/config`.
-- **Denne session:** sessionens egne, adskilt fra `/config`.
-- **En session starter med begge ens**, taget fra de globale indstillinger, som de står da, og beholder dem i sin optegnelse: et `/resume` fortsætter med dem. En ændring foretaget i en anden session når kun nye sessioner.
+- **Denne session:** sessionens egne, adskilt fra `/config`. Den gælder som standard (siden 0.2.1), så en ændring her bliver i denne session.
+- **En session starter med begge ens**, taget fra de globale indstillinger, som de står da, med sessionens egne som de gældende, og beholder dem i sin optegnelse: et `/resume` fortsætter med dem. En ændring foretaget i en anden session når nye sessioner kun, hvis den gik ind i de globale.
 
 ## Hvad du vinder, og hvornår
 
@@ -117,7 +119,7 @@ En genafspilning af vores egne lokale udskrifter prissatte reglen, før den blev
 
 Den betaler sig mest i lange samtaler på et vindue på 1M, der fortsætter efter komprimeringen. Den betaler sig lidt eller intet i en kort samtale, i en session, der snart slutter, eller på et vindue på 200k, hvor spærren holder den væk. Og den kan koste mere, end den sparer, hvor arbejdet har brug for de detaljer, der lige er drøftet: en lang fejlsøgningstråd, en halvfærdig ændring på tværs af mange filer.
 
-Genafspilningens tal er en øvre grænse for pengene: den ser ikke de filer, der læses igen efter en komprimering, de detaljer, der går tabt, eller svarenes kvalitet. Derfor giver panelet som standard kun et tip.
+Genafspilningens tal er en øvre grænse for pengene: den ser ikke de filer, der læses igen efter en komprimering, de detaljer, der går tabt, eller svarenes kvalitet. Hvor de betyder mere, så slå `Selv` fra: panelet giver da kun et tip.
 
 ## Panelets side
 
@@ -137,7 +139,7 @@ Tryk på `t`, så `Kontekst`. Siden, oppefra:
 
 ## Risici
 
-- **En komprimering fjerner detaljer.** Modellen læser måske filer igen, spørger igen og laver nogle gange en fejl. Derfor giver panelet som standard kun et tip, og sidens hjælp siger det.
+- **En komprimering fjerner detaljer.** Modellen læser måske filer igen, spørger igen og laver nogle gange en fejl. Panelet komprimerer selv som standard, og sidens hjælp siger, hvad det koster; hvor arbejdet har brug for detaljerne, så slå `Selv` fra for et tip i stedet.
 - **Ventetiden.** En komprimering tager omkring 80 sekunder. Den starter ved en rundes slut, og en besked, du skriver imens, venter i kø.
 - **Tippet kunne blive irriterende**, hvis det kom ofte. Spærren over bunden og pausen på 10 minutter tynder det ud, og det kommer én gang pr. cyklus.
 - **Claude Code kan ændre sin egen komprimering.** Loftet på 90% og målingen af bunden afhænger ikke af, hvordan den komprimerer.

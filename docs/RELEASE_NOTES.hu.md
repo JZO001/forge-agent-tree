@@ -1,5 +1,21 @@
 # Kiadási jegyzetek
 
+## 0.2.1 (2026-11-30)
+
+A kontextus oldalának alapértékei, két változás a Tokendiétában, és a tudásbázis nagy témafájljai.
+
+- **Az optimalizáló szétbontja a nagy témafájlokat:** a `► terv` most minden méretkorlátja fölötti témafájlt is sorra vesz, és szakaszok szerint, szó szerint azonos szintű fájlokra bontja; a mag térképe minden új fájlt a szülője sorában nevez meg. Az a fájl, amely nem osztható, az a fájl, amelyet egy bontás a korlát fölött hagyna, és az a bontás, amelyet kihagysz, egészben marad, és nem kerül újra javaslatra, amíg egytizedével nem nő. A `plan` egy fájl elérési útjával újra megtervezi azt (lásd [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.hu.md)).
+- **Az ellenőrzés egy rendrakás után beáll:** a címsorok és egy szétbontott fájl fejsora már nem számít ismétlésnek, és egy találat, amelyet a rendrakás szándékosan megtart, rögzítésre kerül, és kimarad az ítéletből, amíg a szövege nem változik.
+- **A tudásbázis oldala elmondja, mit tesz:** az optimalizáló sorai megnevezik a témafájlok bontását, és hogy a teljes menet csak átfogalmaz; a `► terv` lüktet, ha egy témafájl a korlátja fölött van; egy ellentmondás a legutóbbi ellenőrzés alatt a te döntésedként áll, és ahol ez a szabályzat tanulási sora, az oldal megnevezi a `Tanulás` sort, amely eldönti. Amíg Claude köre fut, az oldalon semmi nem lüktet.
+- **Egy tanulási szabály nélküli mag már nem zárja le az oldalt:** a vezetett indulás véget ér, amint van egy mag szabályzattal. Egy kék sor jelzi, hogy Claude ekkor csak kérésre tanul. Egy olyan `write` után, amely semmit nem írt, a `► beír` csak egyszer jön vissza.
+
+- **Alapból magától tömörít:** a küszöbnél a mod most a kör végén maga futtatja a `/compact` parancsot (a kontextus oldalán az `Automatika` be van kapcsolva). Kapcsold ki, ha helyette jelzést szeretnél. Egy tömörítés egy összefoglaló hívásba kerül, és részletek vesznek el.
+- **Alapból ennek a munkamenetnek a beállításai érvényesek:** egy új munkamenet úgy indul, hogy a kontextus oldalán a `Helyi munkamenet` van kiválasztva, így az ott tett változtatás abban a munkamenetben marad. Ha a beállításokat az új munkamenetekre is meg akarod változtatni, előbb válaszd a `Globális` lehetőséget, vagy állítsd be őket a `/config`-ban.
+- **A kontextus oldalának súgója** ezt el is mondja.
+- **A Tokendiéta a projekt mappájánál marad:** ha egy beállítás akkor változott, amikor Claude a projekt egyik almappájában dolgozott, a mod azt az almappát vette a projektnek. A `Tokendiéta` oldal ekkor egy munkamenetet sem mért, és nem mutatott kihagyott eszközt, a kihagyott eszközök pedig visszakerültek a munkamenetbe, amíg újra nem indult. A mod most annál a mappánál marad, ahol a munkamenet indult.
+- **A Tokendiéta, egyszerre:** a `Tokendiéta` oldalon egy csoport neve mellett a `► mindet kihagy` kihagyja a csoport összes javaslatát, a `Kihagyva` mellett pedig a `↺ mindet visszaad` mindet visszahozza.
+- **Videók:** négy rövid, angol narrációjú videó mutatja be az agentek fáját, a tudásbázist, a kontextus oldalt és a Tokendiétát. A README és a három útmutató linkeli őket.
+
 ## 0.2.0 (2026-11-30)
 
 A tudásbázis skillek, az optimalizálás oldal, a Tokendiéta és a tömörítés a panelről.

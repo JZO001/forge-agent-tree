@@ -1,6 +1,8 @@
 # Konteksti
 
-> **Uutta versiossa 0.2.0.** Paneelin kontekstin sivu: keskustelun konteksti yhdellä silmäyksellä, tiivistys yhdellä painalluksella ja vihje, kun konteksti on kasvanut niin suureksi, että tiivistäminen kannattaa, tai kytkimellä itse tiivistys. Se lukee, mitä Claude Code raportoi istunnosta. Se ei aja mitään tokeneita maksavaa, ellet vahvista tiivistystä tai kytke päälle sen automaattista tilaa, joka on oletuksena pois päältä.
+> **Uutta versiossa 0.2.0.** Paneelin kontekstin sivu: keskustelun konteksti yhdellä silmäyksellä, tiivistys yhdellä painalluksella ja, kun konteksti on kasvanut niin suureksi, että tiivistäminen kannattaa, itse tiivistys, tai kytkimellä pelkkä vihje. Se lukee, mitä Claude Code raportoi istunnosta. Versiosta 0.2.1 lähtien sen automaattinen tila on oletuksena päällä: se ajaa `/compact`, tiivistelmäkutsun, joka maksaa tokeneita. Pois päältä kytkettynä sivu ei aja mitään tokeneita maksavaa, ellet vahvista tiivistystä.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: kontekstin sivu, 1 minuutti 4 sekuntia"></a><br>Video, kesto 1:04, englanninkielinen selostus.</p>
 
 Jokainen Claude Coden lähettämä pyyntö kantaa koko keskustelun. Kehotteen välimuisti tekee jokaisesta tokenista halvan, mutta keskustelu luetaan uudelleen jokaisella pyynnöllä, joten pitkä keskustelu maksaa enemmän joka kierroksella. Tiivistys korvaa keskustelun tiivistelmällä, ja jokainen sen jälkeinen pyyntö kantaa vähemmän. Claude Code tiivistää itse vain lähellä kontekstiikkunan rajaa tai noin tunnin joutilaisuuden jälkeen. 1M:n ikkunassa tämä jättää pitkän jakson, jolla jokainen pyyntö maksaa useista sadoista tuhansista tokeneista.
 
@@ -33,11 +35,11 @@ Kontekstin sivu näyttää, missä keskustelu on, ja kertoo, milloin tiivistys s
 
 ## Aloitus
 
-Paina paneelissa `t`, sitten `Konteksti`. Mitään ei tarvitse asettaa: oletuksena paneeli antaa vain vihjeen, 50%:ssa.
+Paina paneelissa `t`, sitten `Konteksti`. Mitään ei tarvitse asettaa: oletuksena paneeli tiivistää itse 50%:ssa, tämän istunnon omilla asetuksilla.
 
 1. Sivun ensimmäinen rivi, `Konteksti`, näyttää osuuden ja tokenit. Paina sitä tiivistääksesi nyt: paneeli pyytää vahvistamaan (`► tiivistä nyt`).
-2. Kun vihje tulee (toast, laskeva kellonsoitto, ylätunnisteen sykkivä `▾`), avaa sivu ja päätä.
-3. Jos haluat paneelin tiivistävän itse, kytke `Itse` päälle.
+2. Kynnyksellä paneeli ajaa `/compact` kierroksen lopussa; loki kirjaa sen.
+3. Jos haluat päättää itse, kytke `Itse` pois: sen sijaan tulee vihje (toast, laskeva kellonsoitto, ylätunnisteen sykkivä `▾`), ja avaat sivun ja päätät.
 
 Ylätunnisteessa kontekstin osuuden edessä oleva `▾` avaa saman vahvistuksen puusta.
 
@@ -73,7 +75,7 @@ Siksi `Itse`-kytkimen kytkeminen päälle ei käynnistä mitään sellaisenaan: 
 
 ### Vihje
 
-Kerran jaksossa, eli seuraavaan tiivistykseen asti, paneeli kertoo tiivistämisen kannattavan:
+Kun `Itse` on pois, paneeli kertoo kerran jaksossa, eli seuraavaan tiivistykseen asti, tiivistämisen kannattavan:
 
 - **toast:** `Konteksti 52 %: tiivistäminen nyt säästää ~$0.08 pyyntöä kohti · ▾ otsikossa`;
 - **laskeva kellonsoitto** (`Tiivistys` äänisivulla);
@@ -84,7 +86,7 @@ Säästö on pohjan ylittävät tokenit mallin välimuistista lukemisen hinnalla
 
 ### Itse
 
-Kun `Itse` on päällä, paneeli ajaa kohdassa `/compact` itse kierroksen lopussa, ikään kuin olisit kirjoittanut sen. Toastia tai ääntä ei tule; loki kirjaa sen (`tiivistetty (auto · 45 %)`). Jos komento ei käynnisty, toast kertoo miksi.
+Kun `Itse` on päällä (oletus), paneeli ajaa kohdassa `/compact` itse kierroksen lopussa, ikään kuin olisit kirjoittanut sen. Toastia tai ääntä ei tule; loki kirjaa sen (`tiivistetty (auto · 45 %)`). Jos komento ei käynnisty, toast kertoo miksi.
 
 ## Asetukset
 
@@ -93,7 +95,7 @@ Kontekstin sivulla, sen tilan alla:
 | Asetus | Oletus | |
 |---|---|---|
 | `Kynnys` | 50% | Ikkunan osuus, josta alkaen tiivistäminen kannattaa: 20%:sta 90%:iin 5:n askelin, tai pois. |
-| `Itse` | pois | Kohdassa paneeli ajaa `/compact` itse kierroksen lopussa vihjeen sijaan. Se maksaa tiivistelmäkutsun. |
+| `Itse` | päällä | Kohdassa paneeli ajaa `/compact` itse kierroksen lopussa vihjeen sijaan. Se maksaa tiivistelmäkutsun. |
 | `Ääni` | päällä | Vihjeen kellonsoitto, kerran jaksossa. Myös äänisivu kytkee sen (`Tiivistys`). |
 | `Toast` | päällä | Vihjeen toast, kerran jaksossa. |
 
@@ -101,11 +103,11 @@ Kun kynnys on pois, muut kolme odottavat: ne ovat himmennettyjä ja pitävät ar
 
 ### Yleinen tai tämä istunto
 
-Niiden yläpuolella oleva rivi, `Asetukset  ● Yleinen  ○ Tämä istunto`, valitsee, mitkä asetukset ovat voimassa tässä istunnossa:
+Niiden yläpuolella oleva rivi, `Asetukset  ○ Yleinen  ● Tämä istunto`, valitsee, mitkä asetukset ovat voimassa tässä istunnossa:
 
 - **Yleinen:** yllä olevat asetukset, samat jokaisessa istunnossa, kuten `/config` ne pitää. Täällä tehty muutos menee asetuksiin `/config`.
-- **Tämä istunto:** istunnon omat, erillään asetuksista `/config`.
-- **Istunto alkaa molemmat samanlaisina**, otettuina yleisistä asetuksista sellaisina kuin ne silloin ovat, ja pitää ne tallenteessaan: `/resume` jatkaa niillä. Toisessa istunnossa tehty muutos ulottuu vain uusiin istuntoihin.
+- **Tämä istunto:** istunnon omat, erillään asetuksista `/config`. Se on oletuksena voimassa (versiosta 0.2.1 lähtien), joten täällä tehty muutos jää tähän istuntoon.
+- **Istunto alkaa molemmat samanlaisina**, otettuina yleisistä asetuksista sellaisina kuin ne silloin ovat, istunnon omien ollessa voimassa, ja pitää ne tallenteessaan: `/resume` jatkaa niillä. Toisessa istunnossa tehty muutos ulottuu uusiin istuntoihin vain, jos se meni yleisiin asetuksiin.
 
 ## Mitä voitat, ja milloin
 
@@ -117,7 +119,7 @@ Omien paikallisten tallenteidemme toisto hinnoitteli säännön ennen kuin se ra
 
 Se kannattaa eniten pitkissä keskusteluissa 1M:n ikkunassa, jotka jatkuvat tiivistyksen jälkeen. Se kannattaa vähän tai ei lainkaan lyhyessä keskustelussa, pian päättyvässä istunnossa tai 200k:n ikkunassa, jossa suojaehto pitää sen poissa. Ja se voi maksaa enemmän kuin säästää, kun työ tarvitsee juuri käsiteltyjä yksityiskohtia: pitkä virheenjäljitysketju, puolivalmis muutos moneen tiedostoon.
 
-Toiston luvut ovat rahan osalta yläraja: se ei näe tiivistyksen jälkeen uudelleen luettuja tiedostoja, kadonneita yksityiskohtia eikä vastausten laatua. Siksi paneeli antaa oletuksena vain vihjeen.
+Toiston luvut ovat rahan osalta yläraja: se ei näe tiivistyksen jälkeen uudelleen luettuja tiedostoja, kadonneita yksityiskohtia eikä vastausten laatua. Kun ne painavat enemmän, kytke `Itse` pois: paneeli antaa silloin vain vihjeen.
 
 ## Paneelin sivu
 
@@ -137,7 +139,7 @@ Paina `t`, sitten `Konteksti`. Sivu ylhäältä alkaen:
 
 ## Riskit
 
-- **Tiivistys poistaa yksityiskohtia.** Malli saattaa lukea tiedostoja uudelleen, kysyä uudelleen ja joskus tehdä virheen. Siksi paneeli antaa oletuksena vain vihjeen, ja sivun ohje sanoo sen.
+- **Tiivistys poistaa yksityiskohtia.** Malli saattaa lukea tiedostoja uudelleen, kysyä uudelleen ja joskus tehdä virheen. Paneeli tiivistää oletuksena itse, ja sivun ohje kertoo, mitä se maksaa; kun työ tarvitsee yksityiskohtia, kytke `Itse` pois, niin saat sen sijaan vihjeen.
 - **Odotus.** Tiivistys kestää noin 80 sekuntia. Se alkaa kierroksen lopussa, ja sillä välin kirjoittamasi viesti odottaa jonossa.
 - **Vihje voisi alkaa nalkuttaa**, jos se tulisi usein. Pohjan suojaehto ja 10 minuutin väli harventavat sitä, ja se tulee kerran jaksossa.
 - **Claude Code voi muuttaa omaa tiivistystään.** 90%:n katto ja pohjan mittaus eivät riipu siitä, miten se tiivistää.

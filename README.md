@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**See everything. Control every agent.**
+**See everything. Control every agent. Spend fewer tokens.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Real-time observability · Interactive agent management · Native terminal integ
 **Agent Tree // Forge** is a mod (a plugin) for [Claude Code](https://claude.com/claude-code) that adds a live side pane to its terminal. The pane shows everything the current session runs as one tree: the main conversation, every subagent and workflow run, and the advisor's calls. Each comes with its model, effort, status, current tool and context use, under a header with the session's context, usage limits and cost.
 
 **What it is good for**
-- **Seeing what Claude does while it works:** which agents run, on which model, what each is doing now, and which finished, wait or failed.
-- **Keeping an eye on the budget:** the context window, the 5-hour and 7-day usage limits with their reset times, the estimated cost, and how often the advisor was called.
-- **Steering from the pane:** switch the session's model, effort or advisor, choose what new subagents get, move a running agent to another model, send an agent a message, or compact the conversation.
-- **Keeping the project's instructions small and current:** skills that set up, check and grow the knowledge base Claude Code loads into every session, with a page of their own in the pane (see [Knowledge base](#knowledge-base)).
-- **Carrying less on every request:** a page that measures what the session loads and the project never uses, and leaves out the unused tools on a press (see [Token Diet](#token-diet)).
-- **Compacting when it pays:** a hint when the context reaches the share where a compaction saves more than it costs, or, on a switch, the compaction itself (see [Compaction at a threshold](#compaction-at-a-threshold)).
+
+**See where your tokens go. Then spend fewer of them.**
+
+In a long Claude Code session every request pays again for all it carries: the project's instructions, the tool list and the whole conversation. Agent Tree // Forge shows where the money goes, and cuts what is not needed.
+
+| Feature | What it saved us | Its price |
+|---|---|---|
+| [Knowledge base](#knowledge-base): a small core; the rest is read only by the task that needs it | **20% of the cost** over a week of real work ($123 of $604) | the skills' runs, when you start them |
+| [Compaction at a threshold](#compaction-at-a-threshold): on a 1M window it compacts on its own at 50% | **15–18% of the main conversations' cost** in a replay of real transcripts (an upper bound) | a summary call (for us about $0.41, from 452k tokens to 17k) |
+| [Token Diet](#token-diet): on a press, leaves out what the project never uses | **about 4.8k tokens from every request**, for us about $9 a week | nothing: it calls no model |
+
+The three cut different parts of a request (the instructions, the conversation, the tool list), so they work side by side, but their shares are of different totals and do not add up. The figures come from our own work, and yours may differ: this is why the knowledge base optimizer first works out, from your project's own work, whether a split pays. Every measurement is public, with its method, its cost and its mistakes: [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).
+
+**See and steer**
+- **What Claude does, live:** every agent, subagent and workflow run in one tree, with its model, effort, status and the tool it runs now.
+- **Usage at a glance:** the context window, the 5-hour and 7-day usage limits with their reset times, the estimated cost, and the advisor's calls.
+- **Steering from the pane:** switch the session's model, effort or advisor, choose what new subagents get, move a running agent to another model, send an agent a message, or compact on a press.
+- **A stuck agent:** `↻3` beside an agent when the same failure came back three times, so you see it before it burns more tokens.
+- **Project instructions kept current:** skills that set up, check and grow, from the work itself, the knowledge base Claude Code loads into every session.
 
 **Where and with what**
 - Claude Code 2.1.328 or newer, in its terminal interface, on Windows, macOS or Linux. It runs on Claude Code's mods API, which is early access and may change between releases.
 - The pane docks beside the chat in fullscreen mode when the terminal is wide enough (about 110 columns); otherwise `/tree` opens it (see [The pane does not show up?](#the-pane-does-not-show-up-type-tree)).
 - Its interface speaks 24 languages. It comes in a sci-fi look, the Forge HUD, or a classic one, with optional sounds and notifications.
 
-It watches, and changes nothing unless you pick something in the pane (a tool the Token Diet leaves out, too, only on your press). It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, or, with one of three options that are off by default, when the mod starts a skill or compacts at the threshold. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
+It watches, and changes nothing unless you pick something in the pane (a tool the Token Diet leaves out, too, only on your press). It makes no model calls of its own: the knowledge base skills and `/compact` run in your session when you press them, when the mod compacts at the threshold (on by default; one switch turns it off), or, with one of two options that are off by default, when the mod starts a skill. Its only network call is a daily check for its own update, which you can switch off (see [Updates](#updates) and [PRIVACY.md](PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ It watches, and changes nothing unless you pick something in the pane (a tool th
 What changed in each version, the newest first, is in [RELEASE_NOTES.md](docs/RELEASE_NOTES.md). The guides to the knowledge base skills, the Token Diet and the context page are in [`docs/`](docs/) too: [KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md), [TOKEN_DIET.md](docs/TOKEN_DIET.md), [CONTEXT.md](docs/CONTEXT.md), and how we measure what they save, [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).
 
 ## See it in action
+
+**Video.** A short video, narrated in English, shows the agent tree at work. Click the picture to watch it on YouTube. The knowledge base, the Token Diet and the context page each have a video in their own sections below.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="docs/video-tree.jpg" width="588" alt="Video: the agent tree, 1 minute 24 seconds"></a></p>
+
+**The tree** (1:24). Every agent in one tree, the header, an agent waiting for approval or stuck on a failure, steering from the pane, a workflow run.
 
 <p align="center"><img src="docs/hud-working.gif" width="588" alt="The Forge HUD while Claude works: the header with the model, context, limits and advisor; the agent tree with a comet running down its lines; the log typing in its newest row"></p>
 
@@ -129,11 +148,11 @@ The mod watches. It changes something only when you pick it in the pane:
 - a message you send an agent from the pane, and the effort it goes with;
 - the mod's own options, on its options page (as `/config` sets them);
 - a compaction of the conversation, once you confirm it in its panel (it runs `/compact`, as if typed; a running turn holds it until its end);
-- a compaction at the threshold you set, only with its `On its own` switch on (off by default; see [Compaction at a threshold](#compaction-at-a-threshold));
+- a compaction at the threshold you set, with its `On its own` switch on (on by default; switched off, a hint comes instead; see [Compaction at a threshold](#compaction-at-a-threshold));
 - a knowledge base skill, from its page's `►` (it runs the skill, as if typed);
 - the two settings of a project's knowledge base policy (`AI/README.md`): the learning mode and the size limits, each with a backup first.
 
-Only three options, all off by default, let the mod start something by itself: two a knowledge base skill (see [Knowledge base](#knowledge-base)), one a compaction (see [Compaction at a threshold](#compaction-at-a-threshold)). Every other hook passes its event on unchanged, and so does a fault in the mod.
+Only three options let the mod start something by itself: two a knowledge base skill, both off by default (see [Knowledge base](#knowledge-base)), and one a compaction, on by default (see [Compaction at a threshold](#compaction-at-a-threshold)). Every other hook passes its event on unchanged, and so does a fault in the mod.
 
 ## Look and sound
 
@@ -242,7 +261,7 @@ These are set on the pane's options page (`o`) or from `/config`; both save them
 | Token Diet: loop sign | on | `↻n` beside an agent when the same failure came back n times in its last 40 calls; it only watches |
 | Token Diet: leave out tools | on | Proposes the tools and MCP servers the project never used; `► leave out` takes one out of this project's sessions, `↺ give back` brings it back. Off: nothing proposed or left out |
 | Compaction: threshold | 50 | At a turn's end, from this share (%) of the context window, the pane says compacting pays: the header's `▾` pulses, a sound and a toast once. 20 to 90 in steps of 5, or off; never before the context has grown 200k tokens over the last floor (see [Compaction at a threshold](#compaction-at-a-threshold)) |
-| Compaction: on its own | off | At the threshold the mod runs `/compact` itself at the turn's end, instead of the hint; never while a subagent or a workflow run works. It costs a summary call, and details are lost |
+| Compaction: on its own | on | At the threshold the mod runs `/compact` itself at the turn's end, instead of the hint; never while a subagent or a workflow run works. It costs a summary call, and details are lost |
 | Compaction: toast | on | The hint's toast, once a cycle; none while the mod compacts on its own. Its sound is on the sounds page (`Compaction`) |
 
 ### Global or this session only
@@ -262,7 +281,7 @@ What the pane sets, and how long it lasts:
 | **This session only** | the model and effort new subagents get (`agents  model: ▾auto   effort: ▾auto`) | the mod's own store, by session: a `/resume` brings them back, a new session starts on `auto` |
 | | a running subagent switched to another model | that agent, while it runs |
 | | the effort sent with a message to a subagent | that agent's next requests |
-| | the compaction's settings, where `This session` rules on the context page | the session's record: a `/resume` brings them back; a new session starts with the global ones |
+| | the compaction's settings, where `This session` rules on the context page (the default) | the session's record: a `/resume` brings them back; a new session starts with a copy of the global ones |
 | | the workflow runs opened or folded, the view shown (tree, a help, a page) | until the session ends |
 
 ## Updates
@@ -287,9 +306,13 @@ Claude Code loads a project's instruction file (`CLAUDE.md`, and what it imports
 - **`forge-kb-init`** sets up a small core (`AGENTS.md`) with a map of topic files, which a task reads only when it needs them, a policy and a learning rule. It asks a few questions, proposes the files, and writes them only after you approve. It never overwrites.
 - **`forge-kb-check`** checks the size, repeats, stale text, contradictions and dead references, and says whether to leave it, tidy it or split it. It only reads.
 - **`forge-kb-learn`** keeps what a session taught, by a strict bar and with evidence. It writes on its own and logs it, or proposes first, as the project's policy says.
-- **`forge-kb-optimize`** splits the core where it pays: it first estimates, from the project's own recent tasks, what leaves the core against what the tasks would read back, and moves the text word for word only where the balance pays. It also tidies what the check found, and on request goes through every line. It writes only after you approve, with a backup.
+- **`forge-kb-optimize`** splits the core where it pays: it first estimates, from the project's own recent tasks, what leaves the core against what the tasks would read back, and moves the text word for word only where the balance pays. It also splits the topic files that are over their size limit, one level and by sections, tidies what the check found, and on request goes through every line. It writes only after you approve, with a backup.
 
 Press `t`, then `Knowledge base`. The page shows what every session loads, the last check's verdict and what changed since, with a button for each skill, and the policy's learning mode and size limits. Until the knowledge base is set up, a `Getting started` block in its place numbers the steps and marks the one to take. A run is an ordinary turn of your session and costs tokens. Nothing runs by itself unless you switch on one of two options.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="docs/video-knowledge-base.jpg" width="588" alt="Video: the knowledge base, 1 minute 19 seconds"></a></p>
+
+**The knowledge base** (1:19). Init asks and proposes, a check gives its verdict, the work adds to it, and the optimizer plans a split.
 
 Everything about it, from the first setup to the verdicts, is in [KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md).
 
@@ -301,16 +324,24 @@ Every request carries the session's tools, the list of the tools it can load on 
 - **The loop sign:** `↻3` beside an agent when the same failure came back three times in its last calls. It only watches.
 - **No model call, no tokens, no file written.** The work surface, your own tools and the web are never proposed.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="docs/video-token-diet.jpg" width="588" alt="Video: the Token Diet, 1 minute 34 seconds"></a></p>
+
+**The Token Diet** (1:34). What every request carries that the project never uses: left out on a press, and given back as easily.
+
 Press `t`, then `Token Diet`. Everything about it is in [TOKEN_DIET.md](docs/TOKEN_DIET.md).
 
 ## Compaction at a threshold
 
 Every request reads the whole conversation from the prompt cache. On a 1M window a conversation can grow to hundreds of thousands of tokens before Claude Code compacts it on its own (near the window's limit, or after about an hour idle), and every request pays for all of it. A compaction leaves a summary instead, so the requests after it carry less.
 
-- **A hint by default:** at a turn's end, where the context has reached the threshold (50% by default), the header's `▾` pulses, the context's page says what compacting now saves a request, and a sound and a toast come once. You decide: the page's `Context` row compacts after a confirmation.
-- **On its own, on a switch:** with `On its own` on (off by default), the mod runs `/compact` itself at that turn's end, with no sound or toast.
+- **On its own by default:** at a turn's end, where the context has reached the threshold (50% by default), the mod runs `/compact` itself, with no sound or toast; the log notes it.
+- **A hint, on a switch:** with `On its own` off, the header's `▾` pulses instead, the context's page says what compacting now saves a request, and a sound and a toast come once. You decide: the page's `Context` row compacts after a confirmation.
 - **Only where it pays:** never before the context has grown 200k tokens over the last floor (what a request carried right after the last compaction), never above 90% (Claude Code's own comes first), not while a subagent or a workflow run works, and not within 10 minutes of the last compaction. On a 200k window this almost never holds, and Claude Code's own compaction is enough there.
-- **Global or this session:** the settings are the global options (`/config`), or this session's own. A session starts with both alike and keeps them through a `/resume`; a change made in another session reaches only new ones.
+- **Global or this session:** the settings are this session's own (the default), or the global options (`/config`). A session starts with both alike and keeps them through a `/resume`. A change made on the page stays in this session; to change them for new sessions, pick `Global` first, or set them in `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="docs/video-context.jpg" width="588" alt="Video: the context page, 1 minute 4 seconds"></a></p>
+
+**The context page** (1:04). Where the conversation stands, a compaction at the threshold at a turn's end, or only a hint.
 
 A compaction costs a summary call, and details are lost: Claude may read files again. Press `t`, then `Context`. Everything about it is in [CONTEXT.md](docs/CONTEXT.md); how we priced it on real transcripts, in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md#compaction-at-a-threshold).
 
@@ -320,7 +351,7 @@ We are working on ways to spend fewer tokens without getting worse answers.
 
 - **Knowledge base optimization** keeps what every session loads small: a core, and topic files read only when a task needs them. The setup, the check, the learning and the optimizer ship with the mod (see [Knowledge base](#knowledge-base)); the method works by hand too.
 - **Token Diet** measures what every request carries that a project never uses, and leaves out the unused tools on a press (see [Token Diet](#token-diet)).
-- **Compaction at a threshold** says when compacting the conversation pays, or compacts on a switch (see [Compaction at a threshold](#compaction-at-a-threshold)).
+- **Compaction at a threshold** compacts the conversation once compacting pays (on by default), or, with that switch off, says when it pays (see [Compaction at a threshold](#compaction-at-a-threshold)).
 - **Delegation hints** are still at the research stage. When a task can be split, the model would hand parts of it to subagents, each on a model and an effort level that fit the part.
 
 We document it openly: the method, the measurements, the costs and the mistakes are in [TOKEN_OPTIMIZATION.md](docs/TOKEN_OPTIMIZATION.md).

@@ -2,6 +2,8 @@
 
 > **Novità della 0.2.0.** Quattro skill e una pagina del pannello configurano, verificano, fanno crescere e ottimizzano le istruzioni che Claude Code carica in ogni sessione di un progetto. Partono solo quando le avvii tu, o quando attivi una delle due opzioni che sono disattivate per impostazione predefinita. Le parti non ancora realizzate sono elencate in [Cosa non c'è ancora](#cosa-non-cè-ancora).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: la base di conoscenza, 1 minuto e 19 secondi"></a><br>Un video di 1:19, con narrazione in inglese.</p>
+
 Claude Code carica in ogni sessione il file di istruzioni di un progetto. È `CLAUDE.md`, insieme a ogni file che importa. Ogni subagente generico e ogni agente di workflow lo carica di nuovo. Un file così tende a crescere finché la maggior parte riguarda attività diverse da quella in corso.
 
 Una base di conoscenza lo tiene piccolo. Ha due parti:
@@ -67,12 +69,13 @@ AI/
 1. **Installa il mod** (vedi il [README](README.it.md#installazione)). Le skill arrivano con esso.
 2. **Apri la pagina.** Nella cartella del progetto, apri il pannello e premi `t` (la pagina delle ottimizzazioni). Finché la base di conoscenza non è configurata, la sua riga dice `non configurata · ← inizia qui ▸`. Premila.
    - Oppure digita `/forge-agent-tree:forge-kb-init`: Claude Code elenca le skill sotto il nome del plugin.
-3. **Segui il blocco `Primi passi`.** Numera i passi e segna quello da fare: il passo pulsa, e un richiamo accanto lo dice (`← inizia qui`). Verifica, Impara e Ottimizza si aprono quando Init ha scritto la struttura.
+3. **Segui il blocco `Primi passi`.** Numera i passi e segna quello da fare: il passo pulsa, e un richiamo accanto lo dice (`← inizia qui`). Verifica, Impara e Ottimizza si aprono quando Init ha scritto la struttura: un nucleo con una policy. Vale anche un nucleo senza la regola di apprendimento; la pagina allora dice che Claude impara solo su richiesta.
 4. **Premi `► Init`.**
    - Esamina il progetto e pone qualche domanda in un solo messaggio. Ogni domanda si può saltare, e "i valori predefiniti" è anch'essa una risposta.
    - Poi propone i file: il loro albero, lo scopo e il trigger di ciascuno, e una bozza del nucleo. Per ora non scrive nulla.
 5. **Approvala.** Leggi la proposta, poi premi `► scrivi` (pulsa, `← quando Claude ha proposto`), oppure esegui di nuovo la skill con `write`.
    - `► scrivi` compare appena finisce il turno di Init, anche dopo le sue domande: la pagina non sa distinguere le domande da una proposta. Premilo quando Claude ha proposto i file.
+   - Se un `write` non ha scritto nulla, `► scrivi` torna una volta, nel caso in cui Claude abbia invece proposto. Un secondo `write` che non scrive nulla significa che non c'era nulla da scrivere, e non torna più.
    - Perché una seconda pressione: i permessi di una skill durano solo per il turno in cui è stata avviata.
    - Funziona anche un semplice "sì", ma allora Claude Code ti chiede il permesso prima di ogni scrittura.
 6. **Da quel momento** la pagina si mostra per intero:
@@ -155,6 +158,12 @@ Verifica il nucleo e i file tematici, e dà un verdetto.
 - **Gli ultimi quattro verdetti valgono** quando il nucleo rientra nel suo limite di dimensione, o lo supera con meno della metà divisibile.
 - **Le soglie** (5, 10 e una metà) sono valori di giudizio. Sono state fissate su una manciata di progetti e sono uguali per ogni progetto.
 
+**Cosa lascia fuori dal verdetto** (novità della 0.2.1):
+- **I titoli e la riga d'intestazione di un file diviso** non contano come ripetizioni: una divisione lascia di proposito il titolo di una sezione spostata al suo vecchio posto.
+- **Un rilievo lasciato così di proposito:** un rilievo che il riordino dell'ottimizzatore ha lasciato com'è, con il suo motivo, viene registrato in `AI/.kb/kept.json`. Il rapporto lo elenca sotto "Kept on purpose", e il verdetto lo lascia fuori finché il suo testo non cambia. Così il verdetto si assesta dopo un solo riordino.
+- **Un riferimento che passa dal vecchio posto di una sezione spostata** porta ancora lì, grazie al rimando lasciato al suo posto. Il rapporto lo elenca per il riordino, che può farlo puntare al nuovo file.
+- **I file tematici oltre il loro limite di dimensione** vengono elencati con il passo che li divide (il `plan` dell'ottimizzatore). Un file che un piano ha tenuto intero viene elencato a parte, con il suo motivo.
+
 **Il risparmio stimato.** Il rapporto stima anche quanto avrebbe fatto risparmiare una divisione. Riproduce il lavoro interattivo registrato del progetto dalle trascrizioni locali di Claude Code, come se la parte del nucleo che si può dividere fosse già stata nei file tematici.
 - È una proiezione, non una misurazione, e il verdetto non dipende da essa.
 - Un progetto senza cronologia ottiene il guadagno per evento (una richiesta in cache, un avvio a freddo, un nuovo agente) e una giornata d'esempio, indicati come tali.
@@ -203,10 +212,10 @@ Verifica il nucleo e i file tematici, e dà un verdetto.
 
 ### forge-kb-optimize: dividerla dove conviene, riordinarla
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Fa due cose, e scrive solo dopo la tua approvazione:
-1. **Dividere:** sposta dal nucleo ai file tematici, parola per parola, ciò di cui hanno bisogno solo alcune attività, dove il bilancio conviene.
+1. **Dividere:** sposta dal nucleo ai file tematici, parola per parola, ciò di cui hanno bisogno solo alcune attività, dove il bilancio conviene. Divide anche i file tematici oltre il loro limite di dimensione.
 2. **Riordinare:** corregge ciò che la verifica ha trovato (ripetizioni, testo vecchio, riferimenti morti) o, su richiesta, passa in rassegna ogni riga.
 
 **Perché stima prima.** Spostare testo fuori dal nucleo fa risparmiare i suoi token a ogni richiesta di una sessione che non lo legge. Una sessione che lo legge ripaga i token del file, e ogni lettura richiede turni in più, ciascuno dei quali rilegge l'intero contesto. Nei nostri test una divisione ha fatto risparmiare il 20% su un progetto e costato il 15% in più su un altro: lì usciva poco dal nucleo, e la maggior parte delle attività rileggeva i nuovi file uno per uno. Perciò l'ottimizzatore stima il bilancio prima di proporre qualcosa, e non propone nulla quando non conviene.
@@ -224,16 +233,25 @@ Fa due cose, e scrive solo dopo la tua approvazione:
 
 Il rapporto (`AI/.kb/optimize-<time>.md`) dà il nucleo prima e dopo, i nuovi file con i loro trigger e le loro quote, ciò che resta nel nucleo e perché, e il bilancio. Non mostra il testo di alcuna attività, solo conteggi e quote.
 
-**`write`** è l'approvazione: esegui di nuovo la skill con `write`, o premi `► scrivi`. Lavora uno script, senza modello:
+**File tematici oltre il loro limite di dimensione** (novità della 0.2.1). `plan` prende anche ogni file tematico che supera il suo limite di dimensione, a meno che un piano non l'abbia tenuto intero:
+- **Il modello lavora dallo schema del file:** le sue sezioni, e una sezione oltre il limite come la sua parte iniziale e le sue sottosezioni. Legge una parte solo dove un titolo non dice abbastanza, mai l'intero file.
+- **Un solo livello, nessun albero.** Un nuovo file sta accanto al suo genitore, e la mappa del nucleo lo nomina nella riga del genitore, con quando leggerlo: "Before a dialog read `AI/FRONTEND_DIALOGS.md` as well." Il titolo di una sezione spostata resta al suo vecchio posto, con sotto "Moved word for word to `FRONTEND_DIALOGS.md` on …", così i vecchi riferimenti portano ancora lì.
+- **Il limite di dimensione decide cosa viene proposto; la stima informa soltanto.** Ogni voce dice quanto la divisione farebbe risparmiare o costerebbe in token a sessione, al prezzo di lettura dalla cache. Un file tematico si paga solo quando un'attività lo legge, quindi su una grande base di conoscenza una divisione spesso fa risparmiare poco, e il rapporto lo dice: "proposed for the size limit".
+- **Lo spazio del nucleo.** Ogni nuovo file aggiunge una frase alla mappa del nucleo, a ogni richiesta. Al modello viene detto quanto spazio resta al nucleo, e preferisce pochi file ampi a molti file ristretti. Il rapporto dà la dimensione del nucleo con ogni voce: "The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB".
+- **Tenuto intero:** un file che non si divide (una sola sezione senza sottosezioni, o un archivio che nessuna attività legge) resta intero, con il suo motivo. Una divisione che lascerebbe un file oltre il limite lo divide ulteriormente oppure dice perché quel file resta intero. Anche una divisione che lasci fuori dai numeri resta intera, per tua scelta. Ognuno viene registrato in `AI/.kb/kept.json` e non viene riproposto finché non cresce di un decimo. Per pianificarne di nuovo uno, nominalo: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. I rapporti stampano quel comando accanto a ogni file tenuto intero.
+
+**`write`** è l'approvazione: esegui di nuovo la skill con `write`, o premi `► scrivi`. Per tenere solo alcune voci, dai i loro numeri: `write 2,4` o `write 1-5`. Tutto ciò che non è un numero o un intervallo viene rifiutato, e non viene scritto nulla. Lavora uno script, senza modello:
 - prima un backup;
 - i blocchi si spostano parola per parola, sotto i titoli sotto cui stavano; ogni nuovo file si apre con il suo titolo e una riga che dice quando leggerlo; la mappa riceve una riga per file, con solo il file e il suo trigger;
 - ogni file mantiene i suoi fine riga;
 - **il controllo delle righe:** ogni riga del vecchio nucleo deve trovarsi nei nuovi file parola per parola. In caso di mancanza, o di un errore della guardia, la scrittura viene annullata e il backup ripristinato;
-- non scrive nulla se la base di conoscenza è cambiata dopo il piano.
+- non scrive nulla se la base di conoscenza è cambiata dopo il piano;
+- dopo la divisione di un file tematico, elenca i riferimenti che raggiungono una sezione spostata passando dal suo vecchio posto (il riordino successivo propone di farli puntare al nuovo file), e i file fuori dalla base di conoscenza che nominano un file diviso, come un comando o un agente, da controllare a mano.
 
 **`tidy`** lavora dai rilievi dell'ultima verifica. Se la verifica è più vecchia dell'ultima modifica della base di conoscenza, chiede prima una verifica.
 - Il modello propone una modifica per ogni rilievo: il testo vecchio esatto, il testo nuovo, il tipo e il perché.
-- **Non** inventa mai una regola, non indebolisce un "deve" e non toglie la decisione di una persona né una riga "won't do". Una decisione di progetto resta anche dove il codice la mette in atto. Una contraddizione viene elencata per te, mai risolta.
+- **Non** inventa mai una regola, non indebolisce un "deve" e non toglie la decisione di una persona né una riga "won't do". Una decisione di progetto resta anche dove il codice la mette in atto. Una contraddizione viene elencata per te, mai risolta. Dove uno dei suoi lati è la riga di apprendimento della policy, la riga `Apprendimento` della pagina la risolve con un tasto.
+- **Può lasciare un rilievo com'è,** con il suo motivo: per esempio due voci della stessa forma che registrano cose diverse. `tidy write` lo registra, e la verifica lo lascia fuori finché il suo testo non cambia.
 - Ricevi un elenco numerato. `tidy write`, con i numeri da tenere (nessuno: tutti), o `► scrivi`, le applica: un backup, ogni modifica solo dove il suo vecchio testo compare esattamente una volta, la riproduzione del log (le modifiche applicate al vecchio testo devono dare esattamente il nuovo testo), la guardia e un registro delle modifiche (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** è il passaggio accurato su ogni riga di ogni file, solo su richiesta: un subagente per file, con le stesse regole, e un controllo in più, che ogni vecchia riga sia o conservata o giustificata da una modifica.
@@ -241,7 +259,7 @@ Il rapporto (`AI/.kb/optimize-<time>.md`) dà il nucleo prima e dopo, i nuovi fi
 - **Quanto costa:** circa $3–6 per una base di conoscenza di 115 KB, di più per una più grande. Oltre 200 KB si ferma prima con la sua stima, e `tidy full go` (o `► avvia` nella pagina) la esegue.
 - **Cosa tenere d'occhio:** leggi l'elenco numerato prima di approvarlo. Riscrive il testo, e le contraddizioni spetta a te deciderle.
 
-**Cosa non fa:** non divide un file tematico (solo il nucleo), non fa commit e non parte da sola: nessuna opzione la avvia.
+**Cosa non fa:** non crea un albero (ogni file tematico resta a un solo livello sotto la mappa del nucleo), non fa commit e non parte da sola: nessuna opzione la avvia. Il passaggio completo riformula soltanto: non divide nulla.
 
 ## Prove delle regole
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Riga | Cosa mostra |
 |---|---|
 | `Sempre caricato` | I file del nucleo, la loro dimensione e una stima dei loro token. Sotto, `▲ oltre il limite di dimensione di 15 KB` quando il nucleo supera il suo limite. |
-| `File tematici` | Quanti sono, dove, e la loro dimensione. `▲ 1 oltre 25 KB` quando un file supera il suo limite. |
-| `Ultima verifica` | Il verdetto con il suo segno, e quando è stata eseguita. Sotto, il risparmio stimato, `in automatico · ≈$0.31` quando è stato il mod ad avviare la verifica, e le [prove delle regole](#prove-delle-regole) (`regole  12 osservate · ▲ 1 smentite`) dove l'apprendimento ha scritto dei rilevatori. |
+| `File tematici` | Quanti sono, dove, e la loro dimensione. `▲ 1 oltre 25 KB` quando un file supera il suo limite; un file che un piano ha tenuto intero non conta finché non cresce di un decimo. |
+| `Ultima verifica` | Il verdetto con il suo segno, e quando è stata eseguita. Sotto, il risparmio stimato, `in automatico · ≈$0.31` quando è stato il mod ad avviare la verifica, e le [prove delle regole](#prove-delle-regole) (`regole  12 osservate · ▲ 1 smentite`) dove l'apprendimento ha scritto dei rilevatori. Una contraddizione compare sotto come `▲ 1 conflitto · decidi tu`; dove uno dei suoi lati è la riga di apprendimento della policy, una riga dice che la riga `Apprendimento` la risolve con un tasto. Finché resta una contraddizione, il verdetto non viene mai segnato come fatto. |
 | `Modificati dopo` | I file modificati da quando la base di conoscenza è stata registrata, e quelli nuovi (`+AI/x.md`). `▲ una nuova sezione in fondo: …` quando il nucleo è cresciuto in fondo, che non è dove va la nuova conoscenza. |
 | `Verifica  ► rapida  ► completa` | Esegue la verifica. |
 | `Impara  ► ora  ► proponi` | Esegue l'apprendimento. `► ora` scrive o elenca, come dice la modalità del progetto. Sotto c'è l'ultima voce del log dell'apprendimento (`ultima volta: ✓ 3 voci`, oppure `ultima volta: niente conservato`). |
-| `► Init` | Esegue Init. Accanto, `✓ la struttura è completa`, o ciò che manca alla struttura (`manca: la policy, …`). |
+| `► Init` | Esegue Init. Accanto, `✓ la struttura è completa`, o ciò che manca alla struttura (`manca: la policy, …`). Un nucleo senza la regola di apprendimento lo dice in blu sotto di esso: Claude allora impara solo su richiesta, e `► Init` aggiunge la regola. |
 | `► scrivi` | Compare quando `► Init` o `► proponi` ha finito in questa sessione, e approva ciò che ha proposto. |
-| `Ottimizza  ► piano  ► riordina  ► tutto` | Esegue l'ottimizzatore: il piano di una divisione con il suo bilancio, un riordino dall'ultima verifica, o il passaggio completo. Sotto, la stima del passaggio completo dalla dimensione della base di conoscenza, e l'ultimo passo (`ultima volta: ▲ piano: dividi · 89.5 KB → 10.3 KB · ≈ +50%`, `ultima volta: ✓ modifiche scritte: 2`). I suoi pulsanti attendono una prima verifica. |
-| `► scrivi`, `► avvia` (Ottimizza) | L'approvazione che attende l'ultimo passo dell'ottimizzatore: `► scrivi` dopo un piano che dice dividi, o un elenco di modifiche; `► avvia` per il passaggio completo che si è fermato alla sua stima. Pulsa. |
+| `Ottimizza  ► piano  ► riordina  ► tutto` | Esegue l'ottimizzatore: un piano che divide il nucleo e i file tematici oltre il loro limite, un riordino dall'ultima verifica, o il passaggio completo, che riformula soltanto. Sotto, la stima del passaggio completo dalla dimensione della base di conoscenza, e l'ultimo passo (`ultima volta: ▲ piano: dividi · 89.5 KB → 10.3 KB · ≈ +50%`, `ultima volta: ▲ piano: dividi 5 temi, 7 nuovi`, `ultima volta: ✓ modifiche scritte: 2`, `ultima volta: ▲ 31 restano così, da approvare`, `ultima volta: nulla da correggere · 1 conflitto tuo`). I suoi pulsanti attendono una prima verifica. |
+| `► scrivi`, `► avvia` (Ottimizza) | L'approvazione che attende l'ultimo passo dell'ottimizzatore: `► scrivi` dopo un piano che dice dividi, un elenco di modifiche, o rilievi lasciati come sono; `► avvia` per il passaggio completo che si è fermato alla sua stima. Pulsa. |
 | `Apprendimento  ● scrive da sé  ○ prima propone` | La modalità di apprendimento. Una pressione cambia la riga della policy. Mostrata quando il progetto ha una policy. |
 | `Limite di dimensione del nucleo  − 15 KB +` | Il limite di dimensione del nucleo. Una pressione cambia la riga della policy. Attenuata, e non un pulsante, finché la policy non ha una tale riga. |
 | `Limite di un file tematico  − 25 KB +` | Lo stesso, per un file tematico. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - ciò che si può premere è ciano;
   - `●` segna il valore in uso, e `○` un altro valore;
   - `▲` significa che qualcosa merita uno sguardo.
-- **Sotto ogni skill** una riga dice cosa fa ai file: `solo lettura: …` (Verifica), `scrive in AGENTS.md o AI/; ► proponi chiede prima` (Impara), `pianifica, scrive dopo ► scrivi, con un backup` (Ottimizza), `propone, scrive dopo ► scrivi; non sovrascrive mai` (Init).
-- **Cosa pulsa:** `► piano` su un verdetto "dividilo", `► riordina` su "riordinalo", il `► scrivi` o `► avvia` dell'ottimizzatore mentre il suo ultimo passo ti attende. `► tutto` non pulsa mai: raramente conviene.
-- **Finché la base di conoscenza non è configurata**, un blocco `Primi passi` prende il posto delle skill:
+- **Sotto ogni skill** una riga dice cosa fa ai file: `solo lettura: …` (Verifica), `scrive in AGENTS.md o AI/; ► proponi chiede prima` (Impara), `divide i file oltre il limite o riordina; ► scrivi` e `► tutto: solo riscrive · ≈ $… · conviene di rado` (Ottimizza), `propone, scrive dopo ► scrivi; non sovrascrive mai` (Init).
+- **Cosa pulsa**, una cosa alla volta: il `► scrivi` o `► avvia` dell'ottimizzatore mentre il suo ultimo passo ti attende; altrimenti `► piano` su un verdetto "dividilo", `► riordina` su "riordinalo" (a meno che non restino solo contraddizioni, che solo tu puoi risolvere), poi `► piano` dove un file tematico supera il suo limite di dimensione. Quando l'ottimizzatore ha risposto alla verifica, resta fermo fino alla verifica successiva. Mentre gira il turno di Claude, nulla pulsa: una pressione resterebbe solo in coda. `► tutto` non pulsa mai: raramente conviene.
+- **Finché la base di conoscenza non è configurata** (un nucleo con una policy), un blocco `Primi passi` prende il posto delle skill:
   - passi numerati: `► Init`, poi Verifica, Impara e Ottimizza, attenuati e segnati `dopo Init`, senza pulsante finché Init non ha scritto la struttura;
   - il passo da fare pulsa, e un richiamo a parole accanto lo dice: `← inizia qui` accanto a `► Init`, poi `← quando Claude ha proposto` accanto a `► scrivi`;
   - sotto `► Init`, ciò che manca alla struttura (`manca: …`); un progetto senza alcuna base di conoscenza dice "Ancora nulla viene caricato in ogni sessione." sopra il blocco;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Cosa non c'è ancora
 
 - **Il bilancio dell'ottimizzatore è una stima.** I suoi 4 turni a lettura sono stati calibrati su due progetti, e il suo campione è il giudizio del modello su quali file leggerebbe ogni attività. Dopo una divisione, la sezione "Topic file reads" della verifica mostra le letture reali.
-- **I file tematici non vengono divisi,** solo il nucleo. Un file tematico si paga solo quando un'attività lo legge.
+- **Un file tematico si divide solo ai suoi titoli.** Una sezione oltre il limite di dimensione senza sottosezioni non si può dividere, e resta intera; raggrupparla a mano sotto delle sottosezioni permette a un piano successivo di dividerla.
+- **La divisione di un file tematico serve al suo limite di dimensione più che ai token.** Un file tematico si paga solo quando un'attività lo legge, quindi la sua stima è un'indicazione: sul nostro secondo progetto, la stima di ogni divisione proposta era una piccola perdita.
 - **Le soglie e i limiti di dimensione predefiniti sono valori di giudizio.** Vengono da una manciata di progetti, da uno vuoto a uno il cui nucleo era cresciuto oltre i 50 KB.
 - **La parte del modello in una verifica può differire da un'esecuzione all'altra.** La parte dello script è esatta.

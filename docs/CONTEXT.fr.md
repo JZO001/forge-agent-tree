@@ -1,6 +1,8 @@
 # Contexte
 
-> **Nouveau dans la 0.2.0.** La page du contexte dans le panneau : le contexte de la conversation d’un coup d’œil, un compactage sur simple appui, et un conseil quand le contexte a grandi au point où compacter paie, ou, avec un interrupteur, le compactage lui-même. Elle lit ce que Claude Code rapporte sur la session. Elle ne lance rien qui coûte des tokens, sauf si vous confirmez un compactage ou activez son mode automatique, désactivé par défaut.
+> **Nouveau dans la 0.2.0.** La page du contexte dans le panneau : le contexte de la conversation d’un coup d’œil, un compactage sur simple appui, et, une fois que le contexte a grandi au point où compacter paie, le compactage lui-même, ou, avec un interrupteur, seulement un conseil. Elle lit ce que Claude Code rapporte sur la session. Depuis la 0.2.1, son mode automatique est activé par défaut : il lance `/compact`, un appel de résumé qui coûte des tokens. Désactivé, la page ne lance rien qui coûte des tokens, sauf si vous confirmez un compactage.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Vidéo : la page du contexte, 1 minute 4 secondes"></a><br>Une vidéo de 1:04, commentée en anglais.</p>
 
 Chaque requête qu’envoie Claude Code porte toute la conversation. Le cache de prompt rend chaque token bon marché, mais la conversation est relue à chaque requête, si bien qu’une longue conversation coûte plus cher à chaque tour. Un compactage remplace la conversation par un résumé, et chaque requête qui suit porte moins. Claude Code ne compacte de lui-même que près de la limite de la fenêtre de contexte, ou après environ une heure d’inactivité. Sur une fenêtre de 1M, cela laisse une longue période où chaque requête paie pour plusieurs centaines de milliers de tokens.
 
@@ -33,11 +35,11 @@ La page du contexte montre où en est la conversation, et dit quand un compactag
 
 ## Premiers pas
 
-Appuyez sur `t` dans le panneau, puis `Contexte`. Il n’y a rien à configurer : par défaut, le panneau donne seulement un conseil, à 50%.
+Appuyez sur `t` dans le panneau, puis `Contexte`. Il n’y a rien à configurer : par défaut, le panneau compacte tout seul à 50%, avec les réglages propres à cette session.
 
 1. La première ligne de la page, `Contexte`, montre la part et les tokens. Appuyez dessus pour compacter maintenant : un panneau vous demande de confirmer (`► compacter maintenant`).
-2. Quand le conseil arrive (un toast, un carillon descendant, le `▾` de l’en-tête qui pulse), ouvrez la page et décidez.
-3. Pour laisser le panneau compacter de lui-même, activez `Tout seul`.
+2. Au seuil, le panneau lance `/compact` à la fin du tour ; le journal le note.
+3. Pour décider vous-même, désactivez `Tout seul` : un conseil arrive à la place (un toast, un carillon descendant, le `▾` de l’en-tête qui pulse), et vous ouvrez la page et décidez.
 
 Le `▾` devant la part du contexte dans l’en-tête ouvre la même confirmation depuis l’arbre.
 
@@ -73,7 +75,7 @@ Activer `Tout seul` ne lance donc rien par soi-même : c’est la fin de la rép
 
 ### Le conseil
 
-Une fois par cycle, c’est-à-dire jusqu’au compactage suivant, le panneau dit que compacter paie :
+Avec `Tout seul` désactivé, une fois par cycle, c’est-à-dire jusqu’au compactage suivant, le panneau dit que compacter paie :
 
 - **un toast :** `Contexte 52 % : compacter maintenant économise ~$0.08 par requête · ▾ dans l’en-tête` ;
 - **un carillon descendant** (`Compactage` sur la page des sons) ;
@@ -84,7 +86,7 @@ L’économie correspond aux tokens au-dessus du plancher, au prix de lecture du
 
 ### Tout seul
 
-Avec `Tout seul` activé, au point, le panneau lance lui-même `/compact` à la fin du tour, comme si vous l’aviez tapé. Ni toast ni son ne viennent ; le journal le note (`contexte compacté (auto · 45 %)`). Si la commande ne s’exécute pas, un toast dit pourquoi.
+Avec `Tout seul` activé (par défaut), au point, le panneau lance lui-même `/compact` à la fin du tour, comme si vous l’aviez tapé. Ni toast ni son ne viennent ; le journal le note (`contexte compacté (auto · 45 %)`). Si la commande ne s’exécute pas, un toast dit pourquoi.
 
 ## Les réglages
 
@@ -93,7 +95,7 @@ Sur la page du contexte, sous son état :
 | Réglage | Par défaut | |
 |---|---|---|
 | `Seuil` | 50% | La part de la fenêtre à partir de laquelle compacter paie : de 20% à 90% par pas de 5, ou désactivé. |
-| `Tout seul` | off | Au point, le panneau lance lui-même `/compact` à la fin du tour, au lieu du conseil. Cela coûte un appel de résumé. |
+| `Tout seul` | on | Au point, le panneau lance lui-même `/compact` à la fin du tour, au lieu du conseil. Cela coûte un appel de résumé. |
 | `Son` | on | Le carillon du conseil, une fois par cycle. La page des sons l’active ou le désactive aussi (`Compactage`). |
 | `Toast` | on | Le toast du conseil, une fois par cycle. |
 
@@ -101,11 +103,11 @@ Avec le seuil désactivé, les trois autres attendent : ils sont estompés et ga
 
 ### Global ou cette session
 
-La ligne au-dessus d’eux, `Réglages  ● Global  ○ Cette session`, choisit quels réglages s’appliquent à cette session :
+La ligne au-dessus d’eux, `Réglages  ○ Global  ● Cette session`, choisit quels réglages s’appliquent à cette session :
 
 - **Global :** les options ci-dessus, les mêmes dans chaque session, telles que `/config` les garde. Un changement ici va dans `/config`.
-- **Cette session :** ceux propres à la session, à part de `/config`.
-- **Une session démarre avec les deux identiques**, pris des options globales telles qu’elles sont à ce moment-là, et les garde dans son enregistrement : un `/resume` continue avec eux. Un changement fait dans une autre session n’atteint que les nouvelles sessions.
+- **Cette session :** ceux propres à la session, à part de `/config`. Ils s’appliquent par défaut (depuis la 0.2.1), donc un changement fait ici reste dans cette session.
+- **Une session démarre avec les deux identiques**, pris des options globales telles qu’elles sont à ce moment-là, ses propres réglages s’appliquant, et les garde dans son enregistrement : un `/resume` continue avec eux. Un changement fait dans une autre session n’atteint les nouvelles sessions que là où il est allé dans les réglages globaux.
 
 ## Ce que vous gagnez, et quand
 
@@ -117,7 +119,7 @@ Un rejeu de nos propres transcriptions locales a chiffré la règle avant qu’e
 
 Il paie le plus dans les longues conversations sur une fenêtre de 1M qui continuent après le compactage. Il paie peu ou rien dans une conversation courte, dans une session sur le point de finir, ou sur une fenêtre de 200k, où le garde-fou le tient à l’écart. Et il peut coûter plus qu’il n’économise là où le travail a besoin des détails tout juste discutés : un long fil de débogage, une modification à moitié faite sur de nombreux fichiers.
 
-Les chiffres du rejeu sont une borne supérieure pour l’argent : il ne voit pas les fichiers relus après un compactage, les détails perdus ni la qualité des réponses. C’est pourquoi le panneau ne donne par défaut qu’un conseil.
+Les chiffres du rejeu sont une borne supérieure pour l’argent : il ne voit pas les fichiers relus après un compactage, les détails perdus ni la qualité des réponses. Là où ils comptent davantage, désactivez `Tout seul` : le panneau ne donne alors qu’un conseil.
 
 ## La page du panneau
 
@@ -137,7 +139,7 @@ Appuyez sur `t`, puis `Contexte`. La page, de haut en bas :
 
 ## Risques
 
-- **Un compactage retire des détails.** Le modèle peut relire des fichiers, redemander, et parfois se tromper. C’est pourquoi le panneau ne donne par défaut qu’un conseil, et son aide le dit.
+- **Un compactage retire des détails.** Le modèle peut relire des fichiers, redemander, et parfois se tromper. Le panneau compacte tout seul par défaut, et son aide dit ce que cela coûte ; là où le travail a besoin des détails, désactivez `Tout seul` pour avoir un conseil à la place.
 - **L’attente.** Un compactage prend environ 80 secondes. Il commence à la fin d’un tour, et un message que vous tapez entre-temps attend dans la file.
 - **Le conseil pourrait devenir agaçant** s’il venait souvent. Le garde-fou au-dessus du plancher et l’écart de 10 minutes l’espacent, et il vient une fois par cycle.
 - **Claude Code peut changer son propre compactage.** Le plafond de 90% et la mesure du plancher ne dépendent pas de la façon dont il compacte.

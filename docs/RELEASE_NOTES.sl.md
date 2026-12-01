@@ -1,5 +1,21 @@
 # Opombe ob izdajah
 
+## 0.2.1 (2026-11-30)
+
+Privzete nastavitve strani konteksta, dve spremembi Žetonske diete in velike datoteke tem baze znanja.
+
+- **Optimizator razdeli velike datoteke tem:** `► načrt` zdaj vzame tudi vsako datoteko teme nad njeno omejitvijo velikosti in jo razdeli po razdelkih, od besede do besede, v datoteke iste ravni; kazalo jedra imenuje vsako novo datoteko v vrstici njene starševske datoteke. Datoteka, ki se ne da razdeliti, datoteka, ki bi jo razdelitev pustila nad omejitvijo, in razdelitev, ki jo izpustite, ostanejo cele in se ne predlagajo znova, dokler ne zrastejo za desetino. `plan` s potjo do datoteke jo znova načrtuje (glej [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sl.md)).
+- **Pregled se ustali po enem urejanju:** naslovi in uvodna vrstica razdeljene datoteke ne štejejo več kot ponovitve, ugotovitev, ki jo urejanje namenoma ohrani, pa se zabeleži in ocena je ne upošteva, dokler se njeno besedilo ne spremeni.
+- **Stran baze znanja pove, kaj počne:** vrstice optimizatorja imenujejo razdelitev datotek tem in to, da polni prehod le preoblikuje; `► načrt` utripa za datoteko teme nad njeno omejitvijo; protislovje stoji pod zadnjim pregledom kot vaše za odločitev, in kjer je ena njegova stran vrstica učenja v pravilniku, stran imenuje vrstico `Učenje`, ki ga razreši. Medtem ko teče Claudeov krog, na strani nič ne utripa.
+- **Jedro brez pravila učenja ne zaklene več strani:** voden začetek se konča, ko obstaja jedro s pravilnikom. Modra vrstica pove, da se Claude tedaj uči le na zahtevo. Po `write`, ki ni zapisal ničesar, se `► zapiši` vrne le enkrat.
+
+- **Privzeto samodejno stiskanje:** pri pragu mod zdaj ob koncu kroga sam zažene `/compact` (stikalo `Samodejno` na strani konteksta je vklopljeno). Izklopite ga, če želite namesto tega namig. Stiskanje stane en klic povzetka, podrobnosti pa se izgubijo.
+- **Privzeto veljajo nastavitve te seje:** nova seja se začne z izbiro `Ta seja` na strani konteksta, zato sprememba tam ostane v tej seji. Če želite nastavitve spremeniti tudi za nove seje, najprej izberite `Globalno` ali jih nastavite v `/config`.
+- **Pomoč strani konteksta** to pove.
+- **Žetonska dieta se drži mape projekta:** ko se je nastavitev spremenila, medtem ko je Claude delal v podmapi projekta, je mod imel to podmapo za projekt. Stran `Žetonska dieta` tedaj ni izmerila nobene seje in ni pokazala ničesar kot izpuščeno, izpuščena orodja pa so se vrnila v sejo, dokler se ta ni znova zagnala. Mod se zdaj drži mape, v kateri se je seja začela.
+- **Žetonska dieta, vse naenkrat:** na strani `Žetonska dieta` `► izpusti vse` ob imenu skupine izpusti vse predloge te skupine, `↺ vrni vse` ob `Izpuščeno` pa vrne vse nazaj.
+- **Videi:** štirje kratki videi z angleško pripovedjo prikazujejo drevo agentov, bazo znanja, stran konteksta in Žetonsko dieto. README in trije vodiči jih povezujejo.
+
 ## 0.2.0 (2026-11-30)
 
 Skilli baze znanja, stran optimizacij, Žetonska dieta in stiskanje s plošče.

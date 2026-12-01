@@ -319,6 +319,12 @@ export type KbWords = {
   /** The estimated saving: its share of the recorded work (`~12%`, `≈$4.10`), or the tokens a request where none is recorded. */
   savingShare: (share: string, net: string) => string
   savingTokens: (tokens: string) => string
+  /**
+   * A contradiction the last check found (plan 36 §4.3): the tidy only lists it, the person decides; where a side of it
+   * is the policy's learning line, the Learning row below settles it in one press.
+   */
+  decide: (n: number) => string
+  decideLearning: string
   /** The rule evidence under the last check (plan 33 §7): its label, the rules watched, those lately contradicted. */
   rules: string
   rulesWatched: (n: number) => string
@@ -356,6 +362,13 @@ export type KbWords = {
     written: (n: number) => string
     clean: string
     waits: (size: string, usd: string) => string
+    /** A plan, or its write, of the topic files over their size limit (plan 36 §3): how many, and the new files in all. */
+    plannedTopics: (n: number, files: number) => string
+    splitTopics: (n: number, files: number) => string
+    /** A tidy's findings kept as they are, to approve, then recorded; a tidy that left only contradictions (plan 36 §4). */
+    keeps: (n: number) => string
+    recorded: (n: number) => string
+    forYou: (n: number) => string
   }
   /** The approval of what the init or a proposing learning listed (`► write`). */
   write: string
@@ -402,6 +415,8 @@ export type KbWords = {
   modeAbout: string
   modeElsewhere: string
   noPolicy: string
+  /** A core without the learning rule (plan 37): it learns only when asked, which may be the person's choice. */
+  noLearnRule: string
   /** The page's options: each one's label and a line about it; `kbCheck`'s three ways by name, each with its own line. */
   labels: Record<KbOption, string>
   about: Record<Exclude<KbOption, 'kbCheck'>, string>
@@ -460,6 +475,7 @@ export type DietWords = {
   keep: string
   kept: string
   giveBack: string
+  giveBackAll: string
   leftOut: string
   nextSession: string
   fresh: (n: number) => string
@@ -547,6 +563,7 @@ export type HelpWords = {
     keep: string
     leftOut: string
     giveBack: string
+    giveBackAll: string
     fresh: string
     tools: string
     note: string
@@ -675,6 +692,7 @@ const EN: Words = {
     keep: 'keep',
     kept: 'kept',
     giveBack: 'give back',
+    giveBackAll: 'give back all',
     leftOut: 'Left out',
     nextSession: 'from the next session or compaction: the conversation now keeps its tools, so its cache holds',
     fresh: n => `${n} new`,
@@ -810,6 +828,8 @@ const EN: Words = {
     rules: 'rules',
     rulesWatched: n => `${n} watched`,
     rulesContradicted: n => `${n} contradicted`,
+    decide: n => `${plural(n, 'contradiction', 'contradictions')} · yours to decide`,
+    decideLearning: 'the Learning row below settles it in one press',
     check: 'Check',
     quick: 'quick',
     thorough: 'thorough',
@@ -826,8 +846,8 @@ const EN: Words = {
       tidy: 'tidy',
       full: 'full',
       go: 'go',
-      about: 'plans, then writes after ► write, with a backup',
-      fullAbout: usd => `► full reads every file · ${usd} · rarely worth it`,
+      about: 'splits files over their limit, or tidies; ► write',
+      fullAbout: usd => `► full: rewording only · ${usd} · rarely worth it`,
       afterCheck: 'after a check',
       planned: (from, to, gain) => `plan: split it · ${from} → ${to} · ${gain}`,
       keep: gain => `plan: keep it · ${gain}`,
@@ -836,6 +856,11 @@ const EN: Words = {
       written: n => `${plural(n, 'edit', 'edits')} written`,
       clean: 'nothing to fix',
       waits: (size, usd) => `full pass waits · ${size} · ${usd}`,
+      plannedTopics: (n, files) => `plan: split ${plural(n, 'topic file', 'topic files')} · ${files} new`,
+      splitTopics: (n, files) => `split ${plural(n, 'topic file', 'topic files')} · ${files} new`,
+      keeps: n => `${n} kept as they are, to approve`,
+      recorded: n => `${n} kept as they are, recorded`,
+      forYou: n => `nothing to fix · ${plural(n, 'contradiction', 'contradictions')} yours`,
     },
     write: 'write',
     queued: 'queued',
@@ -867,6 +892,7 @@ const EN: Words = {
     modeAbout: 'this project’s setting, in AI/README.md',
     modeElsewhere: 'set in AI/README.md',
     noPolicy: 'no policy yet: ► Init sets one up',
+    noLearnRule: 'no learning rule in the core: Claude learns only when asked; ► Init adds it',
     labels: { kbCheck: 'Check with', kbAuto: 'Automation', kbAutoMinutes: 'Timer', kbAutoModel: 'Auto check', kbAutoLearn: 'Auto learn' },
     about: {
       kbAuto: 'recounts at start and after edits; no tokens',
@@ -902,12 +928,12 @@ const EN: Words = {
       floor: 'what a request carried after the last compaction (tools, instructions, the summary); no compaction goes below it',
       next: 'where the next hint or compaction can come: the threshold, but at least 200k tokens over the floor; above 90% Claude Code compacts on its own; once there: at the turn’s end a hint or a compaction; reached once the hint came',
       last: 'when the conversation was last compacted, by anyone',
-      profile: 'which settings rule here: Global, the same in every session (as in /config), or This session, its own, kept on a resume; a session starts on Global, both alike, and keeps what it started with: a change made in another session reaches only new ones',
+      profile: 'which settings rule here: Global, the same in every session (as in /config), or This session, its own, kept on a resume; a session starts on This session, both alike, and keeps what it started with: a change made in another session reaches only new ones',
       threshold: '− and + walk 20–90% by 5, then off; the default is 50%',
-      auto: 'on: at a turn’s end the pane runs /compact, as ► compact now does; no sound or toast then',
+      auto: 'on (the default): at a turn’s end the pane runs /compact, as ► compact now does; no sound or toast then',
       sound: 'the hint’s sound, once a cycle; on the sounds page too, under Sound',
       toast: 'the hint’s toast, once a cycle',
-      hint: 'the hint, on by default: the header’s ▾ pulses, the Context row says what compacting saves, a sound and a toast once; it ends with a compaction; the threshold off turns it off',
+      hint: 'the hint, with On its own off: the header’s ▾ pulses, the Context row says what compacting saves, a sound and a toast once; it ends with a compaction; the threshold off turns it off',
       waits: 'it waits while a subagent or a workflow run works, while a compaction runs, and for 10 minutes after one',
       cost: 'a compaction costs a summary call (about $1 on a 1M window) and loses details: Claude may read files again',
     },
@@ -926,10 +952,11 @@ const EN: Words = {
       option: 'off: nothing is read or measured',
       loops: '↻n beside an agent, main too, when the same failure came back n times in its last 40 calls; a refusal, an Esc or a search that found nothing is no failure',
       leaveOut: 'leaves the tool, or every tool of the MCP server, out of this project’s sessions; proposed only where at least 10 sessions over 14 days never used it (NotebookEdit three times that); no file is written',
-      leaveAll: 'leaves every proposal out at once',
+      leaveAll: 'beside a group’s name: leaves all its proposals out at once',
       keep: 'keeps it, and never proposes it again; its ► leave out stays, should you change your mind',
       leftOut: 'what the pane leaves out of this project’s sessions, and what that saves a request; from the next session or compaction, as a running conversation keeps the tools it has',
       giveBack: 'brings it back, from the next session or compaction; it is not proposed again, but its ► leave out stays',
+      giveBackAll: 'brings every one back at once, from the next session or compaction; none is proposed again',
       fresh: 'proposals you have not seen yet: ▲ beside the row and beside t, until this page is opened',
       tools: 'off: nothing is proposed or left out; what was left out comes back from the next session',
       note: 'It reads files only on this machine and calls no model; it leaves a tool out only when you press ► leave out.',
@@ -951,13 +978,13 @@ const EN: Words = {
       init: 'sets up the frame: the core, its map, the policy, the learning rule; never overwrites',
       write: 'approves what was proposed: the files of ► Init, the list of ► propose, the optimizer’s plan or edits',
       runs: 'Claude Code runs a skill when it is idle; the row says so until its result shows',
-      trouble: 'needs a look: a size limit passed, a new section at the core’s end, a verdict asking for work, a compaction to learn from',
+      trouble: 'needs a look: a size limit passed, a new section at the core’s end, a verdict asking for work, a contradiction only you can decide, a compaction to learn from',
       guide: 'until the knowledge base is set up: the steps in order; Check and Learn open once Init has written the frame',
       cue: 'the next step; it pulses until you take it',
-      optimize: 'splits the core where it pays, judged from this project’s own tasks, or tidies what the check found; writes only after ► write, with a backup',
-      plan: 'estimates what a split saves against what the tasks read back, and splits only where that pays; ► write approves it',
-      tidy: 'proposes an edit for each finding of the last check; ► write applies the ones you keep',
-      full: 'reads every line of every file: repeats, stale text, wrong references, wordy text; it adds no rule and removes no decision. Worth it only after a large rework (many documents merged, an old project’s first tidy, a big split): on a knowledge base kept up by hand it gains little (measured: 0.6% smaller, a few fixes). About $3–6 for 115 KB, more for a larger one; over 200 KB it stops with its estimate first. Read the numbered list before ► write: it rewrites text, and the contradictions are yours to decide',
+      optimize: 'splits the core where it pays, judged from this project’s own tasks, and each topic file over its size limit; or tidies what the check found; writes only after ► write, with a backup',
+      plan: 'the core: estimates what a split saves against what the tasks read back, and splits only where that pays. A topic file over its size limit: its sections move word for word into new topic files beside it, each named in the core’s map, the heading left with a pointer at the old place; one that does not divide is kept whole. ► write approves it',
+      tidy: 'proposes an edit for each finding of the last check, or keeps one as it is, saying why; ► write applies the edits you keep and records the kept findings, which the check then stops counting',
+      full: 'rewords every line of every file with care: repeats, stale text, wrong references, wordy text; it splits nothing, adds no rule and removes no decision. Worth it only after a large rework (many documents merged, an old project’s first tidy, a big split): on a knowledge base kept up by hand it gains little (measured: 0.6% smaller, a few fixes). About $3–6 for 115 KB, more for a larger one; over 200 KB it stops with its estimate first. Read the numbered list before ► write: it rewrites text, and the contradictions are yours to decide',
       go: 'runs the full pass that stopped for its estimate',
       locked: 'not yet: it opens once Init has set up the frame',
       limits: 'the size limits of the core and of a topic file, this project’s own, in AI/README.md; − + change them',
@@ -1087,6 +1114,7 @@ const HU: Words = {
     keep: 'megtart',
     kept: 'megtartva',
     giveBack: 'visszaad',
+    giveBackAll: 'mindet visszaad',
     leftOut: 'Kihagyva',
     nextSession: 'a következő munkamenettől vagy tömörítéstől: a mostani beszélgetés megtartja az eszközeit, így a cache-e megmarad',
     fresh: n => `${n} új`,
@@ -1222,6 +1250,8 @@ const HU: Words = {
     rules: 'szabályok',
     rulesWatched: n => `${n} figyelve`,
     rulesContradicted: n => `${n} ellentmondva`,
+    decide: n => `${n} ellentmondás · a te döntésed`,
+    decideLearning: 'a lenti Tanulás sor egy nyomással eldönti',
     check: 'Felmérés',
     quick: 'gyors',
     thorough: 'alapos',
@@ -1238,8 +1268,8 @@ const HU: Words = {
       tidy: 'rendez',
       full: 'teljes',
       go: 'indul',
-      about: 'előbb tervez, a ► beír után ír, mentéssel',
-      fullAbout: usd => `► teljes: minden fájl · ${usd} · ritkán éri meg`,
+      about: 'bontja a korlát fölötti fájlokat, vagy rendez; ► beír',
+      fullAbout: usd => `► teljes: csak átfogalmaz · ${usd} · ritkán éri meg`,
       afterCheck: 'felmérés után',
       planned: (from, to, gain) => `terv: bontsd · ${from} → ${to} · ${gain}`,
       keep: gain => `terv: hagyd így · ${gain}`,
@@ -1248,6 +1278,11 @@ const HU: Words = {
       written: n => `${n} javítás beírva`,
       clean: 'nincs mit javítani',
       waits: (size, usd) => `a teljes átnézés vár · ${size} · ${usd}`,
+      plannedTopics: (n, files) => `terv: ${n} témafájl bontása · ${files} új`,
+      splitTopics: (n, files) => `${n} témafájl bontva · ${files} új`,
+      keeps: n => `${n} marad így, jóváhagyásra`,
+      recorded: n => `${n} marad így, rögzítve`,
+      forYou: n => `nincs mit javítani · ${n} ellentmondás a tiéd`,
     },
     write: 'beír',
     queued: 'sorban',
@@ -1279,6 +1314,7 @@ const HU: Words = {
     modeAbout: 'a projekt beállítása, az AI/README.md-ben',
     modeElsewhere: 'az AI/README.md-ben állítható',
     noPolicy: 'még nincs szabályzat: a ► Init létrehozza',
+    noLearnRule: 'nincs tanulási szabály a magban: Claude csak kérésre tanul; a ► Init beteszi',
     labels: { kbCheck: 'Felmérés módja', kbAuto: 'Automatika', kbAutoMinutes: 'Időzítő', kbAutoModel: 'Magától felmér', kbAutoLearn: 'Magától tanul' },
     about: {
       kbAuto: 'induláskor és szerkesztés után újraszámol; ingyenes',
@@ -1314,12 +1350,12 @@ const HU: Words = {
       floor: 'amit egy kérés az utolsó tömörítés után vitt (eszközök, utasítások, az összefoglaló); egyik tömörítés sem megy ez alá',
       next: 'ahonnan a következő jelzés vagy tömörítés jöhet: a küszöb, de legalább 200k tokennel a padló fölött; 90% fölött a Claude Code maga tömörít; ha már ott van: a kör végén jelzés vagy tömörítés; elérve, ha a jelzés megvolt',
       last: 'mikor tömörült utoljára a beszélgetés, bárki indította',
-      profile: 'melyik beállítás él itt: Globális, minden munkamenetben ugyanaz (ahogy a /config-ban), vagy Helyi munkamenet, csak ennek a sajátja, resume után is; egy munkamenet a Globálissal indul, a kettő kezdetben egyforma, és azt viszi tovább, amivel indult: egy másik munkamenetben tett változtatás csak az új munkamenetekben jelenik meg',
+      profile: 'melyik beállítás él itt: Globális, minden munkamenetben ugyanaz (ahogy a /config-ban), vagy Helyi munkamenet, csak ennek a sajátja, resume után is; egy munkamenet a Helyi munkamenettel indul, a kettő kezdetben egyforma, és azt viszi tovább, amivel indult: egy másik munkamenetben tett változtatás csak az új munkamenetekben jelenik meg',
       threshold: 'a − és a + 5-ösével lépked 20 és 90% között, aztán ki; alapból 50%',
-      auto: 'be: a kör végén a panel lefuttatja a /compact-ot, ahogy a ► tömörítés most; ilyenkor nincs hang és buborék',
+      auto: 'be (alapból): a kör végén a panel lefuttatja a /compact-ot, ahogy a ► tömörítés most; ilyenkor nincs hang és buborék',
       sound: 'a jelzés hangja, ciklusonként egyszer; a hangok oldalán is, a Hang alatt',
       toast: 'a jelzés buboréka, ciklusonként egyszer',
-      hint: 'a jelzés, alapból bekapcsolva: lüktet a fejléc ▾ jele, a Kontextus sor megmondja, mennyit spórol a tömörítés, egyszer hang és buborék; egy tömörítéssel véget ér; a küszöb „ki” állása kikapcsolja',
+      hint: 'a jelzés, kikapcsolt Automatikával: lüktet a fejléc ▾ jele, a Kontextus sor megmondja, mennyit spórol a tömörítés, egyszer hang és buborék; egy tömörítéssel véget ér; a küszöb „ki” állása kikapcsolja',
       waits: 'vár, amíg egy subagent vagy workflow-futás dolgozik, amíg tömörítés fut, és utána 10 percig',
       cost: 'egy tömörítés egy összefoglaló hívásba kerül (1M-s ablakon kb. $1), és részletek vesznek el: Claude újraolvashat fájlokat',
     },
@@ -1338,10 +1374,11 @@ const HU: Words = {
       option: 'kikapcsolva: semmit nem olvas és nem mér',
       loops: '↻n egy ügynöknél, a main-nél is, ha ugyanaz a hiba n-szer jött vissza az utolsó 40 hívásában; egy elutasítás, egy Esc vagy egy találat nélküli keresés nem hiba',
       leaveOut: 'kihagyja az eszközt, vagy az MCP-szerver minden eszközét, a projekt munkameneteiből; csak akkor javasolja, ha legalább 10 munkamenet 14 nap alatt sosem használta (a NotebookEdit-et ennek háromszorosa után); fájlt nem ír',
-      leaveAll: 'egyszerre kihagyja az összes javaslatot',
+      leaveAll: 'egy csoport neve mellett: egyszerre kihagyja a csoport összes javaslatát',
       keep: 'megtartja, és többé nem javasolja; a ► kihagy gombja megmarad, ha meggondolnád magad',
       leftOut: 'amit a pane kihagy a projekt munkameneteiből, és mennyit spórol ez kérésenként; a következő munkamenettől vagy tömörítéstől, mert egy futó beszélgetés megtartja a meglévő eszközeit',
       giveBack: 'visszahozza, a következő munkamenettől vagy tömörítéstől; többé nem javasolja, de a ► kihagy gombja megmarad',
+      giveBackAll: 'egyszerre visszahozza mindet, a következő munkamenettől vagy tömörítéstől; egyiket sem javasolja többé',
       fresh: 'még nem látott javaslatok: ▲ a sor mellett és a t mellett, amíg ezt a lapot meg nem nyitod',
       tools: 'kikapcsolva: semmit nem javasol és nem hagy ki; ami ki volt hagyva, a következő munkamenettől visszajön',
       note: 'Csak ezen a gépen olvas fájlokat, és modellt nem hív; eszközt csak akkor hagy ki, ha megnyomod a ► kihagy gombot.',
@@ -1363,13 +1400,13 @@ const HU: Words = {
       init: 'felállítja a keretet: a magot, a térképet, a szabályzatot, a tanulási szabályt; sosem ír felül',
       write: 'jóváhagyja, amit javasolt: a ► Init fájljait, a ► javasol listáját, az optimalizálás tervét vagy javításait',
       runs: 'a Claude Code tétlenkor futtatja a skillt; a sor az eredményig jelzi',
-      trouble: 'érdemes megnézni: túllépett méretkorlát, új szakasz a mag végén, munkát kérő ítélet, tömörítés, amiből tanulni lehet',
+      trouble: 'érdemes megnézni: túllépett méretkorlát, új szakasz a mag végén, munkát kérő ítélet, csak általad eldönthető ellentmondás, tömörítés, amiből tanulni lehet',
       guide: 'amíg a tudásbázis nincs beállítva: a lépések sorrendben; a Felmérés és a Tanulás akkor nyílik, ha az Init megírta a keretet',
       cue: 'a következő lépés; lüktet, amíg meg nem teszed',
-      optimize: 'felosztja a magot, ahol megéri (a projekt saját feladataiból becsülve), vagy rendbe teszi, amit a felmérés talált; csak a ► beír után ír, mentéssel',
-      plan: 'megbecsüli, mennyit spórol a felosztás ahhoz képest, amit a feladatok visszaolvasnak, és csak ott bont, ahol megéri; a ► beír hagyja jóvá',
-      tidy: 'a legutóbbi felmérés minden találatára javítást javasol; a ► beír a megtartottakat írja be',
-      full: 'minden fájl minden sorát átolvassa: ismétlés, elavult szöveg, rossz hivatkozás, bőbeszédű mondat; új szabályt nem talál ki, döntést nem vesz ki. Csak nagy átalakítás után éri meg (sok dokumentum egybeolvasztása, egy régi projekt első rendrakása, egy nagy felosztás): egy rendszeresen karbantartott tudásbázison keveset hoz (mérve: 0,6%-kal kisebb, néhány javítás). Kb. $3–6 egy 115 KB-osnál, nagyobbnál több; 200 KB fölött előbb megáll a becsléssel. A ► beír előtt olvasd át a számozott listát: szöveget ír át, és az ellentmondásokról te döntesz',
+      optimize: 'felosztja a magot, ahol megéri (a projekt saját feladataiból becsülve), és minden témafájlt, amely a méretkorlátja fölött van; vagy rendbe teszi, amit a felmérés talált; csak a ► beír után ír, mentéssel',
+      plan: 'a mag: megbecsüli, mennyit spórol a felosztás ahhoz képest, amit a feladatok visszaolvasnak, és csak ott bont, ahol megéri. A méretkorlátja fölötti témafájl: a szakaszai szó szerint új témafájlokba kerülnek mellé, mindegyiket a mag térképe nevezi meg, a régi helyen a címsor és egy mutató marad; ami nem osztható, egészben marad. A ► beír hagyja jóvá',
+      tidy: 'a legutóbbi felmérés minden találatára javítást javasol, vagy indokkal meghagyja; a ► beír a megtartott javításokat írja be, a meghagyott találatokat pedig rögzíti, így a felmérés nem számolja őket tovább',
+      full: 'minden fájl minden sorát gondosan átfogalmazza: ismétlés, elavult szöveg, rossz hivatkozás, bőbeszédű mondat; nem bont, új szabályt nem talál ki, döntést nem vesz ki. Csak nagy átalakítás után éri meg (sok dokumentum egybeolvasztása, egy régi projekt első rendrakása, egy nagy felosztás): egy rendszeresen karbantartott tudásbázison keveset hoz (mérve: 0,6%-kal kisebb, néhány javítás). Kb. $3–6 egy 115 KB-osnál, nagyobbnál több; 200 KB fölött előbb megáll a becsléssel. A ► beír előtt olvasd át a számozott listát: szöveget ír át, és az ellentmondásokról te döntesz',
       go: 'elindítja a teljes átnézést, amely a becslésénél megállt',
       locked: 'még nem: akkor nyílik, ha az Init beállította a keretet',
       limits: 'a mag és egy témafájl méretkorlátja, a projekt sajátja, az AI/README.md-ben; a − + módosítja',

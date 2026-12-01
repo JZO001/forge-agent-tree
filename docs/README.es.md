@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Ve todo. Controla cada agente.**
+**Ve todo. Controla cada agente. Gasta menos tokens.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Observabilidad en tiempo real · Gestión interactiva de agentes · Integración
 **Agent Tree // Forge** es un mod (un plugin) para [Claude Code](https://claude.com/claude-code) que añade un panel lateral en vivo a su terminal. El panel muestra todo lo que ejecuta la sesión actual como un solo árbol: la conversación principal, cada subagente y cada ejecución de workflow, y las llamadas del advisor. Cada uno viene con su modelo, effort, estado, herramienta actual y uso de contexto, bajo una cabecera con el contexto de la sesión, los límites de uso y el coste.
 
 **Para qué sirve**
-- **Ver qué hace Claude mientras trabaja:** qué agentes se ejecutan, con qué modelo, qué hace cada uno ahora, y cuáles terminaron, esperan o fallaron.
-- **Vigilar el consumo:** la ventana de contexto, los límites de uso de 5 horas y 7 días con sus horas de reinicio, el coste estimado y cuántas veces se llamó al advisor.
-- **Dirigir desde el panel:** cambiar el modelo, el effort o el advisor de la sesión, elegir qué reciben los subagentes nuevos, pasar un agente en curso a otro modelo, enviar un mensaje a un agente o compactar la conversación.
-- **Mantener pequeñas y al día las instrucciones del proyecto:** skills que configuran, revisan y hacen crecer la base de conocimiento que Claude Code carga en cada sesión, con una página propia en el panel (véase [Base de conocimiento](#base-de-conocimiento)).
-- **Llevar menos en cada petición:** una página que mide lo que la sesión carga y el proyecto nunca usa, y omite con una pulsación las herramientas sin usar (véase [Dieta de tokens](#dieta-de-tokens)).
-- **Compactar cuando compensa:** un aviso cuando el contexto llega a la proporción en la que una compactación ahorra más de lo que cuesta o, con un interruptor, la propia compactación (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)).
+
+**Mira adónde se van tus tokens. Luego, gasta menos.**
+
+En una sesión larga de Claude Code, cada petición vuelve a pagar todo lo que lleva: las instrucciones del proyecto, la lista de herramientas y toda la conversación. Agent Tree // Forge muestra adónde va el dinero, y recorta lo que no hace falta.
+
+| Función | Lo que nos ahorró | Su precio |
+|---|---|---|
+| [Base de conocimiento](#base-de-conocimiento): un núcleo pequeño; el resto lo lee solo la tarea que lo necesita | **20% del coste** en una semana de trabajo real ($123 de $604) | las ejecuciones de los skills, cuando las inicias |
+| [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral): en una ventana de 1M, la compactación llega sola al 50% | **15–18% del coste de las conversaciones principales** en una reproducción de transcripciones reales (un límite superior) | una llamada de resumen (para nosotros unos $0.41, de 452k tokens a 17k) |
+| [Dieta de tokens](#dieta-de-tokens): con una pulsación, omite lo que el proyecto nunca usa | **unos 4.8k tokens menos en cada petición**, para nosotros unos $9 a la semana | nada: no llama a ningún modelo |
+
+Las tres recortan partes distintas de una petición (las instrucciones, la conversación, la lista de herramientas), así que funcionan juntas, pero sus proporciones son de totales distintos y no se suman. Las cifras salen de nuestro propio trabajo, y las tuyas pueden ser otras: por eso el optimizador de la base de conocimiento calcula primero, a partir del trabajo de tu propio proyecto, si una división compensa. Cada medición es pública, con su método, su coste y sus errores: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md).
+
+**Ver y dirigir**
+- **Qué hace Claude, en vivo:** cada agente, subagente y ejecución de workflow en un solo árbol, con su modelo, effort, estado y la herramienta que ejecuta ahora.
+- **El consumo de un vistazo:** la ventana de contexto, los límites de uso de 5 horas y 7 días con sus horas de reinicio, el coste estimado y las llamadas del advisor.
+- **Dirigir desde el panel:** cambiar el modelo, el effort o el advisor de la sesión, elegir qué reciben los subagentes nuevos, pasar un agente en curso a otro modelo, enviar un mensaje a un agente o compactar con una pulsación.
+- **Un agente atascado:** `↻3` junto a un agente cuando el mismo error volvió tres veces, para que lo veas antes de que queme más tokens.
+- **Instrucciones del proyecto al día:** skills que configuran, revisan y hacen crecer, a partir del propio trabajo, la base de conocimiento que Claude Code carga en cada sesión.
 
 **Dónde y con qué**
 - Claude Code 2.1.328 o posterior, en su interfaz de terminal, en Windows, macOS o Linux. Funciona sobre la API de mods de Claude Code, que está en acceso anticipado y puede cambiar entre versiones.
 - El panel se acopla junto al chat en modo de pantalla completa cuando el terminal es lo bastante ancho (unas 110 columnas); si no, `/tree` lo abre (véase [¿No aparece el panel?](#no-aparece-el-panel-escribe-tree)).
 - Su interfaz habla 24 idiomas. Viene con un aspecto sci-fi, el Forge HUD, o uno clásico, con sonidos y notificaciones opcionales.
 
-Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que la Dieta de tokens omite, también, solo con tu pulsación). No hace llamadas a modelos por su cuenta: los skills de la base de conocimiento y `/compact` se ejecutan en tu sesión cuando los pulsas o, con una de tres opciones apagadas por defecto, cuando el mod inicia un skill o compacta en el umbral. Su única llamada de red es una comprobación diaria de su propia actualización, que puedes apagar (véase [Actualizaciones](#actualizaciones) y [PRIVACY.md](../PRIVACY.md)).
+Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que la Dieta de tokens omite, también, solo con tu pulsación). No hace llamadas a modelos por su cuenta: los skills de la base de conocimiento y `/compact` se ejecutan en tu sesión cuando los pulsas, cuando el mod compacta en el umbral (activo por defecto; un interruptor lo apaga) o, con una de dos opciones apagadas por defecto, cuando el mod inicia un skill. Su única llamada de red es una comprobación diaria de su propia actualización, que puedes apagar (véase [Actualizaciones](#actualizaciones) y [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Observa, y no cambia nada salvo que elijas algo en el panel (una herramienta que
 Lo que cambió en cada versión, la más reciente primero, está en [RELEASE_NOTES.md](RELEASE_NOTES.es.md). Las guías de los skills de la base de conocimiento, de la Dieta de tokens y de la página del contexto también están en [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md), [TOKEN_DIET.md](TOKEN_DIET.es.md), [CONTEXT.md](CONTEXT.es.md), y cómo medimos lo que ahorran, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md).
 
 ## Míralo en acción
+
+**Vídeo.** Un vídeo corto, narrado en inglés, muestra el árbol de agentes en acción. Haz clic en la imagen para verlo en YouTube. La base de conocimiento, la Dieta de tokens y la página del contexto tienen cada una un vídeo en su propia sección, más abajo.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Vídeo: el árbol de agentes, 1 minuto 24 segundos"></a></p>
+
+**El árbol** (1:24). Cada agente en un solo árbol, la cabecera, un agente que espera aprobación o atascado en un fallo, el control desde el panel, una ejecución de workflow.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="El Forge HUD mientras Claude trabaja: la cabecera con el modelo, el contexto, los límites y el advisor; el árbol de agentes con un cometa recorriendo sus líneas; el registro escribiendo su fila más reciente"></p>
 
@@ -129,11 +148,11 @@ El mod observa. Cambia algo solo cuando lo eliges en el panel:
 - un mensaje que envías a un agente desde el panel, y el effort con el que va;
 - las opciones propias del mod, en su página de opciones (como las fija `/config`);
 - una compactación de la conversación, una vez que la confirmas en su panel (ejecuta `/compact`, como si se hubiera escrito; un turno en curso la retiene hasta su final);
-- una compactación en el umbral que fijes, solo con su interruptor `Por sí solo` activo (apagado por defecto; véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral));
+- una compactación en el umbral que fijes, con su interruptor `Por sí solo` activo (activo por defecto; apagado, llega en su lugar un aviso; véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral));
 - un skill de la base de conocimiento, desde el `►` de su página (ejecuta el skill, como si se hubiera escrito);
 - los dos ajustes de la política de la base de conocimiento de un proyecto (`AI/README.md`): el modo de aprendizaje y los límites de tamaño, cada uno con una copia de seguridad antes.
 
-Solo tres opciones, todas apagadas por defecto, dejan que el mod inicie algo por sí mismo: dos, un skill de la base de conocimiento (véase [Base de conocimiento](#base-de-conocimiento)); una, una compactación (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)). Cualquier otro hook pasa su evento sin cambios, y lo mismo ocurre con un fallo del mod.
+Solo tres opciones dejan que el mod inicie algo por sí mismo: dos, un skill de la base de conocimiento, ambas apagadas por defecto (véase [Base de conocimiento](#base-de-conocimiento)); y una, una compactación, activa por defecto (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)). Cualquier otro hook pasa su evento sin cambios, y lo mismo ocurre con un fallo del mod.
 
 ## Aspecto y sonido
 
@@ -242,7 +261,7 @@ Se fijan en la página de opciones del panel (`o`) o desde `/config`; ambos las 
 | Dieta de tokens: signo de bucle | activo | `↻n` junto a un agente cuando el mismo error volvió n veces en sus últimas 40 llamadas; solo observa |
 | Dieta de tokens: omitir herramientas | activo | Propone las herramientas y los servidores MCP que el proyecto nunca usó; `► omitir` saca uno de las sesiones de este proyecto, `↺ devolver` lo trae de vuelta. Apagado: no se propone ni se omite nada |
 | Compactación: umbral | 50 | Al final de un turno, a partir de esta proporción (%) de la ventana de contexto, el panel dice que compactar compensa: el `▾` de la cabecera late, un sonido y un aviso emergente una vez. De 20 a 90 en pasos de 5, o apagado; nunca antes de que el contexto haya crecido 200k tokens sobre la última base (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)) |
-| Compactación: por sí solo | apagado | En el umbral, el mod ejecuta `/compact` por sí mismo al final del turno, en lugar del aviso; nunca mientras trabaja un subagente o una ejecución de workflow. Cuesta una llamada de resumen, y se pierden detalles |
+| Compactación: por sí solo | activo | En el umbral, el mod ejecuta `/compact` por sí mismo al final del turno, en lugar del aviso; nunca mientras trabaja un subagente o una ejecución de workflow. Cuesta una llamada de resumen, y se pierden detalles |
 | Compactación: aviso emergente | activo | El aviso emergente que acompaña al aviso de compactación, una vez por ciclo; ninguno mientras el mod compacta por sí solo. Su sonido está en la página de sonidos (`Compactación`) |
 
 ### Global o solo esta sesión
@@ -262,7 +281,7 @@ Lo que fija el panel, y cuánto dura:
 | **Solo esta sesión** | el modelo y el effort que reciben los subagentes nuevos (`agents  model: ▾auto   effort: ▾auto`) | el almacén propio del mod, por sesión: un `/resume` los devuelve, una sesión nueva empieza en `auto` |
 | | un subagente en curso pasado a otro modelo | ese agente, mientras se ejecuta |
 | | el effort enviado con un mensaje a un subagente | las siguientes peticiones de ese agente |
-| | los ajustes de la compactación, donde rige `Esta sesión` en la página del contexto | el registro de la sesión: un `/resume` los trae de vuelta; una sesión nueva empieza con los globales |
+| | los ajustes de la compactación, donde rige `Esta sesión` en la página del contexto (lo predeterminado) | el registro de la sesión: un `/resume` los trae de vuelta; una sesión nueva empieza con una copia de los globales |
 | | las ejecuciones de workflow abiertas o plegadas, la vista mostrada (árbol, una ayuda, una página) | hasta que termina la sesión |
 
 ## Actualizaciones
@@ -287,9 +306,13 @@ Claude Code carga el archivo de instrucciones de un proyecto (`CLAUDE.md`, y lo 
 - **`forge-kb-init`** configura un núcleo pequeño (`AGENTS.md`) con un mapa de archivos de tema, que una tarea lee solo cuando los necesita, una política y una regla de aprendizaje. Hace unas preguntas, propone los archivos y los escribe solo tras tu aprobación. Nunca sobrescribe.
 - **`forge-kb-check`** revisa el tamaño, las repeticiones, el texto obsoleto, las contradicciones y las referencias rotas, y dice si dejarlo, ordenarlo o dividirlo. Solo lee.
 - **`forge-kb-learn`** conserva lo que enseñó una sesión, con un listón estricto y con evidencia. Escribe por sí solo y lo registra, o propone primero, según diga la política del proyecto.
-- **`forge-kb-optimize`** divide el núcleo donde compensa: primero estima, a partir de las tareas recientes del propio proyecto, lo que sale del núcleo frente a lo que las tareas volverían a leer, y traslada el texto palabra por palabra solo donde el balance compensa. También ordena lo que encontró la revisión y, si se lo pides, recorre cada línea. Escribe solo tras tu aprobación, con una copia de seguridad.
+- **`forge-kb-optimize`** divide el núcleo donde compensa: primero estima, a partir de las tareas recientes del propio proyecto, lo que sale del núcleo frente a lo que las tareas volverían a leer, y traslada el texto palabra por palabra solo donde el balance compensa. También divide los archivos de tema que superan su límite de tamaño, en un solo nivel y por secciones, ordena lo que encontró la revisión y, si se lo pides, recorre cada línea. Escribe solo tras tu aprobación, con una copia de seguridad.
 
 Pulsa `t`, luego `Base de conocimiento`. La página muestra lo que carga cada sesión, el veredicto de la última revisión y lo que cambió desde entonces, con un botón para cada skill, y el modo de aprendizaje y los límites de tamaño de la política. Hasta que la base de conocimiento esté configurada, un bloque `Primeros pasos` en su lugar numera los pasos y marca el que toca. Una ejecución es un turno normal de tu sesión y cuesta tokens. Nada se ejecuta por sí solo salvo que actives una de dos opciones.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Vídeo: la base de conocimiento, 1 minuto 19 segundos"></a></p>
+
+**La base de conocimiento** (1:19). Init pregunta y propone, una revisión da su veredicto, el trabajo la amplía y el optimizador planifica una división.
 
 Todo sobre ella, desde la primera configuración hasta los veredictos, está en [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.es.md).
 
@@ -301,16 +324,24 @@ Cada petición lleva las herramientas de la sesión, la lista de las herramienta
 - **El signo de bucle:** `↻3` junto a un agente cuando el mismo error volvió tres veces en sus últimas llamadas. Solo observa.
 - **Sin llamada a un modelo, sin tokens, sin archivo escrito.** La superficie de trabajo, tus propias herramientas y la web nunca se proponen.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Vídeo: la dieta de tokens, 1 minuto 34 segundos"></a></p>
+
+**La Dieta de tokens** (1:34). Lo que lleva cada petición y el proyecto nunca usa: se omite con una pulsación y se devuelve con la misma facilidad.
+
 Pulsa `t`, luego `Dieta de tokens`. Todo sobre ella está en [TOKEN_DIET.md](TOKEN_DIET.es.md).
 
 ## Compactación a partir de un umbral
 
 Cada petición lee toda la conversación desde la caché de prompts. En una ventana de 1M, una conversación puede crecer hasta cientos de miles de tokens antes de que Claude Code la compacte por sí solo (cerca del límite de la ventana, o tras una hora de inactividad aproximadamente), y cada petición paga por todo ello. Una compactación deja en su lugar un resumen, así que las peticiones posteriores llevan menos.
 
-- **Un aviso por defecto:** al final de un turno, donde el contexto ha llegado al umbral (50 % por defecto), el `▾` de la cabecera late, la página del contexto dice lo que compactar ahora ahorra por petición, y llegan una vez un sonido y un aviso emergente. Tú decides: la fila `Contexto` de la página compacta tras una confirmación.
-- **Por sí solo, con un interruptor:** con `Por sí solo` activo (apagado por defecto), el mod ejecuta `/compact` por sí mismo al final de ese turno, sin sonido ni aviso emergente.
+- **Por sí solo por defecto:** al final de un turno, donde el contexto ha llegado al umbral (50 % por defecto), el mod ejecuta `/compact` por sí mismo, sin sonido ni aviso emergente; el registro lo anota.
+- **Un aviso, con un interruptor:** con `Por sí solo` apagado, en su lugar late el `▾` de la cabecera, la página del contexto dice lo que compactar ahora ahorra por petición, y llegan una vez un sonido y un aviso emergente. Tú decides: la fila `Contexto` de la página compacta tras una confirmación.
 - **Solo donde compensa:** nunca antes de que el contexto haya crecido 200k tokens sobre la última base (lo que llevaba una petición justo después de la última compactación), nunca por encima del 90 % (la propia de Claude Code va primero), no mientras trabaja un subagente o una ejecución de workflow, y no en los 10 minutos siguientes a la última compactación. En una ventana de 200k esto casi nunca se cumple, y allí basta la compactación propia de Claude Code.
-- **Global o esta sesión:** los ajustes son las opciones globales (`/config`), o los propios de esta sesión. Una sesión empieza con ambos iguales y los conserva a través de un `/resume`; un cambio hecho en otra sesión solo llega a las nuevas.
+- **Global o esta sesión:** los ajustes son los propios de esta sesión (lo predeterminado), o las opciones globales (`/config`). Una sesión empieza con ambos iguales y los conserva a través de un `/resume`. Un cambio hecho en la página se queda en esta sesión; para cambiarlos para las sesiones nuevas, elige primero `Global`, o fíjalos en `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Vídeo: la página del contexto, 1 minuto 4 segundos"></a></p>
+
+**La página del contexto** (1:04). Dónde está la conversación, una compactación en el umbral al final de un turno, o solo un aviso.
 
 Una compactación cuesta una llamada de resumen, y se pierden detalles: Claude puede volver a leer archivos. Pulsa `t`, luego `Contexto`. Todo sobre ella está en [CONTEXT.md](CONTEXT.es.md); cómo le pusimos precio con transcripciones reales, en [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md#compactación-a-partir-de-un-umbral).
 
@@ -320,7 +351,7 @@ Trabajamos en formas de gastar menos tokens sin empeorar las respuestas.
 
 - **La optimización de la base de conocimiento** mantiene pequeño lo que carga cada sesión: un núcleo, y archivos de tema que se leen solo cuando una tarea los necesita. La configuración, la revisión, el aprendizaje y el optimizador vienen con el mod (véase [Base de conocimiento](#base-de-conocimiento)); el método funciona también a mano.
 - **La Dieta de tokens** mide lo que lleva cada petición y un proyecto nunca usa, y omite con una pulsación las herramientas sin usar (véase [Dieta de tokens](#dieta-de-tokens)).
-- **La compactación a partir de un umbral** dice cuándo compensa compactar la conversación, o compacta con un interruptor (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)).
+- **La compactación a partir de un umbral** compacta la conversación en cuanto compactar compensa (activa por defecto) o, con ese interruptor apagado, dice cuándo compensa (véase [Compactación a partir de un umbral](#compactación-a-partir-de-un-umbral)).
 - **Las pistas de delegación** siguen en fase de investigación. Cuando una tarea se puede dividir, el modelo entregaría partes de ella a subagentes, cada uno con un modelo y un nivel de effort adecuados a la parte.
 
 Lo documentamos abiertamente: el método, las mediciones, los costes y los errores están en [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.es.md).

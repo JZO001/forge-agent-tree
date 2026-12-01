@@ -3,7 +3,7 @@
 // and the time, and writes the report where it belongs (AI/.kb/). The verdict comes from the structure, never from the
 // model's own judgment: the model labels and finds, with quotes; the code checks the quotes and counts.
 import type { Block, Snapshot } from './files'
-import { blocks } from './files'
+import { POLICY, blocks } from './files'
 import type { Change, Size } from './measure'
 import { BUDGET, change, oversized, size } from './measure'
 import type { Limits } from './limits'
@@ -16,7 +16,12 @@ import type { DeadRef } from './refs'
 import { deadRefs, sectionRefs } from './refs'
 import type { Estimate, Workload } from './savings'
 import { estimate, estimateRow, estimateSection, typical } from './savings'
-import { firstLine, jaccard, locateAll, norm, prose, shingles, words } from './text'
+import { firstLine, framing, jaccard, locateAll, norm, prose, shingles, words } from './text'
+import type { Kept } from './kept'
+import { learningSide } from './learn'
+import { keptKey, partKept } from './kept'
+import type { MovedRef } from './stubs'
+import { movedRefs, stubsOf } from './stubs'
 
 export type Place = { file: string; line: number; quote: string }
 export type Repeat = { a: Place; b: Place; similarity: number; note?: string }
@@ -34,11 +39,17 @@ export const MAX_DRIFT = 10
 
 // ---- M3 word for word ----
 
-/** Near-identical blocks (word 3-grams, Jaccard ≥ 0.8), then identical lines outside those pairs. */
+/**
+ * Near-identical blocks (word 3-grams, Jaccard ≥ 0.8), then identical lines outside those pairs. What a file's frame
+ * repeats by design is no finding (`framing`: headings, a topic file's header note, a moved section's pointer; plan 36
+ * §4.1): after a split those kept the verdict at "tidy it" for ever, and no tidy removes them.
+ */
 export function verbatim(texts: Map<string, string>, all: Block[], threshold = 0.8): Repeat[] {
   const out: Repeat[] = []
   const covered = new Set<string>()
-  const long = all.filter(b => b.kind !== 'heading' && b.kind !== 'code').map(b => ({ b, ws: words(b.text) })).filter(x => x.ws.length >= 12)
+  const frames = new Map([...texts].map(([f, t]) => [f, framing(t)]))
+  const framed = (file: string, n: number) => frames.get(file)?.has(n) ?? false
+  const long = all.filter(b => b.kind !== 'heading' && b.kind !== 'code' && !framed(b.file, b.from)).map(b => ({ b, ws: words(b.text) })).filter(x => x.ws.length >= 12)
   const sets = long.map(x => shingles(x.ws))
   for (let i = 0; i < long.length; i++) {
     for (let j = i + 1; j < long.length; j++) {
@@ -57,7 +68,7 @@ export function verbatim(texts: Map<string, string>, all: Block[], threshold = 0
     const header = (n: number) => /^\s*\|[\s|:-]+\|\s*$/.test(lines[n] ?? '')
     for (const [n, raw] of prose(text)) {
       const key = raw.trim().replace(/\s+/g, ' ')
-      if (key.length < 30 || /^[|\s:-]+$/.test(key) || header(n) || covered.has(`${file}:${n}`)) continue
+      if (key.length < 30 || /^[|\s:-]+$/.test(key) || header(n) || covered.has(`${file}:${n}`) || framed(file, n)) continue
       const first = seen.get(key)
       if (!first) seen.set(key, { file, line: n, quote: key.slice(0, 160) })
       else if (first.file !== file || first.line !== n) out.push({ a: first, b: { file, line: n, quote: key.slice(0, 160) }, similarity: 1 })
@@ -351,7 +362,18 @@ export function shape(all: Block[], labels: Map<number, string>): Shape {
 export type Verdict = { verdict: 'leave' | 'tidy' | 'split'; byHand: boolean; further: boolean; over?: true; raiseTo?: number; why: string[] }
 
 /** `limit`: the core's size limit in bytes, the project's own (plan 28); the default where it is left out. */
-export type VerdictInput = { size: Size; split: boolean; findings: number; dead: number; contradictions: number; drift: number; splittable: number; limit?: number }
+export type VerdictInput = {
+  size: Size
+  split: boolean
+  findings: number
+  dead: number
+  contradictions: number
+  drift: number
+  splittable: number
+  limit?: number
+  /** Repeats and stale text the tidy kept on purpose (plan 36 §4.2): named in the why, never counted. */
+  kept?: number
+}
 
 export function verdict(o: VerdictInput): Verdict {
   const limit = o.limit ?? BUDGET
@@ -364,7 +386,7 @@ export function verdict(o: VerdictInput): Verdict {
   if (o.contradictions) why.push(`${o.contradictions} contradiction(s)`)
   if (o.dead) why.push(`${o.dead} dead reference(s)`)
   if (o.drift) why.push(`${o.drift} statement(s) the code contradicts`)
-  why.push(`${o.findings} repeat or stale finding(s) (${FEW} or fewer is fine)`)
+  why.push(`${o.findings} repeat or stale finding(s) (${FEW} or fewer is fine${o.kept ? `; ${o.kept} more kept on purpose, not counted` : ''})`)
   if (!within) why.push(`${Math.round(o.splittable * 100)}% splittable (from ${Math.round(SPLITTABLE * 100)}% a split pays)`)
   // Over the size limit and mostly splittable: split, and split further when topic files exist already (plan 15 §16.12).
   if (!within && o.splittable >= SPLITTABLE) return { verdict: 'split', byHand: false, further: o.split, why }
@@ -456,6 +478,10 @@ export type Summary = {
   saving: { kind: Estimate['kind']; delta: number; net: number | null; share: number | null; from: string | null; to: string | null } | null
   /** The rule evidence (plan 33 §7): how many rules have a detector, and how many the sessions lately contradicted; absent without detectors. */
   rules?: { watched: number; contradicted: number }
+  /** Repeats and stale text the tidy kept on purpose (plan 36 §4.2), not in `verbatim`, `repeats` or `stale`; absent with none. */
+  kept?: number
+  /** A contradiction has the policy's learning line on one side, which the page's Learning row settles (plan 36 §4.3). */
+  learning?: true
   /** The dated report this summary heads, relative to the project's root. */
   report: string
 }
@@ -474,6 +500,8 @@ export type Findings = {
   notCounted: DeadRef[]
   drift: Checked['drift']
   oversized: Machine['oversized']
+  /** References through a moved section's old place (plan 36 §12/12): for the tidy, never in the verdict; absent before plan 36. */
+  moved?: MovedRef[]
 }
 
 export type Report = { md: string; summary: Summary; findings: Findings; verdict: Verdict }
@@ -503,17 +531,30 @@ export function stamp(at: Date): string {
 /**
  * The report. `work` is the project's recorded work for the estimated saving (M5): null where none is recorded, left
  * out where the transcripts were not read. `reads`: the topic files' reads in the recorded sessions (plan 32 §5).
+ * `kept`: the findings the tidy kept on purpose (AI/.kb/kept.json, plan 36 §4.2), listed apart and never counted.
  */
-export function report(m: Machine, c: Checked, o: { title: string; at: Date; mode: Mode; work?: Workload | null; reads?: TopicReads; rules?: RuleEvidence }): Report {
+export function report(m: Machine, c: Checked, o: { title: string; at: Date; mode: Mode; work?: Workload | null; reads?: TopicReads; rules?: RuleEvidence; kept?: Kept[] }): Report {
   const sh = shape(m.blocks, c.labels)
   // M5: the splittable part moved out, over the topics the model named for it.
   const est = o.work === undefined ? undefined : estimate(Math.round(sh.splittable * m.size.tokens), new Set([...c.labels.values()].filter(t => t !== 'core')).size, o.work)
-  const findings = m.verbatim.length + c.repeats.length + c.stale.length
+  const repeatKey = (r: Repeat) => keptKey({ kind: 'repeat', a: r.a, b: r.b })
+  const vb = partKept(m.verbatim, repeatKey, o.kept ?? [])
+  const rp = partKept(c.repeats, repeatKey, o.kept ?? [])
+  const st = partKept(c.stale, s => keptKey({ kind: 'stale', a: s }), o.kept ?? [])
+  const keptRepeats = vb.kept.length + rp.kept.length
+  const kept = keptRepeats + st.kept.length
+  // A topic file a plan kept whole is no trouble until it grows by a tenth (plan 36 §3.5).
+  const whole = (f: { path: string; bytes: number }) => (o.kept ?? []).find(k => k.kind === 'whole' && k.a.file === f.path && f.bytes <= (k.bytes ?? 0) * 1.1)
+  const over = m.oversized.filter(f => !whole(f))
+  const keptWhole = m.oversized.flatMap(f => (whole(f) ? [{ f, k: whole(f)! }] : []))
+  // References through a moved section's old place (plan 36 §12/12): listed, for the tidy, never in the verdict.
+  const mv = partKept(movedRefs(m.texts, [...m.texts].flatMap(([f, t]) => stubsOf(f, t))), r => keptKey({ kind: 'moved', a: r }), o.kept ?? [])
+  const findings = vb.counted.length + rp.counted.length + st.counted.length
   // A path named in several places is one finding; a section named by its title, one in each place (each needs its file).
   const dead = [...new Map(m.dead.filter(d => d.kind === 'dead' || d.kind === 'section').map(d => [d.kind === 'section' ? `${d.file}:${d.line}:${d.ref}` : d.ref.replace(/\/$/, ''), d])).values()]
   const notCounted = m.dead.filter(d => d.kind !== 'dead' && d.kind !== 'section')
   const sections = dead.filter(d => d.kind === 'section').length
-  const v = verdict({ size: m.size, split: m.topics.length >= 3, findings, dead: dead.length, contradictions: c.contradictions.length, drift: c.drift.length, splittable: sh.splittable, limit: m.limits.core })
+  const v = verdict({ size: m.size, split: m.topics.length >= 3, findings, dead: dead.length, contradictions: c.contradictions.length, drift: c.drift.length, splittable: sh.splittable, limit: m.limits.core, kept })
   const t = verdictText(v)
   const at = (p: { file: string; line: number }) => `${p.file}:${p.line}`
   const L: string[] = []
@@ -521,16 +562,17 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
   L.push(`Checked on ${when(o.at)}, ${o.mode} mode.`, '')
   L.push(`**${t.sign} ${t.title}:** ${t.text}.`, '')
   L.push('Why: ' + v.why.join('; ') + '.', '')
-  L.push(`Next: ${t.next}.`, '')
+  L.push(`Next: ${t.next}${over.length && v.verdict === 'leave' ? `; then the ${over.length} topic file(s) over their size limit: run the forge-kb-optimize skill to split them` : ''}.`, '')
   if (c.contradictions.length) L.push(`**▲ ${c.contradictions.length} contradiction(s): a fault whatever the verdict.**`, '')
   L.push('| Measure | Value |', '|---|---|')
   L.push(`| Always loaded | ${kb(m.size.bytes)}, ~${(m.size.tokens / 1000).toFixed(1)}k tokens, ${m.size.times.toFixed(1)}× the ${m.limits.core / 1024} KB size limit${m.limits.set ? ', this project\'s own' : ''} (${m.size.files.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')}) |`)
   L.push(`| Topic files | ${m.topics.length}${m.topics.length ? `, ${kb(m.topicBytes)}, read only for their topics` : ''} |`)
-  L.push(`| Topic files over their ${m.limits.topic / 1024} KB size limit | ${m.oversized.length ? `▲ ${m.oversized.length}: ${m.oversized.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')} (listed only; not in the verdict)` : 'none'} |`)
+  const keptWholeText = keptWhole.length ? `; kept whole: ${keptWhole.map(({ f, k }) => `${f.path} ${kb(f.bytes)} (${k.why})`).join(', ')}; to plan one again, run the forge-kb-optimize skill with \`plan <its path>\`` : ''
+  L.push(`| Topic files over their ${m.limits.topic / 1024} KB size limit | ${over.length ? `▲ ${over.length}: ${over.map(f => `${f.path} ${kb(f.bytes)}`).join(', ')} (not in the verdict; the forge-kb-optimize skill splits them)` : 'none'}${keptWholeText} |`)
   L.push(`| Splittable | ${Math.round(sh.splittable * 100)}% of the always-loaded bytes belong to one topic only |`)
   L.push(`| Fragmentation | ${sh.fragmented.length} topic(s) in 3 or more pieces${sh.fragmented.length ? ' (' + sh.fragmented.map(f => `${f.topic} ${f.pieces}`).join(', ') + ')' : ''}; ${sh.meanPieces.toFixed(1)} pieces a topic on average |`)
-  L.push(`| Repeats | ${m.verbatim.length} word for word (machine), ${c.repeats.length} in other words (model) |`)
-  L.push(`| Stale text | ${c.stale.length} |`)
+  L.push(`| Repeats | ${vb.counted.length} word for word (machine), ${rp.counted.length} in other words (model)${keptRepeats ? `; ${keptRepeats} more kept on purpose, not counted (below)` : ''} |`)
+  L.push(`| Stale text | ${st.counted.length}${st.kept.length ? `; ${st.kept.length} more kept on purpose, not counted (below)` : ''} |`)
   L.push(`| Contradictions | ${c.contradictions.length} |`)
   const nBare = notCounted.filter(d => d.kind === 'bare').length
   L.push(`| Dead references | ${dead.length}${sections ? `, ${sections} of them a section named by its title that stands in another file` : ''}${notCounted.length ? ` (not counted: ${nBare} file name(s) without a folder, ${notCounted.length - nBare} path(s) outside this project)` : ''} |`)
@@ -556,15 +598,27 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
     for (const x of c.drift) L.push(`- ${at(x)} ${q(x.quote)}, the code at \`${x.code}\`: ${x.note}`)
     L.push('')
   }
-  if (m.verbatim.length || c.repeats.length) {
+  if (vb.counted.length || rp.counted.length) {
     L.push('## Repeats', '')
-    for (const x of m.verbatim) L.push(`- word for word${x.similarity < 1 ? ` (${Math.round(x.similarity * 100)}%)` : ''}: ${at(x.a)} ↔ ${at(x.b)} ${q(x.a.quote)}`)
-    for (const x of c.repeats) L.push(`- ${at(x.a)} ${q(x.a.quote)} ↔ ${at(x.b)} ${q(x.b.quote)}: ${x.note ?? ''}`)
+    for (const x of vb.counted) L.push(`- word for word${x.similarity < 1 ? ` (${Math.round(x.similarity * 100)}%)` : ''}: ${at(x.a)} ↔ ${at(x.b)} ${q(x.a.quote)}`)
+    for (const x of rp.counted) L.push(`- ${at(x.a)} ${q(x.a.quote)} ↔ ${at(x.b)} ${q(x.b.quote)}: ${x.note ?? ''}`)
     L.push('')
   }
-  if (c.stale.length) {
+  if (st.counted.length) {
     L.push('## Stale text', '')
-    for (const x of c.stale) L.push(`- ${at(x)} ${q(x.quote)}: ${x.note}`)
+    for (const x of st.counted) L.push(`- ${at(x)} ${q(x.quote)}: ${x.note}`)
+    L.push('')
+  }
+  if (mv.counted.length) {
+    L.push('## References through a moved section\'s old place', '', 'Each still leads to its section by the pointer left where it stood; the tidy can point it at the file that holds it now. Not in the verdict.', '')
+    for (const x of mv.counted) L.push(`- ${x.file}:${x.line} ${x.ref}, now in \`${x.home}\`: ${q(x.quote)}`)
+    L.push('')
+  }
+  if (kept) {
+    L.push('## Kept on purpose', '', 'A tidy looked at these and left them as they are (`AI/.kb/kept.json`); they are not counted, and count again once a quote of theirs changes.', '')
+    const day = (k: Kept) => k.at.slice(0, 10)
+    for (const { item: x, k } of [...vb.kept, ...rp.kept]) L.push(`- repeat: ${at(x.a)} ↔ ${at(x.b)} ${q(x.a.quote)}: ${k.why} (kept ${day(k)})`)
+    for (const { item: x, k } of st.kept) L.push(`- stale: ${at(x)} ${q(x.quote)}: ${k.why} (kept ${day(k)})`)
     L.push('')
   }
   if (m.dead.length) {
@@ -594,14 +648,15 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
     times: +m.size.times.toFixed(2),
     topicFiles: m.topics.length,
     topicBytes: m.topicBytes,
-    oversized: m.oversized.length,
+    oversized: over.length,
     splittable: +sh.splittable.toFixed(3),
     fragmented: sh.fragmented.length,
     meanPieces: +sh.meanPieces.toFixed(2),
-    verbatim: m.verbatim.length,
-    repeats: c.repeats.length,
-    stale: c.stale.length,
+    verbatim: vb.counted.length,
+    repeats: rp.counted.length,
+    stale: st.counted.length,
     contradictions: c.contradictions.length,
+    ...(c.contradictions.some(x => learningSide([x.a, x.b], m.texts.get(POLICY))) ? { learning: true as const } : {}),
     dead: dead.length,
     drift: c.drift.length,
     checked: c.checked,
@@ -621,7 +676,10 @@ export function report(m: Machine, c: Checked, o: { title: string; at: Date; mod
           to: replay ? replay.w.to : null,
         },
     ...(o.rules && o.rules.rows.length ? { rules: rulesSummary(o.rules) } : {}),
+    ...(kept ? { kept } : {}),
     report: reportPaths(o.at).md,
   }
-  return { md: L.join('\n'), summary, findings: { contradictions: c.contradictions, repeats: [...m.verbatim, ...c.repeats], stale: c.stale, dead, notCounted, drift: c.drift, oversized: m.oversized }, verdict: v }
+  // The tidy works from these: what counts, the kept ones left out (plan 36 §4.2).
+  const toTidy: Findings = { contradictions: c.contradictions, repeats: [...vb.counted, ...rp.counted], stale: st.counted, dead, notCounted, drift: c.drift, oversized: over, ...(mv.counted.length ? { moved: mv.counted } : {}) }
+  return { md: L.join('\n'), summary, findings: toTidy, verdict: v }
 }

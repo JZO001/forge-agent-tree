@@ -2,6 +2,8 @@
 
 > **Nieuw in 0.2.0.** Een pagina in het paneel die meet wat elk verzoek van een project meedraagt zonder het te gebruiken, aanbiedt de tools weg te laten die het project nooit gebruikt, en een agent markeert die steeds tegen dezelfde fout aanloopt. Het leest alleen bestanden op je machine, roept geen model aan en kost geen tokens. Het verandert alleen iets als je op een knop op zijn pagina drukt. De onderdelen die nog niet gebouwd zijn, staan onder [Wat het nog niet is](#wat-het-nog-niet-is).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: het Tokendieet, 1 minuut 34 seconden"></a><br>Een video van 1:34 met Engelse uitleg.</p>
+
 Elk verzoek dat Claude Code verstuurt draagt meer mee dan je gesprek: de beschrijvingen van zijn tools, de lijst van de tools die het op aanvraag kan laden, de instructies van de MCP-servers, de lijst van skills. Het meeste is er voor het geval het nodig is. In een bepaald project is veel ervan dat nooit.
 
 Het Tokendieet kijkt naar wat de sessies van een project echt gebruikten, vergelijkt het met wat elk verzoek meedraagt, en toont het verschil, in tokens per verzoek en als kosten per week. Waar het bewijs sterk is, biedt het aan een tool of een MCP-server uit de sessies van dat project weg te laten.
@@ -72,9 +74,9 @@ Onder elk voorstel:
 
 - **`► weglaten`** haalt de tool, of elke tool van de MCP-server, uit de sessies van dit project. Het wordt voor het project bewaard in de eigen opslag van het paneel; er wordt geen bestand geschreven, in git verandert niets.
 - **`✕ houden`** houdt hem, en de pagina stelt hem nooit meer voor. Zijn `► weglaten` blijft, voor als je van gedachten verandert.
-- **`► alle weglaten`**, waar er twee voorstellen of meer zijn, laat elk voorstel in één keer weg.
+- **`► alle weglaten`**, naast de naam van een groep, laat alle voorstellen van de groep in één keer weg.
 
-Wat is weggelaten staat onder **Weggelaten**, met wat het per verzoek bespaart, en een **`↺ terugzetten`** onder elk. Eenmaal teruggezet komt een tool terug en wordt hij vanaf dan gehouden.
+Wat is weggelaten staat onder **Weggelaten**, met wat het per verzoek bespaart, en een **`↺ terugzetten`** onder elk; **`↺ alle terugzetten`** naast die naam zet ze allemaal terug. Eenmaal teruggezet komt een tool terug en wordt hij vanaf dan gehouden.
 
 **Wanneer het ingaat:** de toollijst van de sessie verandert meteen, een schakelaar op de pagina ook. Een lopend gesprek houdt de tools die het al heeft gedeclareerd tot zijn volgende compressie, zodat zijn cache blijft staan; een tool die het alleen vermeldde, verdwijnt uit de lijst met een korte notitie aan het model. Een nieuwe sessie start zonder ze.
 
@@ -121,8 +123,8 @@ Alle drie staan standaard aan, en alle drie staan bovenaan de pagina van het Tok
 - **De rij op de optimalisatiepagina:** `Tokendieet   ~2.4k ongebruikt per verzoek ▸`; terwijl hij meet een spinner; `▲ 2 nieuw` in geel voor voorstellen die je nog niet hebt gezien, en zijn `▸` pulseert als niets anders op de pagina dat doet.
 - **De pagina van het Tokendieet**, van boven af:
   - de drie schakelaars, elk met een regel erover;
-  - **Tools:** `Hier ongebruikt` in tokens per verzoek, de schatting per week, de groepen met de tools en servers een voor een, elk voorstel met `► weglaten   ✕ houden`, een gehouden voorstel met `gehouden`;
-  - **Weggelaten**, met `↺ terugzetten` onder elk;
+  - **Tools:** `Hier ongebruikt` in tokens per verzoek, de schatting per week, de groepen met de tools en servers een voor een, elk voorstel met `► weglaten   ✕ houden`, een gehouden voorstel met `gehouden`, en `► alle weglaten` naast een groep met voorstellen;
+  - **Weggelaten**, met `↺ alle terugzetten` ernaast en `↺ terugzetten` onder elk;
   - **Gemeten over:** de sessies en de dagen waarop het berust, en wanneer hij mat;
   - een notitie.
 - **In de boom:** `↻n` naast een agent, en een `▲` naast `t` zolang nieuwe voorstellen wachten.

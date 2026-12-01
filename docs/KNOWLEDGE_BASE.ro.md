@@ -2,6 +2,8 @@
 
 > **Nou în 0.2.0.** Patru skill-uri și o pagină în panou configurează, analizează, dezvoltă și optimizează instrucțiunile pe care Claude Code le încarcă în fiecare sesiune a unui proiect. Rulează doar când le pornești tu sau când activezi una din două opțiuni oprite implicit. Părțile care nu sunt încă construite sunt listate la [Ce nu este încă](#ce-nu-este-încă).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Videoclip: baza de cunoștințe, 1 minut și 19 secunde"></a><br>Un videoclip de 1:19, narat în engleză.</p>
+
 Claude Code încarcă fișierul de instrucțiuni al unui proiect în fiecare sesiune. Acesta este `CLAUDE.md`, împreună cu fiecare fișier pe care îl importă. Fiecare subagent de uz general și fiecare agent de workflow îl încarcă din nou. Un astfel de fișier tinde să crească până când cea mai mare parte din el privește alte sarcini decât cea de față.
 
 O bază de cunoștințe îl ține mic. Are două părți:
@@ -67,12 +69,13 @@ AI/
 1. **Instalează modul** (vezi [README](README.ro.md#instalare)). Skill-urile vin cu el.
 2. **Deschide pagina.** În folderul proiectului, deschide panoul și apasă `t` (pagina optimizărilor). Până când baza de cunoștințe este configurată, rândul ei spune `neconfigurată · ← începe aici ▸`. Apasă-o.
    - Sau tastează `/forge-agent-tree:forge-kb-init`: Claude Code listează skill-urile sub numele pluginului.
-3. **Urmează blocul `Primii pași`.** Numerotează pașii și marchează pe cel de făcut: pasul pulsează, iar un indiciu de lângă el o spune (`← începe aici`). Analiza, Învățarea și Optimizarea se deschid după ce Init a scris cadrul.
+3. **Urmează blocul `Primii pași`.** Numerotează pașii și marchează pe cel de făcut: pasul pulsează, iar un indiciu de lângă el o spune (`← începe aici`). Analiza, Învățarea și Optimizarea se deschid după ce Init a scris cadrul: un nucleu cu o politică. Contează și un nucleu fără regula de învățare; pagina spune atunci că Claude învață doar la cerere.
 4. **Apasă `► Init`.**
    - Cercetează proiectul și pune câteva întrebări într-un singur mesaj. Fiecare întrebare poate fi sărită, iar „valorile implicite” este și ea un răspuns.
    - Apoi propune fișierele: arborele lor, scopul și declanșatorul fiecărui fișier și o schiță a nucleului. Încă nu scrie nimic.
 5. **Aprobă.** Citește propunerea, apoi apasă `► scrie` (pulsează, `← când Claude a propus`), sau rulează din nou skill-ul cu `write`.
    - `► scrie` apare imediat ce se încheie tura init-ului, și după întrebările lui: pagina nu poate deosebi întrebările de o propunere. Apasă-o după ce Claude a propus fișierele.
+   - Dacă un `write` n-a scris nimic, `► scrie` revine o dată, în caz că Claude a propus în loc să scrie. Un al doilea `write` care nu scrie nimic înseamnă că nu era nimic de scris, iar butonul nu mai revine.
    - De ce a doua apăsare: permisiunile unui skill durează doar cât tura în care a fost pornit.
    - Un simplu „da” merge și el, dar atunci Claude Code îți cere permisiunea înainte de fiecare scriere.
 6. **De acum încolo** se arată toată pagina:
@@ -155,6 +158,12 @@ Verifică nucleul și fișierele tematice și dă un verdict.
 - **Ultimele patru verdicte se aplică** când nucleul este în limita de dimensiune, sau peste ea, dar cu mai puțin de jumătate împărțibilă.
 - **Pragurile** (5, 10 și o jumătate) sunt valori de apreciere. Au fost stabilite pe câteva proiecte și sunt aceleași pentru orice proiect.
 
+**Ce lasă în afara verdictului** (nou în 0.2.1):
+- **Titlurile și linia de antet a unui fișier împărțit** nu se numără ca repetiții: o împărțire lasă intenționat titlul unei secțiuni mutate în vechiul ei loc.
+- **O constatare păstrată intenționat:** o constatare pe care ordonarea optimizatorului a lăsat-o așa cum este, cu motivul ei, se înregistrează în `AI/.kb/kept.json`. Raportul o listează la „Kept on purpose”, iar verdictul o lasă deoparte până când textul ei se schimbă. Așa verdictul se stabilizează după o singură ordonare.
+- **O referință prin vechiul loc al unei secțiuni mutate** duce în continuare acolo, prin trimiterea lăsată în locul ei. Raportul o listează pentru ordonare, care o poate îndrepta spre fișierul nou.
+- **Fișierele tematice peste limita lor de dimensiune** sunt listate cu pasul care le împarte (`plan`-ul optimizatorului). Un fișier pe care un plan l-a păstrat întreg este listat separat, cu motivul lui.
+
 **Economia estimată.** Raportul estimează și ce ar fi economisit o împărțire. Reia munca interactivă înregistrată a proiectului din transcrierile locale ale Claude Code, ca și cum partea nucleului care poate fi împărțită ar fi fost deja în fișiere tematice.
 - Este o proiecție, nu o măsurătoare, iar verdictul nu depinde de ea.
 - Un proiect fără istoric primește câștigul pe eveniment (o cerere din cache, o pornire la rece, un agent nou) și o zi-exemplu, etichetate ca atare.
@@ -203,10 +212,10 @@ Verifică nucleul și fișierele tematice și dă un verdict.
 
 ### forge-kb-optimize: împarte-o unde merită, ordonează-o
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Face două lucruri și scrie doar după ce aprobi:
-1. **Împărțirea:** mută din nucleu în fișiere tematice, cuvânt cu cuvânt, ce le trebuie doar unor sarcini, unde balanța merită.
+1. **Împărțirea:** mută din nucleu în fișiere tematice, cuvânt cu cuvânt, ce le trebuie doar unor sarcini, unde balanța merită. Împarte și fișierele tematice care trec de limita lor de dimensiune.
 2. **Ordonarea:** corectează ce a găsit analiza (repetiții, text vechi, referințe moarte) sau, la cerere, parcurge fiecare linie.
 
 **De ce estimează întâi.** Mutarea textului din nucleu economisește tokenii lui la fiecare cerere a unei sesiuni care nu îl citește. O sesiune care îl citește plătește înapoi tokenii fișierului, iar fiecare citire cere ture în plus, fiecare recitind tot contextul. În testele noastre o împărțire a economisit 20% la un proiect și a costat cu 15% mai mult la altul: acolo a ieșit puțin din nucleu, iar cele mai multe sarcini au recitit fișierele noi, pe rând. De aceea optimizatorul estimează balanța înainte de a propune ceva și nu propune nimic când nu merită.
@@ -224,16 +233,25 @@ Face două lucruri și scrie doar după ce aprobi:
 
 Raportul (`AI/.kb/optimize-<time>.md`) dă nucleul înainte și după, fișierele noi cu declanșatoarele și cotele lor, ce rămâne în nucleu și de ce, și balanța. Nu arată textul niciunei sarcini, doar numărători și cote.
 
-**`write`** este aprobarea: rulează skill-ul din nou cu `write` sau apasă `► scrie`. Un script face munca, fără model:
+**Fișiere tematice peste limita lor de dimensiune** (nou în 0.2.1). `plan` ia și fiecare fișier tematic care trece de limita lui de dimensiune, dacă un plan nu l-a păstrat întreg:
+- **Modelul lucrează după schița fișierului:** secțiunile lui, iar o secțiune peste limită ca partea ei de început și subsecțiunile ei. Citește o parte doar unde un titlu nu spune destul, niciodată tot fișierul.
+- **Un singur nivel, niciun arbore.** Un fișier nou stă lângă părintele lui, iar harta nucleului îl numește în rândul părintelui, cu momentul în care se citește: „Before a dialog read `AI/FRONTEND_DIALOGS.md` as well.” Titlul unei secțiuni mutate rămâne în vechiul ei loc, cu „Moved word for word to `FRONTEND_DIALOGS.md` on …” sub el, ca referințele vechi să ducă în continuare acolo.
+- **Limita de dimensiune decide ce se propune; estimarea doar informează.** Fiecare element spune cât ar economisi sau ar costa împărțirea în tokeni pe sesiune, la prețul citirii din cache. Un fișier tematic se plătește doar când o sarcină îl citește, așa că pe o bază de cunoștințe mare o împărțire economisește adesea puțin, iar raportul o spune: „proposed for the size limit”.
+- **Spațiul nucleului.** Fiecare fișier nou adaugă o propoziție în harta nucleului, la fiecare cerere. Modelului i se spune cât spațiu mai are nucleul și preferă câteva fișiere largi în locul multor fișiere înguste. Raportul dă dimensiunea nucleului cu toate elementele: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB”.
+- **Păstrat întreg:** un fișier care nu se împarte (o singură secțiune fără subsecțiuni, sau o arhivă pe care nu o citește nicio sarcină) este păstrat întreg, cu motivul lui. O împărțire care ar lăsa un fișier peste limită fie îl împarte mai departe, fie spune de ce acel fișier rămâne întreg. O împărțire pe care o lași în afara numerelor este și ea păstrată întreagă, după cuvântul tău. Fiecare se înregistrează în `AI/.kb/kept.json` și nu mai este propus până nu crește cu o zecime. Ca să-l planifici din nou, numește-l: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Rapoartele afișează această comandă lângă fiecare fișier păstrat întreg.
+
+**`write`** este aprobarea: rulează skill-ul din nou cu `write` sau apasă `► scrie`. Ca să păstrezi doar unele elemente, dă numerele lor: `write 2,4` sau `write 1-5`. Orice nu este un număr sau un interval este refuzat și nu se scrie nimic. Un script face munca, fără model:
 - întâi o copie de siguranță;
 - blocurile se mută cuvânt cu cuvânt, sub titlurile sub care stăteau; fiecare fișier nou se deschide cu titlul lui și o linie care spune când se citește; harta primește câte un rând pe fișier, doar cu fișierul și declanșatorul lui;
 - fiecare fișier își păstrează sfârșiturile de linie;
 - **verificarea liniilor:** fiecare linie a vechiului nucleu trebuie să fie în fișierele noi cuvânt cu cuvânt. La o lipsă sau la o eroare a gărzii, scrierea este anulată și copia de siguranță restaurată;
-- nu scrie nimic dacă baza de cunoștințe s-a schimbat de la plan.
+- nu scrie nimic dacă baza de cunoștințe s-a schimbat de la plan;
+- după împărțirea unui fișier tematic, listează referințele care ajung la o secțiune mutată prin vechiul ei loc (următoarea ordonare propune să le îndrepte spre fișierul nou) și fișierele din afara bazei de cunoștințe care numesc un fișier împărțit, cum ar fi o comandă sau un agent, de verificat manual.
 
 **`tidy`** lucrează pe constatările ultimei analize. Dacă analiza este mai veche decât ultima modificare a bazei de cunoștințe, cere întâi o analiză.
 - Modelul propune o modificare pentru fiecare constatare: textul vechi exact, textul nou, felul și de ce.
-- **Nu inventează niciodată** o regulă, nu slăbește un „trebuie” și nu scoate o decizie a unei persoane sau o linie „won't do”. O decizie de design rămâne chiar și unde o execută codul. O contradicție este listată pentru tine, niciodată rezolvată.
+- **Nu inventează niciodată** o regulă, nu slăbește un „trebuie” și nu scoate o decizie a unei persoane sau o linie „won't do”. O decizie de design rămâne chiar și unde o execută codul. O contradicție este listată pentru tine, niciodată rezolvată. Unde una dintre laturile ei este linia de învățare a politicii, rândul `Învățare` al paginii o rezolvă cu o apăsare.
+- **Poate păstra o constatare așa cum este,** cu motivul ei: de exemplu, două intrări de aceeași formă care consemnează lucruri diferite. `tidy write` o înregistrează, iar analiza o lasă deoparte până când textul ei se schimbă.
 - Primești o listă numerotată. `tidy write`, cu numerele de păstrat (niciunul: toate), sau `► scrie`, le aplică: o copie de siguranță, fiecare modificare doar unde textul ei vechi apare exact o dată, reluarea jurnalului (modificările aplicate textului vechi trebuie să dea exact textul nou), garda și un jurnal al modificărilor (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** este trecerea atentă peste fiecare linie a fiecărui fișier, doar la cerere: un subagent pe fișier, cu aceleași reguli și o verificare în plus, că fiecare linie veche este fie păstrată, fie justificată de o modificare.
@@ -241,7 +259,7 @@ Raportul (`AI/.kb/optimize-<time>.md`) dă nucleul înainte și după, fișierel
 - **Ce costă:** cam $3–6 pentru o bază de cunoștințe de 115 KB, mai mult pentru una mai mare. Peste 200 KB se oprește întâi cu estimarea, iar `tidy full go` (sau `► pornește` pe pagină) o rulează.
 - **La ce să fii atent:** citește lista numerotată înainte s-o aprobi. Rescrie text, iar contradicțiile le decizi tu.
 
-**Ce nu face:** nu împarte un fișier tematic (doar nucleul), nu face commit și nu rulează singur: nicio opțiune nu îl pornește.
+**Ce nu face:** nu face un arbore (fiecare fișier tematic rămâne la un singur nivel sub harta nucleului), nu face commit și nu rulează singur: nicio opțiune nu îl pornește. Trecerea completă doar reformulează: nu împarte nimic.
 
 ## Dovezi pentru reguli
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Rând | Ce arată |
 |---|---|
 | `Mereu încărcat` | Fișierele nucleului, dimensiunea lor și o estimare a tokenilor lor. Sub el, `▲ peste limita de dimensiune de 15 KB` când nucleul depășește limita. |
-| `Fișiere tematice` | Câte sunt, unde și dimensiunea lor. `▲ 1 peste 25 KB` când un fișier depășește limita. |
-| `Ultima analiză` | Verdictul cu semnul lui și când a rulat. Sub el, economia estimată, `automat · ≈$0.31` când modul a pornit singur analiza, și [dovezile pentru reguli](#dovezi-pentru-reguli) (`reguli  12 urmărite · ▲ 1 contrazisă`) unde învățarea a scris detectoare. |
+| `Fișiere tematice` | Câte sunt, unde și dimensiunea lor. `▲ 1 peste 25 KB` când un fișier depășește limita; un fișier pe care un plan l-a păstrat întreg nu se numără până nu crește cu o zecime. |
+| `Ultima analiză` | Verdictul cu semnul lui și când a rulat. Sub el, economia estimată, `automat · ≈$0.31` când modul a pornit singur analiza, și [dovezile pentru reguli](#dovezi-pentru-reguli) (`reguli  12 urmărite · ▲ 1 contrazisă`) unde învățarea a scris detectoare. O contradicție apare sub el ca `▲ 1 contradicție · decizi tu`; unde una dintre laturi este linia de învățare a politicii, un rând spune că rândul `Învățare` o rezolvă cu o apăsare. Cât timp rămâne o contradicție, verdictul nu este niciodată marcat ca făcut. |
 | `Modificat după` | Fișierele editate de când a fost înregistrată baza de cunoștințe, și cele noi (`+AI/x.md`). `▲ o secțiune nouă la final: …` când nucleul a crescut la final, ceea ce nu este locul cunoștințelor noi. |
 | `Analiză  ► rapidă  ► completă` | Rulează analiza. |
 | `Învățare  ► acum  ► propune` | Rulează învățarea. `► acum` scrie sau listează, după modul proiectului. Sub el este ultima intrare a jurnalului de învățare (`ultima dată: ✓ 3 intrări`, sau `ultima dată: nimic păstrat`). |
-| `► Init` | Rulează init-ul. Lângă el, `✓ cadrul este complet`, sau ce îi lipsește cadrului (`lipsește: politica, …`). |
+| `► Init` | Rulează init-ul. Lângă el, `✓ cadrul este complet`, sau ce îi lipsește cadrului (`lipsește: politica, …`). Un nucleu fără regula de învățare o spune cu albastru sub el: Claude învață atunci doar la cerere, iar `► Init` adaugă regula. |
 | `► scrie` | Apare când `► Init` sau `► propune` s-a încheiat în această sesiune și aprobă ce a propus. |
-| `Optimizare  ► plan  ► ordonează  ► tot` | Rulează optimizatorul: planul unei împărțiri cu balanța lui, o ordonare după ultima analiză sau trecerea completă. Sub el, estimarea trecerii complete după dimensiunea bazei de cunoștințe și ultimul pas (`ultima dată: ▲ plan: împarte · 89.5 KB → 10.3 KB · ≈ +50%`, `ultima dată: ✓ modificări scrise: 2`). Butoanele lui așteaptă o primă analiză. |
-| `► scrie`, `► pornește` (Optimizare) | Aprobarea pe care o așteaptă ultimul pas al optimizatorului: `► scrie` după un plan care spune împarte, sau o listă de modificări; `► pornește` pentru trecerea completă oprită la estimare. Pulsează. |
+| `Optimizare  ► plan  ► ordonează  ► tot` | Rulează optimizatorul: un plan care împarte nucleul și fișierele tematice peste limita lor, o ordonare după ultima analiză sau trecerea completă, care doar reformulează. Sub el, estimarea trecerii complete după dimensiunea bazei de cunoștințe și ultimul pas (`ultima dată: ▲ plan: împarte · 89.5 KB → 10.3 KB · ≈ +50%`, `ultima dată: ▲ plan: împarte 5 fișiere tematice în 7`, `ultima dată: ✓ modificări scrise: 2`, `ultima dată: ▲ 31 rămân așa, de aprobat`, `ultima dată: nimic de corectat · decizi 1 conflict`). Butoanele lui așteaptă o primă analiză. |
+| `► scrie`, `► pornește` (Optimizare) | Aprobarea pe care o așteaptă ultimul pas al optimizatorului: `► scrie` după un plan care spune împarte, o listă de modificări sau constatări păstrate așa cum sunt; `► pornește` pentru trecerea completă oprită la estimare. Pulsează. |
 | `Învățare  ● scrie singură  ○ propune întâi` | Modul de învățare. O apăsare schimbă linia politicii. Se arată după ce proiectul are o politică. |
 | `Limita de dimensiune a nucleului  − 15 KB +` | Limita de dimensiune a nucleului. O apăsare schimbă linia politicii. Estompat și fără buton cât timp politica nu are o astfel de linie. |
 | `Limita unui fișier tematic  − 25 KB +` | La fel, pentru un fișier tematic. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - ce se poate apăsa este cyan;
   - `●` marchează valoarea în uz, iar `○` o altă valoare;
   - `▲` înseamnă că ceva cere o privire.
-- **Sub fiecare skill** o linie spune ce face cu fișierele: `doar citește: …` (Analiză), `scrie în AGENTS.md sau AI/; ► propune întreabă întâi` (Învățare), `planifică, scrie după ► scrie, cu o copie` (Optimizare), `propune, scrie după ► scrie; nu suprascrie nimic` (Init).
-- **Ce pulsează:** `► plan` la un verdict „împarte-l”, `► ordonează` la „fă ordine”, `► scrie` sau `► pornește` ale optimizatorului cât ultimul lui pas te așteaptă. `► tot` nu pulsează niciodată: rar merită.
-- **Până când baza de cunoștințe este configurată**, un bloc `Primii pași` ține locul skill-urilor:
+- **Sub fiecare skill** o linie spune ce face cu fișierele: `doar citește: …` (Analiză), `scrie în AGENTS.md sau AI/; ► propune întreabă întâi` (Învățare), `împarte ce e peste limită sau ordonează; ► scrie` și `► tot: doar reformulează · ≈ $… · rar merită` (Optimizare), `propune, scrie după ► scrie; nu suprascrie nimic` (Init).
+- **Ce pulsează**, câte unul pe rând: `► scrie` sau `► pornește` ale optimizatorului cât ultimul lui pas te așteaptă; altfel `► plan` la un verdict „împarte-l”, `► ordonează` la „fă ordine” (dacă nu au rămas doar contradicții, pe care doar tu le poți rezolva), apoi `► plan` unde un fișier tematic depășește limita lui de dimensiune. Odată ce optimizatorul a răspuns analizei, nu mai pulsează până la următoarea analiză. Cât rulează tura lui Claude, nimic nu pulsează: o apăsare doar ar aștepta la coadă. `► tot` nu pulsează niciodată: rar merită.
+- **Până când baza de cunoștințe este configurată** (un nucleu cu o politică), un bloc `Primii pași` ține locul skill-urilor:
   - pași numerotați: `► Init`, apoi Analiza, Învățarea și Optimizarea, estompate și marcate `după Init`, fără buton până când init-ul a scris cadrul;
   - pasul de făcut pulsează, iar un indiciu în cuvinte de lângă el o spune: `← începe aici` lângă `► Init`, apoi `← când Claude a propus` lângă `► scrie`;
   - sub `► Init`, ce îi lipsește cadrului (`lipsește: …`); un proiect fără nicio bază de cunoștințe spune „Încă nu se încarcă nimic în fiecare sesiune.” deasupra blocului;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Ce nu este încă
 
 - **Balanța optimizatorului este o estimare.** Cele 4 ture la o citire au fost calibrate pe două proiecte, iar eșantionul lui este aprecierea modelului despre ce fișiere ar citi fiecare sarcină. După o împărțire, secțiunea „Topic file reads” a analizei arată citirile reale.
-- **Fișierele tematice nu se împart,** doar nucleul. Un fișier tematic se plătește doar când o sarcină îl citește.
+- **Un fișier tematic se împarte doar la titlurile lui.** O secțiune peste limita de dimensiune fără subsecțiuni nu poate fi împărțită și este păstrată întreagă; gruparea ei manuală sub subsecțiuni îi permite unui plan ulterior s-o împartă.
+- **Împărțirea unui fișier tematic servește mai mult limitei lui de dimensiune decât tokenilor.** Un fișier tematic se plătește doar când o sarcină îl citește, așa că estimarea lui este orientativă: la al doilea proiect al nostru, estimarea fiecărei împărțiri propuse a fost o mică pierdere.
 - **Pragurile și limitele de dimensiune implicite sunt valori de apreciere.** Vin de la câteva proiecte, de la unul gol până la unul al cărui nucleu crescuse peste 50 KB.
 - **Partea de model a unei analize poate diferi de la o rulare la alta.** Partea scriptului este exactă.

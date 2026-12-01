@@ -43,7 +43,8 @@ export type GuardKind = 'removed' | 'correction' | 'person' | 'gone' | 'placehol
 
 export type GuardFinding = { kind: GuardKind; error: boolean; file: string; text: string }
 
-export type Guard = { changes: FileChange[]; moved: number; findings: GuardFinding[]; errors: number }
+/** `extended`: lines a split kept whole and added a sentence to, the map's row of a topic file split (plan 36 §3.3). */
+export type Guard = { changes: FileChange[]; moved: number; extended?: number; findings: GuardFinding[]; errors: number }
 
 const lines = (t: string) => t.split('\n').map(l => l.replace(/\s+$/, ''))
 // A line that says something: not blank, not a table's frame or a rule.
@@ -65,6 +66,22 @@ function minus(a: string[], b: string[]): string[] {
 // A person's decision: a line under a "won't do" heading, or one that says who decided.
 const DECISION_HEADING = /won.?t do|not (to )?build|declined/i
 const DECIDED = /\bdecided by\b|\bdecision\b|\bdecided\b/i
+
+/**
+ * A line's words without its references to files and sections (`AI/FRONTEND.md` §22, §24 and §25; section 13): a
+ * decision whose line differs from a new one only there was re-pointed, its words kept. On the second project a tidy's
+ * 115 re-pointed references were undone for five such lines (plan 36 §15).
+ */
+export function refless(line: string): string {
+  return line
+    .replace(/`/g, '')
+    .replace(/[\w./-]*\.md\b/g, ' ')
+    .replace(/§+\s*\d+(?:\.\d+)*(?:\s*[–-]\s*\d+(?:\.\d+)*)?/g, ' ')
+    .replace(/\bsections?\s+\d+(?:\.\d+)*(?:\s*[–-]\s*\d+(?:\.\d+)*)?/gi, ' ')
+    .replace(/\b(?:and|or)\b|[,;]/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 function headingAbove(text: string, line: string): string {
   let heading = ''
@@ -108,7 +125,17 @@ export function guard(before: Map<string, string>, after: Snapshot, texts: Map<s
   const add = (kind: GuardKind, error: boolean, file: string, text: string) => findings.push({ kind, error, file, text })
   // A removed line found among another file's new lines was moved there (a CLAUDE.md's text into AGENTS.md).
   const elsewhere = (p: string, l: string) => [...added.entries()].some(([q, ls]) => q !== p && ls.some(x => x.trim() === l.trim()))
+  // A split may add a sentence to the map's row of a file it split: the old line whole, then more (a table row's last
+  // cell keeps its text, more before its closing bar). Only the split: the init and the learning add rows of their own.
+  const stem = (l: string) => l.replace(/\s*\|\s*$/, '').trimEnd()
+  const grown = (p: string, l: string) => by === 'split' && (added.get(p) ?? []).some(x => x.startsWith(stem(l)) && x.length > stem(l).length + 1)
+  // A line whose replacement in the same file differs only in its references (a tidy pointing them at a split's file).
+  const repointed = (p: string, l: string) => {
+    const w = refless(l)
+    return w.length > 0 && (added.get(p) ?? []).some(x => x !== l && refless(x) === w)
+  }
   let moved = 0
+  let extended = 0
   for (const [p, ls] of removed) {
     const old = before.get(p) ?? ''
     for (const l of ls) {
@@ -116,8 +143,13 @@ export function guard(before: Map<string, string>, after: Snapshot, texts: Map<s
         moved++
         continue
       }
+      if (grown(p, l)) {
+        extended++
+        continue
+      }
       if (!texts.has(p)) continue // a file gone is said once, below
       if (strict(by)) add('removed', true, p, `a line that was there is gone: "${cut(l)}"`)
+      else if (repointed(p, l)) add('correction', false, p, `"${cut(l)}": a decision's references re-pointed, its words kept; the log keeps the old text`)
       else if (DECIDED.test(l) || DECISION_HEADING.test(headingAbove(old, l))) add('person', true, p, `a person's decision was changed or removed: "${cut(l)}"; restore it and list it for the user instead`)
       else add('correction', false, p, `"${cut(l)}": a correction, so the log must keep this old text`)
     }
@@ -154,7 +186,7 @@ export function guard(before: Map<string, string>, after: Snapshot, texts: Map<s
     const l = lines(all.get(d.file) ?? '')[d.line - 1] ?? ''
     if ((added.get(d.file) ?? []).includes(l)) add('dead', false, d.file, `line ${d.line} names \`${d.ref}\`, which is not in the project`)
   }
-  return { changes, moved, findings, errors: findings.filter(f => f.error).length }
+  return { changes, moved, ...(extended ? { extended } : {}), findings, errors: findings.filter(f => f.error).length }
 }
 
 const SIGN: Record<GuardKind, string> = { removed: '✗', person: '✗', gone: '✗', placeholder: '✗', unmapped: '✗', frame: '✗', correction: '•', budget: '▲', dead: '▲' }
@@ -168,6 +200,7 @@ export function guardText(g: Guard, by: Writer): string {
     L.push(`- \`${c.path}\`: ${size}; +${c.added} line(s)${c.removed ? `, −${c.removed}` : ''}.`)
   }
   if (g.moved) L.push(`- ${g.moved} line(s) moved word for word to another file.`)
+  if (g.extended) L.push(`- ${g.extended} line(s) of the map kept whole, with a sentence added about the new files.`)
   const errors = g.findings.filter(f => f.error)
   const notes = g.findings.filter(f => !f.error)
   if (errors.length) {

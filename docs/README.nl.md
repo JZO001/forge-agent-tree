@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Zie alles. Bestuur elke agent.**
+**Zie alles. Bestuur elke agent. Verbruik minder tokens.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Realtime observeerbaarheid · Interactief agentbeheer · Native terminalintegrat
 **Agent Tree // Forge** is een mod (een plugin) voor [Claude Code](https://claude.com/claude-code) die een live zijpaneel aan de terminal toevoegt. Het paneel toont alles wat de huidige sessie draait als één boom: het hoofdgesprek, elke subagent en workflow-run, en de aanroepen van de advisor. Elk heeft zijn model, effort, status, huidige tool en contextgebruik, onder een header met de context van de sessie, de gebruikslimieten en de kosten.
 
 **Waar het goed voor is**
-- **Zien wat Claude doet terwijl het werkt:** welke agents draaien, op welk model, wat elk nu doet, en welke klaar zijn, wachten of mislukt zijn.
-- **Het verbruik in de gaten houden:** het contextvenster, de gebruikslimieten van 5 uur en 7 dagen met hun resettijden, de geschatte kosten, en hoe vaak de advisor werd aangeroepen.
-- **Sturen vanuit het paneel:** het model, de effort of de advisor van de sessie wisselen, kiezen wat nieuwe subagents krijgen, een draaiende agent naar een ander model zetten, een agent een bericht sturen of het gesprek comprimeren.
-- **De instructies van het project klein en actueel houden:** skills die de kennisbank opzetten, controleren en laten groeien die Claude Code in elke sessie laadt, met een eigen pagina in het paneel (zie [Kennisbank](#kennisbank)).
-- **Minder meedragen bij elk verzoek:** een pagina die meet wat de sessie laadt en het project nooit gebruikt, en de ongebruikte tools met een druk op de knop weglaat (zie [Tokendieet](#tokendieet)).
-- **Comprimeren als het loont:** een tip als de context het aandeel bereikt waarop een compressie meer bespaart dan ze kost, of, met een schakelaar, de compressie zelf (zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel)).
+
+**Zie waar je tokens heen gaan. Geef er daarna minder uit.**
+
+In een lange sessie van Claude Code betaalt elk verzoek opnieuw voor alles wat het meedraagt: de instructies van het project, de lijst met tools en het hele gesprek. Agent Tree // Forge laat zien waar het geld heen gaat, en schrapt wat niet nodig is.
+
+| Functie | Wat het ons bespaarde | De prijs |
+|---|---|---|
+| [Kennisbank](#kennisbank): een kleine kern; de rest leest alleen de taak die het nodig heeft | **20% van de kosten** over een week echt werk ($123 van $604) | de runs van de skills, als je ze start |
+| [Compressie vanaf een drempel](#compressie-vanaf-een-drempel): bij een venster van 1M komt de compressie vanzelf bij 50% | **15–18% van de kosten van de hoofdgesprekken** in een replay van echte transcripten (een bovengrens) | een samenvattingsaanroep (bij ons ongeveer $0.41, van 452k tokens naar 17k) |
+| [Tokendieet](#tokendieet): laat met een druk op de knop weg wat het project nooit gebruikt | **ongeveer 4.8k tokens minder in elk verzoek**, bij ons ongeveer $9 per week | niets: het roept geen model aan |
+
+De drie snijden in verschillende delen van een verzoek (de instructies, het gesprek, de lijst met tools), dus ze werken naast elkaar, maar hun aandelen gaan over verschillende totalen en tellen niet op. De cijfers komen uit ons eigen werk, en die van jou kunnen afwijken: daarom berekent de optimalisator van de kennisbank eerst, uit het eigen werk van je project, of een splitsing loont. Elke meting is openbaar, met haar methode, haar kosten en haar fouten: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md).
+
+**Zien en sturen**
+- **Wat Claude doet, live:** elke agent, subagent en workflow-run in één boom, met zijn model, effort, status en de tool die hij nu draait.
+- **Het verbruik in één oogopslag:** het contextvenster, de gebruikslimieten van 5 uur en 7 dagen met hun resettijden, de geschatte kosten, en de aanroepen van de advisor.
+- **Sturen vanuit het paneel:** het model, de effort of de advisor van de sessie wisselen, kiezen wat nieuwe subagents krijgen, een draaiende agent naar een ander model zetten, een agent een bericht sturen, of met een druk op de knop comprimeren.
+- **Een vastgelopen agent:** `↻3` naast een agent als dezelfde fout drie keer terugkwam, zodat je het ziet voordat hij meer tokens verbrandt.
+- **Projectinstructies, actueel gehouden:** skills die de kennisbank die Claude Code in elke sessie laadt opzetten, controleren en vanuit het werk zelf laten groeien.
 
 **Waar en waarmee**
 - Claude Code 2.1.328 of nieuwer, in zijn terminalinterface, op Windows, macOS of Linux. Het draait op de mods-API van Claude Code, die in early access is en tussen releases kan veranderen.
 - Het paneel dockt naast de chat in de volledig-schermmodus als de terminal breed genoeg is (ongeveer 110 kolommen); anders opent `/tree` het (zie [Het paneel verschijnt niet?](#verschijnt-het-paneel-niet-typ-tree)).
 - De interface spreekt 24 talen. Er is een sci-fi-look, de Forge HUD, of een klassieke, met optionele geluiden en meldingen.
 
-Het kijkt alleen en verandert niets, tenzij je in het paneel iets kiest (ook een tool die het Tokendieet weglaat, alleen op jouw druk). Het doet geen eigen modelaanroepen: de kennisbank-skills en `/compact` draaien in je sessie als je erop drukt, of, met een van drie opties die standaard uit staan, als de mod een skill start of bij de drempel comprimeert. De enige netwerkaanroep is een dagelijkse controle op zijn eigen update, die je kunt uitschakelen (zie [Updates](#updates) en [PRIVACY.md](../PRIVACY.md)).
+Het kijkt alleen en verandert niets, tenzij je in het paneel iets kiest (ook een tool die het Tokendieet weglaat, alleen op jouw druk). Het doet geen eigen modelaanroepen: de kennisbank-skills en `/compact` draaien in je sessie als je erop drukt, als de mod bij de drempel comprimeert (standaard aan; één schakelaar zet het uit), of, met een van twee opties die standaard uit staan, als de mod een skill start. De enige netwerkaanroep is een dagelijkse controle op zijn eigen update, die je kunt uitschakelen (zie [Updates](#updates) en [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Het kijkt alleen en verandert niets, tenzij je in het paneel iets kiest (ook een
 Wat er per versie veranderde, de nieuwste eerst, staat in [RELEASE_NOTES.md](RELEASE_NOTES.nl.md). De gidsen voor de kennisbank-skills, het Tokendieet en de contextpagina staan ook in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md), [TOKEN_DIET.md](TOKEN_DIET.nl.md), [CONTEXT.md](CONTEXT.nl.md), en hoe we meten wat ze besparen, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md).
 
 ## Zie het in actie
+
+**Video.** Een korte video met Engelse uitleg laat de agentboom aan het werk zien. Klik op het plaatje om de video op YouTube te bekijken. De kennisbank, het Tokendieet en de contextpagina hebben elk een video in hun eigen sectie verderop.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: de agentboom, 1 minuut 24 seconden"></a></p>
+
+**De boom** (1:24). Elke agent in één boom, de header, een agent die op goedkeuring wacht of vastzit op een fout, sturen vanuit het paneel, een workflow-run.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="De Forge HUD terwijl Claude werkt: de header met model, context, limieten en advisor; de agentboom met een komeet die langs zijn lijnen loopt; het log dat zijn nieuwste regel typt"></p>
 
@@ -129,11 +148,11 @@ De mod kijkt alleen. Hij verandert pas iets als je het in het paneel kiest:
 - een bericht dat je vanuit het paneel naar een agent stuurt, en de effort waarmee het gaat;
 - de eigen opties van de mod, op zijn optiepagina (zoals `/config` ze instelt);
 - een compressie van het gesprek, zodra je die in zijn paneel bevestigt (hij voert `/compact` uit, alsof getypt; een lopende beurt houdt hem vast tot zijn einde);
-- een compressie bij de drempel die je instelt, alleen met zijn schakelaar `Zelf` aan (standaard uit; zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel));
+- een compressie bij de drempel die je instelt, met zijn schakelaar `Zelf` aan (standaard aan; uitgeschakeld komt er in plaats daarvan een tip; zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel));
 - een kennisbank-skill, met de `►` van zijn pagina (hij voert de skill uit, alsof getypt);
 - de twee instellingen van het kennisbankbeleid van een project (`AI/README.md`): de leermodus en de groottelimieten, elk met eerst een back-up.
 
-Slechts drie opties, alle standaard uit, laten de mod zelf iets starten: twee een kennisbank-skill (zie [Kennisbank](#kennisbank)), één een compressie (zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel)). Elke andere hook geeft zijn event ongewijzigd door, en een fout in de mod ook.
+Slechts drie opties laten de mod zelf iets starten: twee een kennisbank-skill, beide standaard uit (zie [Kennisbank](#kennisbank)), en één een compressie, standaard aan (zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel)). Elke andere hook geeft zijn event ongewijzigd door, en een fout in de mod ook.
 
 ## Uiterlijk en geluid
 
@@ -242,7 +261,7 @@ Deze stel je in op de optiepagina van het paneel (`o`) of vanuit `/config`; beid
 | Tokendieet: lusteken | aan | `↻n` naast een agent als dezelfde fout n keer terugkwam in zijn laatste 40 aanroepen; het kijkt alleen |
 | Tokendieet: tools weglaten | aan | Stelt de tools en MCP-servers voor die het project nooit gebruikte; `► weglaten` haalt er een uit de sessies van dit project, `↺ terugzetten` brengt hem terug. Uit: niets voorgesteld of weggelaten |
 | Compressie: Drempel | 50 | Aan het eind van een beurt, vanaf dit aandeel (%) van het contextvenster, zegt het paneel dat comprimeren loont: de `▾` van de header pulseert, een geluid en een toast één keer. 20 tot 90 in stappen van 5, of uit; nooit voordat de context 200k tokens boven de laatste basis is gegroeid (zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel)) |
-| Compressie: Zelf | uit | Bij de drempel voert de mod aan het eind van de beurt zelf `/compact` uit, in plaats van de tip; nooit terwijl een subagent of een workflow-run bezig is. Het kost een samenvattingsaanroep, en details gaan verloren |
+| Compressie: Zelf | aan | Bij de drempel voert de mod aan het eind van de beurt zelf `/compact` uit, in plaats van de tip; nooit terwijl een subagent of een workflow-run bezig is. Het kost een samenvattingsaanroep, en details gaan verloren |
 | Compressie: Toast | aan | De toast van de tip, één keer per cyclus; geen terwijl de mod zelf comprimeert. Het geluid ervan staat op de geluidenpagina (`Compressie`) |
 
 ### Globaal of alleen deze sessie
@@ -262,7 +281,7 @@ Wat het paneel instelt, en hoe lang het duurt:
 | **Alleen deze sessie** | het model en de effort die nieuwe subagents krijgen (`agents  model: ▾auto   effort: ▾auto`) | de eigen opslag van de mod, per sessie: een `/resume` brengt ze terug, een nieuwe sessie start op `auto` |
 | | een draaiende subagent die naar een ander model is gezet | die agent, zolang hij draait |
 | | de effort die met een bericht aan een subagent meegaat | de volgende verzoeken van die agent |
-| | de instellingen van de compressie, waar `Deze sessie` geldt op de contextpagina | de gegevens van de sessie: een `/resume` brengt ze terug; een nieuwe sessie start met de globale |
+| | de instellingen van de compressie, waar `Deze sessie` geldt op de contextpagina (de standaard) | de gegevens van de sessie: een `/resume` brengt ze terug; een nieuwe sessie start met een kopie van de globale |
 | | de geopende of ingeklapte workflow-runs, de getoonde weergave (boom, een help, een pagina) | tot de sessie eindigt |
 
 ## Updates
@@ -287,9 +306,13 @@ Claude Code laadt het instructiebestand van een project (`CLAUDE.md`, en wat het
 - **`forge-kb-init`** zet een kleine kern (`AGENTS.md`) op met een kaart van themabestanden, die een taak alleen leest als ze nodig zijn, een beleid en een leerregel. Het stelt een paar vragen, stelt de bestanden voor en schrijft ze pas nadat je ze goedkeurt. Het overschrijft nooit.
 - **`forge-kb-check`** controleert de grootte, herhalingen, verouderde tekst, tegenstrijdigheden en dode verwijzingen, en zegt of je het zo laat, opruimt of opsplitst. Het leest alleen.
 - **`forge-kb-learn`** bewaart wat een sessie leerde, langs een strenge lat en met bewijs. Het schrijft zelf en logt het, of stelt eerst voor, zoals het beleid van het project zegt.
-- **`forge-kb-optimize`** splitst de kern waar het loont: het schat eerst, uit de eigen recente taken van het project, wat de kern verlaat tegenover wat de taken zouden teruglezen, en verplaatst de tekst woord voor woord alleen waar de balans loont. Het ruimt ook op wat de controle vond, en gaat op verzoek elke regel door. Het schrijft pas nadat je goedkeurt, met een back-up.
+- **`forge-kb-optimize`** splitst de kern waar het loont: het schat eerst, uit de eigen recente taken van het project, wat de kern verlaat tegenover wat de taken zouden teruglezen, en verplaatst de tekst woord voor woord alleen waar de balans loont. Het splitst ook de themabestanden die boven hun groottelimiet zitten, op één niveau en per sectie, ruimt op wat de controle vond, en gaat op verzoek elke regel door. Het schrijft pas nadat je goedkeurt, met een back-up.
 
 Druk op `t`, dan op `Kennisbank`. De pagina toont wat elke sessie laadt, het oordeel van de laatste controle en wat sindsdien veranderde, met een knop voor elke skill, en de leermodus en groottelimieten van het beleid. Tot de kennisbank is opgezet, nummert een blok `Aan de slag` op zijn plaats de stappen en markeert de stap die aan de beurt is. Een run is een gewone beurt van je sessie en kost tokens. Niets draait vanzelf, tenzij je een van twee opties aanzet.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: de kennisbank, 1 minuut 19 seconden"></a></p>
+
+**De kennisbank** (1:19). Init vraagt en stelt voor, een controle geeft haar oordeel, het werk vult haar aan en de optimalisator plant een splitsing.
 
 Alles erover, van de eerste opzet tot de oordelen, staat in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.nl.md).
 
@@ -301,16 +324,24 @@ Elk verzoek draagt de tools van de sessie mee, de lijst van de tools die het op 
 - **Het lusteken:** `↻3` naast een agent als dezelfde fout drie keer terugkwam in zijn laatste aanroepen. Het kijkt alleen.
 - **Geen modelaanroep, geen tokens, geen bestand geschreven.** Het werkoppervlak, je eigen tools en het web worden nooit voorgesteld.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: het Tokendieet, 1 minuut 34 seconden"></a></p>
+
+**Het Tokendieet** (1:34). Wat elk verzoek meedraagt maar het project nooit gebruikt: met één druk weggelaten en even makkelijk teruggezet.
+
 Druk op `t`, dan op `Tokendieet`. Alles erover staat in [TOKEN_DIET.md](TOKEN_DIET.nl.md).
 
 ## Compressie vanaf een drempel
 
 Elk verzoek leest het hele gesprek uit de promptcache. Bij een venster van 1M kan een gesprek groeien tot honderdduizenden tokens voordat Claude Code het zelf comprimeert (vlak bij de limiet van het venster, of na ongeveer een uur inactiviteit), en elk verzoek betaalt voor alles. Een compressie laat in plaats daarvan een samenvatting achter, zodat de verzoeken erna minder meedragen.
 
-- **Standaard een tip:** aan het eind van een beurt, waar de context de drempel heeft bereikt (standaard 50%), pulseert de `▾` van de header, zegt de contextpagina wat nu comprimeren per verzoek bespaart, en komen een geluid en een toast één keer. Jij beslist: de rij `Context` van de pagina comprimeert na een bevestiging.
-- **Zelf, met een schakelaar:** met `Zelf` aan (standaard uit) voert de mod aan het eind van die beurt zelf `/compact` uit, zonder geluid of toast.
+- **Standaard zelf:** aan het eind van een beurt, waar de context de drempel heeft bereikt (standaard 50%), voert de mod zelf `/compact` uit, zonder geluid of toast; het log noteert het.
+- **Een tip, met een schakelaar:** met `Zelf` uit pulseert in plaats daarvan de `▾` van de header, zegt de contextpagina wat nu comprimeren per verzoek bespaart, en komen een geluid en een toast één keer. Jij beslist: de rij `Context` van de pagina comprimeert na een bevestiging.
 - **Alleen waar het loont:** nooit voordat de context 200k tokens boven de laatste basis is gegroeid (wat een verzoek direct na de laatste compressie meedroeg), nooit boven 90% (die van Claude Code komt eerst), niet terwijl een subagent of een workflow-run bezig is, en niet binnen 10 minuten na de laatste compressie. Bij een venster van 200k gebeurt dit bijna nooit, en daar volstaat de eigen compressie van Claude Code.
-- **Globaal of deze sessie:** de instellingen zijn de globale opties (`/config`), of de eigen instellingen van deze sessie. Een sessie start met beide gelijk en houdt ze over een `/resume` heen; een wijziging in een andere sessie bereikt alleen nieuwe.
+- **Globaal of deze sessie:** de instellingen zijn de eigen instellingen van deze sessie (de standaard), of de globale opties (`/config`). Een sessie start met beide gelijk en houdt ze over een `/resume` heen. Een wijziging op de pagina blijft in deze sessie; om ze voor nieuwe sessies te wijzigen, kies je eerst `Globaal`, of stel je ze in via `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: de contextpagina, 1 minuut 4 seconden"></a></p>
+
+**De contextpagina** (1:04). Waar het gesprek staat, een compressie bij de drempel aan het eind van een beurt, of alleen een tip.
 
 Een compressie kost een samenvattingsaanroep, en details gaan verloren: Claude leest misschien bestanden opnieuw. Druk op `t`, dan op `Context`. Alles erover staat in [CONTEXT.md](CONTEXT.nl.md); hoe we het op echte transcripten hebben doorgerekend, in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md#compressie-vanaf-een-drempel).
 
@@ -320,7 +351,7 @@ We werken aan manieren om minder tokens te verbruiken zonder slechtere antwoorde
 
 - **Kennisbankoptimalisatie** houdt klein wat elke sessie laadt: een kern, en themabestanden die alleen worden gelezen als een taak ze nodig heeft. De opzet, de controle, het leren en de optimalisator komen met de mod mee (zie [Kennisbank](#kennisbank)); de methode werkt ook met de hand.
 - **Tokendieet** meet wat elk verzoek meedraagt dat een project nooit gebruikt, en laat de ongebruikte tools met een druk op de knop weg (zie [Tokendieet](#tokendieet)).
-- **Compressie vanaf een drempel** zegt wanneer het comprimeren van het gesprek loont, of comprimeert met een schakelaar (zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel)).
+- **Compressie vanaf een drempel** comprimeert het gesprek zodra comprimeren loont (standaard aan), of zegt, met die schakelaar uit, wanneer het loont (zie [Compressie vanaf een drempel](#compressie-vanaf-een-drempel)).
 - **Delegatiehints** zijn nog in het onderzoeksstadium. Als een taak kan worden gesplitst, zou het model delen ervan aan subagents geven, elk op een model en een effortniveau dat bij het deel past.
 
 We documenteren het openlijk: de methode, de metingen, de kosten en de fouten staan in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.nl.md).

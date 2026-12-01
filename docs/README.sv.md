@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Se allt. Styr varje agent.**
+**Se allt. Styr varje agent. Använd färre tokens.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Observerbarhet i realtid · Interaktiv agenthantering · Inbyggd integration i t
 **Agent Tree // Forge** är en mod (ett plugin) för [Claude Code](https://claude.com/claude-code) som lägger till en levande sidopanel i dess terminal. Panelen visar allt som den aktuella sessionen kör som ett enda träd: huvudkonversationen, varje subagent och workflow-körning, och advisorns anrop. Var och en kommer med sin modell, effort, status, aktuellt verktyg och kontextanvändning, under en rubrik med sessionens kontext, användningsgränser och kostnad.
 
 **Vad den är bra för**
-- **Att se vad Claude gör medan den arbetar:** vilka agenter som kör, på vilken modell, vad var och en gör just nu, och vilka som blev klara, väntar eller misslyckades.
-- **Att hålla koll på förbrukningen:** kontextfönstret, användningsgränserna på 5 timmar och 7 dagar med sina nollställningstider, den uppskattade kostnaden och hur ofta advisorn anropades.
-- **Att styra från panelen:** byt sessionens modell, effort eller advisor, välj vad nya subagenter får, flytta en pågående agent till en annan modell, skicka ett meddelande till en agent, eller komprimera konversationen.
-- **Att hålla projektets instruktioner små och aktuella:** skills som sätter upp, kontrollerar och utökar den kunskapsbas som Claude Code läser in i varje session, med en egen sida i panelen (se [Kunskapsbas](#kunskapsbas)).
-- **Att bära mindre i varje anrop:** en sida som mäter vad sessionen läser in och projektet aldrig använder, och utelämnar de oanvända verktygen vid ett tryck (se [Tokendiet](#tokendiet)).
-- **Att komprimera när det lönar sig:** ett tips när kontexten når den andel där en komprimering sparar mer än den kostar, eller, med en brytare, själva komprimeringen (se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel)).
+
+**Se vart dina tokens tar vägen. Använd sedan färre.**
+
+I en lång Claude Code-session betalar varje anrop på nytt för allt det bär med sig: projektets instruktioner, verktygslistan och hela konversationen. Agent Tree // Forge visar vart pengarna tar vägen, och skär bort det som inte behövs.
+
+| Funktion | Vad den sparade åt oss | Priset |
+|---|---|---|
+| [Kunskapsbas](#kunskapsbas): en liten kärna; resten läses bara av den uppgift som behöver det | **20% av kostnaden** under en vecka av verkligt arbete ($123 av $604) | skillsens körningar, när du startar dem |
+| [Komprimering vid en tröskel](#komprimering-vid-en-tröskel): på ett 1M-fönster komprimerar den av sig själv vid 50% | **15–18% av huvudkonversationernas kostnad** i en omspelning av verkliga utskrifter (en övre gräns) | ett sammanfattningsanrop (för oss ungefär $0.41, från 452k tokens till 17k) |
+| [Tokendiet](#tokendiet): vid ett tryck utelämnar den det som projektet aldrig använder | **ungefär 4.8k tokens från varje anrop**, för oss ungefär $9 i veckan | inget: den anropar ingen modell |
+
+De tre skär i olika delar av ett anrop (instruktionerna, konversationen, verktygslistan), så de fungerar sida vid sida, men deras andelar avser olika helheter och kan inte läggas ihop. Siffrorna kommer från vårt eget arbete, och dina kan skilja sig: därför räknar kunskapsbasens optimerare först ut, utifrån ditt projekts eget arbete, om en uppdelning lönar sig. Varje mätning är offentlig, med sin metod, sin kostnad och sina misstag: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sv.md).
+
+**Se och styr**
+- **Vad Claude gör, i realtid:** varje agent, subagent och workflow-körning i ett enda träd, med sin modell, effort, status och det verktyg den kör just nu.
+- **Förbrukningen med en blick:** kontextfönstret, användningsgränserna på 5 timmar och 7 dagar med sina nollställningstider, den uppskattade kostnaden och advisorns anrop.
+- **Styrning från panelen:** byt sessionens modell, effort eller advisor, välj vad nya subagenter får, flytta en pågående agent till en annan modell, skicka ett meddelande till en agent, eller komprimera med ett tryck.
+- **En agent som har fastnat:** `↻3` bredvid en agent när samma fel har kommit tillbaka tre gånger, så att du ser det innan den bränner fler tokens.
+- **Projektets instruktioner hålls aktuella:** skills som, utifrån själva arbetet, sätter upp, kontrollerar och utökar den kunskapsbas som Claude Code läser in i varje session.
 
 **Var och med vad**
 - Claude Code 2.1.328 eller nyare, i dess terminalgränssnitt, på Windows, macOS eller Linux. Den körs på Claude Codes mods-API, som är i tidig åtkomst och kan ändras mellan versioner.
 - Panelen dockas bredvid chatten i fullskärmsläge när terminalen är tillräckligt bred (ungefär 110 kolumner); annars öppnar `/tree` den (se [Visas inte panelen?](#visas-inte-panelen-skriv-tree)).
 - Dess gränssnitt talar 24 språk. Den kommer i ett sci-fi-utseende, Forge HUD, eller ett klassiskt, med valfria ljud och aviseringar.
 
-Den bevakar, och ändrar inget om du inte väljer något i panelen (inte heller ett verktyg som Tokendieten utelämnar, utan bara vid ditt tryck). Den gör inga egna modellanrop: kunskapsbasens skills och `/compact` körs i din session när du trycker på dem, eller, med ett av tre alternativ som är avstängda som standard, när modden startar en skill eller komprimerar vid tröskeln. Dess enda nätverksanrop är en daglig kontroll av dess egen uppdatering, som du kan stänga av (se [Uppdateringar](#uppdateringar) och [PRIVACY.md](../PRIVACY.md)).
+Den bevakar, och ändrar inget om du inte väljer något i panelen (inte heller ett verktyg som Tokendieten utelämnar, utan bara vid ditt tryck). Den gör inga egna modellanrop: kunskapsbasens skills och `/compact` körs i din session när du trycker på dem, när modden komprimerar vid tröskeln (på som standard; en brytare stänger av det), eller, med ett av två alternativ som är avstängda som standard, när modden startar en skill. Dess enda nätverksanrop är en daglig kontroll av dess egen uppdatering, som du kan stänga av (se [Uppdateringar](#uppdateringar) och [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Den bevakar, och ändrar inget om du inte väljer något i panelen (inte heller 
 Vad som ändrats i varje version, den nyaste först, står i [RELEASE_NOTES.md](RELEASE_NOTES.sv.md). Guiderna till kunskapsbasens skills, Tokendieten och kontextsidan finns också i [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md), [TOKEN_DIET.md](TOKEN_DIET.sv.md), [CONTEXT.md](CONTEXT.sv.md), och hur vi mäter vad de sparar, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sv.md).
 
 ## Se den i aktion
+
+**Video.** En kort video, berättad på engelska, visar agentträdet i arbete. Klicka på bilden för att se den på YouTube. Kunskapsbasen, Tokendieten och kontextsidan har var sin video i sina egna avsnitt längre ned.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: agentträdet, 1 minut 24 sekunder"></a></p>
+
+**Trädet** (1:24). Varje agent i ett enda träd, rubriken, en agent som väntar på godkännande eller har kört fast på ett fel, styrning från panelen, en workflow-körning.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD medan Claude arbetar: rubriken med modell, kontext, gränser och advisor; agentträdet med en komet som rör sig nedför dess linjer; loggen som skriver in sin nyaste rad"></p>
 
@@ -129,11 +148,11 @@ Modden bevakar. Den ändrar något bara när du väljer det i panelen:
 - ett meddelande du skickar en agent från panelen, och den effort det går med;
 - modens egna alternativ, på dess alternativsida (som `/config` ställer in dem);
 - en komprimering av konversationen, när du bekräftat den i dess panel (den kör `/compact`, som om du skrivit det; ett pågående varv håller den till sitt slut);
-- en komprimering vid den tröskel du ställt in, bara med dess brytare `Själv` på (av som standard; se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel));
+- en komprimering vid den tröskel du ställt in, med dess brytare `Själv` på (på som standard; avstängd ger den ett tips i stället; se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel));
 - en kunskapsbas-skill, från dess sidas `►` (den kör skillen, som om du skrivit den);
 - de två inställningarna i ett projekts kunskapsbaspolicy (`AI/README.md`): lärandeläget och storleksgränserna, var och en med en säkerhetskopia först.
 
-Bara tre alternativ, alla avstängda som standard, låter modden starta något av sig själv: två en kunskapsbas-skill (se [Kunskapsbas](#kunskapsbas)), ett en komprimering (se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel)). Varje annan hook skickar vidare sin händelse oförändrad, och det gör även ett fel i modden.
+Bara tre alternativ låter modden starta något av sig själv: två en kunskapsbas-skill, båda avstängda som standard (se [Kunskapsbas](#kunskapsbas)), och ett en komprimering, påslaget som standard (se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel)). Varje annan hook skickar vidare sin händelse oförändrad, och det gör även ett fel i modden.
 
 ## Utseende och ljud
 
@@ -242,7 +261,7 @@ De ställs in på panelens alternativsida (`o`) eller från `/config`; båda spa
 | Tokendiet: slingtecken | på | `↻n` bredvid en agent när samma fel kom tillbaka n gånger i dess senaste 40 anrop; det bevakar bara |
 | Tokendiet: utelämna verktyg | på | Föreslår de verktyg och MCP-servrar som projektet aldrig använt; `► utelämna` tar ett ur det här projektets sessioner, `↺ återställ` för tillbaka det. Av: inget föreslås eller utelämnas |
 | Komprimering: tröskel | 50 | Vid ett varvs slut, från denna andel (%) av kontextfönstret, säger panelen att det lönar sig att komprimera: rubrikens `▾` pulserar, ett ljud och en toast en gång. 20 till 90 i steg om 5, eller av; aldrig innan kontexten har vuxit 200k tokens över den senaste botten (se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel)) |
-| Komprimering: själv | av | Vid tröskeln kör modden `/compact` själv vid varvets slut, i stället för tipset; aldrig medan en subagent eller en workflow-körning arbetar. Det kostar ett sammanfattningsanrop, och detaljer går förlorade |
+| Komprimering: själv | på | Vid tröskeln kör modden `/compact` själv vid varvets slut, i stället för tipset; aldrig medan en subagent eller en workflow-körning arbetar. Det kostar ett sammanfattningsanrop, och detaljer går förlorade |
 | Komprimering: toast | på | Tipsets toast, en gång per cykel; ingen medan modden komprimerar själv. Dess ljud finns på ljudsidan (`Komprimering`) |
 
 ### Globalt eller bara den här sessionen
@@ -262,7 +281,7 @@ Vad panelen ställer in, och hur länge det varar:
 | **Bara den här sessionen** | modellen och effort som nya subagenter får (`agenter  modell: ▾auto   effort: ▾auto`) | modens egen lagring, per session: ett `/resume` för tillbaka dem, en ny session startar på `auto` |
 | | en pågående subagent som bytts till en annan modell | den agenten, medan den körs |
 | | den effort som skickas med ett meddelande till en subagent | den agentens nästa anrop |
-| | komprimeringens inställningar, där `Denna session` gäller på kontextsidan | sessionens register: ett `/resume` för tillbaka dem; en ny session startar med de globala |
+| | komprimeringens inställningar, där `Denna session` gäller på kontextsidan (standard) | sessionens register: ett `/resume` för tillbaka dem; en ny session startar med en kopia av de globala |
 | | de workflow-körningar som öppnats eller fällts ihop, vyn som visas (träd, en hjälp, en sida) | tills sessionen tar slut |
 
 ## Uppdateringar
@@ -287,9 +306,13 @@ Claude Code läser in ett projekts instruktionsfil (`CLAUDE.md`, och det den imp
 - **`forge-kb-init`** sätter upp en liten kärna (`AGENTS.md`) med en karta över ämnesfiler, som en uppgift läser bara när den behöver dem, en policy och en lärandregel. Den ställer några frågor, föreslår filerna och skriver dem först efter att du godkänt. Den skriver aldrig över.
 - **`forge-kb-check`** kontrollerar storlek, upprepningar, inaktuell text, motsägelser och döda hänvisningar, och säger om man ska låta den vara, städa den eller dela upp den. Den läser bara.
 - **`forge-kb-learn`** behåller det en session lärde ut, efter en sträng ribba och med belägg. Den skriver själv och loggar det, eller föreslår först, som projektets policy säger.
-- **`forge-kb-optimize`** delar upp kärnan där det lönar sig: den uppskattar först, ur projektets egna senaste uppgifter, vad som lämnar kärnan mot vad uppgifterna skulle läsa tillbaka, och flyttar texten ord för ord bara där balansen lönar sig. Den städar också det kontrollen hittade, och går på begäran igenom varje rad. Den skriver bara efter att du godkänt, med en säkerhetskopia.
+- **`forge-kb-optimize`** delar upp kärnan där det lönar sig: den uppskattar först, ur projektets egna senaste uppgifter, vad som lämnar kärnan mot vad uppgifterna skulle läsa tillbaka, och flyttar texten ord för ord bara där balansen lönar sig. Den delar också upp ämnesfilerna som är över sin storleksgräns, en nivå och efter avsnitt, städar det kontrollen hittade, och går på begäran igenom varje rad. Den skriver bara efter att du godkänt, med en säkerhetskopia.
 
 Tryck `t`, sedan `Kunskapsbas`. Sidan visar vad varje session läser in, den senaste kontrollens omdöme och vad som ändrats sedan, med en knapp för varje skill, och policyns lärandeläge och storleksgränser. Tills kunskapsbasen är uppsatt numrerar ett block `Kom igång` i dess ställe stegen och markerar det som ska tas. En körning är ett vanligt varv i din session och kostar tokens. Ingenting körs av sig självt om du inte slår på ett av två alternativ.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: kunskapsbasen, 1 minut 19 sekunder"></a></p>
+
+**Kunskapsbasen** (1:19). Init frågar och föreslår, en kontroll ger sitt omdöme, arbetet bygger ut den, och optimeraren planerar en uppdelning.
 
 Allt om den, från den första uppsättningen till omdömena, står i [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.sv.md).
 
@@ -301,16 +324,24 @@ Varje anrop bär sessionens verktyg, listan över de verktyg det kan läsa in vi
 - **Slingtecknet:** `↻3` bredvid en agent när samma fel kom tillbaka tre gånger i dess senaste anrop. Det bevakar bara.
 - **Inget modellanrop, inga tokens, ingen fil skriven.** Arbetsytan, dina egna verktyg och webben föreslås aldrig.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: Tokendiet, 1 minut 34 sekunder"></a></p>
+
+**Tokendiet** (1:34). Det som varje anrop bär med sig men projektet aldrig använder: utelämnas med ett tryck och ges tillbaka lika lätt.
+
 Tryck `t`, sedan `Tokendiet`. Allt om den står i [TOKEN_DIET.md](TOKEN_DIET.sv.md).
 
 ## Komprimering vid en tröskel
 
 Varje anrop läser hela konversationen från promptcachen. På ett fönster på 1M kan en konversation växa till hundratusentals tokens innan Claude Code komprimerar den själv (nära fönstrets gräns, eller efter ungefär en timmes inaktivitet), och varje anrop betalar för allt det. En komprimering lämnar en sammanfattning i stället, så de anrop som följer bär mindre.
 
-- **Ett tips som standard:** vid ett varvs slut, där kontexten har nått tröskeln (50% som standard), pulserar rubrikens `▾`, kontextsidan säger vad en komprimering nu sparar per anrop, och ett ljud och en toast kommer en gång. Du avgör: sidans rad `Kontext` komprimerar efter en bekräftelse.
-- **Själv, med en brytare:** med `Själv` på (av som standard) kör modden `/compact` själv vid det varvets slut, utan ljud eller toast.
+- **Själv som standard:** vid ett varvs slut, där kontexten har nått tröskeln (50% som standard), kör modden `/compact` själv, utan ljud eller toast; loggen noterar det.
+- **Ett tips, med en brytare:** med `Själv` av pulserar rubrikens `▾` i stället, kontextsidan säger vad en komprimering nu sparar per anrop, och ett ljud och en toast kommer en gång. Du avgör: sidans rad `Kontext` komprimerar efter en bekräftelse.
 - **Bara där det lönar sig:** aldrig innan kontexten har vuxit 200k tokens över den senaste botten (vad ett anrop bar direkt efter den senaste komprimeringen), aldrig över 90% (Claude Codes egen kommer först), inte medan en subagent eller en workflow-körning arbetar, och inte inom 10 minuter efter den senaste komprimeringen. På ett fönster på 200k gäller detta nästan aldrig, och där räcker Claude Codes egen komprimering.
-- **Globalt eller den här sessionen:** inställningarna är de globala alternativen (`/config`), eller den här sessionens egna. En session startar med båda lika och behåller dem genom ett `/resume`; en ändring gjord i en annan session når bara nya.
+- **Globalt eller den här sessionen:** inställningarna är den här sessionens egna (standard), eller de globala alternativen (`/config`). En session startar med båda lika och behåller dem genom ett `/resume`. En ändring gjord på sidan stannar i den här sessionen; för att ändra dem för nya sessioner, välj `Global` först, eller ställ in dem i `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: kontextsidan, 1 minut 4 sekunder"></a></p>
+
+**Kontextsidan** (1:04). Hur långt konversationen har kommit, en komprimering vid tröskeln i slutet av ett varv, eller bara ett tips.
 
 En komprimering kostar ett sammanfattningsanrop, och detaljer går förlorade: Claude kan läsa filer på nytt. Tryck `t`, sedan `Kontext`. Allt om den står i [CONTEXT.md](CONTEXT.sv.md); hur vi prissatte den på verkliga utskrifter, i [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sv.md#komprimering-vid-en-tröskel).
 
@@ -320,7 +351,7 @@ Vi arbetar på sätt att använda färre tokens utan att få sämre svar.
 
 - **Optimering av kunskapsbasen** håller det som varje session läser in litet: en kärna, och ämnesfiler som läses bara när en uppgift behöver dem. Uppsättningen, kontrollen, lärandet och optimeraren följer med modden (se [Kunskapsbas](#kunskapsbas)); metoden fungerar också för hand.
 - **Tokendieten** mäter vad varje anrop bär som ett projekt aldrig använder, och utelämnar de oanvända verktygen vid ett tryck (se [Tokendiet](#tokendiet)).
-- **Komprimering vid en tröskel** säger när det lönar sig att komprimera konversationen, eller komprimerar med en brytare (se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel)).
+- **Komprimering vid en tröskel** komprimerar konversationen så snart det lönar sig att komprimera (på som standard), eller, med den brytaren avstängd, säger när det lönar sig (se [Komprimering vid en tröskel](#komprimering-vid-en-tröskel)).
 - **Delegeringstips** är fortfarande på forskningsstadiet. När en uppgift kan delas upp skulle modellen lämna delar av den till subagenter, var och en på en modell och en effort-nivå som passar delen.
 
 Vi dokumenterar det öppet: metoden, mätningarna, kostnaderna och misstagen finns i [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.sv.md).

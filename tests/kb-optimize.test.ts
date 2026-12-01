@@ -13,8 +13,8 @@ import { LANGS, wordsFor } from '../hooks/words'
 import type { KbFacts } from '../types'
 import {
   CORE_SHARE, DEFAULT_WORK, FULL_STOP, MIN_GAIN, TURN, applyEdits, applyRules, balance, changeLog, draft, findingCount,
-  changed, fullEstimate, fullPrompt, lineCheck, mapAt, optimizePaths, parsePlan, planPrompt, planReport, replay, resolveTargets,
-  split, tidyPrompt, tidyReport, unaccounted, workOf, WORK_MIN,
+  changed, fullEstimate, fullPrompt, keepable, keptFrom, lineCheck, mapAt, optimizePaths, parsePlan, parseTidy, planPrompt,
+  planReport, replay, resolveTargets, split, tidyPrompt, tidyReport, unaccounted, workOf, WORK_MIN,
 } from '../hooks/kb/optimize'
 import type { Draft, DraftFile, Edit, PlanAnswer } from '../hooks/kb/optimize'
 import { readFindings, readsSection, relTo, sample, sessionReader, topicReads } from '../hooks/kb/reads'
@@ -332,18 +332,51 @@ describe('what the model is asked, and the reports', () => {
     }
     expect(findingCount(f)).toBe(5)
     const t = tidyPrompt({ at: '2026-11-28 10:00 UTC', findings: f })
+    // numbered, so that the model can name the ones it keeps (plan 36 §4.2)
+    expect(t).toMatch(/\n1\. repeat: AGENTS\.md:3 ↔ AI\/t\.md:5: Run the tests\./)
+    expect(t).toMatch(/\n2\. stale: AI\/t\.md:9: Use 21 languages\. \(now 24\)/)
+    expect(t).toMatch(/\n3\. dead reference: AGENTS\.md:4 `docs\/gone\.md`/)
     // a section named by its title, now in another file (plan 32 §15): the file to name
-    expect(t).toMatch(/- dead reference: AGENTS\.md:6 see "Sounds", a section now in `AI\/sounds\.md`/)
+    expect(t).toMatch(/\n4\. dead reference: AGENTS\.md:6 see "Sounds", a section now in `AI\/sounds\.md`/)
     expect(t).toMatch(/keeps its title and gains its file/)
-    expect(t).toMatch(/- repeat: AGENTS\.md:3 ↔ AI\/t\.md:5: Run the tests\./)
-    expect(t).toMatch(/- stale: AI\/t\.md:9: Use 21 languages\. \(now 24\)/)
-    expect(t).toMatch(/- dead reference: AGENTS\.md:4 `docs\/gone\.md`/)
-    expect(t).toMatch(/- contradiction \(list it, do not edit\): AGENTS\.md:7 ↔ AI\/t\.md:2/)
+    expect(t).toMatch(/\n5\. contradiction \(list it, do not edit\): AGENTS\.md:7 ↔ AI\/t\.md:2/)
     expect(t).toMatch(/won't do/)
+    expect(t).toMatch(/"kept": \[\{ "n": 3, "why"/)
+    expect(t).toMatch(/Only these can be kept/)
+    expect([...keepable(f)]).toEqual([1, 2])
     const full = fullPrompt('<FILE>', ['AGENTS.md', 'AI/t.md'])
     expect(full).toMatch(/^Read `<FILE>`/)
     expect(full).toMatch(/keep its title and its header line/)
     expect(full).toMatch(/keep the map's rows and triggers/)
+    expect(full).not.toMatch(/"kept"/)
+  })
+
+  test('the findings a tidy keeps as they are: a repeat or stale text by its number, with why; what kept.json records (plan 36 §4.2)', () => {
+    const f: Findings = {
+      repeats: [{ a: { file: 'AI/TODO.md', line: 3, quote: '- **When**: the user decides.' }, b: { file: 'AI/TODO.md', line: 9, quote: '- **When**: the user decides.' }, similarity: 1 }],
+      stale: [{ file: 'AI/t.md', line: 9, quote: 'Use 21 languages.', note: 'now 24' }],
+      dead: [{ file: 'AGENTS.md', line: 4, ref: 'docs/gone.md', kind: 'dead' }],
+      notCounted: [], drift: [], oversized: [], contradictions: [],
+    }
+    const files = ['AGENTS.md', 'AI/TODO.md', 'AI/t.md']
+    const ok = parseTidy(JSON.stringify({ edits: [], contradictions: [], kept: [{ n: 1, why: 'two entries of one form' }, { n: 2, why: 'history' }] }), files, keepable(f))
+    expect(ok.errors).toEqual([])
+    expect(keptFrom(f, ok.answer!.kept, '2026-12-01T09:00:00.000Z')).toEqual([
+      { kind: 'repeat', a: { file: 'AI/TODO.md', quote: '- **When**: the user decides.' }, b: { file: 'AI/TODO.md', quote: '- **When**: the user decides.' }, why: 'two entries of one form', at: '2026-12-01T09:00:00.000Z' },
+      { kind: 'stale', a: { file: 'AI/t.md', quote: 'Use 21 languages.' }, why: 'history', at: '2026-12-01T09:00:00.000Z' },
+    ])
+    // a dead reference is a fault: never kept
+    expect(parseTidy(JSON.stringify({ edits: [], kept: [{ n: 3, why: 'x' }] }), files, keepable(f)).errors[0]).toMatch(/kept\[0\]\.n: 3 is not a repeat, stale text or reference/)
+    expect(parseTidy(JSON.stringify({ edits: [], kept: [{ n: 1 }] }), files, keepable(f)).errors[0]).toMatch(/kept\[0\]: n \(a finding's number\) and why/)
+    // the full pass numbers no finding: a kept list is left aside
+    expect(parseTidy(JSON.stringify({ edits: [], kept: [{ n: 1, why: 'x' }] }), files).answer!.kept).toEqual([])
+    // the list with nothing to edit but findings kept: its approval records them
+    const at = new Date(2026, 11, 1, 10, 0, 0)
+    const r = tidyReport({ title: 'p', at, full: false, edits: [], dry: applyEdits(new Map(), []), contradictions: [], unaccounted: new Map(), bytes: { before: 2048, after: 2048 }, kept: [{ n: 1, text: 'repeat: AI/TODO.md:3 ↔ AI/TODO.md:9', why: 'two entries of one form' }] })
+    expect(r.md).toMatch(/\*\*1 finding\(s\) kept as they are\.\*\*/)
+    expect(r.md).toMatch(/no edit to apply\. Approve the findings kept as they are by running this skill again with `tidy write`/)
+    expect(r.md).toMatch(/## Kept as they are[\s\S]*- finding 1, repeat: AI\/TODO\.md:3 ↔ AI\/TODO\.md:9: two entries of one form/)
+    expect(r.summary).toMatchObject({ step: 'tidy', applied: 0, kept: 1 })
   })
 
   test('the plan\'s report: the verdict, the core before and after, the files; no task\'s text; the pane\'s summary', () => {
@@ -464,7 +497,7 @@ describe('what an edit changes, for review', () => {
 describe('the pane reads the optimizer', () => {
   test('its last step from optimize-latest.json; another form is none', () => {
     const plan = { kind: 'forge-kb-optimize', version: 1, at: '2026-11-28T11:08:13.779Z', step: 'plan', verdict: 'split', coreBefore: 91636, coreAfter: 10506, files: 8, ratio: 0.4963, usd: 0.1386, report: 'AI/.kb/optimize-1.md' }
-    expect(optimizeOf(JSON.stringify(plan))).toEqual({ at: Date.parse(plan.at), step: 'plan', verdict: 'split', coreBefore: 91636, coreAfter: 10506, ratio: 0.4963 })
+    expect(optimizeOf(JSON.stringify(plan))).toEqual({ at: Date.parse(plan.at), step: 'plan', verdict: 'split', coreBefore: 91636, coreAfter: 10506, ratio: 0.4963, files: 8 })
     const wait = { kind: 'forge-kb-optimize', version: 1, at: '2026-11-28T11:10:00Z', step: 'full-wait', full: true, wait: { bytes: 1608641, low: 41.97, high: 83.94 }, report: '' }
     expect(optimizeOf(JSON.stringify(wait))).toMatchObject({ step: 'full-wait', full: true, wait: { bytes: 1608641, low: 41.97, high: 83.94 } })
     expect(optimizeOf(JSON.stringify({ ...plan, kind: 'forge-kb-check' }))).toBeUndefined()
@@ -494,6 +527,24 @@ describe('a write that wrote nothing (the live check of plan 32, 2026-11-28)', (
     expect(kbTurnDone(wrote).approve).toEqual([])
     // the init's own run still leaves its ► write, as before
     expect(kbTurnDone(kbStarted(kbAsked({ facts }, 'init', '', 1000), 'init', 1100)).approve).toEqual(['init'])
+  })
+
+  test('it comes back once: pressed again and again nothing written, the init had nothing to write (plan 37, the second project of 2026-12-01)', () => {
+    const facts = { case: 'kb', live: true, core: { files: ['AGENTS.md'] }, topics: {}, learn: { policy: true }, missing: ['learningRule'], hash: 'h', marks: { state: 's1' } } as KbFacts
+    const first = kbTurnDone(kbStarted(kbAsked({ facts, approve: ['init'] }, 'init', 'write', 1000), 'init', 1100))
+    expect(first.approve).toEqual(['init'])
+    expect(first.returned).toEqual(['init'])
+    // the ► write that came back, pressed: the run knows it, and nothing written again ends the offer
+    const again = kbStarted(kbAsked(first, 'init', 'write', 2000), 'init', 2100)
+    expect(again.runs?.init?.retry).toBe(true)
+    const done = kbTurnDone(again)
+    expect(done.approve).toEqual([])
+    expect(done.returned).toEqual([])
+    // a write that wrote ends the count too: the next empty write comes back once more
+    const wrote = kbRead(kbStarted(kbAsked(first, 'init', 'write', 2000), 'init', 2100), { ...facts, marks: { state: 's2' } }, 2500)
+    expect(wrote.returned).toEqual([])
+    const later = kbTurnDone(kbStarted(kbAsked({ ...wrote, facts: { ...facts, marks: { state: 's2' } }, approve: ['init'] }, 'init', 'write', 3000), 'init', 3100))
+    expect(later.approve).toEqual(['init'])
   })
 })
 

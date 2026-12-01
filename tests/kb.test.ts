@@ -23,7 +23,9 @@ import { BUDGET, TOPIC_BUDGET, change, oversized, size, stateOf } from '../hooks
 import { deadRefs, ignorer, looksLikePath, sectionRefs } from '../hooks/kb/refs'
 import { carrier, cases, estimate, estimateRow, iterCost, price, projectFolder, saving, transcriptFiles, transcriptReader, workload } from '../hooks/kb/savings'
 import type { Agent, Usage } from '../hooks/kb/savings'
-import { bytesOf, locateAll, norm, sha256 } from '../hooks/kb/text'
+import { bytesOf, framing, locateAll, norm, sha256 } from '../hooks/kb/text'
+import { keptJson, keptKey, keptOf, mergeKept } from '../hooks/kb/kept'
+import type { Kept } from '../hooks/kb/kept'
 
 /** A project in memory: its files by path, listed folder by folder as a file system lists them. */
 function host(files: Record<string, string>): Host {
@@ -147,6 +149,72 @@ describe('word for word (M3)', () => {
     expect(rs[0]).toMatchObject({ a: { file: 'AGENTS.md', line: 1 }, b: { file: 'AI/t.md', line: 1 } })
     expect(rs[0]!.similarity).toBeGreaterThanOrEqual(0.8)
     expect(rs[1]).toMatchObject({ a: { file: 'AGENTS.md', line: 7 }, b: { file: 'AI/t.md', line: 7 }, similarity: 1 })
+  })
+
+  test('what a file\'s frame repeats by design is no finding: headings, a topic file\'s header note, a moved section\'s pointer (plan 36 §4.1)', () => {
+    const note = '> Part of the project\'s knowledge base (the map is in `AGENTS.md`). Sections 13 and 14 of `FRONTEND.md`, moved here'
+    const rule = '- Every dialog closes on Escape and gives the focus back to its opener.'
+    const texts = new Map([
+      ['AI/FRONTEND.md', `# Frontend\n\n## 13. Dialogs and their buttons\n\nMoved word for word to \`FRONTEND_DIALOGS.md\` on 2026-12-01, under the same number.\n\n## 14. Grids and their columns\n\nMoved word for word to \`FRONTEND_DIALOGS.md\` on 2026-12-01, under the same number.\n\n${rule}\n`],
+      ['AI/FRONTEND_DIALOGS.md', `# Dialogs\n\n${note}\n> word for word on 2026-12-01 under their numbers.\n\n## 13. Dialogs and their buttons\n\n${rule}\n`],
+      ['AI/FRONTEND_GRIDS.md', `# Grids\n\n${note}\n> word for word on 2026-12-01 under their numbers.\n\n## 14. Grids and their columns\n`],
+    ])
+    const all = [...texts].flatMap(([f, t], i) => blocks(f, t, 1 + i * 100))
+    const rs = verbatim(texts, all)
+    // the rule said twice is the one finding; the headings, the notes and the pointers are none
+    expect(rs).toHaveLength(1)
+    expect(rs[0]).toMatchObject({ a: { file: 'AI/FRONTEND.md', quote: rule }, b: { file: 'AI/FRONTEND_DIALOGS.md', quote: rule } })
+    expect([...framing(texts.get('AI/FRONTEND_DIALOGS.md')!)].sort((a, b) => a - b)).toEqual([1, 3, 4, 6])
+    // a quoted line further down is no header note
+    expect([...framing('# T\n\nText.\n\n> A quote.\n')]).toEqual([1])
+  })
+})
+
+describe('the findings a tidy kept (plan 36 §4.2)', () => {
+  const a = { file: 'AI/TODO.md', quote: '- **When**: the user decides; independent of the rest.' }
+  const b = { file: 'AI/TODO.md', quote: '- **When**:  the user decides;  independent of the rest.' }
+  test('a repeat is one finding with its sides either way, spacing and marks aside, wherever a split moved it; a file kept whole is its path', () => {
+    expect(keptKey({ kind: 'repeat', a, b })).toBe(keptKey({ kind: 'repeat', a: b, b: a }))
+    expect(keptKey({ kind: 'repeat', a, b })).toBe(keptKey({ kind: 'repeat', a, b: { ...b, file: 'AI/TODO_DONE.md' } }))
+    expect(keptKey({ kind: 'repeat', a, b })).not.toBe(keptKey({ kind: 'repeat', a, b: { ...b, quote: '- **When**: the user decides.' } }))
+    expect(keptKey({ kind: 'stale', a })).not.toBe(keptKey({ kind: 'repeat', a, b }))
+    expect(keptKey({ kind: 'stale', a })).not.toBe(keptKey({ kind: 'moved', a }))
+    expect(keptKey({ kind: 'whole', a: { file: 'AI/X.md', quote: '' } })).not.toBe(keptKey({ kind: 'whole', a: { file: 'AI/Y.md', quote: '' } }))
+  })
+
+  test('kept.json read back; another form is none; a finding kept again takes its newer reason', () => {
+    const one: Kept = { kind: 'repeat', a, b, why: 'two to-do entries', at: '2026-12-01T09:00:00.000Z' }
+    expect(keptOf(keptJson([one]))).toEqual([one])
+    expect(keptOf(undefined)).toEqual([])
+    expect(keptOf('{ not json')).toEqual([])
+    expect(keptOf(JSON.stringify({ kept: [{ kind: 'repeat', a, why: 'no b', at: 'x' }, { kind: 'stale', a, why: 'w', at: 'x' }] }))).toHaveLength(1)
+    const again = mergeKept([one], [{ ...one, a: b, b: a, why: 'newer', at: '2026-12-02T09:00:00.000Z' }])
+    expect(again).toHaveLength(1)
+    expect(again[0]!.why).toBe('newer')
+  })
+
+  test('the check lists them apart and leaves them out of the verdict; a changed quote counts again; the tidy gets only what counts', async () => {
+    const entries = ['- **When**: the user decides; independent of the rest of the list.', '- **Done when**: decided with the user, and planned under a ticket.']
+    const todo = `# To do\n\n## 1. Videos\n\n${entries.join('\n')}\n\n## 2. Decks\n\n${entries.join('\n')}\n`
+    const s = await gather(host({ 'AGENTS.md': '# Rules\n\nSee `AI/TODO.md`.\n', 'AI/TODO.md': todo }))
+    const m = machine(s)
+    expect(m.verbatim).toHaveLength(2)
+    const c = check(m, answer({ labels: [{ from: 1, to: m.blocks.length, topic: 'core' }] }))
+    const kept: Kept[] = m.verbatim.map(r => ({ kind: 'repeat', a: { file: r.a.file, quote: r.a.quote }, b: { file: r.b.file, quote: r.b.quote }, why: 'two entries of one form', at: '2026-12-01T09:00:00.000Z' }))
+    const all = report(m, c, { title: 'demo', at: AT, mode: 'quick' })
+    expect(all.summary.verbatim).toBe(2)
+    const r = report(m, c, { title: 'demo', at: AT, mode: 'quick', kept })
+    expect(r.summary).toMatchObject({ verdict: 'leave', verbatim: 0, kept: 2 })
+    expect(r.md).toContain('| Repeats | 0 word for word (machine), 0 in other words (model); 2 more kept on purpose, not counted (below) |')
+    expect(r.md).toContain('## Kept on purpose')
+    expect(r.md).toContain(': two entries of one form (kept 2026-12-01)')
+    expect(r.md).not.toContain('## Repeats')
+    expect(r.verdict.why.join('; ')).toContain('0 repeat or stale finding(s) (5 or fewer is fine; 2 more kept on purpose, not counted)')
+    expect(r.findings.repeats).toHaveLength(0)
+    // one entry reworded: its repeat is a new finding, the other stays kept
+    const m2 = machine(await gather(host({ 'AGENTS.md': '# Rules\n\nSee `AI/TODO.md`.\n', 'AI/TODO.md': todo.replace('ticket.\n\n## 2.', 'ticket of its own.\n\n## 2.') })))
+    const r2 = report(m2, check(m2, answer({ labels: [{ from: 1, to: m2.blocks.length, topic: 'core' }] })), { title: 'demo', at: AT, mode: 'quick', kept })
+    expect(r2.summary).toMatchObject({ verbatim: 0, kept: 1 })
   })
 })
 
@@ -339,7 +407,7 @@ describe('the report', () => {
     expect(r.md).toContain('**▲ TIDY IT BY HAND:**')
     expect(r.md).toContain('**▲ 1 contradiction(s): a fault whatever the verdict.**')
     expect(r.md).toContain('- AGENTS.md:3 `Always use tabs` ↔ AGENTS.md:5 `Always use spaces`: tabs or spaces')
-    expect(r.md).toContain(`| Topic files over their 25 KB size limit | ▲ 1: AI/a.md 25.0 KB (listed only; not in the verdict) |`)
+    expect(r.md).toContain(`| Topic files over their 25 KB size limit | ▲ 1: AI/a.md 25.0 KB (not in the verdict; the forge-kb-optimize skill splits them) |`)
     expect(r.md).toContain('| Dead references | 1 |')
     expect(r.md).toContain('| Code drift | not checked (the quick mode) |')
     expect(r.md).toContain('| Estimated saving | not estimated (no transcripts read) |')

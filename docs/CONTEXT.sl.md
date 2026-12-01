@@ -1,6 +1,8 @@
 # Kontekst
 
-> **Novo v 0.2.0.** Stran konteksta na plošči: kontekst pogovora na prvi pogled, stiskanje na pritisk in namig, ko kontekst zraste do točke, kjer se stiskanje izplača, ali ob stikalu stiskanje samo. Bere, kar Claude Code poroča o seji. Ne zažene ničesar, kar stane žetone, razen če potrdite stiskanje ali vklopite njegov samodejni način, ki je privzeto izklopljen.
+> **Novo v 0.2.0.** Stran konteksta na plošči: kontekst pogovora na prvi pogled, stiskanje na pritisk in, ko kontekst zraste do točke, kjer se stiskanje izplača, stiskanje samo, ali ob stikalu le namig. Bere, kar Claude Code poroča o seji. Od 0.2.1 je njen samodejni način privzeto vklopljen: zažene `/compact`, klic povzetka, ki stane žetone. Ko je izklopljen, stran ne zažene ničesar, kar stane žetone, razen če potrdite stiskanje.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: stran konteksta, 1 minuta 4 sekunde"></a><br>Video dolžine 1:04 z angleško pripovedjo.</p>
 
 Vsaka zahteva, ki jo Claude Code pošlje, nosi ves pogovor. Predpomnilnik poizvedb naredi vsak žeton poceni, a pogovor se znova prebere pri vsaki zahtevi, zato dolg pogovor z vsakim krogom stane več. Stiskanje pogovor nadomesti s povzetkom in vsaka zahteva za njim nosi manj. Claude Code sam stisne le blizu meje kontekstnega okna ali po približno uri mirovanja. Na oknu 1M tako ostane dolg odsek, v katerem vsaka zahteva plača za več sto tisoč žetonov.
 
@@ -33,11 +35,11 @@ Stran konteksta pokaže, kje je pogovor, in pove, kdaj bi stiskanje prihranilo v
 
 ## Prvi koraki
 
-Na plošči pritisnite `t`, nato `Kontekst`. Ničesar ni treba nastaviti: privzeto plošča le da namig, pri 50%.
+Na plošči pritisnite `t`, nato `Kontekst`. Ničesar ni treba nastaviti: privzeto plošča stiska sama pri 50%, z lastnimi nastavitvami te seje.
 
 1. Prva vrstica strani, `Kontekst`, kaže delež in žetone. Pritisnite jo, da stisnete zdaj: plošča vas prosi za potrditev (`► stisni zdaj`).
-2. Ko pride namig (toast, padajoče zvonjenje, utripajoči `▾` v glavi), odprite stran in se odločite.
-3. Če želite, da plošča stiska sama, vklopite `Samodejno`.
+2. Pri pragu plošča ob koncu kroga zažene `/compact`; dnevnik to zabeleži.
+3. Če se želite odločati sami, izklopite `Samodejno`: namesto tega pride namig (toast, padajoče zvonjenje, utripajoči `▾` v glavi), vi pa odprete stran in se odločite.
 
 `▾` pred deležem konteksta v glavi odpre isto potrditev z drevesa.
 
@@ -73,7 +75,7 @@ Vklop `Samodejno` torej sam ne zažene ničesar: odloči konec naslednjega odgov
 
 ### Namig
 
-Enkrat na cikel, torej do naslednjega stiskanja, plošča pove, da se stiskanje izplača:
+Z izklopljenim `Samodejno` plošča enkrat na cikel, torej do naslednjega stiskanja, pove, da se stiskanje izplača:
 
 - **toast:** `Kontekst 52 %: stiskanje zdaj prihrani ~$0.08 na zahtevo · ▾ v glavi`;
 - **padajoče zvonjenje** (`Stiskanje` na strani zvokov);
@@ -84,7 +86,7 @@ Prihranek so žetoni nad dnom po modelovi ceni branja iz predpomnilnika. To je o
 
 ### Samodejno
 
-Z vklopljenim `Samodejno` plošča pri točki ob koncu kroga sama zažene `/compact`, kot da bi ga vtipkali. Ne pride ne toast ne zvok; dnevnik to zabeleži (`stisnjen (samodejno · 45 %)`). Če se ukaz ne zažene, toast pove, zakaj.
+Z vklopljenim `Samodejno` (privzeto) plošča pri točki ob koncu kroga sama zažene `/compact`, kot da bi ga vtipkali. Ne pride ne toast ne zvok; dnevnik to zabeleži (`stisnjen (samodejno · 45 %)`). Če se ukaz ne zažene, toast pove, zakaj.
 
 ## Nastavitve
 
@@ -93,7 +95,7 @@ Na strani konteksta, pod njegovim stanjem:
 | Nastavitev | Privzeto | |
 |---|---|---|
 | `Prag` | 50% | Delež okna, od katerega se stiskanje izplača: od 20% do 90% v korakih po 5, ali izklop. |
-| `Samodejno` | izklop | Pri točki plošča ob koncu kroga sama zažene `/compact`, namesto namiga. Stane en klic povzetka. |
+| `Samodejno` | vklop | Pri točki plošča ob koncu kroga sama zažene `/compact`, namesto namiga. Stane en klic povzetka. |
 | `Zvok` | vklop | Zvonjenje namiga, enkrat na cikel. Vklaplja ga tudi stran zvokov (`Stiskanje`). |
 | `Toast` | vklop | Toast namiga, enkrat na cikel. |
 
@@ -101,11 +103,11 @@ Z izklopljenim pragom ostale tri čakajo: so zatemnjene in obdržijo svoje vredn
 
 ### Globalno ali ta seja
 
-Vrstica nad njimi, `Nastavitve  ● Globalno  ○ Ta seja`, izbere, katere nastavitve veljajo za to sejo:
+Vrstica nad njimi, `Nastavitve  ○ Globalno  ● Ta seja`, izbere, katere nastavitve veljajo za to sejo:
 
 - **Globalno:** zgornje nastavitve, enake v vsaki seji, kot jih hrani `/config`. Sprememba tukaj gre v `/config`.
-- **Ta seja:** lastne nastavitve seje, ločene od `/config`.
-- **Seja začne z obojimi enakimi**, prevzetimi iz globalnih nastavitev, kakršne so takrat, in jih obdrži v svojem zapisu: `/resume` nadaljuje z njimi. Sprememba v drugi seji doseže le nove seje.
+- **Ta seja:** lastne nastavitve seje, ločene od `/config`. Velja privzeto (od 0.2.1), zato sprememba tukaj ostane v tej seji.
+- **Seja začne z obojimi enakimi**, prevzetimi iz globalnih nastavitev, kakršne so takrat, pri čemer veljajo njene lastne, in jih obdrži v svojem zapisu: `/resume` nadaljuje z njimi. Sprememba v drugi seji doseže nove seje le, če je šla v globalne nastavitve.
 
 ## Kaj pridobite in kdaj
 
@@ -117,7 +119,7 @@ Ponovitev naših lastnih lokalnih prepisov je pravilo ovrednotila, preden je bil
 
 Najbolj se izplača v dolgih pogovorih na oknu 1M, ki se po stiskanju nadaljujejo. Malo ali nič se ne izplača v kratkem pogovoru, v seji tik pred koncem ali na oknu 200k, kjer ga varovalo drži izklopljenega. In lahko stane več, kot prihrani, kjer delo potrebuje podrobnosti, o katerih je bil pravkar govor: dolgo razhroščevanje, napol narejena sprememba v mnogih datotekah.
 
-Številke ponovitve so zgornja meja za denar: ne vidi datotek, prebranih znova po stiskanju, izgubljenih podrobnosti ali kakovosti odgovorov. Zato plošča privzeto le da namig.
+Številke ponovitve so zgornja meja za denar: ne vidi datotek, prebranih znova po stiskanju, izgubljenih podrobnosti ali kakovosti odgovorov. Kjer so ti bolj pomembni, izklopite `Samodejno`: plošča potem le da namig.
 
 ## Stran plošče
 
@@ -137,7 +139,7 @@ Pritisnite `t`, nato `Kontekst`. Stran, od vrha:
 
 ## Tveganja
 
-- **Stiskanje odstrani podrobnosti.** Model bo morda znova bral datoteke, znova spraševal in se včasih zmotil. Zato plošča privzeto le da namig, njena pomoč pa to pove.
+- **Stiskanje odstrani podrobnosti.** Model bo morda znova bral datoteke, znova spraševal in se včasih zmotil. Plošča privzeto stiska sama, njena pomoč pa pove, koliko to stane; kjer delo potrebuje podrobnosti, izklopite `Samodejno` in namesto tega dobite namig.
 - **Čakanje.** Stiskanje traja okoli 80 sekund. Začne se ob koncu kroga, sporočilo, ki ga medtem vtipkate, pa čaka v vrsti.
 - **Namig bi lahko nadlegoval**, če bi prihajal pogosto. Varovalo nad dnom in 10-minutni presledek ga razredčita, pride pa enkrat na cikel.
 - **Claude Code lahko spremeni svoje lastno stiskanje.** Strop 90% in meritev dna nista odvisna od tega, kako stiska.

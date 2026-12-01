@@ -1,5 +1,21 @@
 # Notes de version
 
+## 0.2.1 (2026-11-30)
+
+Les valeurs par défaut de la page du contexte, deux changements au régime de tokens, et les gros fichiers thèmes de la base de connaissances.
+
+- **L’optimiseur découpe les gros fichiers thèmes :** `► plan` prend désormais aussi chaque fichier thème qui dépasse sa limite de taille et le découpe par sections, mot pour mot, en fichiers de même niveau ; la carte du cœur nomme chaque nouveau fichier dans la ligne de son parent. Un fichier qui ne se divise pas, un fichier qu’un découpage laisserait au-delà de la limite, et un découpage que vous écartez sont gardés entiers, et ne sont plus proposés tant qu’ils n’ont pas grossi d’un dixième. `plan` avec le chemin d’un fichier le planifie de nouveau (voir [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.fr.md)).
+- **Le contrôle se stabilise après un rangement :** les titres et la ligne d’en-tête d’un fichier découpé ne comptent plus comme des répétitions, et un constat que le rangement garde exprès est enregistré et laissé hors du verdict jusqu’à ce que son texte change.
+- **La page de la base de connaissances dit ce qu’elle fait :** les lignes de l’optimiseur nomment le découpage des fichiers thèmes, et disent que la passe complète ne fait que reformuler ; `► plan` pulse pour un fichier thème au-delà de sa limite ; une contradiction s’affiche sous le dernier contrôle comme étant à vous de trancher, et là où il s’agit de la ligne d’apprentissage de la politique, la page nomme la ligne `Apprentissage` qui la règle. Pendant que le tour de Claude s’exécute, rien ne pulse sur la page.
+- **Un cœur sans la règle d’apprentissage ne bloque plus la page :** le démarrage guidé se termine dès qu’il y a un cœur avec une politique. Une ligne bleue dit qu’alors Claude n’apprend que sur demande. Après un `write` qui n’a rien écrit, `► écrire` ne revient qu’une fois.
+
+- **Compactage tout seul par défaut :** au seuil, le mod lance désormais lui-même `/compact` à la fin d’un tour (`Tout seul` est activé sur la page du contexte). Désactivez-le pour avoir le conseil à la place. Un compactage coûte un appel de résumé, et des détails sont perdus.
+- **Les réglages de cette session s’appliquent par défaut :** une nouvelle session démarre avec `Cette session` choisi sur la page du contexte, si bien qu’un changement fait là reste dans cette session. Pour changer aussi les réglages des nouvelles sessions, choisissez d’abord `Global`, ou réglez-les dans `/config`.
+- **L’aide de la page du contexte** le dit.
+- **Le régime de tokens s’en tient au dossier du projet :** quand une option changeait pendant que Claude travaillait dans un sous-dossier du projet, le mod prenait ce sous-dossier pour le projet. La page `Régime de tokens` ne mesurait alors aucune session et n’affichait rien d’écarté, et les outils écartés revenaient dans la session jusqu’à ce qu’elle soit relancée. Le mod s’en tient désormais au dossier où la session a démarré.
+- **Le régime de tokens, tout d’un coup :** sur la page `Régime de tokens`, `► tout écarter` à côté du nom d’un groupe écarte toutes les propositions de ce groupe, et `↺ tout rétablir` à côté de `Écartés` les rétablit tous.
+- **Vidéos :** quatre courtes vidéos, commentées en anglais, montrent l’arbre des agents, la base de connaissances, la page du contexte et le régime de tokens. Le README et les trois guides les relient.
+
 ## 0.2.0 (2026-11-30)
 
 Les skills de la base de connaissances, la page des optimisations, le régime de tokens et le compactage depuis le panneau.

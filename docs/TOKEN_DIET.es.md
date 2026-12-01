@@ -2,6 +2,8 @@
 
 > **Novedad de la 0.2.0.** Una página del panel que mide lo que cada petición de un proyecto lleva sin usarlo, ofrece omitir las herramientas que el proyecto nunca usa y marca un agente que choca una y otra vez con el mismo error. Lee solo archivos de tu máquina, no llama a ningún modelo y no cuesta tokens. Solo cambia algo cuando pulsas un botón de su página. Lo que aún no está construido figura en [Lo que aún no hace](#lo-que-aún-no-hace).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Vídeo: la dieta de tokens, 1 minuto 34 segundos"></a><br>Un vídeo de 1:34, narrado en inglés.</p>
+
 Cada petición que envía Claude Code lleva más que tu conversación: las descripciones de sus herramientas, la lista de las herramientas que puede cargar bajo demanda, las instrucciones de los servidores MCP, la lista de skills. La mayor parte está ahí por si hace falta. En un proyecto concreto, mucho de ello nunca hace falta.
 
 La Dieta de tokens mira lo que las sesiones de un proyecto usaron de verdad, lo compara con lo que lleva cada petición y muestra la diferencia, en tokens por petición y como coste semanal. Donde la evidencia es fuerte, ofrece omitir una herramienta o un servidor MCP de las sesiones de ese proyecto.
@@ -72,9 +74,9 @@ Bajo cada propuesta:
 
 - **`► omitir`** saca la herramienta, o todas las herramientas del servidor MCP, de las sesiones de este proyecto. Se guarda para el proyecto en el almacén propio del panel; no se escribe ningún archivo, nada cambia en git.
 - **`✕ conservar`** la conserva, y la página nunca vuelve a proponerla. Su `► omitir` sigue ahí, por si cambias de opinión.
-- **`► omitir todas`**, donde hay dos propuestas o más, omite todas las propuestas a la vez.
+- **`► omitir todas`**, junto al nombre de un grupo, omite todas las propuestas del grupo a la vez.
 
-Lo omitido aparece bajo **Omitido**, con lo que ahorra por petición, y un **`↺ devolver`** bajo cada una. Una vez devuelta, la herramienta vuelve y se conserva desde entonces.
+Lo omitido aparece bajo **Omitido**, con lo que ahorra por petición, y un **`↺ devolver`** bajo cada una; **`↺ devolver todas`** junto a su nombre las devuelve todas. Una vez devuelta, la herramienta vuelve y se conserva desde entonces.
 
 **Cuándo surte efecto:** la lista de herramientas de la sesión cambia al instante, también con un interruptor de la página. Una conversación en curso conserva las herramientas que ya declaró hasta su próxima compactación, para que su caché se mantenga; una herramienta que solo figuraba en la lista sale de ella con una breve nota al modelo. Una sesión nueva arranca sin ellas.
 
@@ -121,8 +123,8 @@ Los tres están activos por defecto, y los tres están en lo alto de la página 
 - **La fila de la página de optimizaciones:** `Dieta de tokens   ~2.4k sin usar por petición ▸`; mientras mide, un spinner; `▲ 2 nuevas` en amarillo para propuestas que aún no has visto, y su `▸` late cuando nada más en la página lo hace.
 - **La página de la Dieta de tokens**, de arriba abajo:
   - los tres interruptores, cada uno con una línea sobre él;
-  - **Herramientas:** `Sin usar aquí` en tokens por petición, la estimación semanal, los grupos con las herramientas y servidores uno a uno, cada propuesta con `► omitir   ✕ conservar`, una conservada con `se conserva`;
-  - **Omitido**, con `↺ devolver` bajo cada una;
+  - **Herramientas:** `Sin usar aquí` en tokens por petición, la estimación semanal, los grupos con las herramientas y servidores uno a uno, cada propuesta con `► omitir   ✕ conservar`, una conservada con `se conserva`, y `► omitir todas` junto a un grupo con propuestas;
+  - **Omitido**, con `↺ devolver todas` a su lado y `↺ devolver` bajo cada una;
   - **Medido en:** las sesiones y los días en que se basa, y cuándo midió;
   - una nota.
 - **En el árbol:** `↻n` junto a un agente, y un `▲` junto a `t` mientras esperan propuestas nuevas.

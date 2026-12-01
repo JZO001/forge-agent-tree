@@ -1,6 +1,8 @@
 # Contexto
 
-> **Novedad de la 0.2.0.** La página del contexto en el panel: el contexto de la conversación de un vistazo, una compactación con una pulsación, y un aviso cuando el contexto ha crecido hasta donde compactar compensa, o, con un interruptor, la propia compactación. Lee lo que Claude Code informa sobre la sesión. No ejecuta nada que cueste tokens salvo que confirmes una compactación o actives su modo automático, apagado por defecto.
+> **Novedad de la 0.2.0.** La página del contexto en el panel: el contexto de la conversación de un vistazo, una compactación con una pulsación, y, cuando el contexto ha crecido hasta donde compactar compensa, la propia compactación, o, con un interruptor, solo un aviso. Lee lo que Claude Code informa sobre la sesión. Desde la 0.2.1 su modo automático está activo por defecto: ejecuta `/compact`, una llamada de resumen que cuesta tokens. Apagado, la página no ejecuta nada que cueste tokens salvo que confirmes una compactación.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Vídeo: la página del contexto, 1 minuto 4 segundos"></a><br>Un vídeo de 1:04, narrado en inglés.</p>
 
 Cada petición que envía Claude Code lleva toda la conversación. La caché de prompts abarata cada token, pero la conversación se vuelve a leer en cada petición, así que una larga cuesta más con cada turno. Una compactación sustituye la conversación por un resumen, y cada petición posterior lleva menos. Claude Code solo compacta por su cuenta cerca del límite de la ventana de contexto, o tras una hora de inactividad aproximadamente. En una ventana de 1M eso deja un largo tramo en el que cada petición paga por varios cientos de miles de tokens.
 
@@ -33,11 +35,11 @@ La página del contexto muestra dónde está la conversación, y dice cuándo un
 
 ## Primeros pasos
 
-Pulsa `t` en el panel, luego `Contexto`. No hay nada que configurar: por defecto el panel solo da un aviso, al 50 %.
+Pulsa `t` en el panel, luego `Contexto`. No hay nada que configurar: por defecto el panel compacta por sí solo al 50 %, con los ajustes propios de esta sesión.
 
 1. La primera fila de la página, `Contexto`, muestra la proporción y los tokens. Púlsala para compactar ahora: un panel te pide confirmar (`► compactar ahora`).
-2. Cuando llegue el aviso (un aviso emergente, una campanada descendente, el `▾` de la cabecera latiendo), abre la página y decide.
-3. Para que el panel compacte por sí solo, activa `Por sí solo`.
+2. En el umbral el panel ejecuta `/compact` al final del turno; el registro lo anota.
+3. Para decidir tú, apaga `Por sí solo`: en su lugar llega un aviso (un aviso emergente, una campanada descendente, el `▾` de la cabecera latiendo), y abres la página y decides.
 
 El `▾` delante de la proporción del contexto en la cabecera abre la misma confirmación desde el árbol.
 
@@ -73,7 +75,7 @@ Así que activar `Por sí solo` no pone nada en marcha por sí mismo: decide el 
 
 ### El aviso
 
-Una vez por ciclo, es decir, hasta la siguiente compactación, el panel dice que compactar compensa:
+Con `Por sí solo` apagado, una vez por ciclo, es decir, hasta la siguiente compactación, el panel dice que compactar compensa:
 
 - **un aviso emergente:** `Contexto 52%: compactar ahora ahorra ~$0.08 por solicitud · ▾ en la cabecera`;
 - **una campanada descendente** (`Compactación` en la página de sonidos);
@@ -84,7 +86,7 @@ El ahorro son los tokens por encima de la base al precio de lectura de caché de
 
 ### Por sí solo
 
-Con `Por sí solo` activo, en el punto el panel ejecuta `/compact` por sí mismo al final del turno, como si lo hubieras escrito tú. No llegan ni aviso emergente ni sonido; el registro lo anota (`compactado (auto · 45%)`). Si el comando no se ejecuta, un aviso emergente dice por qué.
+Con `Por sí solo` activo (lo predeterminado), en el punto el panel ejecuta `/compact` por sí mismo al final del turno, como si lo hubieras escrito tú. No llegan ni aviso emergente ni sonido; el registro lo anota (`compactado (auto · 45%)`). Si el comando no se ejecuta, un aviso emergente dice por qué.
 
 ## Los ajustes
 
@@ -93,7 +95,7 @@ En la página del contexto, bajo su estado:
 | Ajuste | Por defecto | |
 |---|---|---|
 | `Umbral` | 50 % | La proporción de la ventana a partir de la cual compactar compensa: del 20 % al 90 % en pasos de 5, o apagado. |
-| `Por sí solo` | apagado | En el punto el panel ejecuta `/compact` por sí mismo al final del turno, en lugar del aviso. Cuesta una llamada de resumen. |
+| `Por sí solo` | activo | En el punto el panel ejecuta `/compact` por sí mismo al final del turno, en lugar del aviso. Cuesta una llamada de resumen. |
 | `Sonido` | activo | La campanada del aviso, una vez por ciclo. La página de sonidos también lo activa y desactiva (`Compactación`). |
 | `Aviso emergente` | activo | El aviso emergente que acompaña al aviso, una vez por ciclo. |
 
@@ -101,11 +103,11 @@ Con el umbral apagado, los otros tres esperan: aparecen atenuados y conservan su
 
 ### Global o esta sesión
 
-La fila de encima, `Ajustes  ● Global  ○ Esta sesión`, elige qué ajustes rigen en esta sesión:
+La fila de encima, `Ajustes  ○ Global  ● Esta sesión`, elige qué ajustes rigen en esta sesión:
 
 - **Global:** las opciones de arriba, las mismas en todas las sesiones, tal como las guarda `/config`. Un cambio aquí va a `/config`.
-- **Esta sesión:** los propios de la sesión, aparte de `/config`.
-- **Una sesión empieza con ambos iguales**, tomados de las opciones globales tal como están en ese momento, y los guarda en su registro: un `/resume` sigue con ellos. Un cambio hecho en otra sesión solo llega a las sesiones nuevas.
+- **Esta sesión:** los propios de la sesión, aparte de `/config`. Rigen por defecto (desde la 0.2.1), así que un cambio aquí se queda en esta sesión.
+- **Una sesión empieza con ambos iguales**, tomados de las opciones globales tal como están en ese momento, con los suyos propios rigiendo, y los guarda en su registro: un `/resume` sigue con ellos. Un cambio hecho en otra sesión llega a las sesiones nuevas solo donde fue a los globales.
 
 ## Qué ganas, y cuándo
 
@@ -117,7 +119,7 @@ Una reproducción de nuestras propias transcripciones locales le puso precio a l
 
 Compensa sobre todo en conversaciones largas en una ventana de 1M que siguen tras la compactación. Compensa poco o nada en una conversación corta, en una sesión a punto de terminar, o en una ventana de 200k, donde la salvaguarda la mantiene apagada. Y puede costar más de lo que ahorra cuando el trabajo necesita los detalles recién comentados: un hilo largo de depuración, una edición a medias en muchos archivos.
 
-Las cifras de la reproducción son un límite superior del dinero: no ve los archivos que se vuelven a leer tras una compactación, los detalles perdidos ni la calidad de las respuestas. Por eso el panel por defecto solo da un aviso.
+Las cifras de la reproducción son un límite superior del dinero: no ve los archivos que se vuelven a leer tras una compactación, los detalles perdidos ni la calidad de las respuestas. Donde eso importa más, apaga `Por sí solo`: el panel entonces solo da un aviso.
 
 ## La página del panel
 
@@ -137,7 +139,7 @@ Pulsa `t`, luego `Contexto`. La página, de arriba abajo:
 
 ## Riesgos
 
-- **Una compactación quita detalles.** El modelo puede volver a leer archivos, volver a preguntar, y a veces equivocarse. Por eso el panel por defecto solo da un aviso, y su ayuda lo dice.
+- **Una compactación quita detalles.** El modelo puede volver a leer archivos, volver a preguntar, y a veces equivocarse. El panel compacta por sí solo por defecto, y su ayuda dice lo que eso cuesta; donde el trabajo necesita los detalles, apaga `Por sí solo` para recibir un aviso en su lugar.
 - **La espera.** Una compactación tarda unos 80 segundos. Empieza al final de un turno, y un mensaje que escribas mientras tanto espera en la cola.
 - **El aviso podría resultar pesado** si llegara a menudo. La salvaguarda sobre la base y el intervalo de 10 minutos lo espacian, y llega una vez por ciclo.
 - **Claude Code puede cambiar su propia compactación.** El techo del 90 % y la medición de la base no dependen de cómo compacte.

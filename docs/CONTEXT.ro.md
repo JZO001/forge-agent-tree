@@ -1,6 +1,8 @@
 # Context
 
-> **Nou în 0.2.0.** Pagina contextului din panou: contextul conversației dintr-o privire, o compactare la o apăsare și o sugestie când contextul a crescut până unde compactarea merită sau, cu un comutator, compactarea însăși. Citește ce raportează Claude Code despre sesiune. Nu rulează nimic care costă tokeni decât dacă confirmi o compactare sau îi pornești modul automat, care e oprit implicit.
+> **Nou în 0.2.0.** Pagina contextului din panou: contextul conversației dintr-o privire, o compactare la o apăsare și, odată ce contextul a crescut până unde compactarea merită, compactarea însăși sau, cu un comutator, doar o sugestie. Citește ce raportează Claude Code despre sesiune. Din 0.2.1 modul ei automat e pornit implicit: rulează `/compact`, un apel de rezumat care costă tokeni. Oprit, pagina nu rulează nimic care costă tokeni decât dacă confirmi o compactare.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Videoclip: pagina contextului, 1 minut și 4 secunde"></a><br>Un videoclip de 1:04, narat în engleză.</p>
 
 Fiecare cerere trimisă de Claude Code poartă întreaga conversație. Cache-ul promptului face fiecare token ieftin, dar conversația este citită din nou la fiecare cerere, așa că una lungă costă mai mult cu fiecare tură. O compactare înlocuiește conversația cu un rezumat, iar fiecare cerere de după ea poartă mai puțin. Claude Code compactează singur doar aproape de limita ferestrei de context sau după aproximativ o oră de inactivitate. Pe o fereastră de 1M, asta lasă o porțiune lungă în care fiecare cerere plătește câteva sute de mii de tokeni.
 
@@ -33,11 +35,11 @@ Pagina contextului arată unde se află conversația și spune când o compactar
 
 ## Primii pași
 
-Apasă `t` în panou, apoi `Context`. Nu e nimic de configurat: implicit panoul dă doar o sugestie, la 50%.
+Apasă `t` în panou, apoi `Context`. Nu e nimic de configurat: implicit panoul compactează singur la 50%, cu setările proprii acestei sesiuni.
 
 1. Primul rând al paginii, `Context`, arată cota și tokenii. Apasă-l ca să compactezi acum: un panou îți cere să confirmi (`► compactează acum`).
-2. Când vine sugestia (un aviz, un clopot descendent, `▾` din antet care pulsează), deschide pagina și decide.
-3. Ca să lași panoul să compacteze singur, pornește `Singur`.
+2. La prag panoul rulează `/compact` la sfârșitul turei; jurnalul o notează.
+3. Ca să decizi tu, oprește `Singur`: vine în schimb o sugestie (un aviz, un clopot descendent, `▾` din antet care pulsează), iar tu deschizi pagina și decizi.
 
 `▾` dinaintea cotei contextului din antet deschide aceeași confirmare din arbore.
 
@@ -73,7 +75,7 @@ Deci pornirea lui `Singur` nu declanșează nimic de la sine: decide sfârșitul
 
 ### Sugestia
 
-O dată pe ciclu, adică până la următoarea compactare, panoul spune că merită compactat:
+Cu `Singur` oprit, o dată pe ciclu, adică până la următoarea compactare, panoul spune că merită compactat:
 
 - **un aviz:** `Context 52%: compactarea acum economisește ~$0.08 pe cerere · ▾ în antet`;
 - **un clopot descendent** (`Compactare` pe pagina sunetelor);
@@ -84,7 +86,7 @@ Economia înseamnă tokenii peste bază la prețul de citire din cache al modelu
 
 ### Singur
 
-Cu `Singur` pornit, la punct panoul rulează singur `/compact` la sfârșitul turei, ca și cum l-ai fi tastat. Nu vine niciun aviz și niciun sunet; jurnalul o notează (`context compactat (auto · 45%)`). Dacă comanda nu rulează, un aviz spune de ce.
+Cu `Singur` pornit (implicit), la punct panoul rulează singur `/compact` la sfârșitul turei, ca și cum l-ai fi tastat. Nu vine niciun aviz și niciun sunet; jurnalul o notează (`context compactat (auto · 45%)`). Dacă comanda nu rulează, un aviz spune de ce.
 
 ## Setările
 
@@ -93,7 +95,7 @@ Pe pagina contextului, sub starea ei:
 | Setare | Implicit | |
 |---|---|---|
 | `Prag` | 50% | Cota din fereastră de la care merită compactat: de la 20% la 90%, cu pasul de 5, sau oprit. |
-| `Singur` | off | La punct panoul rulează singur `/compact` la sfârșitul turei, în locul sugestiei. Costă un apel de rezumat. |
+| `Singur` | on | La punct panoul rulează singur `/compact` la sfârșitul turei, în locul sugestiei. Costă un apel de rezumat. |
 | `Sunet` | on | Clopotul sugestiei, o dată pe ciclu. Îl pornește și îl oprește și pagina sunetelor (`Compactare`). |
 | `Aviz` | on | Avizul sugestiei, o dată pe ciclu. |
 
@@ -101,11 +103,11 @@ Cu pragul oprit, celelalte trei așteaptă: sunt estompate și își păstrează
 
 ### Global sau această sesiune
 
-Rândul de deasupra lor, `Setări  ● Global  ○ Această sesiune`, alege ce setări sunt în vigoare în această sesiune:
+Rândul de deasupra lor, `Setări  ○ Global  ● Această sesiune`, alege ce setări sunt în vigoare în această sesiune:
 
 - **Global:** opțiunile de mai sus, aceleași în fiecare sesiune, așa cum le păstrează `/config`. O schimbare făcută aici ajunge în `/config`.
-- **Această sesiune:** cele proprii sesiunii, separat de `/config`.
-- **O sesiune pornește cu amândouă la fel**, luate din opțiunile globale așa cum sunt atunci, și le păstrează în înregistrarea ei: un `/resume` continuă cu ele. O schimbare făcută în altă sesiune ajunge doar la sesiunile noi.
+- **Această sesiune:** cele proprii sesiunii, separat de `/config`. Sunt în vigoare implicit (din 0.2.1), așa că o schimbare făcută aici rămâne în această sesiune.
+- **O sesiune pornește cu amândouă la fel**, luate din opțiunile globale așa cum sunt atunci, cu cele proprii în vigoare, și le păstrează în înregistrarea ei: un `/resume` continuă cu ele. O schimbare făcută în altă sesiune ajunge la sesiunile noi doar dacă a intrat în cele globale.
 
 ## Ce câștigi și când
 
@@ -117,7 +119,7 @@ O reluare a propriilor noastre transcrieri locale a evaluat regula înainte să 
 
 Merită cel mai mult în conversațiile lungi pe o fereastră de 1M care continuă după compactare. Merită puțin sau deloc într-o conversație scurtă, într-o sesiune pe cale să se încheie sau pe o fereastră de 200k, unde garda o ține oprită. Și poate costa mai mult decât economisește acolo unde lucrul are nevoie de detaliile tocmai discutate: un fir lung de depanare, o editare pe jumătate făcută în multe fișiere.
 
-Cifrele reluării sunt o limită superioară pentru bani: ea nu vede fișierele citite din nou după o compactare, detaliile pierdute sau calitatea răspunsurilor. De aceea panoul dă implicit doar o sugestie.
+Cifrele reluării sunt o limită superioară pentru bani: ea nu vede fișierele citite din nou după o compactare, detaliile pierdute sau calitatea răspunsurilor. Acolo unde acestea contează mai mult, oprește `Singur`: panoul dă atunci doar o sugestie.
 
 ## Pagina din panou
 
@@ -137,7 +139,7 @@ Apasă `t`, apoi `Context`. Pagina, de sus în jos:
 
 ## Riscuri
 
-- **O compactare elimină detalii.** Modelul poate citi din nou fișiere, poate întreba din nou și uneori poate greși. De aceea panoul dă implicit doar o sugestie, iar ajutorul lui o spune.
+- **O compactare elimină detalii.** Modelul poate citi din nou fișiere, poate întreba din nou și uneori poate greși. Implicit panoul compactează singur, iar ajutorul lui spune cât costă asta; acolo unde lucrul are nevoie de detalii, oprește `Singur` ca să primești în schimb o sugestie.
 - **Așteptarea.** O compactare durează aproximativ 80 de secunde. Pornește la sfârșitul unei ture, iar un mesaj pe care îl tastezi între timp așteaptă la rând.
 - **Sugestia ar putea deveni insistentă** dacă ar veni des. Garda peste bază și intervalul de 10 minute o răresc, iar ea vine o dată pe ciclu.
 - **Claude Code își poate schimba propria compactare.** Plafonul de 90% și măsurarea bazei nu depind de felul în care compactează.

@@ -2,6 +2,8 @@
 
 > **0.2.0'da yeni.** Dört skill ve panelde bir sayfa, Claude Code'un bir projenin her oturumuna yüklediği talimatları kurar, denetler, büyütür ve optimize eder. Yalnızca sen başlattığında ya da varsayılan olarak kapalı iki seçenekten birini açtığında çalışırlar. Henüz yapılmamış kısımlar [Henüz olmayanlar](#henüz-olmayanlar) bölümünde sıralanmıştır.
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: bilgi tabanı, 1 dakika 19 saniye"></a><br>1:19 uzunluğunda, İngilizce anlatımlı bir video.</p>
+
 Claude Code, bir projenin talimat dosyasını her oturuma yükler. Bu, `CLAUDE.md` ile içe aktardığı tüm dosyalardır. Her genel amaçlı alt ajan ve her workflow ajanı onu yeniden yükler. Böyle bir dosya, büyük kısmı eldeki görevden başka görevlerle ilgili olana dek büyümeye eğilimlidir.
 
 Bir bilgi tabanı onu küçük tutar. İki parçası vardır:
@@ -67,12 +69,13 @@ AI/
 1. **Modu kur** (bkz. [README](../README.md#install)). Skill'ler onunla birlikte gelir.
 2. **Sayfayı aç.** Projenin klasöründe paneli aç ve `t` tuşuna bas (optimizasyonlar sayfası). Bilgi tabanı kurulana dek satırı `kurulmadı · ← buradan başla ▸` der. Ona bas.
    - Ya da `/forge-agent-tree:forge-kb-init` yaz: Claude Code skill'leri eklentinin adı altında listeler.
-3. **`Başlarken` bloğunu izle.** Adımları numaralar ve atılacak olanı işaretler: adım atar ve yanındaki bir ipucu bunu söyler (`← buradan başla`). Denetim, Öğrenme ve Optimize, Init çerçeveyi yazınca açılır.
+3. **`Başlarken` bloğunu izle.** Adımları numaralar ve atılacak olanı işaretler: adım atar ve yanındaki bir ipucu bunu söyler (`← buradan başla`). Denetim, Öğrenme ve Optimize, Init çerçeveyi yazınca açılır: politikası olan bir çekirdek. Öğrenme kuralı olmayan bir çekirdek de sayılır; sayfa o zaman Claude'un yalnızca istenince öğrendiğini söyler.
 4. **`► Init` düğmesine bas.**
    - Projeyi inceler ve tek bir mesajda birkaç soru sorar. Her soru atlanabilir ve "varsayılanlar" da bir yanıttır.
    - Sonra dosyaları önerir: ağaçlarını, her dosyanın amacını ve tetikleyicisini ve çekirdeğin bir taslağını. Henüz hiçbir şey yazmaz.
 5. **Onayla.** Öneriyi oku, sonra `► yaz` düğmesine bas (atar, `← Claude önerdiğinde`) ya da skill'i `write` ile yeniden çalıştır.
    - `► yaz`, init'in turu biter bitmez, soruları sorduktan sonra da belirir: sayfa soruları bir öneriden ayıramaz. Claude dosyaları önerdikten sonra bas.
+   - Bir `write` hiçbir şey yazmadıysa, Claude bunun yerine öneri yapmış olabileceği için `► yaz` bir kez geri gelir. Hiçbir şey yazmayan ikinci bir `write`, yazılacak bir şey olmadığı anlamına gelir ve düğme geri gelmez.
    - Neden ikinci bir basış: bir skill'in izinleri yalnızca başlatıldığı tur boyunca sürer.
    - Düz bir "evet" de işe yarar, ama o zaman Claude Code her yazımdan önce senden izin ister.
 6. **Bundan sonra** sayfanın tamamı görünür:
@@ -155,6 +158,12 @@ Bir bilgi tabanının eklediği şey kodun özeti değildir: kod kendini anlatı
 - **Son dört karar,** çekirdek boyut sınırı içindeyken ya da sınırın üstündeyken ama bölünebilir olan yarıdan azken geçerlidir.
 - **Eşikler** (5, 10 ve bir yarı) yargı değerleridir. Bir avuç projede belirlendiler ve her proje için aynıdırlar.
 
+**Kararın dışında bıraktıkları** (0.2.1'de yeni):
+- **Başlıklar ve bölünmüş bir dosyanın başlık satırı** tekrar sayılmaz: bir bölme, taşınan bir bölümün başlığını bilerek eski yerinde bırakır.
+- **Bilerek tutulan bir bulgu:** optimize edicinin düzenlemesinin nedeniyle birlikte olduğu gibi tuttuğu bir bulgu `AI/.kb/kept.json` içine kaydedilir. Rapor onu "Kept on purpose" altında listeler ve karar, metni değişene kadar onu dışarıda bırakır. Böylece karar tek bir düzenlemeden sonra durulur.
+- **Taşınan bir bölümün eski yeri üzerinden giden bir başvuru,** o yerde bırakılan gösterge sayesinde hâlâ oraya götürür. Rapor onu düzenleme için listeler; düzenleme onu yeni dosyaya yöneltebilir.
+- **Boyut sınırını aşan konu dosyaları,** onları bölen adımla (optimize edicinin `plan` adımı) listelenir. Bir planın bütün olarak tuttuğu bir dosya, nedeniyle birlikte ayrıca listelenir.
+
 **Tahmini tasarruf.** Rapor ayrıca bir bölmenin neyi tasarruf edeceğini tahmin eder. Projenin kaydedilmiş etkileşimli işini Claude Code'un yerel dökümlerinden, çekirdeğin bölünebilir kısmı zaten konu dosyalarında olsaydı varsayımıyla yeniden oynatır.
 - Bu bir projeksiyondur, ölçüm değil ve karar ona bağlı değildir.
 - Geçmişi olmayan bir proje, olay başına kazancı (önbellekli bir istek, bir soğuk başlangıç, yeni bir ajan) ve bir örnek günü, öyle etiketlenmiş olarak alır.
@@ -203,10 +212,10 @@ Bir bilgi tabanının eklediği şey kodun özeti değildir: kod kendini anlatı
 
 ### forge-kb-optimize: değdiği yerde böl, düzenle
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 İki şey yapar ve yalnızca sen onayladıktan sonra yazar:
-1. **Böl:** yalnızca bazı görevlerin ihtiyaç duyduğu şeyi çekirdekten konu dosyalarına, kelimesi kelimesine, dengenin karşılığını verdiği yerde taşır.
+1. **Böl:** yalnızca bazı görevlerin ihtiyaç duyduğu şeyi çekirdekten konu dosyalarına, kelimesi kelimesine, dengenin karşılığını verdiği yerde taşır. Ayrıca boyut sınırını aşan konu dosyalarını da böler.
 2. **Düzenle:** denetimin bulduğunu (tekrarlar, eskimiş metin, ölü başvurular) düzeltir ya da, istenirse, her satırı gözden geçirir.
 
 **Neden önce tahmin eder.** Metni çekirdekten çıkarmak, onu okumayan bir oturumun her isteğinde o metnin token'larını tasarruf ettirir. Okuyan bir oturum dosyanın token'larını geri öder ve her okuma ek turlar alır; her tur tüm bağlamı yeniden okur. Testlerimizde bir bölme bir projede %20 tasarruf ettirdi, bir başkasında %15 daha pahalıya mal oldu: orada çekirdekten az şey çıktı ve görevlerin çoğu yeni dosyaları tek tek geri okudu. Bu yüzden optimize edici bir şey önermeden önce dengeyi tahmin eder ve karşılığını vermediğinde hiçbir şey önermez.
@@ -224,16 +233,25 @@ Bir bilgi tabanının eklediği şey kodun özeti değildir: kod kendini anlatı
 
 Rapor (`AI/.kb/optimize-<time>.md`) çekirdeğin öncesini ve sonrasını, yeni dosyaları tetikleyicileri ve paylarıyla, çekirdekte ne kaldığını ve nedenini ve dengeyi verir. Hiçbir görevin metnini göstermez, yalnızca sayıları ve payları.
 
-**`write`** onaydır: skill'i `write` ile yeniden çalıştır ya da `► yaz` düğmesine bas. İşi bir betik yapar, model olmadan:
+**Boyut sınırını aşan konu dosyaları** (0.2.1'de yeni). `plan`, boyut sınırını aşan her konu dosyasını da alır; bir planın bütün olarak tuttuğu dosyalar hariç:
+- **Model dosyanın ana hatlarından çalışır:** bölümleri ve sınırı aşan bir bölüm için açılış kısmı ile alt bölümleri. Bir kısmı yalnızca bir başlığın yeterince şey söylemediği yerde okur, asla dosyanın tamamını değil.
+- **Tek seviye, ağaç yok.** Yeni bir dosya üst dosyasının yanında durur ve çekirdeğin haritası onu, ne zaman okunacağıyla birlikte, üst dosyanın satırında anar: "Before a dialog read `AI/FRONTEND_DIALOGS.md` as well." Taşınan bir bölümün başlığı eski yerinde kalır ve altında "Moved word for word to `FRONTEND_DIALOGS.md` on …" durur; böylece eski başvurular hâlâ oraya götürür.
+- **Neyin önerileceğine boyut sınırı karar verir; tahmin yalnızca bilgi verir.** Her öğe, bölmenin oturum başına token olarak ne kazandıracağını ya da neye mal olacağını, önbellekten okuma fiyatıyla söyler. Bir konu dosyasının bedeli yalnızca bir görev onu okuduğunda ödenir; bu yüzden büyük bir bilgi tabanında bir bölme çoğu zaman az kazandırır ve rapor bunu söyler: "proposed for the size limit".
+- **Çekirdekteki yer.** Her yeni dosya, her istekte, çekirdeğin haritasına bir cümle ekler. Modele çekirdekte ne kadar yer kaldığı söylenir ve model birçok dar dosya yerine birkaç geniş dosyayı tercih eder. Rapor, çekirdeğin boyutunu tüm öğelerle birlikte söyler: "The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB".
+- **Bütün olarak tutulanlar:** bölünemeyen bir dosya (alt bölümü olmayan tek bir bölüm ya da hiçbir görevin okumadığı bir arşiv) nedeniyle birlikte bütün olarak tutulur. Bir dosyayı sınırın üstünde bırakacak bir bölme ya daha da böler ya da o dosyanın neden bütün kaldığını söyler. Numaraların dışında bıraktığın bir bölme de senin sözünle bütün olarak tutulur. Her biri `AI/.kb/kept.json` içine kaydedilir ve onda bir büyüyene kadar yeniden önerilmez. Birini yeniden planlamak için adını ver: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Raporlar bu komutu bütün olarak tutulan her dosyanın yanına yazar.
+
+**`write`** onaydır: skill'i `write` ile yeniden çalıştır ya da `► yaz` düğmesine bas. Yalnızca bazı öğeleri tutmak için numaralarını ver: `write 2,4` ya da `write 1-5`. Numara ya da aralık olmayan her şey reddedilir ve hiçbir şey yazılmaz. İşi bir betik yapar, model olmadan:
 - önce bir yedek;
 - bloklar, altında durdukları başlıklar altında kelimesi kelimesine taşınır; her yeni dosya başlığı ve ne zaman okunacağını söyleyen bir satırla açılır; harita dosya başına bir satır alır, yalnızca dosya ve tetikleyicisiyle;
 - her dosya satır sonlarını korur;
 - **satır denetimi:** eski çekirdeğin her satırı yeni dosyalarda kelimesi kelimesine bulunmalıdır. Bir eksiklikte ya da korumanın bir hatasında yazma geri alınır ve yedek geri yüklenir;
-- bilgi tabanı plandan beri değiştiyse hiçbir şey yazmaz.
+- bilgi tabanı plandan beri değiştiyse hiçbir şey yazmaz;
+- bir konu dosyasının bölünmesinden sonra, taşınan bir bölüme eski yeri üzerinden ulaşan başvuruları (sonraki düzenleme onları yeni dosyaya yöneltmeyi önerir) ve bilgi tabanı dışında, bölünen bir dosyayı anan, bir komut ya da bir ajan gibi dosyaları elle kontrol edilmek üzere listeler.
 
 **`tidy`** son denetimin bulgularından çalışır. Denetim, bilgi tabanının son değişikliğinden eskiyse önce bir denetim ister.
 - Model her bulgu için bir değişiklik önerir: kesin eski metin, yeni metin, türü ve nedeni.
-- **Asla** bir kural uydurmaz, bir zorunluluğu zayıflatmaz, bir kişinin kararını ya da bir "yapılmayacak" satırını kaldırmaz. Bir tasarım kararı, kod onu uyguladığında bile kalır. Bir çelişki senin için listelenir, asla çözülmez.
+- **Asla** bir kural uydurmaz, bir zorunluluğu zayıflatmaz, bir kişinin kararını ya da bir "yapılmayacak" satırını kaldırmaz. Bir tasarım kararı, kod onu uyguladığında bile kalır. Bir çelişki senin için listelenir, asla çözülmez. Bir tarafı politikanın öğrenme satırı olduğunda, sayfanın `Öğrenme` satırı onu tek basışta çözer.
+- **Bir bulguyu nedeniyle birlikte olduğu gibi tutabilir:** örneğin farklı şeyleri kaydeden aynı biçimde iki kayıt. `tidy write` bunu kaydeder ve denetim, metni değişene kadar onu dışarıda bırakır.
 - Numaralı bir liste alırsın. `tidy write`, tutulacak numaralarla (hiçbiri: hepsi) ya da `► yaz`, bunları uygular: bir yedek, her değişiklik yalnızca eski metni tam olarak bir kez durduğu yerde, günlüğün yeniden oynatımı (eski metne uygulanan değişiklikler yeni metni tam olarak vermelidir), koruma ve bir değişiklik günlüğü (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** her dosyanın her satırı üzerinde, yalnızca istenirse yapılan dikkatli geçiştir: dosya başına bir alt ajan, aynı kurallarla ve bir denetim daha: her eski satır ya tutulmuş ya da bir değişiklikle açıklanmış olmalıdır.
@@ -241,7 +259,7 @@ Rapor (`AI/.kb/optimize-<time>.md`) çekirdeğin öncesini ve sonrasını, yeni 
 - **Maliyeti:** 115 KB'lık bir bilgi tabanı için yaklaşık $3–6, daha büyüğü için daha fazla. 200 KB üstünde önce tahminiyle durur ve `tidy full go` (ya da sayfada `► başlat`) onu çalıştırır.
 - **Nelere dikkat etmeli:** onaylamadan önce numaralı listeyi oku. Metni yeniden yazar ve çelişkilere karar vermek sana düşer.
 
-**Yapmadıkları:** bir konu dosyasını bölmez (yalnızca çekirdeği), commit yapmaz ve kendiliğinden çalışmaz: hiçbir seçenek onu başlatmaz.
+**Yapmadıkları:** ağaç kurmaz (her konu dosyası çekirdeğin haritasının bir seviye altında kalır), commit yapmaz ve kendiliğinden çalışmaz: hiçbir seçenek onu başlatmaz. Tam geçiş yalnızca metni yeniden ifade eder: hiçbir şeyi bölmez.
 
 ## Kural kanıtı
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Satır | Ne gösterir |
 |---|---|
 | `Her zaman yüklü` | Çekirdeğin dosyaları, boyutları ve token'larının bir tahmini. Altında, çekirdek sınırının üstündeyken `▲ 15 KB boyut sınırının üstünde`. |
-| `Konu dosyaları` | Kaç tane olduğu, nerede olduğu ve boyutları. Bir dosya sınırının üstündeyken `▲ 1 dosya 25 KB üstünde`. |
-| `Son denetim` | İşaretiyle karar ve ne zaman çalıştığı. Altında, tahmini tasarruf, modun denetimi kendisinin başlattığı durumda `kendiliğinden · ≈$0.31` ve öğrenmenin dedektör yazdığı yerde [kural kanıtı](#kural-kanıtı) (`kurallar  12 izleniyor · ▲ 1 çelişkili`). |
+| `Konu dosyaları` | Kaç tane olduğu, nerede olduğu ve boyutları. Bir dosya sınırının üstündeyken `▲ 1 dosya 25 KB üstünde`; bir planın bütün olarak tuttuğu bir dosya, onda bir büyüyene kadar sayılmaz. |
+| `Son denetim` | İşaretiyle karar ve ne zaman çalıştığı. Altında, tahmini tasarruf, modun denetimi kendisinin başlattığı durumda `kendiliğinden · ≈$0.31` ve öğrenmenin dedektör yazdığı yerde [kural kanıtı](#kural-kanıtı) (`kurallar  12 izleniyor · ▲ 1 çelişkili`). Bir çelişki altında `▲ 1 çelişki · karar senin` olarak durur; bir tarafı politikanın öğrenme satırı olduğunda, bir satır `Öğrenme` satırının onu tek basışta çözdüğünü söyler. Bir çelişki durdukça karar asla yapıldı olarak işaretlenmez. |
 | `Sonra değişen` | Bilgi tabanı kaydedildiğinden beri düzenlenen dosyalar ve yeniler (`+AI/x.md`). Çekirdek sonunda büyüdüğünde `▲ sonda yeni bölüm: …`; yeni bilginin gideceği yer burası değildir. |
 | `Denetim  ► hızlı  ► kapsamlı` | Denetimi çalıştırır. |
 | `Öğrenme  ► şimdi  ► öner` | Öğrenmeyi çalıştırır. `► şimdi` projenin modunun dediği gibi yazar ya da listeler. Altında öğrenme günlüğünün son kaydı (`son: ✓ 3 kayıt` ya da `son: hiçbir şey tutulmadı`). |
-| `► Init` | Init'i çalıştırır. Yanında `✓ çerçeve tamam` ya da çerçevede eksik olan (`eksik: politika, …`). |
+| `► Init` | Init'i çalıştırır. Yanında `✓ çerçeve tamam` ya da çerçevede eksik olan (`eksik: politika, …`). Öğrenme kuralı olmayan bir çekirdek bunu altında mavi renkle söyler: Claude o zaman yalnızca istenince öğrenir ve `► Init` kuralı ekler. |
 | `► yaz` | `► Init` ya da `► öner` bu oturumda bittiğinde belirir ve önerdiğini onaylar. |
-| `Optimize  ► plan  ► düzenle  ► tam` | Optimize ediciyi çalıştırır: dengesiyle bir bölmenin planı, son denetimden bir düzenleme ya da tam geçiş. Altında, bilgi tabanının boyutundan tam geçişin tahmini ve son adım (`son: ▲ plan: böl · 89.5 KB → 10.3 KB · ≈ +50%`, `son: ✓ yazılan değişiklik: 2`). Düğmeleri ilk bir denetimi bekler. |
-| `► yaz`, `► başlat` (Optimize) | Optimize edicinin son adımının beklediği onay: bölmeyi söyleyen bir plandan ya da bir değişiklik listesinden sonra `► yaz`; tahmininde duran tam geçiş için `► başlat`. Atar. |
+| `Optimize  ► plan  ► düzenle  ► tam` | Optimize ediciyi çalıştırır: çekirdeği ve sınırını aşan konu dosyalarını bölen bir plan, son denetimden bir düzenleme ya da yalnızca metni yeniden ifade eden tam geçiş. Altında, bilgi tabanının boyutundan tam geçişin tahmini ve son adım (`son: ▲ plan: böl · 89.5 KB → 10.3 KB · ≈ +50%`, `son: ▲ plan: 5 konu dosyasını böl · 7 yeni`, `son: ✓ yazılan değişiklik: 2`, `son: ▲ 31 olduğu gibi kalıyor, onay bekliyor`, `son: düzeltilecek bir şey yok · 1 çelişki senin`). Düğmeleri ilk bir denetimi bekler. |
+| `► yaz`, `► başlat` (Optimize) | Optimize edicinin son adımının beklediği onay: bölmeyi söyleyen bir plandan, bir değişiklik listesinden ya da olduğu gibi tutulan bulgulardan sonra `► yaz`; tahmininde duran tam geçiş için `► başlat`. Atar. |
 | `Öğrenme  ● kendisi yazar  ○ önce önerir` | Öğrenme modu. Bir basış politikanın satırını değiştirir. Projenin bir politikası olunca gösterilir. |
 | `Çekirdek boyut sınırı  − 15 KB +` | Çekirdeğin boyut sınırı. Bir basış politikanın satırını değiştirir. Politikada böyle bir satır olmadığı sürece soluk ve düğme değil. |
 | `Konu dosyası boyut sınırı  − 25 KB +` | Aynısı, bir konu dosyası için. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - basılabilen şey camgöbeğidir;
   - `●` kullanılan değeri, `○` başka bir değeri işaretler;
   - `▲` bir şeye bakmak gerektiği anlamına gelir.
-- **Her skill'in altında** dosyalara ne yaptığını söyleyen bir satır vardır: `yalnızca okur: …` (Denetim), `AGENTS.md veya AI/ içine yazar; ► öner önce sorar` (Öğrenme), `planlar, ► yaz ile yazar, yedekleyerek` (Optimize), `önerir, ► yaz ile yazar; asla üzerine yazmaz` (Init).
-- **Ne atar:** "böl" kararında `► plan`, "düzenle" kararında `► düzenle`, optimize edicinin son adımı seni beklerken onun `► yaz` ya da `► başlat` düğmesi. `► tam` asla atmaz: nadiren karşılığını verir.
-- **Bilgi tabanı kurulana kadar,** skill'lerin yerine bir `Başlarken` bloğu durur:
+- **Her skill'in altında** dosyalara ne yaptığını söyleyen bir satır vardır: `yalnızca okur: …` (Denetim), `AGENTS.md veya AI/ içine yazar; ► öner önce sorar` (Öğrenme), `sınırı aşan dosyaları böler ya da düzenler; ► yaz` ve `► tam: yalnızca üslup · ≈ $… · nadiren değer` (Optimize), `önerir, ► yaz ile yazar; asla üzerine yazmaz` (Init).
+- **Ne atar**, her seferinde biri: optimize edicinin son adımı seni beklerken onun `► yaz` ya da `► başlat` düğmesi; yoksa "böl" kararında `► plan`, "düzenle" kararında `► düzenle` (geriye yalnızca senin çözebileceğin çelişkiler kalmadıysa), sonra bir konu dosyası boyut sınırını aştığında `► plan`. Optimize edici denetime yanıt verdikten sonra bir sonraki denetime kadar dinlenir. Claude'un turu sürerken hiçbir şey atmaz: bir basış yalnızca sırada bekler. `► tam` asla atmaz: nadiren karşılığını verir.
+- **Bilgi tabanı kurulana kadar** (politikası olan bir çekirdek), skill'lerin yerine bir `Başlarken` bloğu durur:
   - numaralı adımlar: `► Init`, sonra Denetim, Öğrenme ve Optimize, soluk ve `Init sonrası` olarak işaretli, init çerçeveyi yazana dek düğmesiz;
   - atılacak adım atar ve yanındaki sözlü bir ipucu bunu söyler: `► Init` yanında `← buradan başla`, sonra `► yaz` yanında `← Claude önerdiğinde`;
   - `► Init` altında çerçevede eksik olan (`eksik: …`); hiç bilgi tabanı olmayan bir proje bloğun üstünde "Henüz her oturuma yüklenen bir şey yok." der;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Henüz olmayanlar
 
 - **Optimize edicinin dengesi bir tahmindir.** Okuma başına 4 turu iki projede kalibre edildi ve örneği, her görevin hangi dosyaları okuyacağına dair modelin yargısıdır. Bir bölmeden sonra denetimin "Topic file reads" bölümü gerçek okumaları gösterir.
-- **Konu dosyaları bölünmez,** yalnızca çekirdek. Bir konu dosyasının bedeli yalnızca bir görev onu okuduğunda ödenir.
+- **Bir konu dosyası yalnızca başlıklarından bölünür.** Boyut sınırını aşan ve alt bölümü olmayan bir bölüm bölünemez ve bütün olarak tutulur; onu elle alt bölümler altında gruplamak, sonraki bir planın onu bölmesini sağlar.
+- **Bir konu dosyasının bölünmesi token'dan çok boyut sınırı içindir.** Bir konu dosyasının bedeli yalnızca bir görev onu okuduğunda ödenir; bu yüzden tahmini yalnızca bir yol göstericidir: ikinci projemizde, önerilen her bölmenin tahmini küçük bir kayıptı.
 - **Eşikler ve varsayılan boyut sınırları yargı değerleridir.** Bir avuç projeden, boş birinden çekirdeği 50 KB'ı aşmış birine kadar gelirler.
 - **Bir denetimin modele ait kısmı çalıştırmalar arasında farklı olabilir.** Betiğin kısmı kesindir.

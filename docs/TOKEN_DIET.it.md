@@ -2,6 +2,8 @@
 
 > **Novità della 0.2.0.** Una pagina del pannello che misura ciò che ogni richiesta di un progetto porta senza usarlo, propone di escludere gli strumenti che il progetto non usa mai e segnala un agente che continua a incappare nello stesso errore. Legge soltanto file sulla tua macchina, non chiama alcun modello e non costa token. Cambia qualcosa solo quando premi un pulsante della sua pagina. Le parti non ancora realizzate sono elencate in [Cosa non c'è ancora](#cosa-non-cè-ancora).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: la Dieta dei token, 1 minuto e 34 secondi"></a><br>Un video di 1:34, con narrazione in inglese.</p>
+
 Ogni richiesta che Claude Code invia porta con sé più della tua conversazione: le descrizioni dei suoi strumenti, l'elenco degli strumenti che può caricare a richiesta, le istruzioni dei server MCP, l'elenco delle skill. Quasi tutto è lì nel caso serva. In un dato progetto, buona parte non serve mai.
 
 La Dieta dei token guarda ciò che le sessioni di un progetto hanno davvero usato, lo confronta con ciò che ogni richiesta porta e mostra la differenza, in token a richiesta e come costo di una settimana. Dove le prove sono solide, propone di escludere uno strumento o un server MCP dalle sessioni di quel progetto.
@@ -72,9 +74,9 @@ Sotto ogni proposta:
 
 - **`► escludi`** toglie lo strumento, o ogni strumento del server MCP, dalle sessioni di questo progetto. Viene conservato per il progetto nell'archivio proprio del pannello; nessun file viene scritto, nulla cambia in git.
 - **`✕ tieni`** lo tiene, e la pagina non lo propone mai più. Il suo `► escludi` resta, se cambi idea.
-- **`► escludi tutti`**, dove ci sono due o più proposte, esclude tutte le proposte in una volta.
+- **`► escludi tutti`**, accanto al nome di un gruppo, esclude tutte le proposte del gruppo in una volta.
 
-Ciò che è escluso compare sotto **Esclusi**, con quanto fa risparmiare a richiesta, e un **`↺ ripristina`** sotto ciascuno. Una volta ripristinato, lo strumento torna e da lì in poi viene tenuto.
+Ciò che è escluso compare sotto **Esclusi**, con quanto fa risparmiare a richiesta, e un **`↺ ripristina`** sotto ciascuno; **`↺ ripristina tutti`** accanto al suo nome li riporta tutti. Una volta ripristinato, lo strumento torna e da lì in poi viene tenuto.
 
 **Quando ha effetto:** l'elenco degli strumenti della sessione cambia subito, e anche un interruttore della pagina. Una conversazione in corso conserva gli strumenti che ha già dichiarato fino alla sua prossima compattazione, così la sua cache regge; uno strumento che aveva solo elencato esce dall'elenco con una breve nota al modello. Una nuova sessione parte senza.
 
@@ -121,8 +123,8 @@ Tutte e tre sono attive per impostazione predefinita, e tutte e tre stanno in ci
 - **La riga nella pagina delle ottimizzazioni:** `Dieta dei token   ~2.4k inutilizzati a richiesta ▸`; mentre misura, uno spinner; `▲ 2 nuove` in giallo per le proposte che non hai ancora visto, e il suo `▸` pulsa quando nient'altro nella pagina lo fa.
 - **La pagina della Dieta dei token**, dall'alto:
   - i tre interruttori, ciascuno con una riga di spiegazione;
-  - **Strumenti:** `Non usato qui` in token a richiesta, la stima della settimana, i gruppi con gli strumenti e i server uno per uno, ogni proposta con `► escludi   ✕ tieni`, una già tenuta con `tenuto`;
-  - **Esclusi**, con `↺ ripristina` sotto ciascuno;
+  - **Strumenti:** `Non usato qui` in token a richiesta, la stima della settimana, i gruppi con gli strumenti e i server uno per uno, ogni proposta con `► escludi   ✕ tieni`, una già tenuta con `tenuto`, e `► escludi tutti` accanto a un gruppo con proposte;
+  - **Esclusi**, con `↺ ripristina tutti` accanto e `↺ ripristina` sotto ciascuno;
   - **Misurato su:** le sessioni e i giorni su cui si basa, e quando ha misurato;
   - una nota.
 - **Sull'albero:** `↻n` accanto a un agente, e un `▲` accanto a `t` finché ci sono nuove proposte in attesa.

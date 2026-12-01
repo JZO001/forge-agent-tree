@@ -1,6 +1,8 @@
 # Kontext
 
-> **Nové ve 0.2.0.** Stránka kontextu v panelu: kontext konverzace na první pohled, zhuštění na stisk a tip, když kontext naroste tak, že se zhuštění vyplatí, nebo po zapnutí přepínače rovnou samo zhuštění. Čte, co Claude Code hlásí o relaci. Nespouští nic, co stojí tokeny, pokud nepotvrdíte zhuštění nebo nezapnete jeho automatický režim, který je ve výchozím stavu vypnutý.
+> **Nové ve 0.2.0.** Stránka kontextu v panelu: kontext konverzace na první pohled, zhuštění na stisk a, jakmile kontext naroste tak, že se zhuštění vyplatí, rovnou samo zhuštění, nebo po vypnutí přepínače jen tip. Čte, co Claude Code hlásí o relaci. Od 0.2.1 je jeho automatický režim ve výchozím stavu zapnutý: spouští `/compact`, volání shrnutí, které stojí tokeny. Když ho vypnete, stránka nespustí nic, co stojí tokeny, pokud nepotvrdíte zhuštění.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="560" alt="Video: stránka kontextu, 1 minuta 4 sekundy"></a><br>Video o délce 1:04 s anglickým komentářem.</p>
 
 Každý požadavek, který Claude Code posílá, nese celou konverzaci. Cache promptů dělá každý token levným, ale konverzace se čte znovu při každém požadavku, takže dlouhá konverzace stojí s každým kolem víc. Zhuštění nahradí konverzaci shrnutím a každý požadavek po něm nese méně. Claude Code zhušťuje sám jen blízko limitu kontextového okna nebo asi po hodině nečinnosti. V okně 1M tak zbývá dlouhý úsek, kdy každý požadavek platí za několik set tisíc tokenů.
 
@@ -33,11 +35,11 @@ Stránka kontextu ukazuje, kde konverzace stojí, a říká, kdy by zhuštění 
 
 ## První kroky
 
-Stiskněte v panelu `t`, pak `Kontext`. Není co nastavovat: ve výchozím stavu panel jen dává tip, při 50 %.
+Stiskněte v panelu `t`, pak `Kontext`. Není co nastavovat: ve výchozím stavu panel zhušťuje sám při 50 %, s vlastním nastavením této relace.
 
 1. První řádek stránky, `Kontext`, ukazuje podíl a tokeny. Stiskem konverzaci hned zhustíte: panel vás požádá o potvrzení (`► zhustit teď`).
-2. Když přijde tip (toast, klesající zvonkohra, pulzující `▾` v hlavičce), otevřete stránku a rozhodněte se.
-3. Aby panel zhušťoval sám, zapněte `Samo`.
+2. U prahu panel na konci kola spustí `/compact`; log to zaznamená.
+3. Chcete-li rozhodovat sami, vypněte `Samo`: místo toho přijde tip (toast, klesající zvonkohra, pulzující `▾` v hlavičce) a vy otevřete stránku a rozhodnete se.
 
 `▾` před podílem kontextu v hlavičce otevře totéž potvrzení ze stromu.
 
@@ -73,7 +75,7 @@ Zapnutí `Samo` tedy samo o sobě nic nespustí: rozhodne konec další odpověd
 
 ### Tip
 
-Jednou za cyklus, tedy do dalšího zhuštění, panel řekne, že se zhuštění vyplatí:
+S vypnutým `Samo` jednou za cyklus, tedy do dalšího zhuštění, panel řekne, že se zhuštění vyplatí:
 
 - **toast:** `Kontext 52%: zhuštění teď ušetří ~$0.08 na požadavek · ▾ v záhlaví`;
 - **klesající zvonkohra** (`Zhuštění` na stránce zvuků);
@@ -84,7 +86,7 @@ Jednou za cyklus, tedy do dalšího zhuštění, panel řekne, že se zhuštěn�
 
 ### Samo
 
-Se zapnutým `Samo` panel v bodě sám spustí `/compact` na konci kola, jako byste ho napsali. Nepřijde žádný toast ani zvuk; log to zaznamená (`kontext zhuštěn (samo · 45%)`). Pokud se příkaz nespustí, toast řekne proč.
+Se zapnutým `Samo` (výchozí stav) panel v bodě sám spustí `/compact` na konci kola, jako byste ho napsali. Nepřijde žádný toast ani zvuk; log to zaznamená (`kontext zhuštěn (samo · 45%)`). Pokud se příkaz nespustí, toast řekne proč.
 
 ## Nastavení
 
@@ -93,7 +95,7 @@ Na stránce kontextu, pod jejím stavem:
 | Nastavení | Výchozí | |
 |---|---|---|
 | `Práh` | 50 % | Podíl okna, od kterého se zhuštění vyplatí: 20 % až 90 % po krocích 5, nebo vypnuto. |
-| `Samo` | vypnuto | V bodě panel sám spustí `/compact` na konci kola, místo tipu. Stojí to jedno volání shrnutí. |
+| `Samo` | zapnuto | V bodě panel sám spustí `/compact` na konci kola, místo tipu. Stojí to jedno volání shrnutí. |
 | `Zvuk` | zapnuto | Zvonkohra tipu, jednou za cyklus. Přepíná ji i stránka zvuků (`Zhuštění`). |
 | `Toast` | zapnuto | Toast tipu, jednou za cyklus. |
 
@@ -101,11 +103,11 @@ S vypnutým prahem ostatní tři čekají: jsou ztlumené a drží si své hodno
 
 ### Globálně, nebo pro tuto relaci
 
-Řádek nad nimi, `Nastavení  ● Globální  ○ Tato relace`, volí, které nastavení v této relaci platí:
+Řádek nad nimi, `Nastavení  ○ Globální  ● Tato relace`, volí, které nastavení v této relaci platí:
 
 - **Globální:** volby výše, stejné v každé relaci, jak je drží `/config`. Změna zde jde do `/config`.
-- **Tato relace:** vlastní nastavení relace, nezávislé na `/config`.
-- **Relace začíná s oběma stejnými**, převzatými z globálních voleb, jak právě stojí, a drží si je ve svém záznamu: `/resume` s nimi pokračuje. Změna provedená v jiné relaci dorazí jen do nových relací.
+- **Tato relace:** vlastní nastavení relace, nezávislé na `/config`. Ve výchozím stavu platí ono (od 0.2.1), takže změna zde zůstane v této relaci.
+- **Relace začíná s oběma stejnými**, převzatými z globálních voleb, jak právě stojí, přičemž platí její vlastní, a drží si je ve svém záznamu: `/resume` s nimi pokračuje. Změna provedená v jiné relaci dorazí do nových relací, jen pokud šla do globálních.
 
 ## Co získáte a kdy
 
@@ -117,7 +119,7 @@ Přehrání našich vlastních místních přepisů ocenilo pravidlo dřív, ne�
 
 Nejvíc se vyplatí v dlouhých konverzacích v okně 1M, které po zhuštění pokračují. Málo nebo vůbec se nevyplatí v krátké konverzaci, v relaci, která se chýlí ke konci, nebo v okně 200k, kde ho pojistka drží vypnuté. A může stát víc, než ušetří, tam, kde práce potřebuje právě probrané podrobnosti: dlouhé vlákno ladění, rozdělaná úprava napříč mnoha soubory.
 
-Čísla přehrání jsou horní mez pro peníze: nevidí soubory čtené znovu po zhuštění, ztracené podrobnosti ani kvalitu odpovědí. Proto panel ve výchozím stavu dává jen tip.
+Čísla přehrání jsou horní mez pro peníze: nevidí soubory čtené znovu po zhuštění, ztracené podrobnosti ani kvalitu odpovědí. Kde na nich záleží víc, vypněte `Samo`: panel pak dává jen tip.
 
 ## Stránka v panelu
 
@@ -137,7 +139,7 @@ Stiskněte `t`, pak `Kontext`. Stránka, shora:
 
 ## Rizika
 
-- **Zhuštění odebere podrobnosti.** Model možná bude znovu číst soubory, znovu se ptát a občas udělá chybu. Proto panel ve výchozím stavu dává jen tip a jeho nápověda to říká.
+- **Zhuštění odebere podrobnosti.** Model možná bude znovu číst soubory, znovu se ptát a občas udělá chybu. Ve výchozím stavu panel zhušťuje sám a jeho nápověda říká, co to stojí; kde práce potřebuje podrobnosti, vypněte `Samo` a místo toho dostanete tip.
 - **Čekání.** Zhuštění trvá asi 80 sekund. Začíná na konci kola a zpráva, kterou mezitím napíšete, čeká ve frontě.
 - **Tip by mohl obtěžovat**, kdyby přicházel často. Pojistka nad základem a odstup 10 minut ho prořídí a přichází jednou za cyklus.
 - **Claude Code může své vlastní zhuštění změnit.** Strop 90 % a měření základu nezávisí na tom, jak zhušťuje.

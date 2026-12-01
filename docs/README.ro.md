@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Vezi tot. Controlează fiecare agent.**
+**Vezi tot. Controlează fiecare agent. Cheltuiește mai puțini tokeni.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Observabilitate în timp real · Gestionare interactivă a agenților · Integra
 **Agent Tree // Forge** este un mod (un plugin) pentru [Claude Code](https://claude.com/claude-code) care adaugă un panou lateral live în terminalul lui. Panoul arată tot ce rulează sesiunea curentă ca un singur arbore: conversația principală, fiecare subagent și fiecare rulare de workflow, plus apelurile advisorului. Fiecare vine cu modelul, effortul, starea, instrumentul curent și consumul de context, sub un antet cu contextul sesiunii, limitele de utilizare și costul.
 
 **La ce folosește**
-- **Să vezi ce face Claude cât lucrează:** ce agenți rulează, pe ce model, ce face fiecare acum și care au terminat, așteaptă sau au eșuat.
-- **Să urmărești consumul:** fereastra de context, limitele de utilizare pe 5 ore și pe 7 zile cu orele lor de resetare, costul estimat și de câte ori a fost apelat advisorul.
-- **Să conduci din panou:** schimbi modelul, effortul sau advisorul sesiunii, alegi ce primesc subagenții noi, muți un agent în curs pe alt model, trimiți unui agent un mesaj sau compactezi conversația.
-- **Să ții instrucțiunile proiectului mici și actuale:** skill-uri care configurează, analizează și dezvoltă baza de cunoștințe pe care Claude Code o încarcă în fiecare sesiune, cu o pagină proprie în panou (vezi [Bază de cunoștințe](#bază-de-cunoștințe)).
-- **Să porți mai puțin la fiecare cerere:** o pagină care măsoară ce încarcă sesiunea și proiectul nu folosește niciodată, și omite instrumentele nefolosite la o apăsare (vezi [Dietă de tokeni](#dietă-de-tokeni)).
-- **Să compactezi când merită:** o sugestie când contextul atinge cota la care o compactare economisește mai mult decât costă sau, cu un comutator, compactarea însăși (vezi [Compactare la un prag](#compactare-la-un-prag)).
+
+**Vezi unde se duc tokenii tăi. Apoi cheltuiește mai puțini.**
+
+Într-o sesiune lungă de Claude Code, fiecare cerere plătește din nou tot ce poartă: instrucțiunile proiectului, lista de instrumente și întreaga conversație. Agent Tree // Forge arată unde se duc banii și taie ce nu e necesar.
+
+| Funcție | Ce ne-a economisit | Prețul ei |
+|---|---|---|
+| [Bază de cunoștințe](#bază-de-cunoștințe): un nucleu mic; restul îl citește doar sarcina care are nevoie de el | **20% din cost** într-o săptămână de lucru real ($123 din $604) | rulările skill-urilor, când le pornești |
+| [Compactare la un prag](#compactare-la-un-prag): pe o fereastră de 1M, conversația se compactează singură la 50% | **15–18% din costul conversațiilor principale** la o reluare a unor transcrieri reale (o limită superioară) | un apel de rezumat (la noi cam $0.41, de la 452k tokeni la 17k) |
+| [Dietă de tokeni](#dietă-de-tokeni): la o apăsare, omite ce proiectul nu folosește niciodată | **cam 4.8k tokeni mai puțin la fiecare cerere**, la noi cam $9 pe săptămână | nimic: nu apelează niciun model |
+
+Cele trei taie părți diferite ale unei cereri (instrucțiunile, conversația, lista de instrumente), așa că lucrează una lângă alta, dar procentele lor sunt din totaluri diferite și nu se adună. Cifrele vin din propria noastră muncă, iar ale tale pot fi diferite: de aceea optimizatorul bazei de cunoștințe calculează întâi, din munca proiectului tău, dacă o împărțire merită. Fiecare măsurătoare este publică, cu metoda, costul și greșelile ei: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md).
+
+**Vezi și controlează**
+- **Ce face Claude, live:** fiecare agent, subagent și rulare de workflow într-un singur arbore, cu modelul, effortul, starea lui și instrumentul pe care îl rulează acum.
+- **Consumul dintr-o privire:** fereastra de context, limitele de utilizare pe 5 ore și pe 7 zile cu orele lor de resetare, costul estimat și apelurile advisorului.
+- **Control din panou:** schimbi modelul, effortul sau advisorul sesiunii, alegi ce primesc subagenții noi, muți un agent în curs pe alt model, trimiți unui agent un mesaj sau compactezi la o apăsare.
+- **Un agent blocat:** `↻3` lângă un agent când aceeași eroare a revenit de trei ori, ca să-l vezi înainte să ardă mai mulți tokeni.
+- **Instrucțiunile proiectului ținute la zi:** skill-uri care configurează, analizează și dezvoltă, din munca însăși, baza de cunoștințe pe care Claude Code o încarcă în fiecare sesiune.
 
 **Unde și cu ce**
 - Claude Code 2.1.328 sau mai nou, în interfața lui de terminal, pe Windows, macOS sau Linux. Rulează pe API-ul de moduri al Claude Code, care este în acces timpuriu și se poate schimba între versiuni.
 - Panoul se andochează lângă conversație în modul ecran complet, când terminalul este destul de lat (cam 110 coloane); altfel îl deschide `/tree` (vezi [Nu apare panoul?](#nu-apare-panoul-tastează-tree)).
 - Interfața lui vorbește 24 de limbi. Vine într-un aspect sci-fi, Forge HUD, sau într-unul clasic, cu sunete și notificări opționale.
 
-Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nici un instrument omis de Dieta de tokeni nu este omis fără apăsarea ta). Nu face apeluri proprii către model: skill-urile bazei de cunoștințe și `/compact` rulează în sesiunea ta când le apeși sau, cu una din trei opțiuni oprite implicit, când modul pornește singur un skill sau compactează la prag. Singurul lui apel în rețea este o verificare zilnică a propriei actualizări, pe care o poți opri (vezi [Actualizări](#actualizări) și [PRIVACY.md](../PRIVACY.md)).
+Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nici un instrument omis de Dieta de tokeni nu este omis fără apăsarea ta). Nu face apeluri proprii către model: skill-urile bazei de cunoștințe și `/compact` rulează în sesiunea ta când le apeși, când modul compactează la prag (pornit implicit; un comutator îl oprește) sau, cu una din două opțiuni oprite implicit, când modul pornește singur un skill. Singurul lui apel în rețea este o verificare zilnică a propriei actualizări, pe care o poți opri (vezi [Actualizări](#actualizări) și [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Doar urmărește și nu schimbă nimic decât dacă alegi tu ceva în panou (nic
 Ce s-a schimbat în fiecare versiune, cea mai nouă prima, se găsește în [RELEASE_NOTES.md](RELEASE_NOTES.ro.md). Ghidurile skill-urilor bazei de cunoștințe, ale Dietei de tokeni și ale paginii contextului sunt tot în [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md), [TOKEN_DIET.md](TOKEN_DIET.ro.md), [CONTEXT.md](CONTEXT.ro.md), iar cum măsurăm ce economisesc, în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md).
 
 ## Vezi-l în acțiune
+
+**Videoclip.** Un videoclip scurt, narat în engleză, arată arborele de agenți la lucru. Apasă pe imagine ca să îl vezi pe YouTube. Baza de cunoștințe, Dieta de tokeni și pagina contextului au fiecare câte un videoclip în propria secțiune, mai jos.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Videoclip: arborele de agenți, 1 minut și 24 de secunde"></a></p>
+
+**Arborele** (1:24). Toți agenții într-un singur arbore, antetul, un agent care așteaptă aprobarea sau care e blocat pe o eroare, controlul din panou, o rulare de workflow.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD cât lucrează Claude: antetul cu modelul, contextul, limitele și advisorul; arborele de agenți cu o cometă care aleargă pe liniile lui; jurnalul care scrie în cel mai nou rând al său"></p>
 
@@ -129,11 +148,11 @@ Modul urmărește. Schimbă ceva doar când alegi tu în panou:
 - un mesaj trimis unui agent din panou și effortul cu care pleacă;
 - opțiunile proprii ale modului, pe pagina lui de opțiuni (așa cum le setează `/config`);
 - o compactare a conversației, după ce o confirmi în panoul ei (rulează `/compact`, ca și cum l-ai tasta; o tură în curs o ține pe loc până la sfârșitul ei);
-- o compactare la pragul pe care îl setezi, doar cu comutatorul ei `Singur` pornit (oprit implicit; vezi [Compactare la un prag](#compactare-la-un-prag));
+- o compactare la pragul pe care îl setezi, cu comutatorul ei `Singur` pornit (pornit implicit; oprit, vine în schimb o sugestie; vezi [Compactare la un prag](#compactare-la-un-prag));
 - un skill al bazei de cunoștințe, din `►` de pe pagina lui (rulează skill-ul, ca și cum l-ai tasta);
 - cele două setări ale politicii bazei de cunoștințe a unui proiect (`AI/README.md`): modul de învățare și limitele de dimensiune, fiecare cu o copie de siguranță întâi.
 
-Doar trei opțiuni, toate oprite implicit, lasă modul să pornească singur ceva: două un skill al bazei de cunoștințe (vezi [Bază de cunoștințe](#bază-de-cunoștințe)), a treia o compactare (vezi [Compactare la un prag](#compactare-la-un-prag)). Orice alt hook își trece evenimentul mai departe neschimbat, la fel și o eroare a modului.
+Doar trei opțiuni lasă modul să pornească singur ceva: două un skill al bazei de cunoștințe, amândouă oprite implicit (vezi [Bază de cunoștințe](#bază-de-cunoștințe)), și a treia o compactare, pornită implicit (vezi [Compactare la un prag](#compactare-la-un-prag)). Orice alt hook își trece evenimentul mai departe neschimbat, la fel și o eroare a modului.
 
 ## Aspect și sunet
 
@@ -242,7 +261,7 @@ Se setează pe pagina de opțiuni a panoului (`o`) sau din `/config`; amândouă
 | Dietă de tokeni: semn de buclă | pornit | `↻n` lângă un agent când aceeași eroare a revenit de n ori în ultimele lui 40 de apeluri; doar urmărește |
 | Dietă de tokeni: omite instrumente | pornit | Propune instrumentele și serverele MCP pe care proiectul nu le-a folosit niciodată; `► omite` scoate unul din sesiunile acestui proiect, `↺ readu` îl aduce înapoi. Oprit: nimic propus sau omis |
 | Compactare: prag | 50 | La sfârșitul unei ture, de la această cotă (%) a ferestrei de context, panoul spune că merită compactarea: `▾` din antet pulsează, un sunet și un aviz o dată. De la 20 la 90, cu pasul de 5, sau oprit; niciodată înainte ca contextul să fi crescut cu 200k de tokeni peste ultima bază (vezi [Compactare la un prag](#compactare-la-un-prag)) |
-| Compactare: singur | oprit | La prag, modul rulează singur `/compact` la sfârșitul turei, în locul sugestiei; niciodată cât lucrează un subagent sau o rulare de workflow. Costă un apel de rezumat, iar detaliile se pierd |
+| Compactare: singur | pornit | La prag, modul rulează singur `/compact` la sfârșitul turei, în locul sugestiei; niciodată cât lucrează un subagent sau o rulare de workflow. Costă un apel de rezumat, iar detaliile se pierd |
 | Compactare: aviz | pornit | Avizul sugestiei, o dată pe ciclu; niciunul cât modul compactează singur. Sunetul lui e pe pagina sunetelor (`Compactare`) |
 
 ### Global sau doar sesiunea aceasta
@@ -262,7 +281,7 @@ Ce setează panoul și cât durează:
 | **Doar această sesiune** | modelul și effortul pe care le primesc subagenții noi (`agenți  model: ▾auto   effort: ▾auto`) | depozitul propriu al modului, pe sesiune: un `/resume` le readuce, o sesiune nouă pornește pe `auto` |
 | | un subagent în curs mutat pe alt model | acel agent, cât rulează |
 | | effortul trimis cu un mesaj către un subagent | următoarele cereri ale acelui agent |
-| | setările compactării, acolo unde pe pagina contextului e în vigoare `Această sesiune` | înregistrarea sesiunii: un `/resume` le readuce; o sesiune nouă pornește cu cele globale |
+| | setările compactării, acolo unde pe pagina contextului e în vigoare `Această sesiune` (implicit) | înregistrarea sesiunii: un `/resume` le readuce; o sesiune nouă pornește cu o copie a celor globale |
 | | rulările de workflow deschise sau pliate, vederea afișată (arbore, un ajutor, o pagină) | până se termină sesiunea |
 
 ## Actualizări
@@ -287,9 +306,13 @@ Claude Code încarcă fișierul de instrucțiuni al unui proiect (`CLAUDE.md` ș
 - **`forge-kb-init`** configurează un nucleu mic (`AGENTS.md`) cu o hartă a fișierelor tematice, pe care o sarcină le citește doar când are nevoie de ele, o politică și o regulă de învățare. Pune câteva întrebări, propune fișierele și le scrie doar după ce aprobi. Nu suprascrie niciodată.
 - **`forge-kb-check`** verifică dimensiunea, repetițiile, textul vechi, contradicțiile și referințele moarte și spune dacă să-l lași, să-l ordonezi sau să-l împarți. Doar citește.
 - **`forge-kb-learn`** păstrează ce a învățat o sesiune, după un criteriu strict și cu dovezi. Scrie singur și notează în jurnal, sau propune întâi, după cum spune politica proiectului.
-- **`forge-kb-optimize`** împarte nucleul unde merită: întâi estimează, din sarcinile recente ale proiectului însuși, ce iese din nucleu față de ce ar reciti sarcinile, și mută textul cuvânt cu cuvânt doar unde balanța merită. Ordonează și ce a găsit analiza, iar la cerere parcurge fiecare rând. Scrie doar după ce aprobi, cu o copie de siguranță.
+- **`forge-kb-optimize`** împarte nucleul unde merită: întâi estimează, din sarcinile recente ale proiectului însuși, ce iese din nucleu față de ce ar reciti sarcinile, și mută textul cuvânt cu cuvânt doar unde balanța merită. Împarte și fișierele tematice care trec de limita lor de dimensiune, pe un singur nivel și pe secțiuni, ordonează ce a găsit analiza, iar la cerere parcurge fiecare rând. Scrie doar după ce aprobi, cu o copie de siguranță.
 
 Apasă `t`, apoi `Bază de cunoștințe`. Pagina arată ce încarcă fiecare sesiune, verdictul ultimei analize și ce s-a schimbat de atunci, cu un buton pentru fiecare skill, plus modul de învățare și limitele de dimensiune ale politicii. Până când baza de cunoștințe este configurată, un bloc `Primii pași` în locul ei numerotează pașii și marchează pe cel de făcut. O rulare este o tură obișnuită a sesiunii tale și costă tokeni. Nimic nu rulează singur decât dacă pornești una din două opțiuni.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Videoclip: baza de cunoștințe, 1 minut și 19 secunde"></a></p>
+
+**Baza de cunoștințe** (1:19). Init întreabă și propune, o analiză dă verdictul, munca o îmbogățește, iar optimizatorul planifică o împărțire.
 
 Totul despre ea, de la prima configurare la verdicte, se găsește în [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.ro.md).
 
@@ -301,16 +324,24 @@ Fiecare cerere poartă instrumentele sesiunii, lista instrumentelor pe care le p
 - **Semnul de buclă:** `↻3` lângă un agent când aceeași eroare a revenit de trei ori în ultimele lui apeluri. Doar urmărește.
 - **Fără apel către model, fără tokeni, fără fișier scris.** Suprafața de lucru, instrumentele proprii ale tale și web-ul nu sunt propuse niciodată.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Videoclip: Dieta de tokeni, 1 minut și 34 de secunde"></a></p>
+
+**Dieta de tokeni** (1:34). Ce poartă fiecare cerere și proiectul nu folosește niciodată: omis la o apăsare și readus la fel de ușor.
+
 Apasă `t`, apoi `Dietă de tokeni`. Totul despre ea se găsește în [TOKEN_DIET.md](TOKEN_DIET.ro.md).
 
 ## Compactare la un prag
 
 Fiecare cerere citește întreaga conversație din cache-ul promptului. Pe o fereastră de 1M, o conversație poate crește la sute de mii de tokeni înainte ca Claude Code s-o compacteze singur (aproape de limita ferestrei sau după aproximativ o oră de inactivitate), iar fiecare cerere o plătește în întregime. O compactare lasă în loc un rezumat, așa că cererile de după ea poartă mai puțin.
 
-- **Implicit, o sugestie:** la sfârșitul unei ture, unde contextul a atins pragul (implicit 50%), `▾` din antet pulsează, pagina contextului spune cât economisește pe cerere o compactare acum, iar un sunet și un aviz vin o dată. Tu decizi: rândul `Context` al paginii compactează după o confirmare.
-- **Singur, cu un comutator:** cu `Singur` pornit (oprit implicit), modul rulează singur `/compact` la sfârșitul acelei ture, fără sunet sau aviz.
+- **Implicit, singur:** la sfârșitul unei ture, unde contextul a atins pragul (implicit 50%), modul rulează singur `/compact`, fără sunet sau aviz; jurnalul o notează.
+- **O sugestie, cu un comutator:** cu `Singur` oprit, `▾` din antet pulsează în schimb, pagina contextului spune cât economisește pe cerere o compactare acum, iar un sunet și un aviz vin o dată. Tu decizi: rândul `Context` al paginii compactează după o confirmare.
 - **Doar unde merită:** niciodată înainte ca contextul să fi crescut cu 200k de tokeni peste ultima bază (ce purta o cerere imediat după ultima compactare), niciodată peste 90% (cea a Claude Code vine întâi), nu cât lucrează un subagent sau o rulare de workflow și nu în 10 minute de la ultima compactare. Pe o fereastră de 200k, asta nu se întâmplă aproape niciodată, iar acolo compactarea proprie a Claude Code ajunge.
-- **Global sau această sesiune:** setările sunt opțiunile globale (`/config`) sau cele proprii acestei sesiuni. O sesiune pornește cu amândouă la fel și le păstrează peste un `/resume`; o schimbare făcută în altă sesiune ajunge doar la cele noi.
+- **Global sau această sesiune:** setările sunt cele proprii acestei sesiuni (implicit) sau opțiunile globale (`/config`). O sesiune pornește cu amândouă la fel și le păstrează peste un `/resume`. O schimbare făcută pe pagină rămâne în această sesiune; ca să le schimbi pentru sesiunile noi, alege întâi `Global` sau setează-le în `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Videoclip: pagina contextului, 1 minut și 4 secunde"></a></p>
+
+**Pagina contextului** (1:04). Unde se află conversația, o compactare la prag la sfârșitul unei ture, sau doar o sugestie.
 
 O compactare costă un apel de rezumat, iar detaliile se pierd: Claude poate citi din nou fișiere. Apasă `t`, apoi `Context`. Totul despre ea se găsește în [CONTEXT.md](CONTEXT.ro.md); cum am făcut calculul pe transcrieri reale, în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md#compactare-la-un-prag).
 
@@ -320,7 +351,7 @@ Lucrăm la moduri de a cheltui mai puțini tokeni fără răspunsuri mai proaste
 
 - **Optimizarea bazei de cunoștințe** ține mic ce încarcă fiecare sesiune: un nucleu și fișiere tematice citite doar când o sarcină are nevoie de ele. Configurarea, analiza, învățarea și optimizatorul vin cu modul (vezi [Bază de cunoștințe](#bază-de-cunoștințe)); metoda funcționează și manual.
 - **Dieta de tokeni** măsoară ce poartă fiecare cerere și un proiect nu folosește niciodată, și omite instrumentele nefolosite la o apăsare (vezi [Dietă de tokeni](#dietă-de-tokeni)).
-- **Compactarea la un prag** spune când merită compactată conversația sau compactează cu un comutator (vezi [Compactare la un prag](#compactare-la-un-prag)).
+- **Compactarea la un prag** compactează conversația de îndată ce compactarea merită (pornită implicit) sau, cu acel comutator oprit, spune când merită (vezi [Compactare la un prag](#compactare-la-un-prag)).
 - **Indiciile de delegare** sunt încă în stadiul de cercetare. Când o sarcină poate fi împărțită, modelul ar da părți din ea unor subagenți, fiecare pe un model și un nivel de effort potrivite părții.
 
 Documentăm totul deschis: metoda, măsurătorile, costurile și greșelile se găsesc în [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.ro.md).

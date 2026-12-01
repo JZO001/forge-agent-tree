@@ -2,6 +2,8 @@
 
 > **Novo v 0.2.0.** Stran na plošči, ki izmeri, kaj vsaka zahteva projekta nosi, ne da bi tega uporabila, ponudi izpust orodij, ki jih projekt nikoli ne uporablja, in označi agenta, ki vedno znova naleti na isto napako. Bere le datoteke na vašem računalniku, ne kliče nobenega modela in ne stane žetonov. Nekaj spremeni le, ko pritisnete gumb na njeni strani. Dele, ki še niso zgrajeni, navaja [Česa še ni](#česa-še-ni).
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="560" alt="Video: Žetonska dieta, 1 minuta 34 sekund"></a><br>Video dolžine 1:34 z angleško pripovedjo.</p>
+
 Vsaka zahteva, ki jo pošlje Claude Code, nosi več kot vaš pogovor: opise njegovih orodij, seznam orodij, ki jih lahko naloži po potrebi, navodila strežnikov MCP, seznam skillov. Večina tega je tam za primer, da bo potrebno. V posameznem projektu veliko tega ni nikoli.
 
 Žetonska dieta pogleda, kaj so seje projekta dejansko uporabile, primerja s tem, kar nosi vsaka zahteva, in pokaže razliko, v žetonih na zahtevo in kot strošek tedna. Kjer so dokazi močni, ponudi, da orodje ali strežnik MCP izpusti iz sej tega projekta.
@@ -72,9 +74,9 @@ Pod vsakim predlogom:
 
 - **`► izpusti`** vzame orodje ali vsa orodja strežnika MCP iz sej tega projekta. Za projekt se hrani v lastni shrambi plošče; nobena datoteka se ne zapiše, nič v gitu se ne spremeni.
 - **`✕ obdrži`** ga obdrži, stran pa ga nikoli več ne predlaga. Njegov `► izpusti` ostane, če si premislite.
-- **`► izpusti vse`**, kjer sta dva predloga ali več, izpusti vse predloge naenkrat.
+- **`► izpusti vse`**, ob imenu skupine, izpusti vse predloge skupine naenkrat.
 
-Kar je izpuščeno, se kaže pod **Izpuščeno**, s tem, kaj prihrani na zahtevo, in z **`↺ vrni`** pod vsakim. Vrnjeno orodje se vrne in od takrat ostane obdržano.
+Kar je izpuščeno, se kaže pod **Izpuščeno**, s tem, kaj prihrani na zahtevo, in z **`↺ vrni`** pod vsakim; **`↺ vrni vse`** ob tem imenu vrne vse nazaj. Vrnjeno orodje se vrne in od takrat ostane obdržano.
 
 **Kdaj začne veljati:** seznam orodij seje se spremeni takoj, tudi stikalo na strani. Tekoči pogovor obdrži orodja, ki jih je že deklariral, do svojega naslednjega stiskanja, da njegov predpomnilnik zdrži; orodje, ki ga je le navedel, zapusti seznam s kratko opombo modelu. Nova seja se začne brez njih.
 
@@ -121,8 +123,8 @@ Vse tri so privzeto vklopljene in vse tri so na vrhu strani Žetonske diete ter 
 - **Vrstica strani optimizacij:** `Žetonska dieta   ~2.4k neuporabljenih na zahtevo ▸`; med merjenjem vrtavka; `▲ 2 novi` rumeno za predloge, ki jih še niste videli, njen `▸` pa utripa, kadar na strani ne utripa nič drugega.
 - **Stran Žetonske diete**, od vrha:
   - tri stikala, vsako z vrstico o njem;
-  - **Orodja:** `Tu neuporabljeno` v žetonih na zahtevo, ocena tedna, skupine z orodji in strežniki posamično, vsak predlog z `► izpusti   ✕ obdrži`, obdržan z `obdržano`;
-  - **Izpuščeno**, z `↺ vrni` pod vsakim;
+  - **Orodja:** `Tu neuporabljeno` v žetonih na zahtevo, ocena tedna, skupine z orodji in strežniki posamično, vsak predlog z `► izpusti   ✕ obdrži`, obdržan z `obdržano`, in `► izpusti vse` ob skupini s predlogi;
+  - **Izpuščeno**, z `↺ vrni vse` ob njem in z `↺ vrni` pod vsakim;
   - **Izmerjeno:** seje in dnevi, na katerih temelji, ter kdaj je merila;
   - opomba.
 - **Na drevesu:** `↻n` ob agentu in `▲` ob `t`, medtem ko čakajo novi predlogi.

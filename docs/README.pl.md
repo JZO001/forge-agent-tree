@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Widzisz wszystko. Kontrolujesz każdego agenta.**
+**Widzisz wszystko. Kontrolujesz każdego agenta. Wydajesz mniej tokenów.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Obserwowalność w czasie rzeczywistym · Interaktywne zarządzanie agentami · 
 **Agent Tree // Forge** to mod (plugin) dla [Claude Code](https://claude.com/claude-code), który dodaje do jego terminala panel boczny na żywo. Panel pokazuje wszystko, co bieżąca sesja uruchamia, jako jedno drzewo: główną rozmowę, każdego subagenta i przebieg workflow oraz wywołania advisora. Każdy z nich ma swój model, effort, stan, bieżące narzędzie i zużycie kontekstu, pod nagłówkiem z kontekstem sesji, limitami użycia i kosztem.
 
 **Do czego się przydaje**
-- **Widzieć, co Claude robi podczas pracy:** którzy agenci działają, na jakim modelu, co każdy robi teraz oraz którzy skończyli, czekają lub zawiedli.
-- **Pilnować zużycia:** okno kontekstu, limity użycia 5-godzinne i 7-dniowe z czasami resetu, szacowany koszt i to, jak często wywoływano advisora.
-- **Sterować z panelu:** przełączyć model, effort lub advisora sesji, wybrać, co dostają nowi subagenci, przenieść działającego agenta na inny model, wysłać agentowi wiadomość albo skompaktować rozmowę.
-- **Utrzymywać instrukcje projektu małe i aktualne:** skille, które zakładają, sprawdzają i rozbudowują bazę wiedzy wczytywaną przez Claude Code do każdej sesji, z własną stroną w panelu (zobacz [Baza wiedzy](#baza-wiedzy)).
-- **Nosić mniej w każdym zapytaniu:** strona, która mierzy, co sesja wczytuje, a projekt nigdy tego nie używa, i pomija nieużywane narzędzia po naciśnięciu (zobacz [Dieta tokenowa](#dieta-tokenowa)).
-- **Kompaktować, gdy to się opłaca:** podpowiedź, gdy kontekst osiągnie udział, przy którym kompaktowanie oszczędza więcej, niż kosztuje, albo, po włączeniu przełącznika, samo kompaktowanie (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)).
+
+**Zobacz, na co idą twoje tokeny. Potem wydawaj ich mniej.**
+
+W długiej sesji Claude Code każde zapytanie płaci od nowa za wszystko, co niesie: instrukcje projektu, listę narzędzi i całą rozmowę. Agent Tree // Forge pokazuje, na co idą pieniądze, i wycina to, co niepotrzebne.
+
+| Funkcja | Ile nam zaoszczędziła | Jej cena |
+|---|---|---|
+| [Baza wiedzy](#baza-wiedzy): mały rdzeń; resztę czyta tylko zadanie, które jej potrzebuje | **20% kosztu** w tygodniu prawdziwej pracy ($123 z $604) | przebiegi skilli, gdy je uruchomisz |
+| [Kompaktowanie przy progu](#kompaktowanie-przy-progu): w oknie 1M kompaktuje samo przy 50% | **15–18% kosztu głównych rozmów** w odtworzeniu prawdziwych transkryptów (górna granica) | wywołanie podsumowania (u nas około $0.41, z 452k tokenów do 17k) |
+| [Dieta tokenowa](#dieta-tokenowa): po naciśnięciu pomija to, czego projekt nigdy nie używa | **około 4.8k tokenów z każdego zapytania**, u nas około $9 tygodniowo | nic: nie wywołuje żadnego modelu |
+
+Te trzy wycinają różne części zapytania (instrukcje, rozmowę, listę narzędzi), więc działają obok siebie, ale ich udziały odnoszą się do różnych całości i nie sumują się. Liczby pochodzą z naszej własnej pracy, a twoje mogą być inne: dlatego optymalizator bazy wiedzy najpierw wylicza, z własnej pracy twojego projektu, czy podział się opłaca. Każdy pomiar jest publiczny, z metodą, kosztem i błędami: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md).
+
+**Podgląd i sterowanie**
+- **Co Claude robi, na żywo:** każdy agent, subagent i przebieg workflow w jednym drzewie: jego model, effort, stan i narzędzie, które właśnie uruchamia.
+- **Użycie na pierwszy rzut oka:** okno kontekstu, limity użycia 5-godzinne i 7-dniowe z czasami resetu, szacowany koszt i wywołania advisora.
+- **Sterowanie z panelu:** przełączyć model, effort lub advisora sesji, wybrać, co dostają nowi subagenci, przenieść działającego agenta na inny model, wysłać agentowi wiadomość albo skompaktować rozmowę jednym naciśnięciem.
+- **Agent, który utknął:** `↻3` obok agenta, gdy ten sam błąd wrócił trzy razy, więc widzisz to, zanim spali więcej tokenów.
+- **Aktualne instrukcje projektu:** skille, które z samej pracy zakładają, sprawdzają i rozbudowują bazę wiedzy wczytywaną przez Claude Code do każdej sesji.
 
 **Gdzie i na czym**
 - Claude Code 2.1.328 lub nowszy, w interfejsie terminalowym, w Windows, macOS lub Linux. Działa na API modów Claude Code, które jest we wczesnym dostępie i może się zmieniać między wydaniami.
 - Panel dokuje się obok czatu w trybie pełnoekranowym, gdy terminal jest wystarczająco szeroki (około 110 kolumn); w przeciwnym razie otwiera go `/tree` (zobacz [Panel się nie pokazuje?](#panel-się-nie-pokazuje-wpisz-tree)).
 - Jego interfejs mówi w 24 językach. Występuje w wyglądzie sci-fi, Forge HUD, lub klasycznym, z opcjonalnymi dźwiękami i powiadomieniami.
 
-Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzędzie, które Dieta tokenowa pomija, także tylko po twoim naciśnięciu). Nie wykonuje własnych wywołań modelu: skille bazy wiedzy i `/compact` działają w twojej sesji, gdy je naciśniesz, albo, przy jednej z trzech opcji domyślnie wyłączonych, gdy mod sam uruchomi skill lub skompaktuje rozmowę przy progu. Jego jedynym wywołaniem sieciowym jest codzienne sprawdzenie własnej aktualizacji, które możesz wyłączyć (zobacz [Aktualizacje](#aktualizacje) i [PRIVACY.md](../PRIVACY.md)).
+Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzędzie, które Dieta tokenowa pomija, także tylko po twoim naciśnięciu). Nie wykonuje własnych wywołań modelu: skille bazy wiedzy i `/compact` działają w twojej sesji, gdy je naciśniesz, gdy mod kompaktuje rozmowę przy progu (domyślnie włączone; jeden przełącznik to wyłącza), albo, przy jednej z dwóch opcji domyślnie wyłączonych, gdy mod sam uruchomi skill. Jego jedynym wywołaniem sieciowym jest codzienne sprawdzenie własnej aktualizacji, które możesz wyłączyć (zobacz [Aktualizacje](#aktualizacje) i [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Obserwuje i niczego nie zmienia, dopóki czegoś nie wybierzesz w panelu (narzę
 Co zmieniło się w każdej wersji, od najnowszej, jest w [RELEASE_NOTES.md](RELEASE_NOTES.pl.md). Przewodniki po skillach bazy wiedzy, Diecie tokenowej i stronie kontekstu są także w [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md), [TOKEN_DIET.md](TOKEN_DIET.pl.md), [CONTEXT.md](CONTEXT.pl.md) oraz o tym, jak mierzymy, ile oszczędzają, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md).
 
 ## Zobacz w działaniu
+
+**Film.** Krótki film z angielskim komentarzem pokazuje drzewo agentów przy pracy. Kliknij obrazek, aby obejrzeć film na YouTube. Baza wiedzy, Dieta tokenowa i strona kontekstu mają po filmie we własnych sekcjach poniżej.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Film: drzewo agentów, 1 minuta 24 sekundy"></a></p>
+
+**Drzewo** (1:24). Każdy agent w jednym drzewie, nagłówek, agent czekający na zatwierdzenie albo utknięty na błędzie, sterowanie z panelu, przebieg workflow.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Forge HUD, gdy Claude pracuje: nagłówek z modelem, kontekstem, limitami i advisorem; drzewo agentów z kometą biegnącą po jego liniach; log wpisujący swój najnowszy wiersz"></p>
 
@@ -129,11 +148,11 @@ Mod obserwuje. Zmienia coś tylko wtedy, gdy wybierzesz to w panelu:
 - wiadomość, którą wysyłasz agentowi z panelu, i effort, z którym idzie;
 - własne opcje moda, na jego stronie opcji (tak jak ustawia je `/config`);
 - kompaktowanie rozmowy, gdy potwierdzisz je w jego panelu (uruchamia `/compact`, jakby wpisane; trwająca tura wstrzymuje je do swojego końca);
-- kompaktowanie przy progu, który ustawisz, tylko z włączonym przełącznikiem `Samo` (domyślnie wyłączonym; zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu));
+- kompaktowanie przy progu, który ustawisz, z włączonym przełącznikiem `Samo` (domyślnie włączonym; po wyłączeniu zamiast tego przychodzi podpowiedź; zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu));
 - skill bazy wiedzy, z `►` na jego stronie (uruchamia skill, jakby wpisany);
 - dwa ustawienia zasad bazy wiedzy projektu (`AI/README.md`): tryb nauki i limity rozmiaru, każde najpierw z kopią zapasową.
 
-Tylko trzy opcje, wszystkie domyślnie wyłączone, pozwalają modowi samemu coś uruchomić: dwie skill bazy wiedzy (zobacz [Baza wiedzy](#baza-wiedzy)), jedna kompaktowanie (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)). Każdy inny hook przekazuje swoje zdarzenie dalej bez zmian, tak samo jak usterka w modzie.
+Tylko trzy opcje pozwalają modowi samemu coś uruchomić: dwie skill bazy wiedzy, obie domyślnie wyłączone (zobacz [Baza wiedzy](#baza-wiedzy)), i jedna kompaktowanie, domyślnie włączona (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)). Każdy inny hook przekazuje swoje zdarzenie dalej bez zmian, tak samo jak usterka w modzie.
 
 ## Wygląd i dźwięk
 
@@ -242,7 +261,7 @@ Ustawia się je na stronie opcji panelu (`o`) albo z `/config`; oba zapisują je
 | Dieta tokenowa: znak pętli | wł. | `↻n` obok agenta, gdy ten sam błąd wrócił n razy w jego ostatnich 40 wywołaniach; tylko obserwuje |
 | Dieta tokenowa: pomijanie narzędzi | wł. | Proponuje narzędzia i serwery MCP, których projekt nigdy nie użył; `► pomiń` usuwa jedno z sesji tego projektu, `↺ przywróć` je przywraca. Wył.: nic nie jest proponowane ani pomijane |
 | Kompaktowanie: próg | 50 | Na końcu tury, od tego udziału (%) okna kontekstu, panel mówi, że kompaktowanie się opłaca: `▾` w nagłówku pulsuje, raz dźwięk i toast. Od 20 do 90 co 5 albo wył.; nigdy, zanim kontekst urośnie o 200k tokenów ponad ostatnią podstawę (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)) |
-| Kompaktowanie: samo | wył. | Przy progu mod sam uruchamia `/compact` na końcu tury, zamiast podpowiedzi; nigdy, gdy pracuje subagent lub przebieg workflow. Kosztuje wywołanie podsumowania, a szczegóły przepadają |
+| Kompaktowanie: samo | wł. | Przy progu mod sam uruchamia `/compact` na końcu tury, zamiast podpowiedzi; nigdy, gdy pracuje subagent lub przebieg workflow. Kosztuje wywołanie podsumowania, a szczegóły przepadają |
 | Kompaktowanie: toast | wł. | Toast podpowiedzi, raz na cykl; żadnego, gdy mod kompaktuje sam. Jego dźwięk jest na stronie dźwięków (`Kompaktowanie`) |
 
 ### Globalnie czy tylko ta sesja
@@ -262,7 +281,7 @@ Co ustawia panel i jak długo to trwa:
 | **Tylko ta sesja** | model i effort, które dostają nowi subagenci (`agenci  model: ▾auto   effort: ▾auto`) | własny magazyn moda, według sesji: `/resume` je przywraca, nowa sesja startuje na `auto` |
 | | działający subagent przełączony na inny model | ten agent, dopóki działa |
 | | effort wysłany z wiadomością do subagenta | następne zapytania tego agenta |
-| | ustawienia kompaktowania, gdy na stronie kontekstu obowiązuje `Ta sesja` | zapis sesji: `/resume` je przywraca; nowa sesja startuje z globalnymi |
+| | ustawienia kompaktowania, gdy na stronie kontekstu obowiązuje `Ta sesja` (domyślnie) | zapis sesji: `/resume` je przywraca; nowa sesja startuje z kopią globalnych |
 | | przebiegi workflow otwarte lub zwinięte, pokazany widok (drzewo, pomoc, strona) | do końca sesji |
 
 ## Aktualizacje
@@ -287,9 +306,13 @@ Claude Code wczytuje plik instrukcji projektu (`CLAUDE.md` i to, co importuje) d
 - **`forge-kb-init`** zakłada mały rdzeń (`AGENTS.md`) z mapą plików tematów, które zadanie czyta tylko wtedy, gdy ich potrzebuje, zasadami i regułą nauki. Zadaje kilka pytań, proponuje pliki i zapisuje je dopiero po twoim zatwierdzeniu. Nigdy nie nadpisuje.
 - **`forge-kb-check`** sprawdza rozmiar, powtórzenia, przestarzały tekst, sprzeczności i martwe odwołania i mówi, czy zostawić, uporządkować, czy podzielić. Tylko czyta.
 - **`forge-kb-learn`** zachowuje to, czego nauczyła sesja, według ścisłej miary i z dowodami. Zapisuje sam i odnotowuje to w logu, albo najpierw proponuje, jak mówią zasady projektu.
-- **`forge-kb-optimize`** dzieli rdzeń tam, gdzie się opłaca: najpierw szacuje, z własnych niedawnych zadań projektu, co opuszcza rdzeń wobec tego, co zadania by czytały z powrotem, i przenosi tekst słowo w słowo tylko tam, gdzie bilans się opłaca. Porządkuje też to, co znalazł przegląd, a na żądanie przechodzi przez każdy wiersz. Zapisuje dopiero po twoim zatwierdzeniu, z kopią zapasową.
+- **`forge-kb-optimize`** dzieli rdzeń tam, gdzie się opłaca: najpierw szacuje, z własnych niedawnych zadań projektu, co opuszcza rdzeń wobec tego, co zadania by czytały z powrotem, i przenosi tekst słowo w słowo tylko tam, gdzie bilans się opłaca. Dzieli też pliki tematów, które przekraczają swój limit rozmiaru, na jednym poziomie i według sekcji, porządkuje to, co znalazł przegląd, a na żądanie przechodzi przez każdy wiersz. Zapisuje dopiero po twoim zatwierdzeniu, z kopią zapasową.
 
 Naciśnij `t`, potem `Baza wiedzy`. Strona pokazuje, co wczytuje każda sesja, ocenę ostatniego przeglądu i co zmieniło się od tego czasu, z przyciskiem dla każdego skilla oraz trybem nauki i limitami rozmiaru z zasad. Dopóki baza wiedzy nie jest założona, blok `Pierwsze kroki` w jej miejscu numeruje kroki i zaznacza ten do wykonania. Uruchomienie to zwykła tura twojej sesji i kosztuje tokeny. Nic nie rusza samo, chyba że włączysz jedną z dwóch opcji.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Film: baza wiedzy, 1 minuta 19 sekund"></a></p>
+
+**Baza wiedzy** (1:19). Init pyta i proponuje, przegląd wydaje ocenę, praca ją uzupełnia, a optymalizator planuje podział.
 
 Wszystko o niej, od pierwszej konfiguracji do ocen, jest w [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.pl.md).
 
@@ -301,16 +324,24 @@ Każde zapytanie niesie narzędzia sesji, listę narzędzi, które może wczyta�
 - **Znak pętli:** `↻3` obok agenta, gdy ten sam błąd wrócił trzy razy w jego ostatnich wywołaniach. Tylko obserwuje.
 - **Bez wywołania modelu, bez tokenów, bez zapisanego pliku.** Powierzchnia robocza, twoje własne narzędzia i sieć nigdy nie są proponowane.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Film: Dieta tokenowa, 1 minuta 34 sekundy"></a></p>
+
+**Dieta tokenowa** (1:34). Co niesie każde zapytanie, a czego projekt nigdy nie używa: pomijane jednym naciśnięciem i równie łatwo przywracane.
+
 Naciśnij `t`, potem `Dieta tokenowa`. Wszystko o niej jest w [TOKEN_DIET.md](TOKEN_DIET.pl.md).
 
 ## Kompaktowanie przy progu
 
 Każde zapytanie czyta całą rozmowę z cache promptów. W oknie 1M rozmowa może urosnąć do setek tysięcy tokenów, zanim Claude Code sam ją skompaktuje (blisko limitu okna albo po mniej więcej godzinie bezczynności), a każde zapytanie płaci za całość. Kompaktowanie zostawia zamiast niej podsumowanie, więc zapytania po nim niosą mniej.
 
-- **Domyślnie podpowiedź:** na końcu tury, gdy kontekst osiągnął próg (domyślnie 50%), `▾` w nagłówku pulsuje, strona kontekstu mówi, ile kompaktowanie teraz oszczędza na zapytaniu, a dźwięk i toast przychodzą raz. Decydujesz ty: wiersz `Kontekst` na stronie kompaktuje po potwierdzeniu.
-- **Samo, po włączeniu przełącznika:** z włączonym `Samo` (domyślnie wyłączonym) mod sam uruchamia `/compact` na końcu tej tury, bez dźwięku i toastu.
+- **Domyślnie samo:** na końcu tury, gdy kontekst osiągnął próg (domyślnie 50%), mod sam uruchamia `/compact`, bez dźwięku i toastu; log to odnotowuje.
+- **Podpowiedź, po wyłączeniu przełącznika:** z wyłączonym `Samo` zamiast tego `▾` w nagłówku pulsuje, strona kontekstu mówi, ile kompaktowanie teraz oszczędza na zapytaniu, a dźwięk i toast przychodzą raz. Decydujesz ty: wiersz `Kontekst` na stronie kompaktuje po potwierdzeniu.
 - **Tylko tam, gdzie się opłaca:** nigdy, zanim kontekst urośnie o 200k tokenów ponad ostatnią podstawę (to, co zapytanie niosło zaraz po ostatnim kompaktowaniu), nigdy powyżej 90% (pierwsze jest własne kompaktowanie Claude Code), nie wtedy, gdy pracuje subagent lub przebieg workflow, i nie w ciągu 10 minut od ostatniego kompaktowania. W oknie 200k prawie nigdy się to nie zdarza i tam wystarcza własne kompaktowanie Claude Code.
-- **Globalnie albo ta sesja:** ustawienia to opcje globalne (`/config`) albo własne ustawienia tej sesji. Sesja startuje z obydwoma jednakowymi i zachowuje je po `/resume`; zmiana zrobiona w innej sesji dociera tylko do nowych.
+- **Globalnie albo ta sesja:** ustawienia to własne ustawienia tej sesji (domyślnie) albo opcje globalne (`/config`). Sesja startuje z obydwoma jednakowymi i zachowuje je po `/resume`. Zmiana zrobiona na stronie zostaje w tej sesji; aby zmienić je dla nowych sesji, najpierw wybierz `Globalne` albo ustaw je w `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Film: strona kontekstu, 1 minuta 4 sekundy"></a></p>
+
+**Strona kontekstu** (1:04). Gdzie stoi rozmowa, kompaktowanie przy progu na końcu tury albo tylko podpowiedź.
 
 Kompaktowanie kosztuje wywołanie podsumowania, a szczegóły przepadają: Claude może ponownie czytać pliki. Naciśnij `t`, potem `Kontekst`. Wszystko o nim jest w [CONTEXT.md](CONTEXT.pl.md); jak wyceniliśmy je na prawdziwych transkryptach, w [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md#kompaktowanie-przy-progu).
 
@@ -320,7 +351,7 @@ Pracujemy nad sposobami, by zużywać mniej tokenów bez pogarszania odpowiedzi.
 
 - **Optymalizacja bazy wiedzy** utrzymuje małe to, co wczytuje każda sesja: rdzeń i pliki tematów czytane tylko wtedy, gdy zadanie ich potrzebuje. Konfiguracja, przegląd, nauka i optymalizator przychodzą z modem (zobacz [Baza wiedzy](#baza-wiedzy)); metoda działa też ręcznie.
 - **Dieta tokenowa** mierzy, co każde zapytanie niesie, a projekt nigdy tego nie używa, i pomija nieużywane narzędzia po naciśnięciu (zobacz [Dieta tokenowa](#dieta-tokenowa)).
-- **Kompaktowanie przy progu** mówi, kiedy kompaktowanie rozmowy się opłaca, albo kompaktuje po włączeniu przełącznika (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)).
+- **Kompaktowanie przy progu** kompaktuje rozmowę, gdy tylko kompaktowanie się opłaca (domyślnie włączone), albo, po wyłączeniu tego przełącznika, mówi, kiedy się opłaca (zobacz [Kompaktowanie przy progu](#kompaktowanie-przy-progu)).
 - **Wskazówki delegowania** są wciąż na etapie badań. Gdy zadanie da się podzielić, model przekazywałby jego części subagentom, każdy na modelu i poziomie effort pasującym do tej części.
 
 Dokumentujemy to otwarcie: metoda, pomiary, koszty i błędy są w [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.pl.md).

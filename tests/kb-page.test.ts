@@ -140,10 +140,14 @@ describe('the knowledge base page’s facts (plan 22 §3)', () => {
     expect(f.missing).toEqual([])
     expect(frameReady(f)).toBe(true)
     expect(survey(await gather(host(big))).missing).toEqual([])
-    // without the learning rule it still lacks both
+    // without the learning rule it lacks only that, and is set up all the same: a person may leave it out (plan 37)
     const bare = await kbPage(host({ ...big, 'AGENTS.md': '# Rules\n\n`AI/README.md`\n' }))
-    expect(bare.missing).toEqual(['map', 'learningRule'])
-    expect(frameReady(bare)).toBe(false)
+    expect(bare.missing).toEqual(['learningRule'])
+    expect(frameReady(bare)).toBe(true)
+    // without the policy it is not
+    const loose = await kbPage(host({ 'CLAUDE.md': '@AGENTS.md\n', 'AGENTS.md': '# Rules\n\n- Learning: log it in `AI/.kb/learn-log.md`.\n', '.gitignore': 'AI/.kb/\n' }))
+    expect(loose.missing).toContain('policy')
+    expect(frameReady(loose)).toBe(false)
   })
 
   test('the last check: its verdict, when, how, and the estimated saving; a summary of another form is none', async () => {

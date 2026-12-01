@@ -2,6 +2,8 @@
 
 > **Nowość w 0.2.0.** Cztery skille i strona w panelu zakładają, sprawdzają, rozbudowują i optymalizują instrukcje, które Claude Code wczytuje do każdej sesji projektu. Działają tylko wtedy, gdy je uruchomisz, albo gdy włączysz jedną z dwóch opcji, które są domyślnie wyłączone. Części, których jeszcze nie zbudowano, wymienia rozdział [Czego jeszcze nie ma](#czego-jeszcze-nie-ma).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Film: baza wiedzy, 1 minuta 19 sekund"></a><br>Film trwający 1:19, z angielskim komentarzem.</p>
+
 Claude Code wczytuje plik instrukcji projektu do każdej sesji. To `CLAUDE.md` razem z każdym plikiem, który importuje. Każdy subagent ogólnego przeznaczenia i każdy agent workflow wczytuje go ponownie. Taki plik zwykle rośnie, aż większość dotyczy zadań innych niż to, które jest właśnie na stole.
 
 Baza wiedzy utrzymuje go małym. Ma dwie części:
@@ -67,12 +69,13 @@ AI/
 1. **Zainstaluj moda** (zobacz [README](README.pl.md#instalacja)). Skille przychodzą razem z nim.
 2. **Otwórz stronę.** W folderze projektu otwórz panel i naciśnij `t` (strona optymalizacji). Dopóki baza wiedzy nie jest skonfigurowana, jej wiersz mówi `nieskonfigurowana · ← zacznij tutaj ▸`. Naciśnij go.
    - Albo wpisz `/forge-agent-tree:forge-kb-init`: Claude Code wymienia skille pod nazwą pluginu.
-3. **Idź za blokiem `Pierwsze kroki`.** Numeruje kroki i zaznacza ten do wykonania: krok pulsuje, a wskazówka obok mówi to słowami (`← zacznij tutaj`). Przegląd, Nauka i Optymalizacja otwierają się, gdy Init zapisze szkielet.
+3. **Idź za blokiem `Pierwsze kroki`.** Numeruje kroki i zaznacza ten do wykonania: krok pulsuje, a wskazówka obok mówi to słowami (`← zacznij tutaj`). Przegląd, Nauka i Optymalizacja otwierają się, gdy Init zapisze szkielet: rdzeń z zasadami. Rdzeń bez reguły nauki też się liczy; strona mówi wtedy, że Claude uczy się tylko na prośbę.
 4. **Naciśnij `► Init`.**
    - Przegląda projekt i zadaje kilka pytań w jednej wiadomości. Na każde można nie odpowiadać, a „wartości domyślne” też są odpowiedzią.
    - Potem proponuje pliki: ich drzewo, cel i wyzwalacz każdego pliku oraz szkic rdzenia. Jeszcze niczego nie zapisuje.
 5. **Zatwierdź.** Przeczytaj propozycję, potem naciśnij `► zapisz` (pulsuje, `← gdy Claude zaproponuje`) albo uruchom skill ponownie z `write`.
    - `► zapisz` pojawia się, gdy tylko tura Init się kończy, także po jego pytaniach: strona nie odróżni pytań od propozycji. Naciśnij go, gdy Claude zaproponuje pliki.
+   - Jeśli `write` niczego nie zapisał, `► zapisz` wraca raz, na wypadek gdyby Claude zamiast tego zaproponował. Drugi `write`, który niczego nie zapisuje, znaczy, że nie było nic do zapisania, i wtedy przycisk już nie wraca.
    - Dlaczego drugie naciśnięcie: pozwolenia skilla trwają tylko przez turę, w której go uruchomiono.
    - Zwykłe „tak” też działa, ale wtedy Claude Code pyta o pozwolenie przed każdym zapisem.
 6. **Od tego momentu** strona pokazuje się w całości:
@@ -155,6 +158,12 @@ Sprawdza rdzeń i pliki tematów oraz wystawia ocenę.
 - **Cztery ostatnie oceny obowiązują,** gdy rdzeń mieści się w limicie rozmiaru albo go przekracza, ale mniej niż połowę dałoby się podzielić.
 - **Progi** (5, 10 i połowa) to wartości z osądu. Ustalono je na garstce projektów i są takie same dla każdego projektu.
 
+**Co pomija w ocenie** (nowość w 0.2.1):
+- **Nagłówki i wiersz nagłówkowy podzielonego pliku** nie liczą się jako powtórzenia: podział celowo zostawia nagłówek przeniesionej sekcji w jej starym miejscu.
+- **Ustalenie zostawione celowo:** ustalenie, które porządki optymalizatora zostawiły bez zmian, z podaniem powodu, jest odnotowywane w `AI/.kb/kept.json`. Raport wypisuje je pod „Kept on purpose”, a ocena je pomija, dopóki jego tekst się nie zmieni. Dzięki temu ocena uspokaja się po jednych porządkach.
+- **Odwołanie przez stare miejsce przeniesionej sekcji** nadal tam prowadzi, przez wskaźnik zostawiony na jej miejscu. Raport wypisuje je dla porządków, które mogą skierować je na nowy plik.
+- **Pliki tematów ponad ich limitem rozmiaru** są wypisywane z krokiem, który je dzieli (`plan` optymalizatora). Plik, który plan zostawił w całości, jest wypisywany osobno, z powodem.
+
 **Szacowana oszczędność.** Raport szacuje też, ile oszczędziłby podział. Odtwarza zarejestrowaną pracę interaktywną projektu z lokalnych transkryptów Claude Code, tak jakby podzielna część rdzenia już była w plikach tematów.
 - To projekcja, nie pomiar, a ocena od niej nie zależy.
 - Projekt bez historii dostaje zysk na zdarzenie (zapytanie z cache, zimny start, nowy agent) i przykładowy dzień, opisane jako takie.
@@ -203,10 +212,10 @@ Sprawdza rdzeń i pliki tematów oraz wystawia ocenę.
 
 ### forge-kb-optimize: podział tam, gdzie się opłaca, i porządki
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Robi dwie rzeczy i zapisuje dopiero po twoim zatwierdzeniu:
-1. **Podział:** przenosi z rdzenia do plików tematów, słowo w słowo, to, czego potrzebują tylko niektóre zadania, tam gdzie bilans się opłaca.
+1. **Podział:** przenosi z rdzenia do plików tematów, słowo w słowo, to, czego potrzebują tylko niektóre zadania, tam gdzie bilans się opłaca. Dzieli też pliki tematów, które przekraczają swój limit rozmiaru.
 2. **Porządki:** poprawia to, co znalazł przegląd (powtórzenia, przestarzały tekst, martwe odwołania) albo, na żądanie, przechodzi przez każdy wiersz.
 
 **Dlaczego najpierw szacuje.** Przeniesienie tekstu z rdzenia oszczędza jego tokeny w każdym zapytaniu sesji, która go nie czyta. Sesja, która go czyta, zwraca tokeny pliku, a każdy odczyt zabiera dodatkowe tury, z których każda czyta ponownie cały kontekst. W naszych testach podział zaoszczędził 20% w jednym projekcie, a w innym kosztował o 15% więcej: tam z rdzenia odeszło niewiele, a większość zadań czytała nowe pliki z powrotem jeden po drugim. Dlatego optymalizator szacuje bilans, zanim cokolwiek zaproponuje, i nie proponuje niczego, gdy się nie opłaca.
@@ -224,16 +233,25 @@ Robi dwie rzeczy i zapisuje dopiero po twoim zatwierdzeniu:
 
 Raport (`AI/.kb/optimize-<time>.md`) podaje rdzeń przed i po, nowe pliki z ich wyzwalaczami i udziałami, co zostaje w rdzeniu i dlaczego oraz bilans. Nie pokazuje tekstu żadnego zadania, tylko liczby i udziały.
 
-**`write`** to zatwierdzenie: uruchom skill ponownie z `write` albo naciśnij `► zapisz`. Pracę wykonuje skrypt, bez modelu:
+**Pliki tematów ponad ich limitem rozmiaru** (nowość w 0.2.1). `plan` bierze też każdy plik tematu, który przekracza swój limit rozmiaru, chyba że plan zostawił go w całości:
+- **Model pracuje na konspekcie pliku:** jego sekcjach, a sekcję ponad limitem widzi jako jej część otwierającą i jej podsekcje. Czyta fragment tylko tam, gdzie nagłówek nie mówi dość, nigdy cały plik.
+- **Jeden poziom, bez drzewa.** Nowy plik stoi obok swojego rodzica, a mapa rdzenia wymienia go w wierszu rodzica, z tym, kiedy go czytać: „Before a dialog read `AI/FRONTEND_DIALOGS.md` as well.” Nagłówek przeniesionej sekcji zostaje w starym miejscu, z „Moved word for word to `FRONTEND_DIALOGS.md` on …” pod nim, więc stare odwołania nadal tam prowadzą.
+- **O tym, co jest proponowane, decyduje limit rozmiaru; szacunek tylko informuje.** Każda pozycja mówi, ile podział oszczędziłby lub kosztowałby w tokenach na sesję, po cenie odczytu z cache. Za plik tematu płaci się tylko wtedy, gdy zadanie go czyta, więc przy dużej bazie wiedzy podział często oszczędza niewiele, a raport to mówi: „proposed for the size limit”.
+- **Miejsce w rdzeniu.** Każdy nowy plik dodaje zdanie do mapy rdzenia, przy każdym zapytaniu. Model dostaje informację, ile miejsca zostało w rdzeniu, i woli kilka szerokich plików niż wiele wąskich. Raport podaje rozmiar rdzenia ze wszystkimi pozycjami: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB”.
+- **Zostawione w całości:** plik, którego nie da się podzielić (jedna sekcja bez podsekcji albo archiwum, którego żadne zadanie nie czyta), zostaje w całości, z powodem. Podział, który zostawiłby plik ponad limitem, albo dzieli dalej, albo mówi, dlaczego ten plik zostaje w całości. Podział, który pominiesz w numerach, też zostaje w całości, zgodnie z twoją decyzją. Każdy z nich jest odnotowywany w `AI/.kb/kept.json` i nie jest proponowany ponownie, dopóki nie urośnie o jedną dziesiątą. Aby zaplanować go od nowa, wskaż go: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Raporty wypisują to polecenie obok każdego pliku zostawionego w całości.
+
+**`write`** to zatwierdzenie: uruchom skill ponownie z `write` albo naciśnij `► zapisz`. Aby zachować tylko niektóre pozycje, podaj ich numery: `write 2,4` albo `write 1-5`. Wszystko, co nie jest numerem ani zakresem, jest odrzucane i nic nie zostaje zapisane. Pracę wykonuje skrypt, bez modelu:
 - najpierw kopia zapasowa;
 - bloki przenoszą się słowo w słowo, pod nagłówkami, pod którymi stały; każdy nowy plik zaczyna się od tytułu i wiersza mówiącego, kiedy go czytać; mapa dostaje jeden wiersz na plik, tylko z plikiem i jego wyzwalaczem;
 - każdy plik zachowuje swoje końce wierszy;
 - **kontrola wierszy:** każdy wiersz starego rdzenia musi być w nowych plikach słowo w słowo. Przy braku albo błędzie strażnika zapis jest cofany, a kopia zapasowa przywracana;
-- niczego nie zapisuje, jeśli baza wiedzy zmieniła się od planu.
+- niczego nie zapisuje, jeśli baza wiedzy zmieniła się od planu;
+- po podziale pliku tematu wypisuje odwołania, które docierają do przeniesionej sekcji przez jej stare miejsce (następne porządki proponują skierować je na nowy plik), oraz pliki spoza bazy wiedzy, które wymieniają podzielony plik, takie jak polecenie albo agent, do ręcznego sprawdzenia.
 
 **`tidy`** pracuje na ustaleniach ostatniego przeglądu. Jeśli przegląd jest starszy niż ostatnia zmiana bazy wiedzy, najpierw prosi o przegląd.
 - Model proponuje zmianę dla każdego ustalenia: dokładny stary tekst, nowy tekst, rodzaj i dlaczego.
-- **Nigdy** nie wymyśla reguły, nie osłabia „musi” ani nie usuwa decyzji człowieka lub wiersza „nie będziemy robić”. Decyzja projektowa zostaje, nawet gdy kod ją realizuje. Sprzeczność jest wypisywana dla ciebie, nigdy rozstrzygana.
+- **Nigdy** nie wymyśla reguły, nie osłabia „musi” ani nie usuwa decyzji człowieka lub wiersza „nie będziemy robić”. Decyzja projektowa zostaje, nawet gdy kod ją realizuje. Sprzeczność jest wypisywana dla ciebie, nigdy rozstrzygana. Tam, gdzie jedną z jej stron jest wiersz nauki w zasadach, wiersz `Nauka` na stronie rozstrzyga ją jednym naciśnięciem.
+- **Może zostawić ustalenie bez zmian,** z podaniem powodu: na przykład dwa wpisy o tej samej formie, które odnotowują różne rzeczy. `tidy write` je odnotowuje, a przegląd je pomija, dopóki jego tekst się nie zmieni.
 - Dostajesz ponumerowaną listę. `tidy write`, z numerami do zachowania (żadnych: wszystkie), albo `► zapisz` je stosuje: kopia zapasowa, każda zmiana tylko tam, gdzie jej stary tekst stoi dokładnie raz, odtworzenie logu (zmiany zastosowane do starego tekstu muszą dać dokładnie nowy tekst), strażnik i dziennik zmian (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** to staranny przebieg przez każdy wiersz każdego pliku, tylko na żądanie: subagent na plik, z tymi samymi regułami i jeszcze jedną kontrolą, że każdy stary wiersz jest albo zachowany, albo wyjaśniony zmianą.
@@ -241,7 +259,7 @@ Raport (`AI/.kb/optimize-<time>.md`) podaje rdzeń przed i po, nowe pliki z ich 
 - **Ile kosztuje:** około $3–6 za bazę wiedzy 115 KB, więcej za większą. Powyżej 200 KB najpierw zatrzymuje się z oszacowaniem, a `tidy full go` (albo `► start` na stronie) go uruchamia.
 - **Na co uważać:** przeczytaj ponumerowaną listę przed zatwierdzeniem. Przepisuje tekst, a o sprzecznościach decydujesz ty.
 
-**Czego nie robi:** nie dzieli pliku tematu (tylko rdzeń), nie robi commita i nie uruchamia się sam: żadna opcja go nie startuje.
+**Czego nie robi:** nie buduje drzewa (każdy plik tematu zostaje jeden poziom pod mapą rdzenia), nie robi commita i nie uruchamia się sam: żadna opcja go nie startuje. Pełny przebieg tylko redaguje tekst: niczego nie dzieli.
 
 ## Dowody dla reguł
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Wiersz | Co pokazuje |
 |---|---|
 | `Zawsze wczytane` | Pliki rdzenia, ich rozmiar i szacunek tokenów. Pod nim `▲ ponad limit rozmiaru 15 KB`, gdy rdzeń przekracza limit. |
-| `Pliki tematów` | Ile ich jest, gdzie i jaki mają rozmiar. `▲ 1 ponad 25 KB`, gdy plik przekracza limit. |
-| `Ostatni przegląd` | Ocena ze swoim znakiem i kiedy działał. Pod nim szacowana oszczędność, `samoczynnie · ≈$0.31`, gdy mod sam uruchomił przegląd, oraz [dowody dla reguł](#dowody-dla-reguł) (`reguły  12 śledzonych · ▲ 1 podważona`), tam gdzie nauka zapisała detektory. |
+| `Pliki tematów` | Ile ich jest, gdzie i jaki mają rozmiar. `▲ 1 ponad 25 KB`, gdy plik przekracza limit; plik, który plan zostawił w całości, nie liczy się, dopóki nie urośnie o jedną dziesiątą. |
+| `Ostatni przegląd` | Ocena ze swoim znakiem i kiedy działał. Pod nim szacowana oszczędność, `samoczynnie · ≈$0.31`, gdy mod sam uruchomił przegląd, oraz [dowody dla reguł](#dowody-dla-reguł) (`reguły  12 śledzonych · ▲ 1 podważona`), tam gdzie nauka zapisała detektory. Sprzeczność stoi pod nim jako `▲ 1 sprzeczność · decydujesz ty`; tam, gdzie jedną z jej stron jest wiersz nauki w zasadach, osobny wiersz mówi, że wiersz `Nauka` rozstrzyga ją jednym naciśnięciem. Dopóki stoi sprzeczność, ocena nigdy nie jest oznaczona jako zrobiona. |
 | `Zmienione potem` | Pliki edytowane od zapisania bazy wiedzy i nowe (`+AI/x.md`). `▲ nowa sekcja na końcu: …`, gdy rdzeń urósł na końcu, co nie jest miejscem dla nowej wiedzy. |
 | `Przegląd  ► szybki  ► dokładny` | Uruchamia przegląd. |
 | `Nauka  ► teraz  ► zaproponuj` | Uruchamia naukę. `► teraz` zapisuje albo wypisuje, jak mówi tryb projektu. Pod nim ostatni wpis logu nauki (`ostatnio: ✓ 3 wpisy`, albo `ostatnio: nic nie zachowano`). |
-| `► Init` | Uruchamia init. Obok `✓ szkielet jest kompletny` albo to, czego szkieletowi brakuje (`brakuje: zasad, …`). |
+| `► Init` | Uruchamia init. Obok `✓ szkielet jest kompletny` albo to, czego szkieletowi brakuje (`brakuje: zasad, …`). Rdzeń bez reguły nauki mówi to na niebiesko pod nim: Claude uczy się wtedy tylko na prośbę, a `► Init` dodaje regułę. |
 | `► zapisz` | Pojawia się, gdy `► Init` lub `► zaproponuj` zakończyły się w tej sesji, i zatwierdza to, co zaproponowały. |
-| `Optymalizacja  ► plan  ► porządek  ► całość` | Uruchamia optymalizator: plan podziału z jego bilansem, porządki z ostatniego przeglądu albo pełny przebieg. Pod nim szacunek pełnego przebiegu z rozmiaru bazy wiedzy i ostatni krok (`ostatnio: ▲ plan: podzielić · 89.5 KB → 10.3 KB · ≈ +50%`, `ostatnio: ✓ zapisane zmiany: 2`). Jego przyciski czekają na pierwszy przegląd. |
-| `► zapisz`, `► start` (Optymalizacja) | Zatwierdzenie, na które czeka ostatni krok optymalizatora: `► zapisz` po planie, który mówi podzielić, albo po liście zmian; `► start` dla pełnego przebiegu, który zatrzymał się na oszacowaniu. Pulsuje. |
+| `Optymalizacja  ► plan  ► porządek  ► całość` | Uruchamia optymalizator: plan, który dzieli rdzeń i pliki tematów ponad ich limitem, porządki z ostatniego przeglądu albo pełny przebieg, który tylko redaguje tekst. Pod nim szacunek pełnego przebiegu z rozmiaru bazy wiedzy i ostatni krok (`ostatnio: ▲ plan: podzielić · 89.5 KB → 10.3 KB · ≈ +50%`, `ostatnio: ▲ plan: podzielić 5 tematów na 7 plików`, `ostatnio: ✓ zapisane zmiany: 2`, `ostatnio: ▲ zostają jak są, do zatwierdzenia: 31`, `ostatnio: nic do poprawy · 1 sprzeczność dla ciebie`). Jego przyciski czekają na pierwszy przegląd. |
+| `► zapisz`, `► start` (Optymalizacja) | Zatwierdzenie, na które czeka ostatni krok optymalizatora: `► zapisz` po planie, który mówi podzielić, po liście zmian albo po ustaleniach zostawionych bez zmian; `► start` dla pełnego przebiegu, który zatrzymał się na oszacowaniu. Pulsuje. |
 | `Nauka  ● zapisuje sam  ○ najpierw proponuje` | Tryb nauki. Naciśnięcie zmienia wiersz zasad. Pokazywany, gdy projekt ma zasady. |
 | `Limit rozmiaru rdzenia  − 15 KB +` | Limit rozmiaru rdzenia. Naciśnięcie zmienia wiersz zasad. Przygaszony i nie jest przyciskiem, dopóki zasady nie mają takiego wiersza. |
 | `Limit pliku tematycznego  − 25 KB +` | To samo dla pliku tematu. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - to, co można nacisnąć, jest cyjanowe;
   - `●` oznacza używaną wartość, a `○` inną;
   - `▲` znaczy, że coś wymaga uwagi.
-- **Pod każdym skillem** wiersz mówi, co robi z plikami: `tylko czyta: …` (Przegląd), `zapisuje w AGENTS.md/AI/; ► zaproponuj najpierw pyta` (Nauka), `planuje, zapisuje po ► zapisz, z kopią` (Optymalizacja), `proponuje, zapisuje po ► zapisz; nie nadpisuje` (Init).
-- **Co pulsuje:** `► plan` przy ocenie „podzielić”, `► porządek` przy „uporządkować”, `► zapisz` lub `► start` optymalizatora, gdy jego ostatni krok czeka na ciebie. `► całość` nigdy nie pulsuje: rzadko się opłaca.
-- **Dopóki baza wiedzy nie jest skonfigurowana**, blok `Pierwsze kroki` stoi w miejscu skilli:
+- **Pod każdym skillem** wiersz mówi, co robi z plikami: `tylko czyta: …` (Przegląd), `zapisuje w AGENTS.md/AI/; ► zaproponuj najpierw pyta` (Nauka), `dzieli pliki ponad limit lub porządkuje; ► zapisz` i `► całość: redaguje · ≈ $… · rzadko się opłaca` (Optymalizacja), `proponuje, zapisuje po ► zapisz; nie nadpisuje` (Init).
+- **Co pulsuje**, jedno naraz: `► zapisz` lub `► start` optymalizatora, gdy jego ostatni krok czeka na ciebie; w przeciwnym razie `► plan` przy ocenie „podzielić”, `► porządek` przy „uporządkować” (chyba że zostały tylko sprzeczności, które możesz rozstrzygnąć tylko ty), potem `► plan`, gdy plik tematu przekracza swój limit rozmiaru. Gdy optymalizator odpowiedział na przegląd, odpoczywa do następnego przeglądu. Gdy trwa tura Claude, nic nie pulsuje: naciśnięcie tylko czekałoby w kolejce. `► całość` nigdy nie pulsuje: rzadko się opłaca.
+- **Dopóki baza wiedzy nie jest skonfigurowana** (rdzeń z zasadami), blok `Pierwsze kroki` stoi w miejscu skilli:
   - ponumerowane kroki: `► Init`, potem Przegląd, Nauka i Optymalizacja, przygaszone i oznaczone `po Init`, bez przycisku, dopóki init nie zapisze szkieletu;
   - krok do wykonania pulsuje, a wskazówka słowami obok mówi to: `← zacznij tutaj` obok `► Init`, potem `← gdy Claude zaproponuje` obok `► zapisz`;
   - pod `► Init` to, czego szkieletowi brakuje (`brakuje: …`); projekt bez żadnej bazy wiedzy mówi „Nic jeszcze nie trafia do każdej sesji.” nad blokiem;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Czego jeszcze nie ma
 
 - **Bilans optymalizatora to szacunek.** Jego 4 tury na odczyt skalibrowano na dwóch projektach, a jego próbka to osąd modelu, które pliki przeczytałoby każde zadanie. Po podziale sekcja „Topic file reads” przeglądu pokazuje prawdziwe odczyty.
-- **Pliki tematów nie są dzielone,** tylko rdzeń. Za plik tematu płaci się tylko wtedy, gdy zadanie go czyta.
+- **Plik tematu dzieli się tylko w miejscach jego nagłówków.** Sekcji ponad limitem rozmiaru bez podsekcji nie da się podzielić i zostaje w całości; ręczne zgrupowanie jej pod podsekcjami pozwala późniejszemu planowi ją podzielić.
+- **Podział pliku tematu służy bardziej jego limitowi rozmiaru niż tokenom.** Za plik tematu płaci się tylko wtedy, gdy zadanie go czyta, więc jego szacunek jest tylko wskazówką: w naszym drugim projekcie szacunek dla każdego proponowanego podziału był niewielką stratą.
 - **Progi i domyślne limity rozmiaru to wartości z osądu.** Pochodzą z garstki projektów, od pustego do takiego, którego rdzeń urósł ponad 50 KB.
 - **Część przeglądu wykonywana przez model może różnić się między uruchomieniami.** Część wykonywana przez skrypt jest dokładna.

@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Alles sehen. Jeden Agenten steuern.**
+**Alles sehen. Jeden Agenten steuern. Weniger Tokens ausgeben.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Echtzeit-Beobachtbarkeit · Interaktive Agentenverwaltung · Native Terminal-Int
 **Agent Tree // Forge** ist ein Mod (ein Plugin) für [Claude Code](https://claude.com/claude-code), das seinem Terminal ein Live-Seitenpanel hinzufügt. Das Panel zeigt alles, was die aktuelle Sitzung ausführt, als einen Baum: die Hauptunterhaltung, jeden Subagenten und jeden Workflow-Lauf sowie die Aufrufe des Advisors. Jeder kommt mit seinem Modell, Effort, Status, aktuellen Tool und Kontextverbrauch, unter einer Kopfzeile mit dem Kontext der Sitzung, den Nutzungslimits und den Kosten.
 
 **Wofür es gut ist**
-- **Sehen, was Claude während der Arbeit tut:** welche Agenten laufen, auf welchem Modell, was jeder gerade macht und welche fertig sind, warten oder fehlgeschlagen sind.
-- **Das Budget im Blick behalten:** das Kontextfenster, die 5-Stunden- und 7-Tage-Nutzungslimits mit ihren Reset-Zeiten, die geschätzten Kosten und wie oft der Advisor aufgerufen wurde.
-- **Vom Panel aus steuern:** das Modell, den Effort oder den Advisor der Sitzung wechseln, wählen, was neue Subagenten bekommen, einen laufenden Agenten auf ein anderes Modell umstellen, einem Agenten eine Nachricht senden oder die Unterhaltung komprimieren.
-- **Die Anweisungen des Projekts klein und aktuell halten:** Skills, die die Wissensbasis einrichten, prüfen und erweitern, die Claude Code in jede Sitzung lädt, mit einer eigenen Seite im Panel (siehe [Wissensbasis](#wissensbasis)).
-- **Bei jeder Anfrage weniger mittragen:** eine Seite, die misst, was die Sitzung lädt und das Projekt nie nutzt, und die ungenutzten Tools auf einen Druck weglässt (siehe [Token-Diät](#token-diät)).
-- **Komprimieren, wenn es sich lohnt:** ein Hinweis, wenn der Kontext den Anteil erreicht, ab dem eine Komprimierung mehr spart, als sie kostet, oder, mit einem Schalter, die Komprimierung selbst (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)).
+
+**Sieh, wo deine Tokens bleiben. Dann gib weniger davon aus.**
+
+In einer langen Sitzung mit Claude Code bezahlt jede Anfrage erneut für alles, was sie mitträgt: die Anweisungen des Projekts, die Liste der Tools und die ganze Unterhaltung. Agent Tree // Forge zeigt, wohin das Geld geht, und streicht, was nicht gebraucht wird.
+
+| Funktion | Was sie uns gespart hat | Ihr Preis |
+|---|---|---|
+| [Wissensbasis](#wissensbasis): ein kleiner Kern; den Rest liest nur die Aufgabe, die ihn braucht | **20% der Kosten** über eine Woche echter Arbeit ($123 von $604) | die Läufe der Skills, wenn du sie startest |
+| [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle): bei einem 1M-Fenster kommt die Komprimierung bei 50% von selbst | **15–18% der Kosten der Hauptunterhaltungen** beim Nachspielen echter Transcripts (eine Obergrenze) | ein Zusammenfassungsaufruf (bei uns etwa $0.41, von 452k Tokens auf 17k) |
+| [Token-Diät](#token-diät): lässt auf einen Druck weg, was das Projekt nie nutzt | **etwa 4.8k Tokens weniger in jeder Anfrage**, bei uns etwa $9 pro Woche | nichts: sie ruft kein Modell auf |
+
+Die drei kürzen verschiedene Teile einer Anfrage (die Anweisungen, die Unterhaltung, die Liste der Tools), wirken also nebeneinander, aber ihre Anteile beziehen sich auf verschiedene Summen und lassen sich nicht addieren. Die Zahlen stammen aus unserer eigenen Arbeit, und deine können abweichen: deshalb rechnet der Optimierer der Wissensbasis zuerst aus der eigenen Arbeit deines Projekts aus, ob sich eine Aufteilung lohnt. Jede Messung ist öffentlich, mit ihrer Methode, ihren Kosten und ihren Fehlern: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md).
+
+**Sehen und steuern**
+- **Was Claude tut, live:** jeder Agent, Subagent und Workflow-Lauf in einem Baum, mit seinem Modell, Effort, Status und dem Tool, das er gerade ausführt.
+- **Der Verbrauch auf einen Blick:** das Kontextfenster, die 5-Stunden- und 7-Tage-Nutzungslimits mit ihren Reset-Zeiten, die geschätzten Kosten und die Aufrufe des Advisors.
+- **Steuern vom Panel aus:** das Modell, den Effort oder den Advisor der Sitzung wechseln, wählen, was neue Subagenten bekommen, einen laufenden Agenten auf ein anderes Modell umstellen, einem Agenten eine Nachricht senden oder auf einen Druck komprimieren.
+- **Ein festgefahrener Agent:** `↻3` neben einem Agenten, wenn derselbe Fehler dreimal wiederkam, sodass du es siehst, bevor er weitere Tokens verbrennt.
+- **Die Anweisungen des Projekts, aktuell gehalten:** Skills, die die Wissensbasis, die Claude Code in jede Sitzung lädt, einrichten, prüfen und aus der Arbeit selbst erweitern.
 
 **Wo und womit**
 - Claude Code 2.1.328 oder neuer, in seiner Terminal-Oberfläche, unter Windows, macOS oder Linux. Es läuft auf der Mods-API von Claude Code, die ein früher Zugang ist und sich zwischen Versionen ändern kann.
 - Das Panel dockt im Vollbildmodus neben dem Chat an, wenn das Terminal breit genug ist (etwa 110 Spalten); sonst öffnet es `/tree` (siehe [Das Panel erscheint nicht?](#das-panel-erscheint-nicht-tippe-tree)).
 - Seine Oberfläche spricht 24 Sprachen. Es gibt sie im Sci-Fi-Look, dem Forge HUD, oder in einem klassischen, mit optionalen Tönen und Benachrichtigungen.
 
-Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ein Tool, das die Token-Diät weglässt, ebenfalls nur auf deinen Druck). Es macht keine eigenen Modellaufrufe: die Skills der Wissensbasis und `/compact` laufen in deiner Sitzung, wenn du sie drückst, oder, mit einer von drei Optionen, die standardmäßig aus sind, wenn der Mod einen Skill startet oder an der Schwelle komprimiert. Sein einziger Netzwerkaufruf ist eine tägliche Prüfung auf sein eigenes Update, die du abschalten kannst (siehe [Updates](#updates) und [PRIVACY.md](../PRIVACY.md)).
+Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ein Tool, das die Token-Diät weglässt, ebenfalls nur auf deinen Druck). Es macht keine eigenen Modellaufrufe: die Skills der Wissensbasis und `/compact` laufen in deiner Sitzung, wenn du sie drückst, wenn der Mod an der Schwelle komprimiert (standardmäßig an; ein Schalter schaltet es aus), oder, mit einer von zwei Optionen, die standardmäßig aus sind, wenn der Mod einen Skill startet. Sein einziger Netzwerkaufruf ist eine tägliche Prüfung auf sein eigenes Update, die du abschalten kannst (siehe [Updates](#updates) und [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Es beobachtet und ändert nichts, es sei denn, du wählst im Panel etwas aus (ei
 Was sich in jeder Version geändert hat, die neueste zuerst, steht in [RELEASE_NOTES.md](RELEASE_NOTES.de.md). Die Anleitungen zu den Skills der Wissensbasis, zur Token-Diät und zur Seite des Kontexts liegen ebenfalls in [`docs/`](./): [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md), [TOKEN_DIET.md](TOKEN_DIET.de.md), [CONTEXT.md](CONTEXT.de.md), und wie wir messen, was sie sparen, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md).
 
 ## Im Einsatz
+
+**Video.** Ein kurzes Video mit englischem Kommentar zeigt den Agentenbaum bei der Arbeit. Ein Klick auf das Bild öffnet es auf YouTube. Die Wissensbasis, die Token-Diät und die Seite des Kontexts haben je ein Video in ihrem eigenen Abschnitt weiter unten.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: der Agentenbaum, 1 Minute 24 Sekunden"></a></p>
+
+**Der Baum** (1:24). Jeder Agent in einem Baum, die Kopfzeile, ein Agent, der auf Genehmigung wartet oder an einem Fehler hängt, Steuerung aus dem Panel, ein Workflow-Lauf.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Das Forge HUD, während Claude arbeitet: die Kopfzeile mit Modell, Kontext, Limits und Advisor; der Agentenbaum mit einem Kometen, der seine Linien hinunterläuft; das Log, das seine neueste Zeile tippt"></p>
 
@@ -129,11 +148,11 @@ Der Mod beobachtet. Er ändert nur etwas, wenn du es im Panel wählst:
 - eine Nachricht, die du aus dem Panel an einen Agenten sendest, und den Effort, mit dem sie geht;
 - die eigenen Optionen des Mods, auf seiner Optionsseite (so, wie `/config` sie setzt);
 - eine Komprimierung der Unterhaltung, sobald du sie in ihrem Panel bestätigst (er führt `/compact` aus, als getippt; eine laufende Runde hält sie bis zu ihrem Ende zurück);
-- eine Komprimierung an der Schwelle, die du setzt, nur mit eingeschaltetem Schalter `Selbst` (standardmäßig aus; siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle));
+- eine Komprimierung an der Schwelle, die du setzt, mit eingeschaltetem Schalter `Selbst` (standardmäßig an; ausgeschaltet kommt stattdessen ein Hinweis; siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle));
 - ein Skill der Wissensbasis, über das `►` seiner Seite (er führt den Skill aus, als getippt);
 - die zwei Einstellungen der Richtlinie der Wissensbasis eines Projekts (`AI/README.md`): der Lernmodus und die Größenlimits, jeweils mit einer Sicherung zuvor.
 
-Nur drei Optionen, alle standardmäßig aus, lassen den Mod etwas selbst starten: zwei einen Skill der Wissensbasis (siehe [Wissensbasis](#wissensbasis)), eine eine Komprimierung (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)). Jeder andere Hook reicht sein Ereignis unverändert weiter, ebenso ein Fehler im Mod.
+Nur drei Optionen lassen den Mod etwas selbst starten: zwei einen Skill der Wissensbasis, beide standardmäßig aus (siehe [Wissensbasis](#wissensbasis)), und eine eine Komprimierung, standardmäßig an (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)). Jeder andere Hook reicht sein Ereignis unverändert weiter, ebenso ein Fehler im Mod.
 
 ## Aussehen und Ton
 
@@ -242,7 +261,7 @@ Sie werden auf der Optionsseite des Panels (`o`) oder über `/config` gesetzt; b
 | Token-Diät: Schleifenzeichen | an | `↻n` neben einem Agenten, wenn derselbe Fehler in seinen letzten 40 Aufrufen n-mal wiederkam; es beobachtet nur |
 | Token-Diät: Tools weglassen | an | Schlägt die Tools und MCP-Server vor, die das Projekt nie nutzte; `► weglassen` nimmt eines aus den Sitzungen dieses Projekts, `↺ zurückholen` bringt es zurück. Aus: nichts vorgeschlagen oder weggelassen |
 | Komprimierung: Schwelle | 50 | Am Ende einer Runde, ab diesem Anteil (%) des Kontextfensters, sagt das Panel, dass sich Komprimieren lohnt: das `▾` der Kopfzeile pulsiert, ein Ton und ein Toast einmal. 20 bis 90 in Schritten von 5, oder aus; nie, bevor der Kontext seit der letzten Basis um 200k Tokens gewachsen ist (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)) |
-| Komprimierung: Selbst | aus | An der Schwelle führt der Mod am Ende der Runde `/compact` selbst aus, statt des Hinweises; nie, solange ein Subagent oder ein Workflow-Lauf arbeitet. Es kostet einen Zusammenfassungsaufruf, und Details gehen verloren |
+| Komprimierung: Selbst | an | An der Schwelle führt der Mod am Ende der Runde `/compact` selbst aus, statt des Hinweises; nie, solange ein Subagent oder ein Workflow-Lauf arbeitet. Es kostet einen Zusammenfassungsaufruf, und Details gehen verloren |
 | Komprimierung: Toast | an | Der Toast des Hinweises, einmal je Zyklus; keiner, während der Mod selbst komprimiert. Sein Ton ist auf der Tonseite (`Komprimierung`) |
 
 ### Global oder nur diese Sitzung
@@ -262,7 +281,7 @@ Was das Panel setzt und wie lange es gilt:
 | **Nur diese Sitzung** | das Modell und der Effort, die neue Subagenten bekommen (`Agenten  Modell: ▾auto   Effort: ▾auto`) | der eigene Speicher des Mods, nach Sitzung: ein `/resume` bringt sie zurück, eine neue Sitzung startet auf `auto` |
 | | ein laufender Subagent, auf ein anderes Modell umgestellt | dieser Agent, solange er läuft |
 | | der Effort, der mit einer Nachricht an einen Subagenten gesendet wird | die nächsten Anfragen dieses Agenten |
-| | die Einstellungen der Komprimierung, wo auf der Seite des Kontexts `Diese Sitzung` gilt | die Aufzeichnung der Sitzung: ein `/resume` bringt sie zurück; eine neue Sitzung startet mit den globalen |
+| | die Einstellungen der Komprimierung, wo auf der Seite des Kontexts `Diese Sitzung` gilt (der Standard) | die Aufzeichnung der Sitzung: ein `/resume` bringt sie zurück; eine neue Sitzung startet mit einer Kopie der globalen |
 | | die geöffneten oder eingeklappten Workflow-Läufe, die gezeigte Ansicht (Baum, eine Hilfe, eine Seite) | bis die Sitzung endet |
 
 ## Updates
@@ -287,9 +306,13 @@ Claude Code lädt die Anweisungsdatei eines Projekts (`CLAUDE.md` und was sie im
 - **`forge-kb-init`** richtet einen kleinen Kern (`AGENTS.md`) ein, mit einer Karte von Themendateien, die eine Aufgabe nur liest, wenn sie sie braucht, einer Richtlinie und einer Lernregel. Es stellt einige Fragen, schlägt die Dateien vor und schreibt sie erst, nachdem du genehmigt hast. Es überschreibt nie.
 - **`forge-kb-check`** prüft die Größe, Wiederholungen, veralteten Text, Widersprüche und tote Verweise und sagt, ob man es so lassen, aufräumen oder aufteilen soll. Es liest nur.
 - **`forge-kb-learn`** behält, was eine Sitzung lehrte, nach einer strengen Messlatte und mit Belegen. Es schreibt von selbst und protokolliert es, oder schlägt erst vor, wie es die Richtlinie des Projekts sagt.
-- **`forge-kb-optimize`** teilt den Kern auf, wo es sich lohnt: es schätzt zuerst, aus den eigenen jüngsten Aufgaben des Projekts, was den Kern verlässt gegen das, was die Aufgaben zurücklesen würden, und verschiebt den Text wortwörtlich nur dort, wo die Bilanz sich lohnt. Es räumt auch auf, was die Prüfung fand, und geht auf Wunsch jede Zeile durch. Es schreibt erst nach deiner Genehmigung, mit einer Sicherung.
+- **`forge-kb-optimize`** teilt den Kern auf, wo es sich lohnt: es schätzt zuerst, aus den eigenen jüngsten Aufgaben des Projekts, was den Kern verlässt gegen das, was die Aufgaben zurücklesen würden, und verschiebt den Text wortwörtlich nur dort, wo die Bilanz sich lohnt. Es teilt auch die Themendateien auf, die über ihrem Größenlimit liegen, eine Ebene tief und nach Abschnitten, räumt auf, was die Prüfung fand, und geht auf Wunsch jede Zeile durch. Es schreibt erst nach deiner Genehmigung, mit einer Sicherung.
 
 Drücke `t`, dann `Wissensbasis`. Die Seite zeigt, was jede Sitzung lädt, das Urteil der letzten Prüfung und was sich seitdem geändert hat, mit einer Schaltfläche für jeden Skill, und den Lernmodus und die Größenlimits der Richtlinie. Solange die Wissensbasis nicht eingerichtet ist, nummeriert ein Block `Erste Schritte` an ihrer Stelle die Schritte und markiert den, der dran ist. Ein Lauf ist eine gewöhnliche Runde deiner Sitzung und kostet Tokens. Nichts läuft von selbst, wenn du nicht eine von zwei Optionen einschaltest.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: die Wissensbasis, 1 Minute 19 Sekunden"></a></p>
+
+**Die Wissensbasis** (1:19). Init fragt und schlägt vor, eine Prüfung fällt ihr Urteil, die Arbeit erweitert sie, und der Optimierer plant eine Aufteilung.
 
 Alles dazu, von der ersten Einrichtung bis zu den Urteilen, steht in [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.de.md).
 
@@ -301,16 +324,24 @@ Jede Anfrage trägt die Tools der Sitzung, die Liste der Tools, die sie bei Beda
 - **Das Schleifenzeichen:** `↻3` neben einem Agenten, wenn derselbe Fehler in seinen letzten Aufrufen dreimal wiederkam. Es beobachtet nur.
 - **Kein Modellaufruf, keine Tokens, keine geschriebene Datei.** Die Arbeitsfläche, deine eigenen Tools und das Web werden nie vorgeschlagen.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: die Token-Diät, 1 Minute 34 Sekunden"></a></p>
+
+**Die Token-Diät** (1:34). Was jede Anfrage mitträgt, das Projekt aber nie nutzt: mit einem Druck weggelassen und ebenso leicht zurückgegeben.
+
 Drücke `t`, dann `Token-Diät`. Alles dazu steht in [TOKEN_DIET.md](TOKEN_DIET.de.md).
 
 ## Komprimierung ab einer Schwelle
 
 Jede Anfrage liest die ganze Unterhaltung aus dem Prompt-Cache. Bei einem 1M-Fenster kann eine Unterhaltung auf Hunderttausende Tokens wachsen, bevor Claude Code sie selbst komprimiert (nahe am Limit des Fensters oder nach etwa einer Stunde Leerlauf), und jede Anfrage bezahlt für alles davon. Eine Komprimierung hinterlässt stattdessen eine Zusammenfassung, sodass die Anfragen danach weniger mittragen.
 
-- **Standardmäßig ein Hinweis:** am Ende einer Runde, wo der Kontext die Schwelle erreicht hat (standardmäßig 50%), pulsiert das `▾` der Kopfzeile, die Seite des Kontexts sagt, was Komprimieren jetzt pro Anfrage spart, und ein Ton und ein Toast kommen einmal. Du entscheidest: die Zeile `Kontext` der Seite komprimiert nach einer Bestätigung.
-- **Selbst, mit einem Schalter:** mit eingeschaltetem `Selbst` (standardmäßig aus) führt der Mod `/compact` am Ende dieser Runde selbst aus, ohne Ton oder Toast.
+- **Standardmäßig selbst:** am Ende einer Runde, wo der Kontext die Schwelle erreicht hat (standardmäßig 50%), führt der Mod `/compact` selbst aus, ohne Ton oder Toast; das Log vermerkt es.
+- **Ein Hinweis, mit einem Schalter:** mit ausgeschaltetem `Selbst` pulsiert stattdessen das `▾` der Kopfzeile, die Seite des Kontexts sagt, was Komprimieren jetzt pro Anfrage spart, und ein Ton und ein Toast kommen einmal. Du entscheidest: die Zeile `Kontext` der Seite komprimiert nach einer Bestätigung.
 - **Nur, wo es sich lohnt:** nie, bevor der Kontext seit der letzten Basis um 200k Tokens gewachsen ist (was eine Anfrage direkt nach der letzten Komprimierung mittrug), nie über 90% (die eigene von Claude Code kommt zuerst), nicht, solange ein Subagent oder ein Workflow-Lauf arbeitet, und nicht innerhalb von 10 Minuten nach der letzten Komprimierung. Bei einem 200k-Fenster trifft das fast nie zu, und dort genügt die eigene Komprimierung von Claude Code.
-- **Global oder diese Sitzung:** die Einstellungen sind die globalen Optionen (`/config`) oder die eigenen dieser Sitzung. Eine Sitzung startet mit beiden gleich und behält sie über ein `/resume`; eine Änderung in einer anderen Sitzung erreicht nur neue.
+- **Global oder diese Sitzung:** die Einstellungen sind die eigenen dieser Sitzung (der Standard) oder die globalen Optionen (`/config`). Eine Sitzung startet mit beiden gleich und behält sie über ein `/resume`. Eine Änderung auf der Seite bleibt in dieser Sitzung; um sie für neue Sitzungen zu ändern, wähle zuerst `Global` oder setze sie in `/config`.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: die Seite des Kontexts, 1 Minute 4 Sekunden"></a></p>
+
+**Die Seite des Kontexts** (1:04). Wo die Unterhaltung steht, eine Komprimierung an der Schwelle am Ende einer Runde oder nur ein Hinweis.
 
 Eine Komprimierung kostet einen Zusammenfassungsaufruf, und Details gehen verloren: Claude liest womöglich Dateien erneut. Drücke `t`, dann `Kontext`. Alles dazu steht in [CONTEXT.md](CONTEXT.de.md); wie wir sie an echten Transcripts bewertet haben, in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md#komprimierung-ab-einer-schwelle).
 
@@ -320,7 +351,7 @@ Wir arbeiten an Wegen, weniger Tokens auszugeben, ohne schlechtere Antworten zu 
 
 - **Die Optimierung der Wissensbasis** hält klein, was jede Sitzung lädt: einen Kern und Themendateien, die nur gelesen werden, wenn eine Aufgabe sie braucht. Die Einrichtung, die Prüfung, das Lernen und der Optimierer kommen mit dem Mod (siehe [Wissensbasis](#wissensbasis)); die Methode funktioniert auch von Hand.
 - **Die Token-Diät** misst, was jede Anfrage mitträgt, das ein Projekt nie nutzt, und lässt die ungenutzten Tools auf einen Druck weg (siehe [Token-Diät](#token-diät)).
-- **Die Komprimierung ab einer Schwelle** sagt, wann sich das Komprimieren der Unterhaltung lohnt, oder komprimiert mit einem Schalter (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)).
+- **Die Komprimierung ab einer Schwelle** komprimiert die Unterhaltung, sobald sich das Komprimieren lohnt (standardmäßig an), oder sagt, mit ausgeschaltetem Schalter, wann es sich lohnt (siehe [Komprimierung ab einer Schwelle](#komprimierung-ab-einer-schwelle)).
 - **Delegationshinweise** sind noch im Forschungsstadium. Wenn sich eine Aufgabe aufteilen lässt, würde das Modell Teile davon an Subagenten übergeben, jeden auf einem Modell und einer Effort-Stufe, die zum Teil passen.
 
 Wir dokumentieren es offen: die Methode, die Messungen, die Kosten und die Fehler stehen in [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.de.md).

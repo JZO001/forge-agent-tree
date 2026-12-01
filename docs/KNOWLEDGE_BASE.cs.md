@@ -2,6 +2,8 @@
 
 > **Nové ve 0.2.0.** Čtyři skilly a stránka v panelu zakládají, kontrolují, rozvíjejí a optimalizují instrukce, které Claude Code načítá do každé relace projektu. Běží, jen když je spustíte, nebo když zapnete jednu ze dvou voleb, které jsou ve výchozím stavu vypnuté. Části, které ještě nejsou postavené, jsou uvedeny v [Co zatím neumí](#co-zatím-neumí).
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Video: znalostní báze, 1 minuta 19 sekund"></a><br>Video o délce 1:19 s anglickým komentářem.</p>
+
 Claude Code načítá instrukční soubor projektu do každé relace. Je to `CLAUDE.md` spolu se všemi soubory, které importuje. Každý univerzální subagent i každý agent workflow ho načítá znovu. Takový soubor má sklon růst, až je většina z něj o jiných úkolech, než je ten právě řešený.
 
 Znalostní báze ho udržuje malý. Má dvě části:
@@ -67,12 +69,13 @@ AI/
 1. **Nainstalujte mod** (viz [README](README.cs.md#instalace)). Skilly jsou jeho součástí.
 2. **Otevřete stránku.** Ve složce projektu otevřete panel a stiskněte `t` (stránka optimalizací). Dokud není znalostní báze nastavena, její řádek říká `nenastaveno · ← začněte zde ▸`. Stiskněte ho.
    - Nebo napište `/forge-agent-tree:forge-kb-init`: Claude Code uvádí skilly pod názvem pluginu.
-3. **Postupujte podle bloku `První kroky`.** Číslují kroky a označí ten, který je na řadě: krok pulzuje a výzva vedle něj to říká (`← začněte zde`). Kontrola, Učení a Optimalizace se otevřou, až Init zapíše rámec.
+3. **Postupujte podle bloku `První kroky`.** Číslují kroky a označí ten, který je na řadě: krok pulzuje a výzva vedle něj to říká (`← začněte zde`). Kontrola, Učení a Optimalizace se otevřou, až Init zapíše rámec: jádro se zásadami. Počítá se i jádro bez pravidla učení; stránka pak říká, že se Claude učí jen na požádání.
 4. **Stiskněte `► Init`.**
    - Projde projekt a v jedné zprávě položí pár otázek. Každou lze přeskočit a „výchozí hodnoty“ jsou také odpověď.
    - Pak navrhne soubory: jejich strom, účel a spouštěč každého souboru a koncept jádra. Zatím nic nezapíše.
 5. **Schvalte.** Přečtěte si návrh a stiskněte `► zapsat` (pulzuje, `← až Claude navrhne`), nebo spusťte skill znovu se `write`.
    - `► zapsat` se objeví, jakmile skončí kolo initu, i po jeho otázkách: stránka nepozná otázky od návrhu. Stiskněte ho, až Claude soubory navrhne.
+   - Pokud `write` nic nezapsal, `► zapsat` se jednou vrátí, pro případ, že Claude místo toho navrhl. Druhý `write`, který nic nezapíše, znamená, že nebylo co zapsat, a tlačítko se už nevrátí.
    - Proč druhý stisk: oprávnění skillu trvají jen po kolo, v němž byl spuštěn.
    - Funguje i prosté „ano“, ale pak se vás Claude Code před každým zápisem ptá na povolení.
 6. **Od té chvíle** se ukazuje celá stránka:
@@ -155,6 +158,12 @@ Zkontroluje jádro a soubory témat a vydá verdikt.
 - **Poslední čtyři verdikty platí,** když je jádro v limitu velikosti, nebo nad ním, ale s méně než polovinou k dělení.
 - **Prahy** (5, 10 a polovina) jsou odhadnuté hodnoty. Byly nastaveny na hrstce projektů a platí stejně pro každý projekt.
 
+**Co nechává mimo verdikt** (nové ve 0.2.1):
+- **Nadpisy a hlavičkový řádek rozděleného souboru** se nepočítají jako opakování: dělení nechává nadpis přesunuté sekce na jejím starém místě záměrně.
+- **Nález ponechaný záměrně:** nález, který úklid optimalizátoru ponechal, jak je, i s důvodem, se zaznamená do `AI/.kb/kept.json`. Zpráva ho uvádí pod „Kept on purpose“ a verdikt ho vynechává, dokud se jeho text nezmění. Verdikt se tak ustálí po jednom úklidu.
+- **Odkaz přes staré místo přesunuté sekce** tam stále vede díky ukazateli ponechanému na jejím místě. Zpráva ho uvádí pro úklid, který ho může nasměrovat na nový soubor.
+- **Soubory témat nad svým limitem velikosti** se uvádějí s krokem, který je rozdělí (`plan` optimalizátoru). Soubor, který plán ponechal celý, se uvádí zvlášť, s důvodem.
+
 **Odhadovaná úspora.** Zpráva také odhaduje, co by dělení ušetřilo. Přehraje zaznamenanou interaktivní práci projektu z místních přepisů Claude Code, jako by část jádra, kterou lze dělit, už byla v souborech témat.
 - Je to projekce, ne měření, a verdikt na ní nezávisí.
 - Projekt bez historie dostane zisk na událost (požadavek z cache, studený start, nový agent) a příkladový den, označené jako takové.
@@ -203,10 +212,10 @@ Zkontroluje jádro a soubory témat a vydá verdikt.
 
 ### forge-kb-optimize: rozdělit, kde se to vyplatí, a uklidit
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Dělá dvě věci a zapisuje, jen po vašem schválení:
-1. **Rozdělení:** přesune z jádra do souborů témat, doslova, co potřebují jen některé úkoly, kde se bilance vyplatí.
+1. **Rozdělení:** přesune z jádra do souborů témat, doslova, co potřebují jen některé úkoly, kde se bilance vyplatí. Rozdělí také soubory témat, které jsou nad svým limitem velikosti.
 2. **Úklid:** opraví, co kontrola našla (opakování, zastaralý text, mrtvé odkazy), nebo, na požádání, projde každý řádek.
 
 **Proč nejdřív odhaduje.** Přesun textu z jádra ušetří jeho tokeny při každém požadavku relace, která ho nečte. Relace, která ho čte, zaplatí tokeny souboru zpět a každé čtení si vyžádá další kola, z nichž každé znovu čte celý kontext. V našich zkouškách dělení u jednoho projektu ušetřilo 20 % a u jiného stálo o 15 % víc: tam z jádra odešlo málo a většina úkolů nové soubory četla zpět jeden po druhém. Optimalizátor proto před jakýmkoli návrhem odhadne bilanci a nenavrhne nic, když se nevyplatí.
@@ -224,16 +233,25 @@ Dělá dvě věci a zapisuje, jen po vašem schválení:
 
 Zpráva (`AI/.kb/optimize-<time>.md`) uvádí jádro před a po, nové soubory s jejich spouštěči a podíly, co zůstává v jádru a proč, a bilanci. Neukazuje text žádné úlohy, jen počty a podíly.
 
-**`write`** je schválení: spusťte skill znovu se `write`, nebo stiskněte `► zapsat`. Práci dělá skript, bez modelu:
+**Soubory témat nad svým limitem velikosti** (nové ve 0.2.1). `plan` bere také každý soubor tématu, který je nad svým limitem velikosti, pokud ho některý plán neponechal celý:
+- **Model pracuje z osnovy souboru:** z jeho sekcí, a sekci nad limitem vidí jako její úvodní část a její podsekce. Část čte jen tam, kde nadpis neřekne dost, nikdy celý soubor.
+- **Jedna úroveň, žádný strom.** Nový soubor stojí vedle svého rodiče a mapa jádra ho jmenuje v řádku rodiče, s tím, kdy ho číst: „Před dialogem čtěte také `AI/FRONTEND_DIALOGS.md`.“ Nadpis přesunuté sekce zůstane na starém místě a pod ním „Moved word for word to `FRONTEND_DIALOGS.md` on …“, takže staré odkazy tam stále vedou.
+- **O tom, co se navrhne, rozhoduje limit velikosti; odhad jen informuje.** Každá položka říká, kolik tokenů za relaci by dělení ušetřilo nebo stálo, v ceně čtení z cache. Soubor tématu se platí, jen když ho úloha čte, takže u velké znalostní báze dělení často ušetří málo a zpráva to říká: „proposed for the size limit“.
+- **Místo v jádru.** Každý nový soubor přidá do mapy jádra větu, při každém požadavku. Model se dozví, kolik místa jádru zbývá, a dá přednost několika širším souborům před mnoha úzkými. Zpráva u každé položky uvádí velikost jádra: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB“.
+- **Ponecháno celé:** soubor, který se rozdělit nedá (jedna sekce bez podsekce nebo archiv, který žádná úloha nečte), zůstane celý, s důvodem. Dělení, které by soubor nechalo nad limitem, ho buď rozdělí dál, nebo řekne, proč ten soubor zůstává celý. Soubor, jehož dělení vynecháte z čísel, zůstane celý také, na vaše slovo. Každý se zaznamená do `AI/.kb/kept.json` a znovu se nenavrhne, dokud nevyroste o desetinu. Chcete-li ho naplánovat znovu, jmenujte ho: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. Zprávy ten příkaz vypisují vedle každého souboru ponechaného celého.
+
+**`write`** je schválení: spusťte skill znovu se `write`, nebo stiskněte `► zapsat`. Chcete-li ponechat jen některé položky, zadejte jejich čísla: `write 2,4` nebo `write 1-5`. Cokoli, co není číslo ani rozsah, se odmítne a nic se nezapíše. Práci dělá skript, bez modelu:
 - nejdřív záloha;
 - bloky se přesouvají doslova, pod nadpisy, pod nimiž stály; každý nový soubor začíná svým názvem a řádkem, kdy ho číst; mapa dostane jeden řádek na soubor, jen se souborem a jeho spouštěčem;
 - každý soubor si ponechá své konce řádků;
 - **kontrola řádků:** každý řádek starého jádra musí být v nových souborech slovo od slova. Při chybě či chybě hlídače se zápis vrátí a záloha se obnoví;
-- nezapíše nic, pokud se znalostní báze od plánu změnila.
+- nezapíše nic, pokud se znalostní báze od plánu změnila;
+- po dělení souboru tématu vypíše odkazy, které vedou na přesunutou sekci přes její staré místo (příští úklid nabídne je nasměrovat na nový soubor), a soubory mimo znalostní bázi, které rozdělený soubor jmenují, například příkaz nebo agent, ke kontrole ručně.
 
 **`tidy`** vychází z nálezů poslední kontroly. Pokud je kontrola starší než poslední změna znalostní báze, nejdřív si vyžádá kontrolu.
 - Model ke každému nálezu navrhne úpravu: přesný starý text, nový text, druh a proč.
-- **Nikdy** nevymyslí pravidlo, neoslabí „musí“ ani neodstraní rozhodnutí člověka či řádek „nebudeme dělat“. Rozhodnutí o návrhu zůstává, i kde ho kód provádí. Rozpor se vypíše pro vás, nikdy se nevyřeší.
+- **Nikdy** nevymyslí pravidlo, neoslabí „musí“ ani neodstraní rozhodnutí člověka či řádek „nebudeme dělat“. Rozhodnutí o návrhu zůstává, i kde ho kód provádí. Rozpor se vypíše pro vás, nikdy se nevyřeší. Kde je jednou jeho stranou řádek učení v zásadách, vyřeší ho řádek `Učení` na stránce jedním stiskem.
+- **Nález může ponechat, jak je,** s důvodem: například dva záznamy stejné podoby, které zaznamenávají různé věci. `tidy write` ho zaznamená a kontrola ho vynechává, dokud se jeho text nezmění.
 - Dostanete očíslovaný seznam. `tidy write`, s čísly k ponechání (žádné: všechna), nebo `► zapsat`, je použije: záloha, každá úprava jen tam, kde její starý text stojí právě jednou, přehrání logu (úpravy použité na starý text musejí dát přesně nový text), hlídač a záznam změn (`AI/.kb/changes-<time>.md`).
 
 **`tidy full`** je pečlivý průchod každým řádkem každého souboru, jen na požádání: jeden subagent na soubor, se stejnými pravidly a ještě jednou kontrolou, že každý starý řádek je buď zachován, nebo vysvětlen úpravou.
@@ -241,7 +259,7 @@ Zpráva (`AI/.kb/optimize-<time>.md`) uvádí jádro před a po, nové soubory s
 - **Co stojí:** asi $3–6 za 115 KB znalostní báze, za větší víc. Nad 200 KB se nejdřív zastaví s odhadem a `tidy full go` (nebo `► spustit` na stránce) ho spustí.
 - **Na co si dát pozor:** přečtěte si očíslovaný seznam, než ho schválíte. Přepisuje text a o rozporech rozhodujete vy.
 
-**Co nedělá:** nedělí soubor tématu (jen jádro), nedělá commit a neběží sám: nespouští ho žádná volba.
+**Co nedělá:** nevytváří strom (každý soubor tématu zůstává o jednu úroveň pod mapou jádra), nedělá commit a neběží sám: nespouští ho žádná volba. Celý průchod jen přeformulovává: nic nedělí.
 
 ## Důkazy pro pravidla
 
@@ -292,15 +310,15 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 | Řádek | Co ukazuje |
 |---|---|
 | `Vždy načteno` | Soubory jádra, jejich velikost a odhad jejich tokenů. Pod tím `▲ nad limitem velikosti 15 KB`, když je jádro nad svým limitem. |
-| `Soubory témat` | Kolik jich je, kde a jejich velikost. `▲ 1 nad 25 KB`, když je soubor nad svým limitem. |
-| `Minulá kontrola` | Verdikt s jeho znakem a kdy proběhla. Pod tím odhadovaná úspora, `samočinně · ≈$0.31`, když kontrolu spustil mod sám, a [důkazy pro pravidla](#důkazy-pro-pravidla) (`pravidla  12 sledovaných · ▲ 1 sporná`), kde učení zapsalo detektory. |
+| `Soubory témat` | Kolik jich je, kde a jejich velikost. `▲ 1 nad 25 KB`, když je soubor nad svým limitem; soubor, který plán ponechal celý, se nepočítá, dokud nevyroste o desetinu. |
+| `Minulá kontrola` | Verdikt s jeho znakem a kdy proběhla. Pod tím odhadovaná úspora, `samočinně · ≈$0.31`, když kontrolu spustil mod sám, a [důkazy pro pravidla](#důkazy-pro-pravidla) (`pravidla  12 sledovaných · ▲ 1 sporná`), kde učení zapsalo detektory. Rozpor pod ním stojí jako `▲ 1 rozpor · rozhodnutí je na vás`; kde je jednou jeho stranou řádek učení v zásadách, další řádek říká, že ho řádek `Učení` vyřeší jedním stiskem. Dokud rozpor trvá, verdikt se nikdy neoznačí jako hotový. |
 | `Mezitím změněno` | Soubory upravené od zaznamenání znalostní báze a nové (`+AI/x.md`). `▲ nová sekce na konci: …`, když jádro vyrostlo na svém konci, což není místo pro nové poznatky. |
 | `Kontrola  ► rychlá  ► důkladná` | Spustí kontrolu. |
 | `Učení  ► hned  ► navrhnout` | Spustí učení. `► hned` zapisuje nebo vypisuje, jak říká režim projektu. Pod tím je poslední záznam logu učení (`naposled: ✓ 3 záznamy`, nebo `naposled: nic se neuložilo`). |
-| `► Init` | Spustí init. Vedle něj `✓ rámec je úplný`, nebo co rámci chybí (`chybí: zásady, …`). |
+| `► Init` | Spustí init. Vedle něj `✓ rámec je úplný`, nebo co rámci chybí (`chybí: zásady, …`). Jádro bez pravidla učení to říká modře pod ním: Claude se pak učí jen na požádání a `► Init` pravidlo doplní. |
 | `► zapsat` | Objeví se, jakmile v této relaci skončil `► Init` nebo `► navrhnout`, a schvaluje, co navrhl. |
-| `Optimalizace  ► plán  ► úklid  ► celé` | Spustí optimalizátor: plán dělení s jeho bilancí, úklid z poslední kontroly, nebo celý průchod. Pod tím odhad celého průchodu z velikosti znalostní báze a poslední krok (`naposled: ▲ plán: rozdělit · 89.5 KB → 10.3 KB · ≈ +50%`, `naposled: ✓ zapsané úpravy: 2`). Její tlačítka čekají na první kontrolu. |
-| `► zapsat`, `► spustit` (Optimalizace) | Schválení, na které čeká poslední krok optimalizátoru: `► zapsat` po plánu, který říká rozdělit, nebo po seznamu úprav; `► spustit` pro celý průchod, který se zastavil u odhadu. Pulzuje. |
+| `Optimalizace  ► plán  ► úklid  ► celé` | Spustí optimalizátor: plán, který rozdělí jádro a soubory témat nad jejich limitem, úklid z poslední kontroly, nebo celý průchod, který jen přeformulovává. Pod tím odhad celého průchodu z velikosti znalostní báze a poslední krok (`naposled: ▲ plán: rozdělit · 89.5 KB → 10.3 KB · ≈ +50%`, `naposled: ▲ plán: rozdělit 5 témat do 7 souborů`, `naposled: ✓ zapsané úpravy: 2`, `naposled: ▲ ponechané nálezy ke schválení: 31`, `naposled: není co opravit · 1 rozpor na vás`). Její tlačítka čekají na první kontrolu. |
+| `► zapsat`, `► spustit` (Optimalizace) | Schválení, na které čeká poslední krok optimalizátoru: `► zapsat` po plánu, který říká rozdělit, po seznamu úprav nebo po nálezech ponechaných, jak jsou; `► spustit` pro celý průchod, který se zastavil u odhadu. Pulzuje. |
 | `Učení  ● zapisuje sám  ○ nejdřív navrhne` | Režim učení. Stisk mění řádek zásad. Ukazuje se, jakmile má projekt zásady. |
 | `Limit velikosti jádra  − 15 KB +` | Limit velikosti jádra. Stisk mění řádek zásad. Ztlumený a není tlačítkem, dokud zásady takový řádek nemají. |
 | `Limit tematického souboru  − 25 KB +` | Totéž pro soubor tématu. |
@@ -312,9 +330,9 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
   - co lze stisknout, je azurové;
   - `●` značí používanou hodnotu a `○` jinou hodnotu;
   - `▲` znamená, že něco potřebuje pohled.
-- **Pod každým skillem** řádek říká, co dělá se soubory: `jen čte: …` (Kontrola), `zapisuje do AGENTS.md či AI/; ► navrhnout se nejdřív ptá` (Učení), `naplánuje, píše po ► zapsat, se zálohou` (Optimalizace), `navrhne, zapíše po ► zapsat; nikdy nepřepisuje` (Init).
-- **Co pulzuje:** `► plán` u verdiktu „rozdělit“, `► úklid` u „uklidit“, `► zapsat` či `► spustit` optimalizátoru, dokud jeho poslední krok čeká na vás. `► celé` nikdy nepulzuje: vyplatí se zřídka.
-- **Dokud není znalostní báze nastavena,** na místě skillů stojí blok `První kroky`:
+- **Pod každým skillem** řádek říká, co dělá se soubory: `jen čte: …` (Kontrola), `zapisuje do AGENTS.md či AI/; ► navrhnout se nejdřív ptá` (Učení), `rozdělí soubory nad limitem či uklidí; ► zapsat` a `► celé: jen formulace · ≈ $… · vyplatí se zřídka` (Optimalizace), `navrhne, zapíše po ► zapsat; nikdy nepřepisuje` (Init).
+- **Co pulzuje**, vždy jen jedno: `► zapsat` či `► spustit` optimalizátoru, dokud jeho poslední krok čeká na vás; jinak `► plán` u verdiktu „rozdělit“, `► úklid` u „uklidit“ (pokud nezbývají jen rozpory, které můžete vyřešit jen vy), pak `► plán`, kde je soubor tématu nad svým limitem velikosti. Jakmile optimalizátor na kontrolu odpověděl, odpočívá až do další kontroly. Zatímco Claude pracuje, nic nepulzuje: stisk by jen čekal ve frontě. `► celé` nikdy nepulzuje: vyplatí se zřídka.
+- **Dokud není znalostní báze nastavena** (jádro se zásadami), na místě skillů stojí blok `První kroky`:
   - číslované kroky: `► Init`, pak Kontrola, Učení a Optimalizace, ztlumené a označené `po Init`, bez tlačítka, dokud init nezapsal rámec;
   - krok, který je na řadě, pulzuje a výzva slovy vedle něj to říká: `← začněte zde` vedle `► Init`, pak `← až Claude navrhne` vedle `► zapsat`;
   - pod `► Init`, co rámci chybí (`chybí: …`); projekt bez jakékoli znalostní báze říká nad blokem „Do každé relace se zatím nic nenačítá.“;
@@ -384,6 +402,7 @@ This project's size limits are **15 KB** for the core and **25 KB** for a topic 
 ## Co zatím neumí
 
 - **Bilance optimalizátoru je odhad.** Jeho 4 kola na čtení byla kalibrována na dvou projektech a jeho vzorek je úsudek modelu, které soubory by každá úloha četla. Po dělení ukazuje skutečná čtení sekce kontroly „Topic file reads“.
-- **Soubory témat se nedělí,** jen jádro. Soubor tématu se platí, jen když ho úloha čte.
+- **Soubor tématu se dělí jen u svých nadpisů.** Sekci nad limitem velikosti bez podsekce nelze rozdělit a zůstane celá; když ji ručně seskupíte pod podsekce, pozdější plán ji rozdělit může.
+- **Dělení souboru tématu slouží spíš jeho limitu velikosti než tokenům.** Soubor tématu se platí, jen když ho úloha čte, takže jeho odhad je jen vodítkem: u našeho druhého projektu byl odhad každého navrženého dělení malou ztrátou.
 - **Prahy a výchozí limity velikosti jsou odhadnuté hodnoty.** Pocházejí z hrstky projektů, od prázdného po ten, jehož jádro vyrostlo přes 50 KB.
 - **Část kontroly, kterou dělá model, se může mezi běhy lišit.** Část skriptu je přesná.

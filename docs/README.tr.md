@@ -1,6 +1,6 @@
 # Agent Tree // Forge
 
-**Her şeyi gör. Her ajanı yönet.**
+**Her şeyi gör. Her ajanı yönet. Daha az token harca.**
 
 [![Claude Code 2.1.328+](https://img.shields.io/badge/Claude_Code-2.1.328%2B-D97757?style=flat&logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -28,19 +28,32 @@ Gerçek zamanlı gözlemlenebilirlik · Etkileşimli ajan yönetimi · Yerel ter
 **Agent Tree // Forge**, [Claude Code](https://claude.com/claude-code)'un terminaline canlı bir yan panel ekleyen bir mod (eklenti). Panel, geçerli oturumun çalıştırdığı her şeyi tek bir ağaç olarak gösterir: ana konuşmayı, her alt ajanı ve workflow çalışmasını, ve advisor'ın çağrılarını. Her biri, oturumun bağlamını, kullanım limitlerini ve maliyetini gösteren bir başlığın altında, modeli, effort'u, durumu, geçerli aracı ve bağlam kullanımıyla gelir.
 
 **Ne işe yarar**
-- **Claude çalışırken ne yaptığını görmek:** hangi ajanlar hangi modelde çalışıyor, her biri şu an ne yapıyor, hangisi bitti, bekliyor ya da başarısız oldu.
-- **Bütçeye göz kulak olmak:** bağlam penceresi, sıfırlanma zamanlarıyla 5 saatlik ve 7 günlük kullanım limitleri, tahmini maliyet ve advisor'ın ne sıklıkla çağrıldığı.
-- **Panelden yönlendirmek:** oturumun modelini, effort'unu ya da advisor'ını değiştirmek, yeni alt ajanların neyi alacağını seçmek, çalışan bir ajanı başka bir modele taşımak, bir ajana mesaj göndermek ya da konuşmayı sıkıştırmak.
-- **Projenin talimatlarını küçük ve güncel tutmak:** Claude Code'un her oturuma yüklediği bilgi tabanını kuran, denetleyen ve büyüten skill'ler; panelde kendi sayfalarıyla (bkz. [Bilgi tabanı](#bilgi-tabanı)).
-- **Her istekte daha az taşımak:** oturumun yüklediği ve projenin hiç kullanmadığı şeyi ölçen ve kullanılmayan araçları bir basışla çıkaran bir sayfa (bkz. [Token Diyeti](#token-diyeti)).
-- **Karlı olduğunda sıkıştırmak:** bağlam, bir sıkıştırmanın maliyetinden fazlasını kazandırdığı paya ulaştığında bir ipucu ya da, bir anahtarla, sıkıştırmanın kendisi (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)).
+
+**Token'larının nereye gittiğini gör. Sonra daha azını harca.**
+
+Uzun bir Claude Code oturumunda her istek, taşıdığı her şey için yeniden öder: projenin talimatları, araç listesi ve konuşmanın tamamı. Agent Tree // Forge paranın nereye gittiğini gösterir ve gerekmeyeni keser.
+
+| Özellik | Bize ne kazandırdı | Bedeli |
+|---|---|---|
+| [Bilgi tabanı](#bilgi-tabanı): küçük bir çekirdek; gerisini yalnızca ona ihtiyaç duyan görev okur | bir haftalık gerçek işte **maliyetin %20'si** ($604'ün $123'ü) | skill'lerin çalıştırmaları, onları sen başlattığında |
+| [Eşikte sıkıştırma](#eşikte-sıkıştırma): 1M'lik bir pencerede %50'de kendiliğinden sıkıştırır | gerçek dökümlerin bir yeniden oynatımında **ana konuşmaların maliyetinin %15–18'i** (bir üst sınır) | bir özet çağrısı (bizde yaklaşık $0.41, 452k token'dan 17k'ya) |
+| [Token Diyeti](#token-diyeti): bir basışla projenin hiç kullanmadığını çıkarır | **her istekten yaklaşık 4.8k token**, bizde haftada yaklaşık $9 | hiçbir şey: hiçbir model çağırmaz |
+
+Üçü bir isteğin farklı kısımlarını keser (talimatları, konuşmayı, araç listesini), bu yüzden yan yana çalışırlar; ama payları farklı toplamlara göredir ve toplanmazlar. Rakamlar kendi işimizden geliyor ve seninkiler farklı olabilir: bilgi tabanı optimize edicisi bu yüzden önce, projenin kendi işinden, bir bölmenin karşılığını verip vermediğini hesaplar. Her ölçüm; yöntemi, maliyeti ve hatalarıyla birlikte herkese açıktır: [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md).
+
+**Gör ve yönlendir**
+- **Claude ne yapıyor, canlı olarak:** her ajan, alt ajan ve workflow çalışması tek bir ağaçta; modeli, effort'u, durumu ve şu an çalıştırdığı araçla.
+- **Bir bakışta kullanım:** bağlam penceresi, sıfırlanma zamanlarıyla 5 saatlik ve 7 günlük kullanım limitleri, tahmini maliyet ve advisor'ın çağrıları.
+- **Panelden yönlendirme:** oturumun modelini, effort'unu ya da advisor'ını değiştirmek, yeni alt ajanların neyi alacağını seçmek, çalışan bir ajanı başka bir modele taşımak, bir ajana mesaj göndermek ya da bir basışla sıkıştırmak.
+- **Takılıp kalan bir ajan:** aynı başarısızlık üç kez geri geldiğinde ajanın yanında `↻3`; böylece daha fazla token yakmadan önce onu görürsün.
+- **Güncel tutulan proje talimatları:** Claude Code'un her oturuma yüklediği bilgi tabanını işin kendisinden kuran, denetleyen ve büyüten skill'ler.
 
 **Nerede ve neyle**
 - Claude Code 2.1.328 ya da daha yeni, terminal arayüzünde, Windows, macOS veya Linux üzerinde. Claude Code'un mods API'si üzerinde çalışır; bu API erken erişimdedir ve sürümler arasında değişebilir.
 - Terminal yeterince genişse (yaklaşık 110 sütun) panel, tam ekran modunda sohbetin yanına yerleşir; aksi halde `/tree` onu açar (bkz. [Panel görünmüyor mu?](#panel-görünmüyor-mu-tree-yaz)).
 - Arayüzü 24 dil konuşur. Bilimkurgu görünümlü Forge HUD ya da klasik bir görünümle, isteğe bağlı seslerle ve bildirimlerle gelir.
 
-Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (Token Diyetinin çıkardığı bir araç da yalnızca senin basışınla). Kendi başına hiçbir model çağrısı yapmaz: bilgi tabanı skill'leri ve `/compact`, onlara bastığında oturumunda çalışır ya da varsayılan olarak kapalı üç seçenekten biriyle mod bir skill'i başlattığında ya da eşikte sıkıştırdığında. Tek ağ çağrısı kendi güncellemesi için günlük bir denetimdir ve bunu kapatabilirsin (bkz. [Güncellemeler](#güncellemeler) ve [PRIVACY.md](../PRIVACY.md)).
+Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (Token Diyetinin çıkardığı bir araç da yalnızca senin basışınla). Kendi başına hiçbir model çağrısı yapmaz: bilgi tabanı skill'leri ve `/compact` oturumunda çalışır: onlara bastığında, mod eşikte sıkıştırdığında (varsayılan olarak açık; tek bir anahtar bunu kapatır) ya da varsayılan olarak kapalı iki seçenekten biriyle mod bir skill'i başlattığında. Tek ağ çağrısı kendi güncellemesi için günlük bir denetimdir ve bunu kapatabilirsin (bkz. [Güncellemeler](#güncellemeler) ve [PRIVACY.md](../PRIVACY.md)).
 
 ---
 
@@ -73,6 +86,12 @@ Yalnızca izler ve panelde bir şey seçmedikçe hiçbir şeyi değiştirmez (To
 Her sürümde neyin değiştiği, en yenisi önde, [RELEASE_NOTES.md](RELEASE_NOTES.tr.md) dosyasındadır. Bilgi tabanı skill'lerinin, Token Diyetinin ve bağlam sayfasının kılavuzları da [`docs/`](./) içindedir: [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md), [TOKEN_DIET.md](TOKEN_DIET.tr.md), [CONTEXT.md](CONTEXT.tr.md) ve neyi tasarruf ettirdiklerini nasıl ölçtüğümüz, [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md).
 
 ## İş başında gör
+
+**Video.** İngilizce anlatımlı kısa bir video ajan ağacını iş başında gösterir. YouTube'da izlemek için resme tıkla. Bilgi tabanının, Token Diyetinin ve bağlam sayfasının her birinin videosu aşağıda kendi bölümündedir.
+
+<p align="center"><a href="https://youtu.be/8OzCFTGe6oI"><img src="video-tree.jpg" width="588" alt="Video: ajan ağacı, 1 dakika 24 saniye"></a></p>
+
+**Ağaç** (1:24). Her ajan tek bir ağaçta, başlık, onay bekleyen ya da bir hatada takılıp kalan bir ajan, panelden yönetim, bir workflow çalışması.
 
 <p align="center"><img src="hud-working.gif" width="588" alt="Claude çalışırken Forge HUD: model, bağlam, limitler ve advisor ile başlık; çizgileri boyunca bir kuyruklu yıldızın koştuğu ajan ağacı; en yeni satırını yazan günlük"></p>
 
@@ -129,11 +148,11 @@ Mod izler. Bir şeyi yalnızca panelde seçtiğinde değiştirir:
 - panelden bir ajana gönderdiğin mesaj ve onunla giden effort;
 - modun kendi seçenekleri, seçenekler sayfasında (`/config`'in ayarladığı gibi);
 - konuşmanın bir sıkıştırması, panelinde onayladığında (`/compact` çalıştırır, sanki yazılmış gibi; süren bir tur onu bitişine dek tutar);
-- belirlediğin eşikte bir sıkıştırma, yalnızca `Kendiliğinden` anahtarı açıkken (varsayılan olarak kapalı; bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma));
+- belirlediğin eşikte bir sıkıştırma, `Kendiliğinden` anahtarı açıkken (varsayılan olarak açık; kapatıldığında bunun yerine bir ipucu gelir; bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma));
 - bir bilgi tabanı skill'i, sayfasının `►` düğmesinden (skill'i çalıştırır, sanki yazılmış gibi);
 - bir projenin bilgi tabanı politikasının (`AI/README.md`) iki ayarı: öğrenme modu ve boyut sınırları, her biri önce bir yedekle.
 
-Yalnızca üç seçenek, hepsi varsayılan olarak kapalı, modun bir şeyi kendiliğinden başlatmasına izin verir: ikisi bir bilgi tabanı skill'ini (bkz. [Bilgi tabanı](#bilgi-tabanı)), biri bir sıkıştırmayı (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)). Diğer her hook olayını değiştirmeden iletir ve modun bir hatası da öyle.
+Yalnızca üç seçenek modun bir şeyi kendiliğinden başlatmasına izin verir: ikisi bir bilgi tabanı skill'ini, ikisi de varsayılan olarak kapalı (bkz. [Bilgi tabanı](#bilgi-tabanı)), biri ise bir sıkıştırmayı, varsayılan olarak açık (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)). Diğer her hook olayını değiştirmeden iletir ve modun bir hatası da öyle.
 
 ## Görünüm ve ses
 
@@ -242,7 +261,7 @@ Bunlar panelin seçenekler sayfasında (`o`) ya da `/config` üzerinden ayarlan�
 | Token Diyeti: Döngü işareti | açık | Aynı başarısızlık son 40 çağrısında n kez geri geldiğinde bir ajanın yanında `↻n`; yalnızca izler |
 | Token Diyeti: Araçları çıkar | açık | Projenin hiç kullanmadığı araçları ve MCP sunucularını önerir; `► çıkar` birini bu projenin oturumlarından çıkarır, `↺ geri getir` geri getirir. Kapalı: hiçbir şey önerilmez ya da çıkarılmaz |
 | Sıkıştırma: Eşik | 50 | Bir turun sonunda, bağlam penceresinin bu payından (%) itibaren panel sıkıştırmanın karlı olduğunu söyler: başlıktaki `▾` nabız gibi atar, bir kez bir ses ve bir toast gelir. 5'lik adımlarla 20 ila 90 ya da kapalı; bağlam son tabanın üzerine 200k token büyümeden asla (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)) |
-| Sıkıştırma: Kendiliğinden | kapalı | Eşikte mod, ipucu yerine turun sonunda `/compact`'ı kendisi çalıştırır; bir alt ajan ya da workflow çalışması iş başındayken asla. Bir özet çağrısına mal olur ve ayrıntılar kaybolur |
+| Sıkıştırma: Kendiliğinden | açık | Eşikte mod, ipucu yerine turun sonunda `/compact`'ı kendisi çalıştırır; bir alt ajan ya da workflow çalışması iş başındayken asla. Bir özet çağrısına mal olur ve ayrıntılar kaybolur |
 | Sıkıştırma: Toast | açık | İpucunun toast'u, döngüde bir kez; mod kendiliğinden sıkıştırırken yok. Sesi sesler sayfasındadır (`Sıkıştırma`) |
 
 ### Genel ya da yalnızca bu oturum
@@ -262,7 +281,7 @@ Panelin ayarladığı ve ne kadar sürdüğü:
 | **Yalnızca bu oturum** | yeni alt ajanların aldığı model ve effort (`ajanlar  model: ▾auto   effort: ▾auto`) | modun kendi deposu, oturuma göre: bir `/resume` onları geri getirir, yeni bir oturum `auto` ile başlar |
 | | başka bir modele geçirilen çalışan bir alt ajan | o ajan, çalıştığı sürece |
 | | bir alt ajana bir mesajla gönderilen effort | o ajanın sonraki istekleri |
-| | sıkıştırmanın ayarları, bağlam sayfasında `Bu oturum` geçerli olduğunda | oturumun kaydı: bir `/resume` onları geri getirir; yeni bir oturum genel olanlarla başlar |
+| | sıkıştırmanın ayarları, bağlam sayfasında `Bu oturum` geçerli olduğunda (varsayılan) | oturumun kaydı: bir `/resume` onları geri getirir; yeni bir oturum genel olanların bir kopyasıyla başlar |
 | | açılan ya da katlanan workflow çalışmaları, gösterilen görünüm (ağaç, bir yardım, bir sayfa) | oturum bitene dek |
 
 ## Güncellemeler
@@ -287,9 +306,13 @@ Claude Code, bir projenin talimat dosyasını (`CLAUDE.md` ve içe aktardığın
 - **`forge-kb-init`** küçük bir çekirdek (`AGENTS.md`) kurar: bir görevin yalnızca ihtiyaç duyduğunda okuduğu konu dosyalarının bir haritasıyla, bir politika ve bir öğrenme kuralıyla. Birkaç soru sorar, dosyaları önerir ve onları yalnızca sen onayladıktan sonra yazar. Asla üzerine yazmaz.
 - **`forge-kb-check`** boyutu, tekrarları, eskimiş metni, çelişkileri ve ölü başvuruları denetler ve olduğu gibi bırakmayı, düzenlemeyi ya da bölmeyi söyler. Yalnızca okur.
 - **`forge-kb-learn`** bir oturumun öğrettiğini sıkı bir ölçütle ve kanıtla tutar. Projenin politikasının dediği gibi, kendiliğinden yazar ve günlüğe işler ya da önce önerir.
-- **`forge-kb-optimize`** çekirdeği değdiği yerde böler: önce projenin kendi son görevlerinden, çekirdekten neyin çıktığını görevlerin neyi geri okuyacağına karşı tahmin eder ve metni yalnızca denge karşılığını verdiği yerde kelimesi kelimesine taşır. Ayrıca denetimin bulduğunu düzenler ve istenirse her satırı gözden geçirir. Yalnızca sen onayladıktan sonra, bir yedekle yazar.
+- **`forge-kb-optimize`** çekirdeği değdiği yerde böler: önce projenin kendi son görevlerinden, çekirdekten neyin çıktığını görevlerin neyi geri okuyacağına karşı tahmin eder ve metni yalnızca denge karşılığını verdiği yerde kelimesi kelimesine taşır. Ayrıca boyut sınırını aşan konu dosyalarını tek seviyede ve bölümlere göre böler, denetimin bulduğunu düzenler ve istenirse her satırı gözden geçirir. Yalnızca sen onayladıktan sonra, bir yedekle yazar.
 
 `t`'ye, sonra `Bilgi tabanı`'na bas. Sayfa her oturumun yüklediğini, son denetimin kararını ve sonra neyin değiştiğini, her skill için bir düğmeyle ve politikanın öğrenme modunu ve boyut sınırlarını gösterir. Bilgi tabanı kurulana kadar, onun yerinde bir `Başlarken` bloğu adımları numaralar ve atılacak olanı işaretler. Bir çalıştırma, oturumunun sıradan bir turudur ve token'a mal olur. İki seçenekten birini açmadıkça hiçbir şey kendiliğinden çalışmaz.
+
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="588" alt="Video: bilgi tabanı, 1 dakika 19 saniye"></a></p>
+
+**Bilgi tabanı** (1:19). Init sorar ve önerir, bir denetim kararını verir, iş onu genişletir ve optimize edici bir bölme planlar.
 
 İlk kurulumdan kararlara kadar her şey [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.tr.md) dosyasındadır.
 
@@ -301,16 +324,24 @@ Her istek, iş bunları kullansın ya da kullanmasın, oturumun araçlarını, i
 - **Döngü işareti:** aynı başarısızlık son çağrılarında üç kez geri geldiğinde bir ajanın yanında `↻3`. Yalnızca izler.
 - **Model çağrısı yok, token yok, yazılan dosya yok.** Çalışma yüzeyi, kendi araçların ve web asla önerilmez.
 
+<p align="center"><a href="https://youtu.be/pPYuRon8Kic"><img src="video-token-diet.jpg" width="588" alt="Video: Token Diyeti, 1 dakika 34 saniye"></a></p>
+
+**Token Diyeti** (1:34). Her isteğin taşıdığı ama projenin hiç kullanmadığı şey: tek basışla çıkarılır ve aynı kolaylıkla geri verilir.
+
 `t`'ye, sonra `Token Diyeti`'ne bas. Onunla ilgili her şey [TOKEN_DIET.md](TOKEN_DIET.tr.md) dosyasındadır.
 
 ## Eşikte sıkıştırma
 
 Her istek tüm konuşmayı istem önbelleğinden okur. 1M'lik bir pencerede bir konuşma, Claude Code onu kendiliğinden sıkıştırmadan önce (pencerenin sınırına yakın ya da yaklaşık bir saat boşta kaldıktan sonra) yüz binlerce token'a büyüyebilir ve her istek bunun tamamı için ödeme yapar. Bir sıkıştırma onun yerine bir özet bırakır, böylece ondan sonraki istekler daha az taşır.
 
-- **Varsayılan olarak bir ipucu:** bir turun sonunda, bağlamın eşiğe (varsayılan olarak %50) ulaştığı yerde başlıktaki `▾` nabız gibi atar, bağlamın sayfası şimdi sıkıştırmanın istek başına ne kazandıracağını söyler ve bir kez bir ses ve bir toast gelir. Kararı sen verirsin: sayfanın `Bağlam` satırı bir onaydan sonra sıkıştırır.
-- **Bir anahtarla kendiliğinden:** `Kendiliğinden` açıkken (varsayılan olarak kapalı) mod o turun sonunda `/compact`'ı kendisi çalıştırır, ses ya da toast olmadan.
+- **Varsayılan olarak kendiliğinden:** bir turun sonunda, bağlamın eşiğe (varsayılan olarak %50) ulaştığı yerde mod `/compact`'ı kendisi çalıştırır, ses ya da toast olmadan; günlük bunu kaydeder.
+- **Bir anahtarla ipucu:** `Kendiliğinden` kapalıyken bunun yerine başlıktaki `▾` nabız gibi atar, bağlamın sayfası şimdi sıkıştırmanın istek başına ne kazandıracağını söyler ve bir kez bir ses ve bir toast gelir. Kararı sen verirsin: sayfanın `Bağlam` satırı bir onaydan sonra sıkıştırır.
 - **Yalnızca karlı olduğu yerde:** bağlam son tabanın (son sıkıştırmadan hemen sonra bir isteğin taşıdığı) üzerine 200k token büyümeden asla, %90'ın üstünde asla (önce Claude Code'un kendi sıkıştırması gelir), bir alt ajan ya da workflow çalışması iş başındayken değil ve son sıkıştırmadan sonraki 10 dakika içinde değil. 200k'lık bir pencerede bu neredeyse hiç gerçekleşmez ve orada Claude Code'un kendi sıkıştırması yeterlidir.
-- **Genel ya da bu oturum:** ayarlar genel seçeneklerdir (`/config`) ya da bu oturumun kendi ayarları. Bir oturum ikisi aynıyken başlar ve onları bir `/resume` boyunca korur; başka bir oturumda yapılan bir değişiklik yalnızca yenilere ulaşır.
+- **Genel ya da bu oturum:** ayarlar bu oturumun kendi ayarlarıdır (varsayılan) ya da genel seçeneklerdir (`/config`). Bir oturum ikisi aynıyken başlar ve onları bir `/resume` boyunca korur. Sayfada yapılan bir değişiklik bu oturumda kalır; onları yeni oturumlar için değiştirmek istersen önce `Genel` seçeneğini seç ya da onları `/config`'te ayarla.
+
+<p align="center"><a href="https://youtu.be/N6A0VEofMAQ"><img src="video-context.jpg" width="588" alt="Video: bağlam sayfası, 1 dakika 4 saniye"></a></p>
+
+**Bağlam sayfası** (1:04). Konuşmanın nerede durduğu, bir turun sonunda eşikte bir sıkıştırma ya da yalnızca bir ipucu.
 
 Bir sıkıştırma bir özet çağrısına mal olur ve ayrıntılar kaybolur: Claude dosyaları yeniden okuyabilir. `t`'ye, sonra `Bağlam`'a bas. Onunla ilgili her şey [CONTEXT.md](CONTEXT.tr.md) dosyasında; onu gerçek dökümler üzerinde nasıl fiyatlandırdığımız [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md#eşikte-sıkıştırma) dosyasındadır.
 
@@ -320,7 +351,7 @@ Daha kötü yanıtlar almadan daha az token harcamanın yolları üzerinde çal�
 
 - **Bilgi tabanı optimizasyonu** her oturumun yüklediğini küçük tutar: bir çekirdek ve yalnızca bir görev gerektirdiğinde okunan konu dosyaları. Kurulum, denetim, öğrenme ve optimize edici modla birlikte gelir (bkz. [Bilgi tabanı](#bilgi-tabanı)); yöntem elle de işler.
 - **Token Diyeti** her isteğin taşıdığı, bir projenin hiç kullanmadığı şeyi ölçer ve kullanılmayan araçları bir basışla çıkarır (bkz. [Token Diyeti](#token-diyeti)).
-- **Eşikte sıkıştırma**, konuşmayı sıkıştırmanın ne zaman karlı olduğunu söyler ya da bir anahtarla sıkıştırır (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)).
+- **Eşikte sıkıştırma**, sıkıştırma karlı olur olmaz konuşmayı sıkıştırır (varsayılan olarak açık) ya da, o anahtar kapalıyken, ne zaman karlı olduğunu söyler (bkz. [Eşikte sıkıştırma](#eşikte-sıkıştırma)).
 - **Delegasyon ipuçları** hâlâ araştırma aşamasındadır. Bir görev bölünebildiğinde model, parçalarını her biri parçaya uyan bir model ve effort düzeyinde alt ajanlara devredecekti.
 
 Bunu açıkça belgeliyoruz: yöntem, ölçümler, maliyetler ve hatalar [TOKEN_OPTIMIZATION.md](TOKEN_OPTIMIZATION.tr.md) dosyasındadır.

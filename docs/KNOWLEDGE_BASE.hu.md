@@ -2,6 +2,8 @@
 
 > **Új a 0.2.0-ban.** Négy skill és egy oldal a panelen felállítja, felméri, bővíti és optimalizálja azokat az utasításokat, amelyeket a Claude Code egy projekt minden munkamenetébe betölt. Csak akkor futnak, amikor elindítod őket, vagy ha bekapcsolod a két, alapból kikapcsolt beállítás egyikét. A még el nem készült részeket az [Ami még nincs meg](#ami-még-nincs-meg) szakasz sorolja fel.
 
+<p align="center"><a href="https://youtu.be/laduIZAkhlU"><img src="video-knowledge-base.jpg" width="560" alt="Videó: a tudásbázis, 1 perc 19 másodperc"></a><br>Egy 1:19 hosszú videó, angol narrációval.</p>
+
 A Claude Code egy projekt utasításfájlját minden munkamenetbe betölti. Ez a `CLAUDE.md`, minden általa importált fájllal együtt. Minden általános célú subagent és minden workflow-agent újra betölti. Egy ilyen fájl hajlamos addig nőni, amíg a nagy része már nem az épp aktuális feladatról, hanem más feladatokról szól.
 
 A tudásbázis kicsiben tartja. Két része van:
@@ -67,12 +69,13 @@ AI/
 1. **Telepítsd a modot** (lásd a [README](README.hu.md#telepítés) fájlt). A skillek vele együtt érkeznek.
 2. **Nyisd meg az oldalt.** A projekt mappájában nyisd meg a panelt, és nyomd meg a `t`-t (az optimalizálások oldala). Amíg a tudásbázis nincs beállítva, a sora ezt mutatja: `nincs beállítva · ← itt kezdd ▸`. Nyomd meg.
    - Vagy írd be: `/forge-agent-tree:forge-kb-init`; a Claude Code a plugin neve alatt listázza a skilleket.
-3. **Kövesd az `Első lépések` blokkot.** Számozza a lépéseket, és megjelöli a következőt: a lépés lüktet, és mellette egy jelzés ezt szavakkal is mondja (`← itt kezdd`). A Felmérés, a Tanulás és az Optimalizálás akkor nyílik meg, amikor az Init megírta a keretet.
+3. **Kövesd az `Első lépések` blokkot.** Számozza a lépéseket, és megjelöli a következőt: a lépés lüktet, és mellette egy jelzés ezt szavakkal is mondja (`← itt kezdd`). A Felmérés, a Tanulás és az Optimalizálás akkor nyílik meg, amikor az Init megírta a keretet: egy magot szabályzattal. Egy tanulási szabály nélküli mag is számít; az oldal ekkor jelzi, hogy Claude csak kérésre tanul.
 4. **Nyomd meg a `► Init` gombot.**
    - Felméri a projektet, és egy üzenetben feltesz néhány kérdést. Bármelyik kérdés kihagyható, és az „alapértékek” is válasz.
    - Aztán javasolja a fájlokat: a fájlfát, minden fájl célját és triggerét, és a mag vázlatát. Még semmit nem ír.
 5. **Hagyd jóvá.** Olvasd el a javaslatot, aztán nyomd meg a `► beír` gombot (lüktet, `← ha Claude javasolt`), vagy futtasd újra a skillt a `write` argumentummal.
    - A `► beír` rögtön megjelenik, amint az init köre véget ér, a kérdései után is: az oldal nem tudja megkülönböztetni a kérdéseket egy javaslattól. Akkor nyomd meg, amikor Claude már javasolta a fájlokat.
+   - Ha egy `write` semmit nem írt, a `► beír` egyszer visszajön, arra az esetre, ha Claude inkább javasolt. Egy második `write`, amely semmit nem ír, azt jelenti, hogy nem volt mit írni, és a gomb nem jön vissza.
    - Miért kell egy második nyomás: egy skill engedélyei csak abban a körben érvényesek, amelyben elindult.
    - Egy egyszerű „igen” is működik, de akkor a Claude Code minden írás előtt engedélyt kér tőled.
 6. **Innentől** az egész oldal látszik:
@@ -155,6 +158,12 @@ Felméri a magot és a témafájlokat, és ítéletet mond.
 - **Az utolsó négy ítélet akkor érvényes**, ha a mag a méretkorlátján belül van, vagy fölötte, de kevesebb mint a fele bontható szét.
 - **A küszöbök** (5, 10 és a fele) mérlegelésen alapuló értékek. Néhány projekten állítottuk be őket, és minden projektre ugyanazok.
 
+**Amit kihagy az ítéletből** (új a 0.2.1-ben):
+- **A címsorok és egy szétbontott fájl fejsora** nem számít ismétlésnek: egy bontás szándékosan a régi helyén hagyja egy áthelyezett szakasz címsorát.
+- **Egy szándékosan megtartott találat:** az a találat, amelyet az optimalizáló rendrakása az okával együtt úgy hagyott, ahogy van, bekerül az `AI/.kb/kept.json` fájlba. A jelentés a „Kept on purpose” alatt sorolja fel, és az ítélet kihagyja, amíg a szövege nem változik. Így az ítélet egy rendrakás után beáll.
+- **Egy hivatkozás egy áthelyezett szakasz régi helyén át** a helyén hagyott mutató révén továbbra is odavezet. A jelentés felsorolja a rendrakásnak, amely az új fájlra irányíthatja.
+- **A méretkorlátjuk fölötti témafájlok** azzal a lépéssel szerepelnek, amely szétbontja őket (az optimalizáló `plan` lépése). Azt a fájlt, amelyet egy terv egészben hagyott, külön sorolja fel, az okával.
+
 **A becsült megtakarítás.** A jelentés azt is megbecsüli, mennyit spórolt volna egy felosztás. A Claude Code helyi átirataiból visszajátssza a projekt rögzített interaktív munkáját, mintha a mag szétbontható része már témafájlokban lett volna.
 - Ez előrevetítés, nem mérés, és az ítélet nem függ tőle.
 - Egy előzmények nélküli projekt az eseményenkénti nyereséget kapja (egy cache-elt kérés, egy hidegindítás, egy új agent) és egy példanapot, ekként megjelölve.
@@ -203,10 +212,10 @@ Felméri a magot és a témafájlokat, és ítéletet mond.
 
 ### forge-kb-optimize: felosztás, ahol megéri, és rendrakás
 
-`/forge-agent-tree:forge-kb-optimize [plan | write | tidy | tidy full [go] | tidy write [numbers]]`
+`/forge-agent-tree:forge-kb-optimize [plan [topic files] | write [numbers] | tidy | tidy full [go] | tidy write [numbers]]`
 
 Két dolgot tesz, és csak a jóváhagyásod után ír:
-1. **Felosztás:** azt, amire csak egyes feladatoknak van szükségük, kiviszi a magból témafájlokba, szó szerint, ahol a mérleg megéri.
+1. **Felosztás:** azt, amire csak egyes feladatoknak van szükségük, kiviszi a magból témafájlokba, szó szerint, ahol a mérleg megéri. A méretkorlátjuk fölötti témafájlokat is szétbontja.
 2. **Rendrakás:** kijavítja, amit a felmérés talált (ismétlések, elavult szöveg, halott hivatkozások), vagy kérésre minden soron végigmegy.
 
 **Miért becsül előbb.** Ha szöveget viszünk ki a magból, azzal annak tokenjeit minden olyan munkamenet minden kérésénél megspóroljuk, amely nem olvassa el. Az a munkamenet, amely mégis elolvassa, visszafizeti a fájl tokenjeit, és minden olvasás plusz köröket vesz igénybe, amelyek mindegyike újraolvassa az egész kontextust. A tesztjeinkben egy felosztás az egyik projekten 20%-ot spórolt, egy másikon 15%-kal többe került: ott kevés került ki a magból, és a legtöbb feladat egyenként visszaolvasta az új fájlokat. Ezért az optimalizáló megbecsüli a mérleget, mielőtt bármit javasolna, és semmit nem javasol, ha nem éri meg.
@@ -224,16 +233,25 @@ Két dolgot tesz, és csak a jóváhagyásod után ír:
 
 A jelentés (`AI/.kb/optimize-<time>.md`) megadja a magot előtte és utána, az új fájlokat a triggereikkel és arányaikkal, hogy mi marad a magban és miért, és a mérleget. Egyetlen feladat szövegét sem mutatja, csak darabszámokat és arányokat.
 
-**A `write`** a jóváhagyás: futtasd újra a skillt a `write` argumentummal, vagy nyomd meg a `► beír` gombot. A munkát egy szkript végzi, modell nélkül:
+**A méretkorlátjuk fölötti témafájlok** (új a 0.2.1-ben). A `plan` minden olyan témafájlt is sorra vesz, amely a méretkorlátja fölött van, hacsak egy terv nem hagyta egészben:
+- **A modell a fájl vázlatából dolgozik:** a szakaszaiból, egy korlát fölötti szakaszból pedig a nyitó részét és az alszakaszait kapja. Egy részt csak ott olvas el, ahol egy címsor nem mond eleget, az egész fájlt soha.
+- **Egy szint, nincs fa.** Egy új fájl a szülője mellé kerül, és a mag térképe a szülő sorában nevezi meg, azzal, hogy mikor kell elolvasni: „Párbeszédablak előtt olvasd el az `AI/FRONTEND_DIALOGS.md` fájlt is.” Egy áthelyezett szakasz címsora a régi helyén marad, alatta ezzel: „Moved word for word to `FRONTEND_DIALOGS.md` on …”, így a régi hivatkozások továbbra is odavezetnek.
+- **A méretkorlát dönti el, mi kerül javaslatra; a becslés csak tájékoztat.** Minden tétel megadja, mennyit spórolna vagy mennyibe kerülne a bontás munkamenetenként tokenben, cache-olvasási áron számolva. Egy témafájlért csak akkor fizetsz, ha egy feladat elolvassa, így egy nagy tudásbázison egy bontás gyakran keveset spórol, és a jelentés ezt meg is mondja: „proposed for the size limit”.
+- **A mag helye.** Minden új fájl egy mondattal bővíti a mag térképét, minden kérésnél. A modell megtudja, mennyi hely maradt a magban, és néhány tág fájlt előnyben részesít sok szűkkel szemben. A jelentés minden tételnél megadja a mag méretét: „The core with every item: 19.1 KB → 19.6 KB, its size limit 20 KB”.
+- **Egészben marad:** az a fájl, amely nem osztható (egy szakasz alszakasz nélkül, vagy egy archívum, amelyet egyetlen feladat sem olvas), egészben marad, az okával. Az a bontás, amely egy fájlt a korlát fölött hagyna, vagy tovább osztja, vagy megmondja, miért marad az a fájl egészben. Az a bontás, amelyet kihagysz a sorszámokból, szintén egészben marad, a te szavadra. Mindegyik bekerül az `AI/.kb/kept.json` fájlba, és nem kerül újra javaslatra, amíg egytizedével nem nő. Ha újra meg akarod terveztetni, nevezd meg: `/forge-agent-tree:forge-kb-optimize plan AI/FRONTEND.md`. A jelentések minden egészben hagyott fájl mellé kiírják ezt a parancsot.
+
+**A `write`** a jóváhagyás: futtasd újra a skillt a `write` argumentummal, vagy nyomd meg a `► beír` gombot. Ha csak egyes tételeket tartanál meg, add meg a sorszámukat: `write 2,4` vagy `write 1-5`. Ami nem szám vagy tartomány, azt elutasítja, és semmit nem ír. A munkát egy szkript végzi, modell nélkül:
 - előbb egy mentés;
 - a blokkok szó szerint kerülnek át, azok alatt a címsorok alatt, amelyek alatt álltak; minden új fájl a címével és egy sorral kezdődik, amely megmondja, mikor kell elolvasni; a térkép fájlonként egy sort kap, csak a fájllal és a triggerével;
 - minden fájl megtartja a sorvégeit;
 - **a sorellenőrzés:** a régi mag minden sorának szó szerint meg kell lennie az új fájlokban. Ha egy hiányzik, vagy az utóellenőrzés hibát talál, az írást visszavonja, és visszaállítja a mentést;
-- semmit nem ír, ha a tudásbázis a terv óta megváltozott.
+- semmit nem ír, ha a tudásbázis a terv óta megváltozott;
+- egy témafájl bontása után felsorolja azokat a hivatkozásokat, amelyek egy áthelyezett szakaszt a régi helyén át érnek el (a következő rendrakás felajánlja, hogy az új fájlra irányítsa őket), és azokat a tudásbázison kívüli fájlokat, amelyek egy szétbontott fájlt megneveznek, például egy parancsot vagy egy agentet, hogy kézzel ellenőrizd őket.
 
 **A `tidy`** a legutóbbi felmérés találataiból dolgozik. Ha a felmérés régebbi, mint a tudásbázis legutóbbi módosítása, előbb felmérést kér.
 - A modell minden találatra javítást javasol: a pontos régi szöveget, az új szöveget, a fajtáját és az okát.
-- **Sosem** talál ki szabályt, nem gyengít egy kötelező előírást, és nem távolítja el egy ember döntését vagy egy „nem csináljuk meg” sort. Egy tervezési döntés akkor is marad, ha a kód már megvalósítja. Egy ellentmondást felsorol neked, de sosem dönti el.
+- **Sosem** talál ki szabályt, nem gyengít egy kötelező előírást, és nem távolítja el egy ember döntését vagy egy „nem csináljuk meg” sort. Egy tervezési döntés akkor is marad, ha a kód már megvalósítja. Egy ellentmondást felsorol neked, de sosem dönti el. Ahol az egyik oldala a szabályzat tanulási sora, az oldal `Tanulás` sora egy nyomással eldönti.
+- **Egy találatot meg is tarthat úgy, ahogy van,** az okával: például két azonos formájú bejegyzést, amelyek különböző dolgokat rögzítenek. A `tidy write` rögzíti, és a felmérés kihagyja, amíg a szövege nem változik.
 - Sorszámozott listát kapsz. A `tidy write` a megtartandó sorszámokkal (ha nincs megadva: mind), vagy a `► beír`, alkalmazza őket: egy mentés, minden javítás csak ott, ahol a régi szövege pontosan egyszer szerepel, a napló visszajátszása (a régi szövegre alkalmazott javításoknak pontosan az új szöveget kell adniuk), az utóellenőrzés, és egy változásnapló (`AI/.kb/changes-<time>.md`).
 
 **A `tidy full`** a gondos menet minden fájl minden során, csak kérésre: fájlonként egy subagent, ugyanazokkal a szabályokkal, és egy további ellenőrzéssel, hogy minden régi sor vagy megmaradt, vagy egy javítás elszámol vele.
@@ -241,7 +259,7 @@ A jelentés (`AI/.kb/optimize-<time>.md`) megadja a magot előtte és utána, az
 - **Mibe kerül:** körülbelül $3–6 egy 115 KB-os tudásbázisnál, nagyobbnál több. 200 KB fölött előbb megáll a becslésével, és a `tidy full go` (vagy az oldalon az `► indul`) futtatja.
 - **Mire figyelj:** olvasd el a sorszámozott listát, mielőtt jóváhagyod. Szöveget ír át, és az ellentmondásokról te döntesz.
 
-**Amit nem tesz:** nem bont szét témafájlt (csak a magot), nem commitol, és nem fut magától: egyetlen beállítás sem indítja el.
+**Amit nem tesz:** nem épít fát (minden témafájl egy szinten marad a mag térképe alatt), nem commitol, és nem fut magától: egyetlen beállítás sem indítja el. A teljes menet csak átfogalmaz: semmit nem bont szét.
 
 ## Szabályok bizonyítékai
 
@@ -292,15 +310,15 @@ A `t` megnyitja az optimalizálások oldalát, minden tokenspóroló módhoz egy
 | Sor | Mit mutat |
 |---|---|
 | `Mindig betöltve` | A mag fájljait, a méretüket és a tokenjeik becslését. Alatta `▲ a 15 KB-os méretkorlát fölött`, ha a mag a korlátja fölött van. |
-| `Témafájlok` | Hány van, hol, és mekkora a méretük. `▲ 1 a 25 KB fölött`, ha egy fájl a korlátja fölött van. |
-| `Utolsó felmérés` | Az ítéletet a jelével, és hogy mikor futott. Alatta a becsült megtakarítást, `magától · ≈$0.31` jelzést, ha a mod maga indította a felmérést, és a [szabályok bizonyítékait](#szabályok-bizonyítékai) (`szabályok  12 figyelve · ▲ 1 ellentmondva`), ahol a tanulás detektorokat írt. |
+| `Témafájlok` | Hány van, hol, és mekkora a méretük. `▲ 1 a 25 KB fölött`, ha egy fájl a korlátja fölött van; az a fájl, amelyet egy terv egészben hagyott, nem számít, amíg egytizedével nem nő. |
+| `Utolsó felmérés` | Az ítéletet a jelével, és hogy mikor futott. Alatta a becsült megtakarítást, `magától · ≈$0.31` jelzést, ha a mod maga indította a felmérést, és a [szabályok bizonyítékait](#szabályok-bizonyítékai) (`szabályok  12 figyelve · ▲ 1 ellentmondva`), ahol a tanulás detektorokat írt. Egy ellentmondás alatta így áll: `▲ 1 ellentmondás · a te döntésed`; ahol az egyik oldala a szabályzat tanulási sora, egy sor jelzi, hogy a `Tanulás` sor egy nyomással eldönti. Amíg egy ellentmondás áll, az ítélet sosem kap kész jelölést. |
 | `Azóta változott` | A tudásbázis rögzítése óta szerkesztett fájlokat és az újakat (`+AI/x.md`). `▲ új szakasz a végén: …`, ha a mag a végén nőtt, ahová nem kellene új tudásnak kerülnie. |
 | `Felmérés  ► gyors  ► alapos` | Lefuttatja a felmérést. |
 | `Tanulás  ► most  ► javasol` | Lefuttatja a tanulást. A `► most` beír vagy listát ad, ahogy a projekt módja szól. Alatta a tanulási napló utolsó bejegyzése (`utolsó: ✓ 3 bejegyzés`, vagy `utolsó: semmi nem maradt`). |
-| `► Init` | Lefuttatja az initet. Mellette `✓ a keret teljes`, vagy hogy mi hiányzik a keretből (`hiányzik: a szabályzat, …`). |
+| `► Init` | Lefuttatja az initet. Mellette `✓ a keret teljes`, vagy hogy mi hiányzik a keretből (`hiányzik: a szabályzat, …`). Egy tanulási szabály nélküli magnál ezt alatta kék sor jelzi: Claude ekkor csak kérésre tanul, és a `► Init` beteszi a szabályt. |
 | `► beír` | Akkor jelenik meg, amikor a `► Init` vagy a `► javasol` ebben a munkamenetben befejeződött, és jóváhagyja, amit javasolt. |
-| `Optimalizálás  ► terv  ► rendez  ► teljes` | Lefuttatja az optimalizálót: egy felosztás tervét a mérlegével, egy rendrakást a legutóbbi felmérésből, vagy a teljes menetet. Alatta a teljes menet becslését a tudásbázis méretéből, és az utolsó lépést (`utolsó: ▲ terv: bontsd · 89.5 KB → 10.3 KB · ≈ +50%`, `utolsó: ✓ 2 javítás beírva`). A gombjai egy első felmérésre várnak. |
-| `► beír`, `► indul` (Optimalizálás) | A jóváhagyás, amelyre az optimalizáló utolsó lépése vár: `► beír` egy felosztást javasoló terv vagy egy javításlista után; `► indul` a becslésénél megállt teljes menethez. Lüktet. |
+| `Optimalizálás  ► terv  ► rendez  ► teljes` | Lefuttatja az optimalizálót: egy tervet, amely szétbontja a magot és a korlátjuk fölötti témafájlokat, egy rendrakást a legutóbbi felmérésből, vagy a teljes menetet, amely csak átfogalmaz. Alatta a teljes menet becslését a tudásbázis méretéből, és az utolsó lépést (`utolsó: ▲ terv: bontsd · 89.5 KB → 10.3 KB · ≈ +50%`, `utolsó: ▲ terv: 5 témafájl bontása · 7 új`, `utolsó: ✓ 2 javítás beírva`, `utolsó: ▲ 31 marad így, jóváhagyásra`, `utolsó: nincs mit javítani · 1 ellentmondás a tiéd`). A gombjai egy első felmérésre várnak. |
+| `► beír`, `► indul` (Optimalizálás) | A jóváhagyás, amelyre az optimalizáló utolsó lépése vár: `► beír` egy felosztást javasoló terv, egy javításlista vagy az úgy hagyott találatok után; `► indul` a becslésénél megállt teljes menethez. Lüktet. |
 | `Tanulás  ● magától ír  ○ előbb javasol` | A tanulási mód. Egy nyomás módosítja a szabályzat sorát. Akkor látszik, amikor a projektnek már van szabályzata. |
 | `A mag méretkorlátja  − 15 KB +` | A mag méretkorlátja. Egy nyomás módosítja a szabályzat sorát. Halvány, és nem gomb, amíg a szabályzatban nincs ilyen sor. |
 | `Témafájl méretkorlátja  − 25 KB +` | Ugyanez egy témafájlra. |
@@ -312,9 +330,9 @@ A `t` megnyitja az optimalizálások oldalát, minden tokenspóroló módhoz egy
   - ami megnyomható, cián színű;
   - a `●` a használt értéket jelöli, a `○` egy másik értéket;
   - a `▲` azt jelenti, hogy valamit érdemes megnézni.
-- **Minden skill alatt** egy sor megmondja, mit tesz a fájlokkal: `csak olvas: …` (Felmérés), `AGENTS.md-be vagy AI/-ba ír; ► javasol előbb kérdez` (Tanulás), `előbb tervez, a ► beír után ír, mentéssel` (Optimalizálás), `javasol, a ► beír után ír; sosem ír felül` (Init).
-- **Mi lüktet:** a `► terv` egy „bontsd szét” ítéletnél, a `► rendez` egy „tegyél rendet” ítéletnél, az optimalizáló `► beír` vagy `► indul` gombja, amíg az utolsó lépése rád vár. A `► teljes` sosem lüktet: ritkán éri meg.
-- **Amíg a tudásbázis nincs beállítva**, egy `Első lépések` blokk áll a skillek helyén:
+- **Minden skill alatt** egy sor megmondja, mit tesz a fájlokkal: `csak olvas: …` (Felmérés), `AGENTS.md-be vagy AI/-ba ír; ► javasol előbb kérdez` (Tanulás), `bontja a korlát fölötti fájlokat, vagy rendez; ► beír` és `► teljes: csak átfogalmaz · ≈ $… · ritkán éri meg` (Optimalizálás), `javasol, a ► beír után ír; sosem ír felül` (Init).
+- **Mi lüktet**, egyszerre csak egy: az optimalizáló `► beír` vagy `► indul` gombja, amíg az utolsó lépése rád vár; különben a `► terv` egy „bontsd szét” ítéletnél, a `► rendez` egy „tegyél rendet” ítéletnél (hacsak nem csak ellentmondások maradtak, amelyeket csak te dönthetsz el), aztán a `► terv`, ahol egy témafájl a méretkorlátja fölött van. Amint az optimalizáló válaszolt a felmérésre, a következő felmérésig pihen. Amíg Claude köre fut, semmi nem lüktet: egy nyomás csak sorban várna. A `► teljes` sosem lüktet: ritkán éri meg.
+- **Amíg a tudásbázis nincs beállítva** (egy mag szabályzattal), egy `Első lépések` blokk áll a skillek helyén:
   - számozott lépések: a `► Init`, aztán a Felmérés, a Tanulás és az Optimalizálás, halványan és `az Init után` jelöléssel, gomb nélkül, amíg az init meg nem írta a keretet;
   - a következő lépés lüktet, és mellette egy szöveges jelzés ezt ki is mondja: `← itt kezdd` a `► Init` mellett, aztán `← ha Claude javasolt` a `► beír` mellett;
   - a `► Init` alatt az, ami a keretből hiányzik (`hiányzik: …`); egy olyan projekt, amelynek egyáltalán nincs tudásbázisa, a blokk fölött ezt mondja: „Még semmi nem töltődik be minden sessionbe.”;
@@ -384,6 +402,7 @@ A `t` megnyitja az optimalizálások oldalát, minden tokenspóroló módhoz egy
 ## Ami még nincs meg
 
 - **Az optimalizáló mérlege becslés.** Az olvasásonkénti 4 kört két projekten kalibráltuk, a mintája pedig a modell ítélete arról, melyik feladat mely fájlokat olvasná. Egy felosztás után a felmérés „Topic file reads” szakasza mutatja a valódi olvasásokat.
-- **A témafájlokat nem bontja szét,** csak a magot. Egy témafájlért csak akkor fizetsz, ha egy feladat elolvassa.
+- **Egy témafájl csak a címsorainál bontható.** Egy méretkorlát fölötti szakasz alszakaszok nélkül nem osztható fel, és egészben marad; ha kézzel alszakaszokba rendezed, egy későbbi terv szétbonthatja.
+- **Egy témafájl bontása inkább a méretkorlátjáért van, mint a tokenekért.** Egy témafájlért csak akkor fizetsz, ha egy feladat elolvassa, így a becslése csak iránymutatás: a második projektünkön minden javasolt bontás becslése kis veszteség volt.
 - **A küszöbök és az alapértelmezett méretkorlátok mérlegelésen alapuló értékek.** Néhány projektből származnak, egy üres projekttől egy olyanig, amelynek a magja 50 KB fölé nőtt.
 - **Egy felmérés modellrésze futásonként eltérhet.** A szkriptrésze pontos.

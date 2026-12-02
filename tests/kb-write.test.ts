@@ -67,6 +67,15 @@ describe('the init\'s survey', () => {
     expect(kb.unmapped).toEqual(['AI/old.md'])
     expect([kb.policy, kb.learningRule, kb.kbIgnored]).toEqual(['AI/README.md', true, true])
     expect(kb.missing).toEqual(['a map row for 1 topic file(s): AI/old.md'])
+    // A doc the core names outside AI/ is a topic file, but its folder's other docs want no map row (2026-12-02).
+    const docs = survey(await gather(host({
+      ...FRAME,
+      'AGENTS.md': FRAME['AGENTS.md'].replace('| `AI/build.md` | building |', '| `AI/build.md` | building |\n| `docs/a.md`, `docs/b.md`, `docs/c.md` | the layers |'),
+      'docs/a.md': '# A', 'docs/b.md': '# B', 'docs/c.md': '# C', 'docs/plugins.md': '# Plugins',
+    })))
+    expect(docs.topics).toEqual(['AI/build.md', 'docs/a.md', 'docs/b.md', 'docs/c.md'])
+    expect(docs.unmapped).toEqual([])
+    expect(docs.missing).toEqual([])
     const bare = survey(await gather(host({ 'AGENTS.md': '# Rules' })))
     expect(bare.missing).toEqual(['a map of topic files in the core', 'the policy (AI/README.md)', 'the learning rule in the core', '`AI/.kb/` in .gitignore'])
   })

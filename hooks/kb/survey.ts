@@ -95,8 +95,10 @@ export function survey(s: Snapshot): Survey {
   // Topic files: what the check counts, a young knowledge base's included (`topicFiles`).
   const named = new Set(s.topics)
   const topics = [...named].sort()
-  const folders = new Set(topics.map(dirOf))
-  if (has.has(POLICY)) folders.add('AI')
+  // With a policy the knowledge base's own folder is `AI/`: only its files want a map row. A file the core names
+  // elsewhere (`docs/architecture.md`) is a topic file, but its folder's other files are the project's docs, which the
+  // init leaves out of the map; asking rows for them kept `► Init  missing: map rows` for ever (2026-12-02).
+  const folders = has.has(POLICY) ? new Set(['AI']) : new Set(topics.map(dirOf))
   const unmapped = s.files.filter(f => folders.has(dirOf(f)) && f.endsWith('.md') && f !== POLICY && !named.has(f) && !s.loaded.includes(f)).sort()
   const policy = has.has(POLICY) ? POLICY : null
   const learningRule = core.includes(LEARN_LOG)

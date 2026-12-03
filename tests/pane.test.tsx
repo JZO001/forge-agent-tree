@@ -3,6 +3,7 @@ import type { Engine, Plugin, TestBody, TestOptions } from 'claude-code/testing'
 import type { AgentInfo, On, SessionUsage, SessionUsageArgs } from 'claude-code'
 
 import { OFFER } from './fixture'
+import { width } from '../hooks/format'
 import { projectFolder } from '../hooks/kb/savings'
 
 /**
@@ -1183,6 +1184,61 @@ test('the HUD is the pane’s look by default: its boot sequence at the first op
   expect(await ui.find({ text: /^┌ CORE ┄+┐$/ })).toBeDefined()
   expect(await ui.find({ text: /^⬢ main/ })).toBeDefined()
   await ui.unmount()
+})
+
+test('the pane counts in monospaced cells; the terminal draws its parts to press as their text, a desktop keeps them pressable', { options: { hud: true } }, async ($, on) => {
+  const { clock } = await session($, on)
+  // past the boot sequence of the first opening
+  await clock.advance(3000)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...pane(56), surface })
+    // the drawing's root: without `mono` a desktop draws the rows in its own face
+    const boxes = await ui.findAll({ type: 'Box' })
+    expect(boxes[0]?.props.mono, surface).toBe(true)
+    expect(boxes.filter(b => b.props.mono !== undefined).length, surface).toBe(1)
+    expect(await ui.find({ text: /▾Opus 5\.5/ }), surface).toBeDefined()
+    const model = await ui.find({ key: 'picker:model' })
+    if (surface === 'terminal') expect(model?.text).toBe('▾Opus 5.5')
+    else expect(model?.props.label).toBe('▾Opus 5.5')
+    // the parts to press (the keys row's aside: its Buttons have a hotkey)
+    const parts = (await ui.findAll({ type: 'Button' })).filter(b => b.props.hotkey === undefined)
+    expect(parts.map(b => b.key), surface).toEqual(expect.arrayContaining(['picker:lang', 'picker:model', 'main', 'agent:a1']))
+    const sized = boxes.filter(b => b.props.width !== undefined)
+    const floating = boxes.filter(b => b.props.position === 'absolute')
+    // the keys row: on a desktop a key that does not fit goes whole to the next line
+    const keys = boxes.filter(b => b.props.columnGap === 2)
+    expect(keys.length, surface).toBe(1)
+    expect(keys[0]?.props.flexWrap, surface).toBe(surface === 'terminal' ? undefined : 'wrap')
+    if (surface === 'terminal') {
+      // as it always was: each a Button of its text in the row's flow, no Box around it
+      expect(sized).toEqual([])
+      expect(floating).toEqual([])
+    } else {
+      // a desktop's native button draws its label in its own type, padded: the text is the
+      // row's own, on its cells, each sign in a cell of its own (the face may lack it), and a
+      // Button of blank cells lies over it, cut to them, with room to spare inside, so that
+      // it never shortens its blank label with an ellipsis
+      // (drawn over the text after it, whose plate would hide a sign wider than its cell)
+      expect(sized.some(b => b.props.width === 1 && b.text === '▾' && b.props.position === 'relative')).toBe(true)
+      expect(sized.some(b => b.props.width === 1 && b.text === '◉' && b.props.position === 'relative')).toBe(true)
+      expect(floating.length).toBe(parts.length)
+      for (const f of floating) {
+        expect([f.props.top, f.props.left, f.props.height, f.props.overflow]).toEqual([0, 0, 1, 'hidden'])
+      }
+      for (const b of parts) {
+        expect(b.text.trim(), b.key).toBe('')
+        const cells = width(b.text)
+        expect(floating.some(f => f.props.width === cells), b.key).toBe(true)
+        expect(sized.some(x => x.props.width === cells * 2 + 8 && x.props.flexShrink === 0), b.key).toBe(true)
+        expect(sized.some(x => x.props.position === undefined && x.props.width === cells && x.props.height === 1 && x.props.flexShrink === 0), b.key).toBe(true)
+      }
+      // and stays pressable: a press opens the session model's panel
+      await ui.press({ key: 'picker:model' })
+      await clock.advance(1000)
+      expect(await ui.find({ key: 'choose:model:opusplan' })).toBeDefined()
+    }
+    await ui.unmount()
+  }
 })
 
 test('in the HUD a panel unfolds as it opens, then stands whole', { options: { hud: true } }, async ($, on) => {

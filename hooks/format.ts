@@ -434,6 +434,25 @@ function clusterWidth(c: string): number {
   return first === 1 && c.includes('️') ? 2 : first
 }
 
+/** The pane's signs a monospaced face may lack: arrows, geometric shapes (● ○ ▾ ◉ ◢), symbols, dingbats, braille, and the symbols past them (⬢). */
+const SIGN = /[←-⇿■-◿☀-➿⠀-⣿⬀-⯿]/
+const SIGNS = /([←-⇿■-◿☀-➿⠀-⣿⬀-⯿])/
+
+/**
+ * A text in pieces, each of the pane's signs (a dot, a triangle, an arrow, the
+ * HUD's radar) a piece of its own, marked `cell`: a desktop's monospaced face
+ * may lack them, and a sign it lacks keeps its own width, so there the pane
+ * stands each in a Box one cell wide. A text with no sign is one piece; box
+ * drawing (the rails) and block elements (the bars) stay in the text.
+ */
+export function cellPieces(text: string): Array<{ text: string; cell: boolean }> {
+  if (!SIGN.test(text)) return text === '' ? [] : [{ text, cell: false }]
+  return text
+    .split(SIGNS)
+    .filter(piece => piece !== '')
+    .map(piece => ({ text: piece, cell: SIGN.test(piece) }))
+}
+
 /**
  * How many terminal cells a text takes, as Claude Code measures it: wide
  * scripts and emoji two (the review of 2026-11-20: a ✅ counted as one made a

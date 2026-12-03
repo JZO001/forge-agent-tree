@@ -28,7 +28,7 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, NotifyOptions, Register, TextProps, Timer } from 'claude-code'
 
 import type { DietGroup, DietOut, KbFacts, KbSkill, Lang, TreeDiet, TreeKb, TreeLimit, TreeLook, TreeNotice, TreeStart, TreeState, TreeUi } from '../types'
-import { EFFORT_LEVELS, LIMIT_THRESHOLDS, TITLE_TEXT, effortLevel, modelEffort } from './format'
+import { EFFORT_LEVELS, LIMIT_THRESHOLDS, TITLE_TEXT, cellPieces, effortLevel, modelEffort, width } from './format'
 import type { LimitThresholds } from './format'
 import { ADVISOR_OFFER, BAND_GAP, DEFAULT_SETTINGS, KB_WAYS, OPTION_FIELDS, agentOffer, aliasOf, bandLine, fieldKey, hasLiveCell, isButton, layout, runOpen, themeKind } from './layout'
 import { COMPACT_AT, COMPACT_CEILING, compactDue, compactSaving, compactValues, profilesOf, withCompactValue } from './compact'
@@ -2219,6 +2219,11 @@ async function kbCompacted($: EngineInterface, now: number): Promise<void> {
   else await update($, kbAtom, (k: TreeKb): TreeKb => ({ ...k, compacted: now }))
 }
 
+/** The cells a run of parts takes, as the layout counted them. */
+function cellsOf(parts: readonly Seg[]): number {
+  return parts.reduce((n, seg) => n + width(seg.text), 0)
+}
+
 /** A row's parts in runs: a run of parts with one `key` is one Button, the rest plain text. */
 function runs(segs: readonly Seg[]): Array<{ key?: string; press?: Press; segs: Seg[] }> {
   const out: Array<{ key?: string; press?: Press; segs: Seg[] }> = []
@@ -2642,9 +2647,70 @@ export const register: Register = (on, options: Options) => {
           <Text {...style(seg)}>{seg.text}</Text>
         ),
       )
-    const segs = (row: { segs: Seg[] }) => texts(row.segs)
+    // The terminal draws the rows as they always were; the cells below are for the other surfaces.
+    const onTerminal = e.surface === 'terminal'
+    // Off the terminal: whether a run holds one of the pane's signs (a dot, a triangle, an arrow,
+    // the radar's braille), and the run with each sign in a Box of its cells. A desktop's
+    // monospaced face may lack them, and a sign it lacks keeps its own width (seen live: the
+    // header's ◢◤ ◉ pushed it past the frame); a link stays whole.
+    const signed = (parts: readonly Seg[]) => parts.some(seg => seg.href === undefined && cellPieces(seg.text).some(piece => piece.cell))
+    const celled = (parts: readonly Seg[]) => (
+      <Box flexDirection="row">
+        {parts.flatMap(seg =>
+          seg.href !== undefined
+            ? texts([seg])
+            : cellPieces(seg.text).map(piece =>
+                piece.cell ? (
+                  // `relative`: drawn over the text after it, whose plate would hide the part of
+                  // a sign wider than its cell (seen live: the advisor's ◆ showed as half of it).
+                  <Box width={width(piece.text)} flexShrink={0} position="relative">
+                    <Text {...style(seg)}>{piece.text}</Text>
+                  </Box>
+                ) : (
+                  <Text {...style(seg)} wrap="clip">
+                    {piece.text}
+                  </Text>
+                ),
+              ),
+        )}
+      </Box>
+    )
+    const line = (parts: readonly Seg[]) =>
+      onTerminal || !signed(parts) ? <Text wrap="truncate">{texts(parts)}</Text> : celled(parts)
+    // A part to press. The terminal draws a plain Button as its text alone. A desktop draws its
+    // native button, its label in its own, larger type and padded (seen live, 2026-12-03): in the
+    // flow it pushes the rest of the row off the cells, in a Box of the text's cells it cuts the
+    // text, floating it runs past the frame. So there the text is the row's own, on its cells
+    // (`clip`: a sign a little wider than its cell loses a sliver, never letters to an ellipsis),
+    // and a Button of blank cells lies over it, cut to them: the press and the hover only. The
+    // Button itself gets room to spare, or it shortens its blank label with an ellipsis, which
+    // showed as three dots under the text.
+    const pressable = (key: string, press: Press, parts: readonly Seg[]) => {
+      if (onTerminal) {
+        return (
+          <Button key={key} plain onPress={act(press)}>
+            {texts(parts)}
+          </Button>
+        )
+      }
+      const cells = cellsOf(parts)
+      const said = parts.map(seg => seg.text).join('').replace(/\s+/g, ' ').trim()
+      return (
+        <Box width={cells} height={1} flexShrink={0}>
+          {signed(parts) ? celled(parts) : <Text wrap="clip">{texts(parts)}</Text>}
+          <Box position="absolute" top={0} left={0} width={cells} height={1} overflow="hidden">
+            <Box width={cells * 2 + 8} flexShrink={0}>
+              <Button key={key} label={said === '' ? key : said} plain onPress={act(press)}>
+                {' '.repeat(cells)}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      )
+    }
+    // `mono`: the layout counts in monospaced cells; a desktop draws in its own face without it (the terminal ignores it).
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" mono>
         {rows.map(row => {
           // A line the field above draws.
           if (row.kind === 'text' && row.covered) return null
@@ -2677,8 +2743,10 @@ export const register: Register = (on, options: Options) => {
             )
           }
           if (row.kind === 'keys') {
+            // A desktop's native buttons make the row wider than the terminal's: a key that does
+            // not fit goes whole to the next line there, rather than squeezing a word in two.
             return (
-              <Box flexDirection="row" columnGap={2}>
+              <Box flexDirection="row" columnGap={2} {...(onTerminal ? {} : { flexWrap: 'wrap' as const })}>
                 {row.items.map(item =>
                   isButton(item) ? (
                     <Button key={item.key} plain hotkey={item.hotkey} label={item.label} onPress={act(item.press)} />
@@ -2691,30 +2759,18 @@ export const register: Register = (on, options: Options) => {
               </Box>
             )
           }
-          if (row.kind === 'press') {
-            return (
-              <Button key={row.key} plain onPress={act(row.press)}>
-                {segs(row)}
-              </Button>
-            )
-          }
+          if (row.kind === 'press') return pressable(row.key, row.press, row.segs)
           // A row of text with a part to press (the language sign, a choice): its runs side by side.
           if (row.segs.some(seg => seg.press !== undefined)) {
             return (
               <Box flexDirection="row">
                 {runs(row.segs).map(run =>
-                  run.press !== undefined && run.key !== undefined ? (
-                    <Button key={run.key} plain onPress={act(run.press)}>
-                      {texts(run.segs)}
-                    </Button>
-                  ) : (
-                    <Text wrap="truncate">{texts(run.segs)}</Text>
-                  ),
+                  run.press !== undefined && run.key !== undefined ? pressable(run.key, run.press, run.segs) : line(run.segs),
                 )}
               </Box>
             )
           }
-          return <Text wrap="truncate">{segs(row)}</Text>
+          return line(row.segs)
         })}
       </Box>
     )

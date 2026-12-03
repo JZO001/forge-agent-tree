@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { activity, ago, at, cut, duration, effortLevel, effortShort, modelEffort, modelName, seconds, tokenDelta, tokensFine, until, weatherFor, width, windowSize } from '../hooks/format'
+import { activity, ago, at, cellPieces, cut, duration, effortLevel, effortShort, modelEffort, modelName, seconds, tokenDelta, tokensFine, until, weatherFor, width, windowSize } from '../hooks/format'
 import { chooseLang, langOf, wordsFor } from '../hooks/words'
 import {
   MAX_AGENTS,
@@ -65,6 +65,34 @@ function row(fields: Partial<ListedAgent> & { id: string }): ListedAgent {
 }
 
 describe('format', () => {
+  test('a text in pieces: each of the pane’s signs one of its own, one cell each; no sign, the text whole', () => {
+    expect(cellPieces('ab ⠁⣿ c')).toEqual([
+      { text: 'ab ', cell: false },
+      { text: '⠁', cell: true },
+      { text: '⣿', cell: true },
+      { text: ' c', cell: false },
+    ])
+    expect(cellPieces('⢀')).toEqual([{ text: '⢀', cell: true }])
+    // the dots, the triangles, the header's marks, an arrow, the main row's hexagon
+    expect(cellPieces('● on ▾en')).toEqual([
+      { text: '●', cell: true },
+      { text: ' on ', cell: false },
+      { text: '▾', cell: true },
+      { text: 'en', cell: false },
+    ])
+    expect(cellPieces('◢◤ AGENT ◉').filter(p => p.cell).map(p => p.text)).toEqual(['◢', '◤', '◉'])
+    expect(cellPieces('↲ open ⬢ main ✎').filter(p => p.cell).map(p => p.text)).toEqual(['↲', '⬢', '✎'])
+    // the rails and the bars stay in the text
+    expect(cellPieces('┌ CORE ┄┐')).toEqual([{ text: '┌ CORE ┄┐', cell: false }])
+    expect(cellPieces('▌▌▌▐ ━━')).toEqual([{ text: '▌▌▌▐ ━━', cell: false }])
+    expect(cellPieces('')).toEqual([])
+    // the pieces hold the text whole, and each sign set apart takes one cell
+    const text = '  ⠁ ⣿⣿ ◌ no subagents'
+    const pieces = cellPieces(text)
+    expect(pieces.map(p => p.text).join('')).toBe(text)
+    for (const p of pieces.filter(p => p.cell)) expect(width(p.text)).toBe(1)
+  })
+
   test('the weather signs with a color emoji form keep a cell for it (Windows Terminal draws them two cells wide)', () => {
     for (const p of [0, 30, 60]) {
       const icon = weatherFor(p).icon

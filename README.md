@@ -10,7 +10,6 @@
 
 [![License](https://img.shields.io/github/license/JZO001/forge-agent-tree?style=flat)](https://github.com/JZO001/forge-agent-tree)
 [![GitHub stars](https://img.shields.io/github/stars/JZO001/forge-agent-tree?style=flat&logo=github)](https://github.com/JZO001/forge-agent-tree/stargazers)
-[![Listed in ToolIndex](https://toolindex.org/badges/forge-agent-tree-41a84dce.svg)](https://toolindex.org/tools/forge-agent-tree-41a84dce/)
 
 [![Agent monitoring](https://img.shields.io/badge/Agents-Real--time_monitoring-555555?style=flat)](#see-it-in-action)
 [![Usage tracking](https://img.shields.io/badge/Usage-Context%2C_limits_%26_cost-555555?style=flat)](#use)
@@ -19,6 +18,8 @@
 [![Languages](https://img.shields.io/badge/Languages-24-555555?style=flat)](#use)
 [![Knowledge base](https://img.shields.io/badge/Knowledge_base-Init%2C_check%2C_learn-555555?style=flat)](#knowledge-base)
 [![Token Diet](https://img.shields.io/badge/Token_Diet-Unused_tools-555555?style=flat)](#token-diet)
+
+[![Listed in ToolIndex](https://toolindex.org/badges/forge-agent-tree-41a84dce.svg)](https://toolindex.org/tools/forge-agent-tree-41a84dce/)
 
 [English](README.md), [Magyar](docs/README.hu.md), [Čeština](docs/README.cs.md), [Dansk](docs/README.da.md), [Deutsch](docs/README.de.md), [Español](docs/README.es.md), [Français](docs/README.fr.md), [Hrvatski](docs/README.hr.md), [Italiano](docs/README.it.md), [Nederlands](docs/README.nl.md), [Norsk](docs/README.no.md), [Polski](docs/README.pl.md), [Português](docs/README.pt.md), [Română](docs/README.ro.md), [Slovenčina](docs/README.sk.md), [Slovenščina](docs/README.sl.md), [Srpski](docs/README.sr.md), [Suomi](docs/README.fi.md), [Svenska](docs/README.sv.md), [Türkçe](docs/README.tr.md), [Ελληνικά](docs/README.el.md), [日本語](docs/README.ja.md), [한국어](docs/README.ko.md), [中文](docs/README.zh.md)
 

@@ -10,6 +10,7 @@
 
 [![License](https://img.shields.io/github/license/JZO001/forge-agent-tree?style=flat)](https://github.com/JZO001/forge-agent-tree)
 [![GitHub stars](https://img.shields.io/github/stars/JZO001/forge-agent-tree?style=flat&logo=github)](https://github.com/JZO001/forge-agent-tree/stargazers)
+[![Listed in ToolIndex](https://toolindex.org/badges/forge-agent-tree-41a84dce.svg)](https://toolindex.org/tools/forge-agent-tree-41a84dce/)
 
 [![Agent monitoring](https://img.shields.io/badge/Agents-Real--time_monitoring-555555?style=flat)](#see-it-in-action)
 [![Usage tracking](https://img.shields.io/badge/Usage-Context%2C_limits_%26_cost-555555?style=flat)](#use)
